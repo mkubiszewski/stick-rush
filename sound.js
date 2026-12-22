@@ -1,6 +1,6 @@
 // The score and the hits share one limiter. Media elements remain the fallback.
 const soundstage=(()=>{
- let score,noise,hits=[],target=-1,last=-1,previous=0
+ let score,noise,hits=[],target=-1,last=-1
  function init(ctx){
   hits=[];last=-1;score=null;target=-1
   try{
@@ -32,12 +32,6 @@ const soundstage=(()=>{
   gain.gain.exponentialRampToValueAtTime(.0001,at+duration)
   node.connect(gain).connect(master)
  }
- function tone(from,to,duration,volume,delay=0){
-  const at=ac.currentTime+delay,osc=ac.createOscillator()
-  osc.frequency.setValueAtTime(from,at)
-  osc.frequency.exponentialRampToValueAtTime(to,at+duration*.48)
-  env(osc,at,volume,duration);osc.start(at);osc.stop(at+duration)
- }
  function wash(from,to,duration,volume,delay=0,rise=.004){
   const at=ac.currentTime+delay,src=ac.createBufferSource(),bp=ac.createBiquadFilter()
   src.buffer=noise;src.loop=true
@@ -50,25 +44,21 @@ const soundstage=(()=>{
  function cue(hz,d,v){
   if(!ready())return
   if(hz<240){
-   const f=Math.max(45,hz*.51)
-   tone(hz*1.52,f,d,v);tone(hz*2.35,f*2,d*.83,v*.48)
-   wash(900,130,d,v*.7)
+   wash(190,72,d,v*2.4)
+   wash(580,160,d*.55,v*.7)
   }else if(hz<600){
-   wash(hz*3,160,d*1.32,v*1.4,0,d*.21)
-   tone(hz*.56,76,d,v*.29)
+   wash(hz*2,160,d*1.32,v,0,d*.21)
   }else{
-   tone(hz*.61,hz*.59,d*1.85,v*.58)
-   tone(hz*1.22,hz*1.2,d,v*.19)
-   wash(3400,630,d,v*.55)
+   wash(2200,630,d,v*.85)
   }
  }
  function hit(l){
   if(mute)return
   l=Math.min(3,Math.max(1,l))
+  const now=performance.now()
+  if(now-last<100&&last>=0)return
+  last=now
   if(!ready()||!hits[l])return sample(l)
-  const now=ac.currentTime
-  if(now-last<.034&&l<=previous)return
-  previous=l;last=now
   const src=ac.createBufferSource()
   src.buffer=hits[l];src.playbackRate.value=.93+Math.random()*.12
   src.connect(master);src.start()
@@ -76,20 +66,14 @@ const soundstage=(()=>{
  function material(kind){
   if(!ready())return
   if(kind==='m'){
-   for(const [f,v] of [[126,.19],[341,.095],[772,.043],[1368,.024]])tone(f,f*.978,.93,v,.014)
-   wash(2550,650,.28,.16)
+   wash(1260,420,.26,.14)
+   wash(320,160,.33,.23)
   }else if(kind==='g'){
-   wash(5200,1700,.37,.31)
-   for(let i=0;i<9;i++){
-    const f=1160+Math.random()*3200
-    tone(f,f*.96,.14+Math.random()*.21,.04,.018+i*.034+Math.random()*.023)
-   }
+   wash(3800,1700,.34,.13)
+   wash(2400,850,.24,.08,.06)
   }else{
-   for(let i=0;i<4;i++){
-    const at=i*.033
-    wash(1600,380,.095,.34,at)
-    tone(370-i*43,104,.14,.12,at)
-   }
+   wash(920,380,.14,.24)
+   wash(480,130,.21,.19,.025)
   }
  }
  return {init,level,cue,hit,material}

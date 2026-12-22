@@ -126,7 +126,7 @@ h1{font:italic 1000 min(15vw,23vh)/.79 'Arial Black',Arial,sans-serif;margin:0 0
 <button data-k=u id=ult>ULT</button><button data-k=l id=blink>»<small>BŁYSK</small></button>
 <button data-k=k id=lift>↑<small>WYBIJ</small></button><span id=attackZone><button data-k=j id=punch>✦<small>ATAK</small></button><input id=motor type=checkbox switch tabindex="-1" aria-hidden="true"></span>
 </div></div>
-<audio id=music loop preload=auto src="lacrimosa.mp3"></audio>
+<audio id=music loop preload=auto src="nightfall.mp3"></audio>
 <audio id=hit1 preload=auto src="hit1.wav"></audio><audio id=hit2 preload=auto src="hit2.wav"></audio><audio id=hit3 preload=auto src="hit3.wav"></audio>
 
 <nav><button id=hapt aria-label="Wibracje"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22" style="vertical-align:middle"><rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4 7v10M1 9v6M20 7v10M23 9v6"/></svg></button><button id=sound aria-label="Dźwięk"><svg width="22" height="22" viewBox="0 0 24 24" style="vertical-align:middle"><path fill="currentColor" d="M2 9H6L12 4V20L6 15H2"/><path id=waves d="M15 8Q19 12 15 16M18 5Q25 12 18 19" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button id=pause hidden>Ⅱ</button></nav>
@@ -775,7 +775,7 @@ function beginPart(){
  if([8,19,32].includes(road))speech=craft[shadeTier()]
  if(road===44){walls=[0,0];p.weapon=null;floorGear=[];p.hp=100;p.x=W*.26;energy=storm=0}
  campaign.opening()
- if(boss&&music.readyState>=1)try{music.currentTime=29.376}catch{}
+ if(boss&&music.readyState>=1)try{music.currentTime=24}catch{}
  speechTime=3.1;announce(campaign.title().toUpperCase(),1.42);boom(boss?74:112,.36,.19)
 }
 function marchHud(){
@@ -1799,7 +1799,8 @@ let armed=!ultHit&&kind!=='counter'?p.weapon:null
 if(armed)dmg+=p.weapon.bonus
 recoil(e,strong?21:13,up);dmg=strikePower(e,dmg);e.hp-=dmg;spray(e,face,e.hp<=0?3:strong||armed?2:1,up?-1.25:slam?.78:armed?.id===0?-.59:-.32,armed?.id===0);
 if(e.hp<=0||slam||kind==='counter'||kind==='round'&&p.pose==='sweep')disarm(e,face)
-if(armed&&main){boom(armed.id===2?95:680,.14,.15);wear(p)}e.wind=0;e.stun=e.type===3&&!ultHit?.06:strong?.46:.28
+if(armed&&main)wear(p)
+e.wind=0;e.stun=e.type===3&&!ultHit?.06:strong?.46:.28
 e.dx=face*(launch?1510:slam?330:up?96:kind==='counter'?760:80)
 if(armed?.id===2&&kind==='light'){e.dx=face*635;e.v=305;e.stun=.61;e.tumble=.39;disarm(e,face)}
 else if(up){e.v=795;p.v=770;e.stun=.95}
