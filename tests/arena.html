@@ -193,6 +193,34 @@ function run(game){
  wall.hero.x=112;wall.target.x=45;wall.hero.f=-1
  game.press('h');advance(22);game.press('a');game.releaseKey('h');advance(12)
  check(wall.target.max-wall.target.hp>40,'Brak rzutu o ścianę')
+ const vault=fight(false,320)
+ const wood=game.parkour.ahead(hero.x,-1,300)
+ check(wood?.kind==='w','Brak skrzyni w porcie')
+ hero.x=wood.x+82
+ game.press('a');tap('l');advance(12);game.releaseKey('a')
+ check(hero.y>65,'Błysk nie przeskakuje nad skrzynią')
+ game.draw()
+ tap('j');advance(16)
+ check(hero.x<wood.x&&hero.pose==='kick','Brak kopnięcia po przeskoku')
+ fight(false,310);hero.x=48
+ game.press('a');tap('l');advance(15);game.releaseKey('a')
+ check(hero.y>82&&hero.x>120,'Brak odbicia od ściany')
+ for(const dir of [-1,1]){
+  const {target}=fight(false,dir*74)
+  const obj=game.parkour.ahead(hero.x,dir,520)
+  hero.x=obj.x-dir*159;target.x=hero.x+dir*71
+  target.hp=target.max=150
+  game.press('h');advance(23);game.press(dir>0?'d':'a');game.draw()
+  game.releaseKey('h');advance(15)
+  check(obj.broken&&target.hp<121,'Rzut w przeszkodę '+obj.kind)
+  check(target.dx<0,'Błędny kierunek po zderzeniu '+obj.kind)
+  check(!game.parkour.ahead(obj.x-dir*50,dir,100),'Rozbita przeszkoda nadal aktywna')
+  game.draw()
+ }
+ const ram=fight(false,230)
+ const bumper=game.parkour.ahead(hero.x,1,550)
+ Object.assign(ram.target,{x:bumper.x-32,f:1,wind:.4})
+ check(game.parkour.charge(ram.target,bumper.x-40)&&ram.target.stun>1&&bumper.broken,'Szarża nie niszczy odbojnika')
  const learned=fight(false,92)
  tap('k');advance(34);tap('j');advance(30)
  check(game.mirrorMoves().slice(0,2).join('/')==='thrust/dash','Odbicie nie pamięta kombinacji')

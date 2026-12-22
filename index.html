@@ -229,7 +229,7 @@ mode=m;$('redMode').hidden=m!=='pause';resetDrive();$('extra').hidden=duel||!!st
 logo.innerHTML=({menu:'STICK<span>RUSH</span>',pause:'PAUZA',help:'RUCHY',win:'WYGRANA',lost:'K.O.'})[m]||''
 logo.style.fontSize=m==='menu'?'':'min(12vw,18vh)'
 go.textContent=m==='menu'?'KAMPANIA ▶':m==='pause'?'WRÓĆ ▶':m==='help'?'OK':m==='lost'&&!duel?'SPRÓBUJ ZNOWU':'REWANŻ ▶'
-info.textContent=m==='help'?'Atak (J) • stuknij, przytrzymaj i puść dla odrzutu.\nK wybija → J ściga → K kończy Meteorem.\nPrzesuń palec z przycisku ATAK\n↑ Wybij (R)     ↔ Wir ognia (I)\n↓ Podcięcie lub Meteor w locie (S)\nZłoty » → Błysk (L). Poczekaj, by ocalić.\nChwyt (H) rozbraja. Atak (J) kontruje.\nRuch A D • Skok W • ULT U → 3 finisze\nJ Cięcie   K Meteor   L Taran\nStuknij wroga, by wybrać cel.\nE podnosi broń. Trzymaj H, wskaż kierunek\ni puść, by rzucić wroga. Ogłusz bossa przed chwytem.':m==='pause'?(duel?'POJEDYNEK':(road===44?'ODBICIE':places[chapter()].toUpperCase()))+'     •     '+score+' PKT':'WYNIK  '+score+'   •   KOMBO ×'+best+'\nREKORD  '+record
+info.textContent=m==='help'?'Atak (J) • stuknij, przytrzymaj i puść dla odrzutu.\nK wybija → J ściga → K kończy Meteorem.\nPrzesuń palec z przycisku ATAK\n↑ Wybij (R)     ↔ Wir ognia (I)\n↓ Podcięcie lub Meteor w locie (S)\nZłoty » → Błysk (L). Poczekaj, by ocalić.\nChwyt (H) rozbraja. Atak (J) kontruje.\nRuch A D • Skok W • ULT U → 3 finisze\nJ Cięcie   K Meteor   L Taran\nStuknij wroga, by wybrać cel.\nE podnosi broń. Trzymaj H, wskaż kierunek\ni puść. Rzuć w skrzynię, szkło lub odbojnik.\nPrzy ścianie lub przeszkodzie → kierunek + Błysk,\npotem Atak, by kopnąć. Bossa najpierw ogłusz.':m==='pause'?(duel?'POJEDYNEK':(road===44?'ODBICIE':places[chapter()].toUpperCase()))+'     •     '+score+' PKT':'WYNIK  '+score+'   •   KOMBO ×'+best+'\nREKORD  '+record
 }
 $('quit').onclick=()=>{panel.hidden=true;screen('menu')}
 $('daily').onclick=()=>start(false,true)
@@ -992,7 +992,9 @@ function monsterAI(a,d){
  a.x=lerp(a.originX,a.aimX,q);a.y=(a.fromY+24*sin(u*PI))*(1-q)+14*q;a.v=0
  }else{
  let q=clamp((u-.49)/.51,0,1)
+ const oldX=a.x
  a.x=lerp(a.originX,a.aimX,q*q*(2-q))
+ if(q>0&&parkour.charge(a,oldX))return
  }
  if((!a.wind||!bat&&!worm&&u>.49)&&!a.connected&&p.inv<=0&&dist<(bat?82:worm?70:94)&&p.y<(bat?122:worm?79:115)){
  a.connected=true
@@ -1163,7 +1165,7 @@ if(a.stun>0||a.fall>0&&a.tactic==='giant'){a.x=clamp(a.x,25,W-25);return}
  for(let e of E)if(e!==a&&e.hp>0&&abs(e.x-a.x)<48&&a.x>24&&a.x<W-24)a.x+=(Math.sign(a.x-e.x)||(a.id<e.id?1:-1))*88*d
 }
 function spawn(){pools=pools.filter(b=>b.r>15).slice(-9);
- walls=[1,1];chips=[];wave=chapter()+1;
+ walls=[1,1];chips=[];wave=chapter()+1;parkour.reset()
  waveAge=0;attackGap=0;grab=null;mark=null;lock=null;grabCD=0;nextSpawn=1.3
  p.hp=min(100,max(road%3===0?65:46,p.hp+(road%3===0?23:9)))
  E=[];beginPart()
@@ -1204,17 +1206,23 @@ function knock(a,damage,dir,vx,vy){
  disarm(a,dir);combo++;life=1.8;best=max(combo,best);score+=damage*min(combo,10);energy=min(100,energy+12)
  if(a.hp<=0){a.dead=.68;score+=200}
 }
-function toss(){
- let b=grab,dir=+!!keys.d-!!keys.a
+function throwDirection(b){
+ let dir=+!!keys.d-!!keys.a
  if(!dir){
  let others=E.filter(a=>a!==b&&a.hp>0)
  let balance=others.reduce((sum,a)=>sum+Math.sign(a.x-p.x),0)
  dir=Math.sign(balance)||p.f
  }
+ return dir
+}
+function toss(){
+ let b=grab,dir=throwDirection(b)
  p.f=dir;grab=null;grabCD=1.15;p.cd=.155;p.inv=.22;strike(p,'throw',.22)
  b.x=clamp(p.x+dir*56,30,W-30);b.y=46
  rememberStrike('throw')
- if(wallThrow(b,dir))return
+ const obstacle=parkour.ahead(p.x,dir,156)
+ if(!obstacle&&wallThrow(b,dir))return
+ if(obstacle&&abs(obstacle.x-p.x)<56)b.x=obstacle.x
  knock(b,29,dir,1020,255);b.flight=.57;b.collided=new Set();impact(b.x,F-110,2)
 }
 function physicsGear(d){
@@ -1240,7 +1248,8 @@ function physicsGear(d){
  for(let b of E)if(a!==b&&b.hp>0&&!a.collided.has(b)&&abs(b.x-a.x)<61&&abs(b.y-a.y)<105){
  a.collided.add(b);knock(b,34,dir,640,340);a.dx*=.78;impact(b.x,F-b.y-62,2);announce('DOMINO  ×'+(1+a.collided.size))
  }
- if(a.x<=28||a.x>=W-28){collideWall(a,dir)}
+ parkour.flight(a,dir)
+ if(a.flight>0&&(a.x<=28||a.x>=W-28)){collideWall(a,dir)}
  }
 }
 function drawWeapon(w,x,y,angle,scale=1){
@@ -1289,7 +1298,7 @@ function gearHUD(){
  let y=H*.31;line(g,ink,30,W/2-109,y,W/2+109,y);label(msg,W/2,y+5,15,gold)
  }
  if(!slowLeft){
- let msg=grab?'WYBIERZ KIERUNEK I PUŚĆ':touch?'DOTKNIJ WROGA, BY WYBRAĆ CEL':'E  BROŃ     H  CHWYT / RZUT     J  ATAK     K  WYBIJ     L  BŁYSK     U  ULT'
+ let msg=grab?'CELUJ W PRZESZKODĘ I PUŚĆ':touch?'DOTKNIJ WROGA, BY WYBRAĆ CEL':'E  BROŃ     H  CHWYT / RZUT     J  ATAK     K  WYBIJ     L  BŁYSK     U  ULT'
  if(!touch||H>W)label(msg,W/2,F+(H-F)*(touch?.25:.56),min(17,W/(touch?48:53)),gold)
  }
 }
@@ -1969,6 +1978,9 @@ function fatalHud(){
 }
 function act(k,input={}){
 let e=nearest(),dir=+!!keys.d-!!keys.a
+if(!lab&&!duel&&k==='j'&&clock<p.springUntil){
+ p.springUntil=0;counter=.28;input={};rhythm.flow=0
+}
 if(!lab&&!duel&&flowPursuit(k,input))return
 if(!lab&&input.style&&!p.y&&counter<=0)return contextualStrike(input)
 if(k==='u'){
@@ -1980,6 +1992,7 @@ if(!lab&&p.anim>.07&&p.lockedStrike)return
 if(p.dash>0)return;pendingBlow=null
 if(!lab&&chaseLaunch())return
 let dodge=!lab?pathRun.danger():E.find(a=>a.hp>0&&a.wind>0&&a.wind<.24&&a.move!=='ram'&&abs(a.x-p.x)<=max(175,a.reach||0))
+if(!dodge&&parkour.vault(dir))return
 if(dodge)e=dodge
 p.dash=.32;p.inv=.235;p.cd=.034;p.stun=0
 if(e&&(dodge||abs(e.x-p.x)<490)&&(!dir||dodge||dir*(e.x-p.x)>0)){
@@ -2326,6 +2339,12 @@ if(dash){
  rear=mix(rear,[-28,8],power);front=mix(front,[77,2],power)
  backLeg=mix(backLeg,[-61,44],power);leadLeg=mix(leadLeg,[28,47],power)
 }
+if(hero&&a.travelDash?.arc){
+ let q=sin(PI*a.travelDash.age/a.travelDash.duration)
+ weight(0,4,.79,q)
+ front=mix(front,[21,62],q);rear=mix(rear,[-58,-25],q)
+ leadLeg=mix(leadLeg,[48,9],q);backLeg=mix(backLeg,[-49,24],q)
+}
 if(spin||sweep){
  let turn=wind||!hero||modern?1:cos((1-a.anim/(a.duration||1)-.14)*PI*3.25)
  let q=min(1,power*1.9)
@@ -2464,9 +2483,9 @@ g.translate(kickDir*cos(shot.angle)*jolt*cos(78*kickAge)+(random()-.5)*shake,sin
 shot.inverse=g.getTransform().inverse()
 deck();for(let f of landDust){g.save();g.globalAlpha=.38*(1-f.age/.33);dot(g,f.x,f.y,2+f.age*25,'#ffc287');g.restore()}
 if(duel)for(let a of [p,rival]){g.save();g.translate(a.x,F+3);g.scale(1,.14);dot(g,0,0,54*clamp(1-a.y/340,.2,1),'#090310b5');g.restore()}
-if(!duel){if(road!==44)timber();warnings();arenaFloor();drawStones();shadeFX();pathRun.brush()
+if(!duel){parkour.draw();if(road!==44)timber();warnings();arenaFloor();drawStones();shadeFX();pathRun.brush()
  for(let a of E)if(a.rope>0){line(g,ink,6,a.x,F-78,a.end,F-58);line(g,gold,2,a.x,F-78,a.end,F-58)}
- if(grab){let d=+!!keys.d-!!keys.a
+ if(grab){let d=throwDirection(grab)
  if(d){let x=p.x+d*110,y=F-144;line(g,gold,5,x,y,x+d*64,y);poly(g,gold,[x+d*84,y,x+d*60,y-14,x+d*60,y+14])}}
 }
 for(let a of ghosts){g.save();g.globalAlpha=.38*a.ttl/.19;a.inv=0;fighter(a);g.restore()}
@@ -2512,6 +2531,6 @@ if(mode!=='play'){g.fillStyle='#ffbe68b8';g.fillRect(0,0,W,H)}
 }}
 let last=performance.now()
 function frame(now){let d=min(.05,(now-last)/1000);last=now;deltaFrame=mode==='pause'?0:mode==='play'?d*worldSpeed:d;t+=deltaFrame;if(mode==='vow'&&!document.hidden&&(vowTime-=d)<=0)enterGate();if(mode==='play')while(d>0&&mode==='play'){tick(min(.009,d));d-=.009}draw();requestAnimationFrame(frame)}
-</script><script src="arena.js"></script><script src="combat.js"></script><script src="SPOILERS.js"></script><script src="highlights.js"></script><script src="path.js"></script><script src="narrative.js"></script><script>
+</script><script src="scenery.js"></script><script src="arena.js"></script><script src="combat.js"></script><script src="SPOILERS.js"></script><script src="highlights.js"></script><script src="path.js"></script><script src="narrative.js"></script><script>
 if(new URLSearchParams(location.search).get('daily')===new Date().toISOString().slice(0,10))start(false,true)
 requestAnimationFrame(frame)</script></html>

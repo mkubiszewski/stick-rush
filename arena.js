@@ -584,8 +584,9 @@ function advanceDash(d){
   ghosts.push({...p,rig:p.rig.slice(),feet:p.feet?.map(f=>f.slice()),motion:p.motion?.slice(),ttl:.105})
  }
  dash.age+=d
- let u=smooth(min(1,dash.age/.13))
- p.x=lerp(dash.x,dash.to,u);p.y=lerp(dash.y,dash.height,u)
+ if(dash.arc)p.v=0
+ let u=smooth(min(1,dash.age/(dash.duration||.13)))
+ p.x=lerp(dash.x,dash.to,u);p.y=lerp(dash.y,dash.height,u)+(u<1&&dash.arc?dash.arc*sin(PI*u):0)
  if(u===1)p.travelDash=null
 }
 function duelPhysics(d){
