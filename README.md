@@ -18,7 +18,15 @@ Otwórz [localhost:8000](http://127.0.0.1:8000/). Gra nie wymaga instalowania pa
 
 ## Kampania
 
-Wybierz odpowiedź dotykiem albo klawiszem F lub V. Kwestię można przewinąć spacją lub Enterem. Po porażce wracasz do początku starcia. Aby poznać historię bez spoilerów, omiń plik `SPOILERS.js`.
+Naciśnij **Ruszaj**. Decyzje podejmujesz podczas starcia. Gdy zobaczysz złoty znak », naciśnij **Błysk** (L). Poczekaj na opuszczenie gardy albo użyj **Chwytu** (H), żeby rozbroić przeciwnika. Atak (J) pozwala skontrować. Boss wymaga kilku parad. Możesz również przechwycić kamień przed trafieniem.
+
+Jeśli oszczędzisz całą grupę liczącą przynajmniej trzy osoby, ktoś może zatrzymać posiłki w kolejnym starciu. Po wielu zabójstwach trudniej przekonać przeciwników do poddania się. Co trzy wygrane wybierz technikę dotykiem albo klawiszami 1–3, aż poznasz wszystkie sześć.
+
+**Próba dnia** ma wspólny skład wrogów zależny od daty UTC i lokalną tabelę wyników. Po próbie udostępnij link z wynikiem do pobicia. Po zmianie dnia link otwiera menu. Wyniki w linkach są deklarowane przez graczy.
+
+**Powtórka** w pauzie i między starciami odtwarza automatycznie wybrany fragment. Na obsługiwanych urządzeniach możesz wyeksportować pionowy klip. Przy aktywnym dźwięku i obsłudze Web Audio klip dostaje rytmiczny podkład i odgłosy uderzeń. Materiał pozostaje na urządzeniu do chwili udostępnienia.
+
+Kwestię można przewinąć spacją lub Enterem. Po porażce wracasz do początku starcia. Aby poznać historię bez spoilerów, omiń plik `SPOILERS.js`.
 
 Traf trzema różnymi ciosami w krótkich odstępach, żeby uruchomić **Flow**. Czas zwolni na sekundę. Wskaż stronę klawiszem A lub D albo stuknij następny cel. Gdy pojawią się znaczniki, wskaż wroga i zaatakuj. Ronin doskoczy do niego i wykona wybrany cios.
 
@@ -59,6 +67,7 @@ Na telefonie steruj lewym kciukiem. Przesuń palec z przycisku ataku w górę, w
 ## Kod
 
 - `index.html` zawiera interfejs, logikę gry i grafikę Canvas 2D. `arena.js` obsługuje fizykę walki i sparing.
+- `path.js` obsługuje parowanie, decyzje w walce, techniki oraz Próbę dnia. `highlights.js` zapisuje powtórki w pamięci.
 - `narrative.js` obsługuje kampanię, `combat.js` taktykę walki, a `march` w `index.html` grupy przeciwników.
 - `tick`, `driveFoe` i `hit` obsługują walkę. `scenery` i `fighter` rysują lokacje i postacie.
 - `lacrimosa.mp3` to muzyka, a `hit1.wav`, `hit2.wav` i `hit3.wav` to dźwięki trafień.

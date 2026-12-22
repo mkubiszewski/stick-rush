@@ -1,14 +1,14 @@
 const prefix = `stick-rush:${self.registration.scope}:`
-const version = prefix + '5'
+const version = prefix + '11'
 const assets = [
-  './', 'arena.js', 'combat.js', 'SPOILERS.js', 'narrative.js', 'manifest.webmanifest',
+  './', 'arena.js', 'combat.js', 'path.js', 'highlights.js', 'SPOILERS.js', 'narrative.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'lacrimosa.mp3', 'hit1.wav', 'hit2.wav', 'hit3.wav'
 ].map(file => new URL(file, self.registration.scope).href)
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(version).then(cache =>
     cache.addAll(assets.map(url => new Request(url, {cache: 'reload'})))
-  ))
+  ).then(() => self.skipWaiting()))
 })
 
 self.addEventListener('activate', event => {

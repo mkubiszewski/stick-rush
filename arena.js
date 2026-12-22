@@ -479,7 +479,7 @@ function applyContact(a,attack,contact){
  if(defend(a,attack))return
  let damage={round:p.pose==='sweep'?17:13,up:18,slam:41,send:Math.round(28+42*strength),counter:46,light:seq===4?31:seq===3?12:9}
  let dx=a.dx,v=a.v
- let amount=attack.style==='rush'?21:attack.style==='turn'?25:damage[kind]
+ let amount=attack.style==='rush'?(pathRun.has(1)?32:21):attack.style==='turn'?25:damage[kind]
  if(!hit(a,amount,kind,first,contact.point))return
  attack.connected=true
  if(first)rememberStrike(attack.style||(kind==='send'||kind==='counter'?kind:attack.pose))

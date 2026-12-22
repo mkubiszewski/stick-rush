@@ -3,7 +3,7 @@ const campaign = (() => {
   entries.map(([title,text,yes,no])=>({tag,color,title,text,yes,no})))
  const current=()=>scenes[min(road,scenes.length-1)]
  const title=()=>current().title
- let history,round,pending,previous='',insert=null
+ let history,round,previous='',insert=null
 
  function reset(){
   history={rest:0,force:0,refusals:0,variations:0,waits:0}
@@ -23,9 +23,8 @@ const campaign = (() => {
   return available[road]?scriptBook.inserts[road]:null
  }
  function show(){
-  pending=null
   round={rest:0,force:0,refusals:0,variations:0,waits:0,last:'',hits:0,turnTime:null,returned:false}
-  insert=cutaway()
+  insert=pathRun.daily?null:cutaway()
   panel.style.setProperty('--signal',current().color)
   if(insert)return page('gate','POZA KADREM',...insert,'Dalej  →','')
   gate()
@@ -33,39 +32,35 @@ const campaign = (() => {
  function gate(){
   insert=null
   const {tag,text}=current()
-  page('gate',tag+'  /  '+places[chapter()].toUpperCase(),title(),[text,extra()].join(' ').trim(),'',
-   'Violence is the answer','Violence is not the answer')
+  const intro=pathRun.daily?'Jedna grupa. Ten sam układ dla wszystkich. Wynik zależy od czasu, zdrowia, oszczędzonych i punktów walki.':text
+  const hint=road===0?'Złoty » oznacza Błysk. Po uniku poczekaj, żeby ocalić, albo uderz, żeby skontrować.':pathRun.summary
+  page('gate',pathRun.daily?'PRÓBA DNIA   /   '+pathRun.daily:tag+'  /  '+places[chapter()].toUpperCase(),pathRun.daily?places[chapter()]:title(),[intro,pathRun.daily?pathRun.challenge():extra(),hint].filter(Boolean).join('\n\n'),'','Ruszaj  →','')
   if(road%9===0)toll()
  }
- function answer(refuse){
+ function answer(){
   if(insert)return gate()
-  round.refusals=Number(refuse)
+  const refuse=pathRun.peaceful
   const quote=refuse?current().no:current().yes
   page('vow',road>=25?'KANAŁ WEWNĘTRZNY':'RONIN',title(),'',quote,'Dalej  →','')
   vowTime=clamp(quote.length*.052,1.55,3.4)
   $('vowBar').style.setProperty('--span',vowTime+'s')
+  if(pathRun.daily)return enterGate()
   audio()
   if(!refuse)boom(125,.27,.12)
  }
  function voice(){
   const lines=scriptBook.voices[road]
-  if(lines)return lines[Number(round.refusals||history.rest>history.force)]
+  if(lines)return lines[Number(pathRun.peaceful)]
   if(road===21&&history.force>=7)return '„To on. Odsuńcie się od okien”.'
   if(road===37&&history.refusals>=15)return '„Mamy zapis wszystkich twoich odmów”.'
-  if(round.refusals&&road===0)return '„Zejdź z linii ciosu. Daj im odejść”.'
   return ''
  }
  function opening(){
   if(E[0].type===3&&history.rest>=3)E[0].cd+=.55
-  if(!round.refusals)return
-  p.weapon=null
-  p.inv=.85
-  for(const foe of E)foe.cd+=.45
-  if(!E[0].beast&&reserve.length>2)reserve.pop()
+  pathRun.open()
  }
  function strike(move){
   if(!round)return
-  pending=null
   if(!round.hits&&waveAge>3)round.waits++
   if(move!==round.last&&combo>=3)round.variations++
   if(['send','slam','throw','swing','fatal'].includes(move))round.force++
@@ -73,25 +68,13 @@ const campaign = (() => {
   round.hits++
   if(round.turnTime!==null)round.turnTime=null
  }
- function evade(foe){
-  if(duel||foe.beast||round.rest)return
-  if(foe.type===3&&!(foe.mirror&&round.returned))return
-  pending={foe,time:.43,hp:foe.hp}
- }
- function letGo(d){
-  if(!pending||(pending.time-=d)>0)return
-  const {foe,hp}=pending
-  pending=null
-  if(foe.hp!==hp||foe===grab||!E.includes(foe)||pendingBlow||p.stun>0)return
+ function release(foe){
   round.rest++
-  disarm(foe,-foe.f)
-  Object.assign(foe,{spared:true,hp:0,dead:.92,dx:0,wind:0})
-  if(foe.mirror){
-   foe.breakAt=0
-   speech='„Tym razem pamiętaj”.'
-   toll()
-  }else speech=road<20?'„Nie muszę kończyć?”':'„To była moja ręka”.'
-  speechTime=1.8
+  if(foe.mirror)round.returned=true
+  if(round.rest===1){
+   speech=foe.beast?'Przekaźnik gaśnie. Stworzenie ucieka.':road<20?'„Mogę po prostu odejść?”':'„To była moja ręka”.'
+   speechTime=1.6
+  }
  }
  function turn(){
   round.turnTime=0
@@ -100,7 +83,7 @@ const campaign = (() => {
  }
  function update(d){
   if(!round||duel)return
-  letGo(d)
+  pathRun.tick(d)
   if(round.turnTime===null)return
   if(p.stun>0||p.anim>0&&p.pose!=='dash')return
   round.turnTime+=d
@@ -112,18 +95,22 @@ const campaign = (() => {
   toll()
  }
  function ending(){
-  if(round.returned&&(round.rest||history.rest+history.waits>=3))return 'local'
-  if(history.rest*3+history.refusals+min(12,history.variations)>history.force*.25+12)return 'choir'
+  if(round.returned&&round.rest>0&&history.refusals>=3)return 'local'
+  if(pathRun.peaceful&&history.rest>=10)return 'choir'
   return 'watch'
  }
  function finish(){
+  const resultRound=pathRun.conclude()
+  if(pathRun.daily)return pathRun.dailyEnd(true)
+  round.refusals=Number(!resultRound.fallen)
+  round.force+=resultRound.fallen*2
   for(const key of Object.keys(history))history[key]+=round[key]
-  if(++road<scenes.length)return askGate()
+  if(++road<scenes.length){if(!pathRun.reward())askGate();return}
   const result=ending()
   record=max(record,score)
   try{localStorage.rush=record;localStorage.setItem('rush.lastShift',result)}
   catch(error){console.warn('Nie można zapisać historii',error)}
-  page('epilogue','PO ŚWICIE',...scriptBook.endings[result],'Od początku','Menu')
+  page('epilogue','PO ŚWICIE   /   '+pathRun.total(),...scriptBook.endings[result],'Od początku','Menu')
   toll()
  }
  function gain(){
@@ -183,5 +170,5 @@ const campaign = (() => {
   }
   g.restore()
  }
- return {reset,title,show,answer,voice,opening,strike,evade,turn,update,finish,gain,name,light,projection,backdrop}
+ return {reset,title,show,answer,voice,opening,strike,release,turn,update,finish,gain,name,light,projection,backdrop}
 })()

@@ -220,7 +220,7 @@ function rescue(a,d){
 function morale(a,d){
  if(road<20||a.type===3||a.beast||a.y||a.wind>0||a.saved)return false
  if(a.hp<a.max*.2&&a.id%2===0){
-  disarm(a,-a.f);a.spared=true;a.hp=0;a.dead=1.2;a.dx=0
+  pathRun.spare(a)
   announce('PODDAJĘ SIĘ',.65)
   return true
  }
