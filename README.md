@@ -12,7 +12,15 @@ W katalogu repozytorium wykonaj
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Otwórz [localhost:8000](http://127.0.0.1:8000/). Gra nie wymaga instalowania paczek ani kompilacji. Przy publikacji na własnym hostingu statycznym umieść HTML i cztery pliki audio w jednym katalogu.
+Otwórz [localhost:8000](http://127.0.0.1:8000/). Gra nie wymaga instalowania paczek ani kompilacji. Przy publikacji umieść `index.html`, `arena.js` i cztery pliki audio w jednym katalogu.
+
+## Arena testowa — V15 i V16
+
+Wybierz **Arena testowa** w menu. Sparingpartner nie atakuje i wraca po odrzucie. Nie ma muzyki, krwi, efektów ani końca rundy. Przycisk **Fizyka** (F) zmienia silnik i ustawia obu zawodników na starcie. **Reset** (T) powtarza próbę bez zmiany silnika. Kampania i Pojedynek zachowują dotychczasową fizykę.
+
+W nowym trybie sprawdź prosty (J), kopnięcie w brzuch (I), podcięcie (S) i wybicie (K). Doskok (L) przerywa zwykłe ataki, ale nie początek naładowanego ciosu ani Meteoru. Na telefonie przesuń palec z ataku w bok, żeby kopnąć, lub w dół, żeby podciąć. Broń, chwyt i ULT są wyłączone.
+
+Po uruchomieniu serwera otwórz [test areny](http://127.0.0.1:8000/tests/arena.html). Wynik `OK` oznacza, że próby trafień, powrotu do gardy, pauzy i zmiany silnika przeszły pomyślnie.
 
 ## Sterowanie
 

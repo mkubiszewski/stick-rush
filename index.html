@@ -74,8 +74,14 @@ h1{font:italic 1000 min(15vw,23vh)/.79 'Arial Black',Arial,sans-serif;margin:0 0
 #story[data-page=gate] #pathA{flex:1.15}
 @media(max-width:460px){#story[data-page=gate] #pathB{font-size:12px}#paths{gap:6px}#folio{letter-spacing:.11em}}
 @media(max-height:460px){#story[data-page=gate] #book{padding-block:3vh}#story[data-page=gate] #paths button{padding:.5em .3em}}
+#labEntry,#labBar button{padding:10px 15px;background:#251823;color:#ffdf92;letter-spacing:1px;font-size:12px}
+#labEntry{margin-top:7px;clip-path:polygon(5% 0,100% 0,95% 100%,0 100%)}
+#labBar{position:fixed;left:3vw;top:max(2vh,env(safe-area-inset-top));display:flex;gap:4px}
+#labBar button{padding:10px;border-radius:4px}
+#labBar #engine{background:#a92414;color:white}
+@media(max-height:390px){#menu:has(#labEntry:not([hidden])) h1{font-size:14vh}}
 </style>
-<canvas id=c></canvas><section id=menu><h1 id=logo>STICK<span>RUSH</span></h1><div id=info hidden></div><button id=go>KAMPANIA ▶</button><button id=legacy>POJEDYNEK</button><button id=help>STEROWANIE</button><button id=redMode hidden>KREW</button></section>
+<canvas id=c></canvas><section id=menu><h1 id=logo>STICK<span>RUSH</span></h1><div id=info hidden></div><button id=go>KAMPANIA ▶</button><button id=legacy>POJEDYNEK</button><button id=labEntry>ARENA TESTOWA</button><button id=help>STEROWANIE</button><button id=redMode hidden>KREW</button></section>
 <section id=story hidden aria-live=polite><article id=book>
 <div id=folio></div><h2 id=chapter></h2><p id=passage></p><blockquote id=verse></blockquote>
 <div id=grudge></div><div id=heat></div>
@@ -91,7 +97,10 @@ h1{font:italic 1000 min(15vw,23vh)/.79 'Arial Black',Arial,sans-serif;margin:0 0
 <audio id=hit1 preload=auto src="hit1.wav"></audio><audio id=hit2 preload=auto src="hit2.wav"></audio><audio id=hit3 preload=auto src="hit3.wav"></audio>
 
 <nav><button id=hapt aria-label="Wibracje"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22" style="vertical-align:middle"><rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4 7v10M1 9v6M20 7v10M23 9v6"/></svg></button><button id=sound aria-label="Dźwięk"><svg width="22" height="22" viewBox="0 0 24 24" style="vertical-align:middle"><path fill="currentColor" d="M2 9H6L12 4V20L6 15H2"/><path id=waves d="M15 8Q19 12 15 16M18 5Q25 12 18 19" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button id=pause hidden>Ⅱ</button></nav>
+<div id=labBar hidden><button id=engine></button><button id=resetLab>RESET</button><button id=leaveLab>MENU</button></div>
 <script>
+let lab=null
+const labEntry=document.getElementById('labEntry')
 const $=id=>document.getElementById(id),g=c.getContext('2d'),bg=document.createElement('canvas'),b=bg.getContext('2d'),{sin,cos,abs,min,max,random,PI}=Math,ink='#180f19',red='#ed3219',gold='#fff1b1',clamp=(v,l,h)=>max(l,min(h,v))
 let W,H,F,r,t=0,mode='menu',touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0,p,E=[],fx=[],wave,score,best=0,combo,life,chain,seq,stopT,shake,wait,clock,queue=[],deltaFrame=0,notice,alarm,ac,mute=false,keys={},record=0
 try{record=+localStorage.rush||0}catch{}
@@ -129,7 +138,7 @@ if(master)master.gain.value=mute?0:.91
 if(mute||mode!=='play')music.pause()
 }
 function buzz(l){
-if(!tactile||mode==='pause')return
+if(lab||!tactile||mode==='pause')return
 let now=performance.now()
 if(now-lastTap<(l===1?80:36))return
 lastTap=now
@@ -140,7 +149,7 @@ if(typeof navigator.vibrate==='function'&&navigator.vibrate(l===3?[38,29,25]:l==
 }
 hapt.onclick=()=>{tactile=!tactile;try{localStorage.rushTouch=tactile?'on':'off'}catch{}controls();if(tactile)buzz(3);else navigator.vibrate?.(0)}
 function audio(){
-if(mute)return
+if(lab||mute)return
 try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch{}
 if(mode==='play'&&music.paused)music.play().catch(()=>{})
 try{
@@ -170,6 +179,8 @@ document.addEventListener('touchend',()=>{if(mode==='play'&&(!ac||ac.state!=='ru
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')screen('pause')})
 function actor(x,type=0){let hp=[100,78,100,340][type];return {x,type,hp,max:hp,y:0,v:0,dx:0,f:type?-1:1,cd:0,inv:0,stun:0,wind:0,pose:'',anim:0,run:0,dash:0,step:0}}
 function screen(m){
+labEntry.hidden=m!=='menu'
+if(lab)return labScreen(m)
 mode=m;$('redMode').hidden=m!=='pause';resetDrive();$('extra').hidden=duel||!!storm||m!=='play';$('legacy').hidden=!['menu','win','lost'].includes(m);$('legacy').textContent=m!=='menu'&&duel?'KAMPANIA':'POJEDYNEK';controls();if(m==="play")audio();menu.hidden=m==='play';pause.hidden=m!=='play';pad.hidden=!touch||m!=='play';info.hidden=m==='menu';help.hidden=m==='help';keys={};queue=[];resetStick()
 logo.innerHTML=({menu:'STICK<span>RUSH</span>',pause:'PAUZA',help:'RUCHY',win:'WYGRANA',lost:'K.O.'})[m]||''
 logo.style.fontSize=m==='menu'?'':'min(12vw,18vh)'
@@ -179,7 +190,7 @@ info.textContent=m==='help'?'Atak (J) • stuknij, przytrzymaj i puść dla odrz
 let back='menu'
 help.onclick=()=>{back=mode;screen('help')}
 go.onclick=()=>{if(mode==="menu"||mode==="lost"||mode==="win")sample(2);audio();if(mode==='help')screen(back);else if(mode==='pause')screen('play');else if(mode==='lost'&&!duel)retryGate();else start(mode!=="menu"&&duel)}
-pause.onclick=()=>screen('pause')
+pause.onclick=()=>screen(lab&&mode==='pause'?'play':'pause')
 onblur=()=>{if(mode==='play')screen('pause')}
 let airCount=0,spinTime=0,spinVictims=[],spinWave=0
 let slowLeft=0,slowTime=.86,slowTarget=null,slowReady=false,bonusTarget=null,bonusLife=0,precise=0,slowDelay=0,worldSpeed=1
@@ -309,6 +320,7 @@ function resetDrive(){
 function releaseKey(k,cancel=false){
  keys[k]=false
  if(k!=='j')return
+ if(lab&&charging&&!cancel&&mode==='play'&&force<=.07&&queue.length<2)queue.push({k,until:clock+.24})
  if(!cancel&&!slowLeft&&charging&&force>.07&&mode==='play'&&!storm&&!grab&&(!duel||!['finish','defeat','nova','clash','burst'].includes(phase))){
   carry=force;precisionInput('j');queue=[{k:'q',until:clock+.235}]
  }
@@ -1221,7 +1233,7 @@ function spawn(){pools=pools.filter(b=>b.r>15).slice(-9);
  if(wave>1)drop(gear(road+1),p.x<W/2?W*.8:W*.2,208)
 }
 function targetAt(e){
- if(mode!=='play'||duel&&!storm)return
+ if(lab||mode!=='play'||duel&&!storm)return
  let x=e.clientX*W/innerWidth,y=e.clientY*H/innerHeight
  if(storm&&execution){
  let z=1.12+.09*pulse,ox=execution.x,oy=F-execution.a.y-74
@@ -1343,6 +1355,7 @@ if(['gate','vow','epilogue'].includes(mode)){
  return
 }
 if(mode!=='play'){if(k==='enter'||k===' ')go.click();return}
+if(lab&&labKey(k))return
 if(storm){
  if('jklirs'.includes(k))fatalInput(k==='r'||k==='s'?'k':k==='i'?'l':k)
  return
@@ -1354,6 +1367,7 @@ if(!duel&&grab&&'jkl'.includes(k)){toss();return}
 if(k!=='u'||energy>=100)precisionInput(k)
 keys[k]=true
 if(k==='j'&&!storm&&(!duel||!['nova','clash','burst'].includes(phase))){heldTime=force=0;charging=true}
+if(lab&&k==='j')return
 if('ilkwrsuh'.includes(k)){charging=false;heldTime=force=0}
 if(duel&&'jklwuirs'.includes(k)){
  if(k==='u'&&energy<100){announce('ULT  '+energy+'%',.34);return}
@@ -1405,7 +1419,10 @@ surface.onpointerdown=e=>{
  el.classList.add('down');press(key)
  if(key==='j'&&!switchTap)buzz(1)
 }
-surface.onlostpointercapture=surface.onpointercancel=surface.onpointerup=e=>{if(activePointer!==e.pointerId)return;activePointer=null;el.classList.remove('down');releaseKey(key,e.type!=='pointerup')}
+surface.onlostpointercapture=surface.onpointercancel=surface.onpointerup=e=>{
+ if(activePointer!==e.pointerId)return
+ activePointer=null;el.classList.remove('down');releaseKey(key,e.type!=='pointerup')
+}
 }
 function burst(x,y,col,n){for(let i=0;i<n;i++){let a=random()*6.28,s=100+random()*600;fx.push({x,y,vx:cos(a)*s,vy:sin(a)*s,col,l:.12+random()*.24})}}
 let energy=0,storm=0,rounds=0,ghosts=[],rings=[],pulse=0,cx=0,cy=0,trail=0,noise,lock=null,follow=0,counter=0
@@ -1532,7 +1549,7 @@ $('redMode').onclick=()=>{
 }
 bloodControl()
 function spray(a,f,l,angle=-.35,cut=false){
- if(!bloodOn)return
+ if(lab||!bloodOn)return
  if(!duel&&a!==p&&night>.56)l=min(4,l+1)
  let x=a.x,y=F-a.y-(a.role==='worm'?42:a.type===3?103:72)
  if(cut||l>=3)slashes.push({x,y,f,angle,age:0,l})
@@ -1589,6 +1606,7 @@ function crimson(){
 }
 
 function impact(x,y,l,dir=p.f,angle=0){
+ if(lab)return
  let strong=l>1
  if(kickAge>.05||l>=kickPower){
  kickAge=0;kickDir=dir;kickPower=l
@@ -2068,6 +2086,7 @@ if(lift.dataset.air!==String(air)){lift.dataset.air=String(air);lift.innerHTML=a
 }}
 function tick(d){
 if(mode!=='play')return
+if(lab?.modern)return labTick(d)
 kickAge+=d;if(stopT>0){let pauseTime=min(stopT,d);stopT-=pauseTime;d-=pauseTime;if(d<=0)return}
 d=tempo(d);drive(d);bloodTick(d)
 pulse*=Math.exp(-10*d)
@@ -2127,7 +2146,8 @@ if((a.stun<=0||queue[0]?.k==="l"&&a.dash<=0)){if(a.anim>.04&&a.pose!=="dash")dir
 if(queue.length&&(!pendingBlow||queue[0].k==='l')&&(a.cd<=0||queue[0].k==='w'||queue[0].k==='u'||queue[0].k==='l'&&a.dash<=0||'kirs'.includes(queue[0].k)&&a.cd<.094)){act(queue.shift().k)}}
 a.x=clamp(a.x,30,W-30)
 }else{
-driveFoe(a,storm?d*.32:d)
+if(lab)labPartner(a,d)
+else driveFoe(a,storm?d*.32:d)
 }
 if(a.run)a.step+=d*(a===p?16:9)*abs(a.run)
 }
@@ -2146,7 +2166,7 @@ function hinge(ax,ay,bx,by,length,bend){
  let nx=dx/d,ny=dy/d
  return [ax+nx*l/2-ny*h,ay+ny*l/2+nx*h,ax+nx*l,ay+ny*l]
 }
-function legTrack(a,run,face,scale=1){
+function legTrack(a,run,face,scale=1,dt=deltaFrame){
  // One half-cycle covers one stance. The planted foot stays fixed in world space.
  let d=(a.x-(a.lastX??a.x))*face/scale
  a.lastX=a.x
@@ -2155,7 +2175,7 @@ function legTrack(a,run,face,scale=1){
  }
  const move=abs(d)>.02&&a.y<=2&&a.stun<=0&&run>.06,step=63
  if(move)a.gait=(a.gait+abs(d)/step*PI)%(2*PI)
- let f=1-Math.exp(-deltaFrame*24)
+ let f=1-Math.exp(-dt*24)
  a.feet=a.feet.map(([x,y],j)=>{
   x-=d
   let theta=(a.gait/PI+1-j)%2,sign=d<0?-1:1,rest=j?30:-32
@@ -2187,17 +2207,17 @@ function sash(a,x,y,flight,run,tint){
  poly(g,tint,upper.concat(lower))
 }
 
-function fighter(a,s=1){
+function fighter(a,s=1,dt=deltaFrame){
 if(a.beast)return monster(a)
 const hero=!a.type,boss=a.type===3&&!a.mirror,still=mode==='menu'||mode==='help'&&back==='menu',body=a.mirror?'#f6dcc0':hero?night>.35?'#05030a':'#100e17':a.wind>0&&a.wind<.13?'#fff5b9':a.type===2?'#492031':'#271320',hue=a.mirror?'#650c30':duel&&boss?blue:hero&&night>.66?'#c41545':hero?red:a.tint|| (boss?red:a.type===2?'#ffaf29':'#f6d991')
-let pose=a.anim>0?a.pose:'',u=still?.32:clamp(1-a.anim/(a.duration||1),0,1),punch=pose==='jab'||pose==='cross',kick=pose==='kick',dash=pose==='dash',slam=pose==='slam',up=pose==='upper',hit=a.stun>0
+let pose=a.anim>0?a.pose:'',u=still?.32:clamp(1-a.anim/(a.duration||1),0,1),punch=pose==='jab'||pose==='cross',kick=pose==='kick',dash=pose==='dash',slam=pose==='slam',up=pose==='upper',hit=a.stun>0&&!lab?.modern
 const ease=q=>smooth(clamp(q,0,1)),wind=a.wind>0,ghost=a.ttl!==undefined
-const flight=ease(a.y/38),run=min(1,abs(a.run))*(1-flight),feet=legTrack(a,run,a.f,s*(boss?1.38:1))
+const flight=ease(a.y/38),run=min(1,abs(a.run))*(1-flight),feet=legTrack(a,run,a.f,s*(boss?1.38:1),dt)
 let wound=hero&&a===p?force:0,backlash=a.recoil||0
 const rush=hero&&duel&&phase==='rush',instant=still||hero&&(duel&&['volley','finish','launch','wheel','dive','recover'].includes(phase)||!duel&&a.duration===.14)
 let peak=duel||!hero?.34:.41
 if(rush)u=peak*clamp(elapsed/span,0,1)
-if(instant||dash||pose==='spin'||pose==='sweep')u=max(u,peak*.95)
+if(instant||dash||!lab?.modern&&(pose==='spin'||pose==='sweep'))u=max(u,peak*.95)
 const release=wind?ease(1-a.wind/.093):0
 let power=hit?0:wind?release:pose?ease((u-.135)/(peak-.15))*(1-ease((u-peak-.11)/(.89-peak))):0
 const load=wind?ease(((a.windMax||.4)-a.wind)/.15)*(1-release):pose&&!instant&&!hit?(1-ease((u-.155)/.19))*ease(u/.135):0
@@ -2238,6 +2258,7 @@ if(swing){
  else rear=mix(rear,[-25,3],power)
 }else if((punch||up)&&!sweep){
  let cross=pose==='cross',reach=up?[49,-101]:[106,-39+(cross?8:-6)*followThru],guard=up?[-21,-8]:cross?[23,-30]:[9,-24]
+ if(up&&lab?.modern)reach=[78,-82]
  weight(up?13:cross?15:10,up?-6:4,up?.38:cross?.87:.65,power)
  rear=mix(rear,cross?reach:guard,power)
  front=mix(front,cross?guard:reach,power)
@@ -2247,6 +2268,10 @@ if((kick||slam||knee)&&!sweep){
  weight(5,0,slam?.37:knee?.06:-.58-.18*followThru,power)
  leadLeg=mix(leadLeg,[32,6],fold)
  leadLeg=mix(leadLeg,knee?[38,-4]:slam?[56,66]:[92,-23+19*followThru],power)
+ if(kick&&lab?.modern){
+  let chamber=ease((u-.065)/.2)*(1-ease((u-.56)/.29))
+  leadLeg=mix(leadLeg,[25+65*power,-15],chamber)
+ }
  backLeg=mix(backLeg,flight?[-56,8]:[-19,47],power)
  rear=mix(rear,[-54,-5],power);front=mix(front,slam?[28,-66]:[24,-28],power)
 }
@@ -2256,7 +2281,7 @@ if(dash){
  backLeg=mix(backLeg,[-61,44],power);leadLeg=mix(leadLeg,[28,47],power)
 }
 if(spin||sweep){
- let turn=wind||!hero?1:cos((1-a.anim/(a.duration||1)-.14)*PI*3.25)
+ let turn=wind||!hero||lab?.modern?1:cos((1-a.anim/(a.duration||1)-.14)*PI*3.25)
  let q=min(1,power*1.9)
  weight(0,sweep?26:2,-turn*(sweep?1.08:.56),q)
  leadLeg=mix(leadLeg,[85*turn,sweep?46:-17],q)
@@ -2280,14 +2305,25 @@ if(hurt){
  leadLeg=mix(leadLeg,[48,flight?7:47-kickback*12],hurt)
 }
 let target=[hx,hy,lean,...rear,...front,...backLeg,...leadLeg]
-let damp=1-Math.exp(-deltaFrame*(power>.38||backlash>8?140:48))
+let damp=1-Math.exp(-dt*(power>.38||backlash>8?140:48))
 if(!a.motion)a.motion=target
 if(!ghost)a.motion=target.map((v,i)=>lerp(a.motion[i],v,damp))
 ;[hx,hy,lean]=a.motion
+if(lab?.modern){
+ let shift=run*cos(gait)*direction
+ a.twist=.18*shift-.52*load+.32*power
+ hx+=7*shift-9*load+8*power+a.spring.hip.x
+ hy+=a.drop+abs(shift)*3
+ lean+=a.spring.chest.x+.11*shift-.24*load+.12*power
+}
 let hipsX=hx,hipsY=hy,x=hx+40*sin(lean),y=hy-40*cos(lean)
 let rig=[x,y]
 for(let j of [0,1]){
  let tx=a.motion[3+2*j],ty=a.motion[4+2*j]
+ if(lab?.modern){
+  tx+=a.spring.arm.x*(j?1:-.6)
+  if(!j){tx=lerp(tx,-42,a.support);ty=lerp(ty,47,a.support)}
+ }
  // Keep the outside elbow below the fist even as the arm passes behind the body.
  let bend=clamp((tx-x)/16,-1,1)
  rig.push(...hinge(x,y,tx,ty,29+power*3,bend))
@@ -2295,11 +2331,21 @@ for(let j of [0,1]){
 for(let j of [0,1]){
  let n=7+j*2,anchored=!flight&&!ghost&&power===0&&!load&&!hurt
  let tx=anchored?feet[j][0]:a.motion[n],ty=anchored?feet[j][1]:a.motion[n+1]
+ if(lab?.modern){
+  tx+=a.spring.leg.x*(j?1:-.55)
+  ty-=j?abs(a.spring.leg.x)*.7:12*a.support
+ }
  let ext=j&&(kick||slam||sweep||spin)?power:0
- rig.push(...hinge(hx,hy,tx,ty,34+ext*8,-1))
+ let rotation=(j?1:-1)*(a.twist||0)
+ rig.push(...hinge(hx+8*sin(rotation),hy+5*sin(rotation),tx,ty,34+ext*8,-1))
 }
 if(ghost&&a.rig)rig=a.rig
 else a.rig=rig
+if(lab){
+ let angle=-backlash*.017+wound*.17+lean*.33+(a.spring?.neck.x||0)
+ a.hip=[hx,hy];a.head=[x+5*cos(angle)+20*sin(angle),y+5*sin(angle)-20*cos(angle)]
+ return
+}
 s*=boss?1.38:1;g.save();g.translate(a.x,F-a.y-52*s);g.scale(s*a.f,s)
 if(hero&&spinTime>0&&a===p){g.save();g.translate(0,pose==='sweep'?32:-6);g.scale(1,.32);g.rotate(12*(.31-spinTime));g.globalAlpha=min(1,spinTime*9)
 for(let i=0;i<6;i++){g.rotate(PI/3);g.beginPath();g.strokeStyle=i%2?gold:red;g.lineWidth=i%2?8:15;g.arc(0,0,131+13*(i%2),0,1.56);g.stroke()}g.restore()}
@@ -2352,6 +2398,7 @@ g.restore()
 
 function label(str,x,y,size,color=ink,align='center'){g.fillStyle=(duel&&sky>.45||!duel&&(night>.46||wave===2||wave===3||wave===11||wave===13))&&color===ink?gold:color;g.textAlign=align;g.font='italic 1000 '+size+'px Arial';g.fillText(str,x,y)}
 function draw(){
+if(lab)return drawLab()
 if(mode==='gate'||mode==='vow'||mode==='epilogue'){drawBook();return}
 let home=mode==='menu'||mode==='help'&&back==='menu',narrow=W<H
 if(home)g.drawImage(bg,0,0,W,H);else combatView()
@@ -2405,4 +2452,4 @@ if(mode!=='play'){g.fillStyle='#ffbe68b8';g.fillRect(0,0,W,H)}
 let last=performance.now()
 function frame(now){let d=min(.05,(now-last)/1000);last=now;deltaFrame=mode==='pause'?0:mode==='play'?d*worldSpeed:d;t+=deltaFrame;if(mode==='vow'&&!document.hidden&&(vowTime-=d)<=0)enterGate();if(mode==='play')while(d>0&&mode==='play'){tick(min(.009,d));d-=.009}draw();requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
-</script></html>
+</script><script src="arena.js"></script></html>

@@ -1,0 +1,79 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Stick Rush — test areny</title>
+<pre id="result">Testowanie…</pre>
+<iframe src="../index.html" width="960" height="540"></iframe>
+<script>
+const output=document.getElementById('result')
+function check(condition,message){
+ if(!condition)throw Error(message)
+}
+function run(game){
+ const click=id=>game.document.getElementById(id).click()
+ const advance=n=>{for(let i=0;i<n;i++)game.tick(1/120)}
+ const tap=k=>{game.press(k);game.releaseKey(k)}
+ let hits=[]
+ const impact=game.labImpact
+ game.labImpact=(a,part,...args)=>{
+  impact(a,part,...args)
+  hits.push({part,dx:a.dx,v:a.v})
+ }
+ function trial(key,offset=0){
+  game.openLab(true)
+  let foe=game.nearest()
+  foe.x+=offset
+  hits=[]
+  tap(key);advance(30)
+  return foe
+ }
+ for(let [key,part] of [['j','head'],['i','body'],['s','leg']]){
+  let foe=trial(key)
+  check(hits.length===1&&hits[0].part===part,`${key}: błędne miejsce lub liczba trafień`)
+  if(key==='s'){
+   check(foe.support>.5,'Brak podparcia po podcięciu')
+   advance(240)
+   check(foe.support<.01&&foe.stun<=0,'Brak powrotu do gardy')
+  }
+ }
+ trial('j',110)
+ check(!hits.length,'Cios poza zasięgiem')
+ for(let key of ['j','k']){
+  trial(key,-47)
+  check(hits.length===1&&hits[0].dx>0,`${key}: cios z bliska przyciąga cel`)
+ }
+ game.openLab(true)
+ hits=[]
+ game.press('j');advance(82)
+ check(!hits.length,'Przedwczesny cios podczas ładowania')
+ game.releaseKey('j');advance(12)
+ check(hits.length===1&&hits[0].dx>0,'Naładowany cios nie dosięga celu')
+ game.openLab(true)
+ let player
+ const collide=game.labCollision
+ game.labCollision=(a,b)=>{player=a;collide(a,b)}
+ game.press('d');advance(480)
+ let pinned=player.x
+ game.releaseKey('d');advance(120)
+ check(player.x>=pinned-2,'Odbicie gracza po zatrzymaniu przy ścianie')
+ game.labCollision=collide
+ game.openLab(true)
+ const foe=game.nearest()
+ click('pause');tap('j');advance(20)
+ check(!foe.stun,'Atak podczas pauzy')
+ click('pause');tap('j');advance(20)
+ check(foe.stun>0,'Nie można wznowić sparingu')
+ click('engine');tap('j');advance(20)
+ check(game.nearest().stun>0,'Stary silnik nie rejestruje ciosu')
+ click('leaveLab')
+ check(game.document.getElementById('labBar').hidden,'Pasek areny został w menu')
+}
+window.onload=()=>{
+ try{
+  run(window.frames[0])
+  output.textContent='OK'
+ }catch(error){
+  output.textContent=error.message
+  throw error
+ }
+}
+</script>
