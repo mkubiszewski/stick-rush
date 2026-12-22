@@ -198,6 +198,24 @@ function run(game){
  const jump=fight(false,92)
  tap('w');tap('j');advance(8)
  check(jump.hero.y>0&&jump.hero.pose!=='upper','Cios anulował skok')
+ game.start(false)
+ campaignRetry(game,tap,advance,click,hero)
+}
+function campaignRetry(game,tap,advance,click,hero){
+ const panel=game.document.getElementById('story')
+ const initialPassage=game.document.getElementById('passage').textContent
+ tap('v')
+ check(panel.dataset.page==='vow','Druga odpowiedź przerwała kampanię')
+ tap('enter')
+ check(panel.hidden&&game.nearest(),'Nie można walczyć po drugiej odpowiedzi')
+ const incoming=game.nearest()
+ Object.assign(incoming,{x:hero.x+88,wind:.2,windMax:.5,move:'jab',reach:120})
+ tap('l');advance(75)
+ check(incoming.spared&&game.nearest()!==incoming,'Błędne rozstrzygnięcie uniku')
+ hero.hp=0;advance(3);click('go')
+ check(panel.dataset.page==='gate'&&game.document.getElementById('passage').textContent===initialPassage,'Błędny punkt kontrolny')
+ tap('f');tap(' ')
+ check(panel.hidden&&game.nearest().hp>0,'Nie można zmienić odpowiedzi po porażce')
 }
 window.onload=()=>{
  try{

@@ -1,10 +1,10 @@
-# Stick Rush — Dzwon na moście
+# Stick Rush
 
 [Zagraj w przeglądarce](https://mkubiszewski.github.io/stick-rush/)
 
 Po pierwszym pobraniu gra działa offline. Na Androidzie w Chrome wybierz **⋮ → Dodaj do ekranu głównego → Zainstaluj**, a na iPhonie w Safari **Udostępnij → Do ekranu początkowego**.
 
-Bijatyka 2D na telefon i komputer. W kampanii Ronin rusza za bratem, który negocjuje zniesienie dziedzicznych długów górników. Przed każdym starciem można odłożyć broń. Osobny tryb Pojedynek pozwala od razu walczyć z Vesperem.
+Bijatyka 2D na telefon i komputer. Budzisz się w mieście, którego nie pamiętasz. Ktoś wie, jak cię stąd wyprowadzić. Osobny tryb Pojedynek pozwala od razu walczyć z Vesperem.
 
 ## Uruchomienie lokalne
 
@@ -16,13 +16,15 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 Otwórz [localhost:8000](http://127.0.0.1:8000/). Gra nie wymaga instalowania paczek ani kompilacji. Publikuj przez HTTPS wszystkie pliki gry z katalogu głównego, w tym manifest, ikony i `sw.js`. Przy zmianie zasobów zwiększ numer `version` w `sw.js`, żeby odświeżyć kopię offline.
 
-## Kampania — V17–V20
+## Kampania
+
+Wybierz odpowiedź dotykiem albo klawiszem F lub V. Kwestię można przewinąć spacją lub Enterem. Po porażce wracasz do początku starcia. Aby poznać historię bez spoilerów, omiń plik `SPOILERS.js`.
 
 Traf trzema różnymi ciosami w krótkich odstępach, żeby uruchomić **Flow**. Czas zwolni na sekundę. Wskaż stronę klawiszem A lub D albo stuknij następny cel.
 
 Atakuj w biegu, zmień kierunek tuż przed ciosem albo rzuć przeciwnikiem w stronę pobliskiej ściany. Po wybiciu naciśnij L, żeby ruszyć za nim. Przytrzymany J przełamuje gardę.
 
-Przeciwnicy mają osiem stylów walki. Z czasem część z nich ucieka, poddaje się lub pomaga rannym. Ronin opuszcza gardę, a kolejne warstwy akompaniamentu milkną. Odbicie w finale korzysta z kombinacji, które udało ci się wykonać w tej kampanii.
+Przeciwnicy mają osiem stylów walki. Obserwuj ich ruchy i zmieniaj rytm ataków.
 
 ## Walka — V15 i V16
 
@@ -57,6 +59,6 @@ Na telefonie steruj lewym kciukiem. Przesuń palec z przycisku ataku w górę, w
 ## Kod
 
 - `index.html` zawiera interfejs, logikę gry i grafikę Canvas 2D. `arena.js` obsługuje fizykę walki i sparing.
-- `gates`, `bridges`, `outcomes` i `march` definiują fabułę, wybory i grupy przeciwników.
+- `narrative.js` obsługuje kampanię, `combat.js` taktykę walki, a `march` w `index.html` grupy przeciwników.
 - `tick`, `driveFoe` i `hit` obsługują walkę. `scenery` i `fighter` rysują lokacje i postacie.
 - `lacrimosa.mp3` to muzyka, a `hit1.wav`, `hit2.wav` i `hit3.wav` to dźwięki trafień.

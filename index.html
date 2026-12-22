@@ -40,14 +40,11 @@ h1{font:italic 1000 min(15vw,23vh)/.79 'Arial Black',Arial,sans-serif;margin:0 0
 #story{position:fixed;inset:0;display:flex;align-items:center;color:#fff3ce;background:linear-gradient(90deg,#150f1bfc 0%,#20101bf7 29%,#2c121aa6 51%,transparent 73%)}
 #book{width:min(54vw,830px);padding:5vh 3vw 5vh max(6vw,env(safe-area-inset-left));max-height:100%;overflow:auto;touch-action:pan-y}
 #book *{touch-action:pan-y}
-#folio{white-space:normal!important}#folio,#grudge{font:800 clamp(10px,1vw,14px)/1.3 Arial;letter-spacing:.18em;color:#ffad6d;white-space:pre-wrap}
+#folio{font:800 clamp(10px,1vw,14px)/1.3 Arial;letter-spacing:.18em;color:#ffad6d}
 #chapter{font:italic 1000 clamp(32px,4.4vw,82px)/.98 Arial;letter-spacing:-.05em;margin:.31em 0;text-wrap:balance}
 #passage,#verse{font:normal clamp(17px,1.56vw,26px)/1.45 Georgia,serif;text-wrap:pretty;margin:1em 0}
 #verse{font-style:italic;color:#ffd188;border-left:3px solid #fe5332;padding-left:1em}
 #story[data-page=vow] #verse{font-size:clamp(23px,2.4vw,42px);border:0;padding:0}
-#heat{height:4px;background:#ffe8b633;margin:9px 0 1.7rem;display:flex;gap:3px}
-#heat i{flex:1;background:#ffffff0b}
-#heat{background:repeating-linear-gradient(90deg,transparent 0 calc(6.66667% - 3px),#24131d calc(6.66667% - 3px) 6.66667%),linear-gradient(to right,#fdad5b,#f64329 var(--level),#ffe8b634 var(--level))}
 #paths{display:flex;gap:10px}
 #paths button{padding:1.04em .8em;min-height:45px;font:bold clamp(13px,1.18vw,20px)/1.15 Arial;flex:1;border-radius:4px;position:relative;overflow:hidden}
 #pathA{background:#ce321f;color:white;letter-spacing:.06em;text-transform:uppercase}
@@ -63,7 +60,6 @@ h1{font:italic 1000 min(15vw,23vh)/.79 'Arial Black',Arial,sans-serif;margin:0 0
  #chapter{font-size:clamp(25px,9vh,44px)}
  #passage,#verse{font-size:clamp(14px,3.8vh,19px);margin:.65em 0;line-height:1.26}
  #story[data-page=epilogue] #passage,#story[data-page=epilogue] #verse{font-size:clamp(13px,3.55vh,17px)}
- #heat{margin:5px 0 12px}
  #story[data-page=vow] #verse{font-size:clamp(20px,5vh,30px)}
  #paths button{padding:.75em .4em}
 }
@@ -79,7 +75,9 @@ h1{font:italic 1000 min(15vw,23vh)/.79 'Arial Black',Arial,sans-serif;margin:0 0
 #story[data-page=gate] #paths button{padding:.69em .45em;line-height:1.15}
 #story[data-page=gate] #paths small{display:block;color:#ffdfae;font:600 clamp(12px,1vw,16px)/1.2 Arial;text-transform:none;letter-spacing:0;margin-top:.38em}
 #story[data-page=gate] #pathA small{color:#fff3d4}
-#story[data-page=gate] #pathA{flex:1.15}
+#story[data-page=gate] #pathA{flex:1.85;text-transform:none;letter-spacing:0}
+#story[data-page=gate] #book{box-sizing:border-box}
+#story #folio{color:var(--signal,#ffad6d)}
 @media(max-width:460px){#story[data-page=gate] #pathB{font-size:12px}#paths{gap:6px}#folio{letter-spacing:.11em}}
 @media(max-height:460px){#story[data-page=gate] #book{padding-block:3vh}#story[data-page=gate] #paths button{padding:.5em .3em}}
 #labEntry,#labBar button{padding:10px 15px;background:#251823;color:#ffdf92;letter-spacing:1px;font-size:12px}
@@ -95,7 +93,6 @@ h1{font:italic 1000 min(15vw,23vh)/.79 'Arial Black',Arial,sans-serif;margin:0 0
 <canvas id=c></canvas><section id=menu><h1 id=logo>STICK<span>RUSH</span></h1><div id=info hidden></div><button id=go>KAMPANIA ▶</button><button id=legacy>POJEDYNEK</button><button id=labEntry>ARENA TESTOWA</button><button id=help>STEROWANIE</button><button id=redMode hidden>KREW</button></section>
 <section id=story hidden aria-live=polite><article id=book>
 <div id=folio></div><h2 id=chapter></h2><p id=passage></p><blockquote id=verse></blockquote>
-<div id=grudge></div><div id=heat></div>
 <div id=paths><button id=pathA></button><button id=pathB></button></div><div id=vowBar></div>
 </article></section>
 <div id=pad hidden>
@@ -228,6 +225,7 @@ function precisionInput(k){
  endSlow()
 }
 function strikePower(a,n){
+ if(!duel&&!lab)n=Math.round(n*(1+.045*shadeTier()))
  if(bonusTarget!==a||bonusLife<=0)return n
  bonusTarget=null;bonusLife=0;precise=.52
  boom(740,.19,.15);burst(a.x,F-a.y-84,gold,19)
@@ -620,116 +618,7 @@ function duelHud(){
 }
 
 $('legacy').onclick=()=>start(mode==='menu'||!duel)
-// Each gate pairs what the ronin sees with what he tells himself.
-// The same index controls the scene, both choices and the outcome of stopping here.
-const gates=[
-['Dług po ojcu','Po śmierci ojca w kopalni soli odziedziczyliście z bratem jego dług. Dziś cała zmiana odłożyła kilofy. Ren poszedł do wieży z jednym żądaniem. Dzieci mają przestać dziedziczyć długi. Miał wrócić w południe. Słońce już nisko. Straż zamyka most.','Kiedy zawalił się szyb, też kazali nam czekać. Matka czekała trzy dni.'],
-['Stary szyb','Za rogatką most urywa się nad wodą. Straż podniosła środkowe przęsło. Mara, twoja partnerka z kopalni, pokazuje ci wejście do chodnika pod rzeką. „Mogę cię przeprawić. Ale jeśli tam zejdziemy, reszta pójdzie za nami”.','Odkąd pamiętam, Mara trzyma drugi koniec liny. Z nią zejdę jeszcze raz.'],
-['Trzy dni ryżu','Wychodzicie prosto do spichlerza na drugim brzegu. Obżartuchy rozszarpują worki ryżu. Mara rozpoznaje znak waszej kopalni. To racje, które zarządca wstrzymał na czas strajku. Przez okno widać wieżę. Przy oknie stoi lampa sygnałowa.','Głodny człowiek zgodzi się na wszystko. Dziś damy naszym trzy dni do namysłu.'],
-['Pęknięte ogniwo','Tragarze opuszczają przęsło i wynoszą ryż do portu. Na wrotach Mara maluje pęknięte ogniwo, znak strajku. Z przystani nadbiega chłopak. Widział, jak Kiran prowadził Rena w kajdanach do wieży. Tragarze czekają, aż powiesz, co dalej.','Jeszcze rano nie znałem połowy tych ludzi. Teraz wystarczy, że podniosę rękę.'],
-['Słowo Kirana','Kiran dowodzi strażą na drodze do wieży. To on wyciągnął was z szybu w dniu śmierci ojca. „Kazałem go skuć, żeby poborcy przepuścili nas przez port. Ren rozmawia z radą. Pójdę po niego. Daj mi kwadrans”. Za nim szczękają zasuwy.','Ojcu też obiecali kwadrans. Wciąż pamiętam, jak długo paliła się jego lampa.'],
-['Syn','Kiran pada. Jego syn odciąga go pod ścianę. „Ojciec wracał po was do szybu dwa razy”. Kamień trafia cię w usta. Na dachach stoją sąsiedzi Kirana. Między nimi a twoimi ludźmi został już tylko wąski plac.','Jeśli cofnę się o krok, ci za mną przyjmą następny kamień.'],
-['Rok za głowę','Za placem czekają górnicy z nocnej zmiany. Poborca obiecał skreślić im rok pracy za długi, jeśli zatrzymają pochód. Jeden z nich podaje ci swój kwit. Ma troje dzieci. Przy najmłodszym imieniu atrament jeszcze lśni.','Wystarczy dojść do rady. Jutro ten człowiek sam zrozumie, dlaczego go uderzyłem.'],
-['Pismo brata','Przed sądem portowym dopada cię kurier. „Żyję. Rada zgodziła się skreślić długi dzieci. Potrzebuję świadka z naszej zmiany. Przyjdź sam. Ren”. Pod podpisem dwa kleksy. Wasz dziecięcy znak. Straż otwiera furtkę dla jednej osoby.','Wiem, że to on. Ale jeśli wejdę sam, kto obroni tych, którzy tu zostaną?'],
-['Rejestr','Przebijasz się z tłumem przez sąd. Skrybowie wybiegają tylną bramą z księgą dzieci. Mara czyta rozkaz na porzuconym stole. „Dostarczyć do wieży w celu unieważnienia”. Możesz puścić konwój albo odebrać mu księgę.','Ile razy widziałem, jak w drodze z jednego biurka na drugie znikało słowo „wolny”?'],
-['Pieczęć','Masz księgę. Na balkonie wieży staje Ren. „Kiran mówił prawdę! Podaj mi ją, czekają z pieczęcią”. Raizen otwiera drzwi dla ciebie i Mary. Reszta ma czekać na zewnątrz. Ludzie za tobą żądają, żebyś sam wziął pieczęć.','Ojciec podpisał krzyżykiem, bo nie umiał czytać. Ja chcę trzymać pieczęć.'],
-['Czyje dzieci','Po walce z Raizenem znajdujesz brata w szpitalu. Stemplujecie stronę za stroną. Na ostatniej są dzieci strażników. „Ich ojcowie bili nas za każdy grosz. Wyrwij ją!” — krzyczą tragarze. Ren cofa się z księgą za kordon sanitariuszy.','Swoim obiecałem wolność. Ich dzieciom niczego nie obiecywałem.'],
-['Nasza zmiana','Wyrwaną kartę rzucasz w ogień. Ren wyciąga ją gołą ręką i biegnie do rady bocznymi schodami. Na głównych stoi Mara z ludźmi w czerwonych opaskach. „Pamiętasz, co przysięgaliśmy nad ciałem twojego ojca? Żadne dziecko. Powiedziałeś wtedy żadne”.','Mara zawsze wiedziała, kiedy puścić linę. Dzisiaj będę musiał jej pomóc.'],
-['Pierwszy ton','Mijasz leżącą Marę. Ren bije w dzwon raz. To wezwanie na radę obu brzegów. Drugi ton stawia pod broń górników czekających za mostem. Trzeci każe im szturmować wieżę. Delegaci chcą pieczęci, żeby zatwierdzić ostatnią kartę.','Gdy oddam pieczęć, zostanie mi jeden głos. Tyle samo co poborcy.'],
-['Drugi ton','Rozpędzasz radę. Ren na balkonie czyta ocalałe nazwiska. Z dołu wołają, żebyś oddał mu pieczęć. Masz sznur w dłoni. Przy schodach straż i twoja własna zmiana stają razem, żeby powstrzymać cię przed drugim uderzeniem.','Kiedy usłyszą drugi ton, przypomną sobie, ilu nas jest.'],
-['Przy linie','Rozlega się drugi ton. Górnicy ruszają na most z kilofami. Oni, ratownik, który uczył cię wiązać węzły, odbiera ci sznur i cofa się pod belkę. „Chcesz wezwać ludzi do szturmu? Będziesz musiał mnie zrzucić”. Na balkonie Ren czyta dalej. Zostały trzy nazwiska.','Przez całe życie ktoś wydawał nam rozkazy. Chcę choć raz usłyszeć, jak wykonują mój.']
-]
-const secondVoice=[
-'Ren jest ode mnie młodszy o siedem minut. Matka zawsze uważała, że to wystarczy, żebym po niego poszedł.',
-'Światło jego lampy poznałbym w każdym chodniku.',
-'Widziałem, jak matka rozcieńczała zupę, ilekroć ktoś pukał do drzwi.',
-'W szybie słyszeli mój głos tylko najbliżsi. Dziś odpowiada mi cały port.',
-'Chciałbym mu wierzyć. Jeszcze bardziej chciałbym zobaczyć brata.',
-'Gdybym był tu sam, pozwoliłbym mu rzucić jeszcze raz.',
-'Jutro podziękuje mi za to, czego dzisiaj nie umie mi wybaczyć.',
-'Ren prosi o jednego świadka. Przyprowadzę mu tysiąc.',
-'Teraz ja będę pilnował, co w tej księdze zostanie po naszych ojcach.',
-'Kto ma pieczęć, ten może jutro zmienić zdanie. Niech to będę ja.',
-'Potrafię już wymówić słowo „wszyscy” i myśleć tylko o swoich.',
-'Dwanaście lat na jednej linie. Sądziłem, że zawsze pójdzie za mną.',
-'Nie oddam przy stole tego, co zdobyłem na schodach.',
-'Podniosłem rękę. Kiedyś ten gest wystarczał.',
-'Jeszcze jeden ton i nikt już nie zapyta, czy miałem rację.'
-]
-let told=0
-try{told=Number(localStorage.bellVoices)||0}catch{}
-// Outcome is indexed by completed chapters, before the next fight happens.
-const outcomes=[
-['Łódź powrotna','Siadasz przy rogatce. Przed zmierzchem przypływa Kiran z Renem. Rada prosi o świadka. Wracasz z nimi i stawiasz podpis tam, gdzie ojciec postawił krzyżyk. Rano dzieci po raz pierwszy dostają własne wypłaty.','Spóźnił się o cztery godziny. Przez każdą z nich zdążyłem go pochować.','Brat wysiadł z łodzi i miałem mu tyle do powiedzenia, że tylko go objąłem.'],
-['Opuszczony most','Prosisz Marę o biały kawałek płótna. Straż opuszcza przęsło, gdy widzi, że niesiecie rannego poborcę. W połowie drogi spotykacie Rena. Przyjechał po świadka. Do wieży idziecie razem.','Pierwszy człowiek, którego przeniosłem przez most, ważył mniej niż worek soli.','Dopiero z bliska zobaczyłem, że poborca jest młodszy od mojego brata.'],
-['Lampa w oknie','Zostawiasz wrota w spokoju. Mara wystawia w oknie lampę ze znakiem zmiany. Kiran odpowiada z wieży. Nocą prowadzi was do Rena. Po podpisaniu ugody pierwsze wozy z ryżem jadą do portu.','Przez całą drogę pod rzeką bałem się, że jego lampa zgasła.','Wystarczyło podnieść lampę, żeby ktoś po drugiej stronie mógł nas znaleźć.'],
-['Trzy dni','Zostajesz dzielić ryż. Wysyłasz chłopaka po wiadomość od Rena. Wraca z Renem. Brat rozciera nadgarstki. „Kiran skuł mnie na pokaz. Inaczej poborcy nie puściliby nas do rady”. Tego wieczoru port wybiera Marę na świadka.','Pierwszy raz od tygodnia matka nie dolała do garnka wody.','Pamiętam, że kiedy wrócił brat, miałem obie ręce w ryżu.'],
-['Kwadrans','Dajesz Kiranowi kwadrans. Po jedenastu minutach Ren otwiera zasuwę od środka. Po dwunastu besztacie się już jak dawniej. Na podpisanie ugody idzie z wami Kiran.','Cztery minuty zostały mi w kieszeni. Czasem myślę, ile mogłem w nich zmarnować.','Stałem pod drzwiami i liczyłem oddechy. Przy setnym usłyszałem jego głos.'],
-['Kamień','Odkładasz broń. Syn Kirana unosi drugi kamień. Po chwili prosi, żebyś pomógł mu znieść ojca z placu. Ludzie na dachach opuszczają proce. W szpitalu Ren przynosi ci miskę wody do obmycia rąk.','Niósł ojca za ramiona. Ja za nogi. Obaj szliśmy tak ostrożnie.','Chciałem powiedzieć, że mi przykro. Zapytał, czy umiem trzymać nosze.'],
-['Nocna zmiana','Oddajesz swój kilof górnikowi z kwitem. Nie ufa ci. Prowadzi cię pod strażą do rady. Ugodę podpisuje Mara. Zanim wrócisz do pracy, przez pół roku będziesz naprawiał domy na placu.','Przez pół roku znałem każdy dach w porcie od spodu.','Najdłużej naprawiałem okno, z którego poleciał pierwszy kamień.'],
-['Jeden świadek','Wchodzisz sam. Ren przyciąga cię do siebie. Kiedy po podpisaniu ugody wychodzisz na plac, twoi ludzie pytają, ile ci zapłacono. Do domu wracasz boczną ulicą.','Zaufałem bratu o godzinę za późno, żeby zaufali mi przyjaciele.','W domu czekały dwie miski. Na ulicy nikt już na mnie nie czekał.'],
-['Droga papieru','Przepuszczasz konwój. Wieczorem Ren przynosi ostemplowaną księgę. Na schodach sądu czekają rodziny rannych. Czytasz im nazwiska dzieci. Potem one czytają ci nazwiska swoich bliskich.','W jednej księdze brakło miejsca na radość i żal. Musieliśmy założyć drugą.','Całe życie uczyłem się czytać. Tej nocy nauczyłem się nie przerywać.'],
-['Dwa podpisy','Wchodzicie z Marą. Raizen przykłada pieczęć do każdej strony. Gdy wychodzicie, tłum rozstępuje się przed nią. Ciebie zatrzymuje straż. Mara obiecuje zeznawać. „Powiem wszystko. O ryżu też”.','Całe szczęście, że drugim świadkiem była ona. Ja pamiętałem już tylko własne racje.','Zapytałem, czy stanie po mojej stronie. Powiedziała, że stanie obok.'],
-['Ostatnia karta','Podajesz Renowi pieczęć. Brat stempluje ostatnią stronę, tę z nazwiskiem syna Kirana. Tragarze zrywają ci z ramienia czerwoną opaskę. Ren tnie ją na paski. W szpitalu skończyły się bandaże.','Jeszcze rano ten skrawek płótna wystarczał, żeby ruszyć z miejsca cały port.','Pierwszy raz widziałem, żeby ktoś tak ostrożnie rozcinał sztandar.'],
-['Drugi koniec','Oddajesz Marze pieczęć. Ostatnia karta wraca do księgi. Rada odbiera ci prawo dowodzenia i wysyła do pracy przy odbudowie szpitala. Pierwszego dnia na rusztowaniu ktoś sprawdza twój węzeł. Mara.','Nie powiedziała, że mi wybacza. Pociągnęła za linę dwa razy. Mogłem schodzić.','Znowu byłem na jej linie. Tym razem nie pytałem, kto prowadzi.'],
-['Jeden głos','Składasz pieczęć na stole. Delegaci przyjmują ostatnią kartę. Potem głosują nad tym, czy masz stanąć przed sądem za napaść na szpital. Wniosek przechodzi jednym głosem. Ren głosował za.','Ojciec marzył, że kiedyś głos górnika będzie tyle wart.','Długo patrzyłem na podniesioną rękę brata. Przecież sam uczyłem go głosować.'],
-['Przecięta lina','Przecinasz sznur. Ren kończy czytać. Górnicy słyszą wśród nazwisk dzieci sąsiadów i powoli odkładają kilofy. W porcie wciąż płoną domy. O świcie sam zgłaszasz się przed sądem.','Dzwon ucichł od razu. Miasto dopiero nad ranem.','Pierwszą noc bez rozkazów spędziłem, podając wiadra z rąk do rąk.'],
-['Trzy nazwiska','Oni podaje ci nóż. Przecinasz sznur przy jego pasie. Na dole Ren wyczytuje ostatnie trzy nazwiska. Górnicy rozchodzą się. Kiedy straż prowadzi cię przez most, nikt nie zdejmuje czapki.','Pozwoliłem bratu dokończyć zdanie. Tyle zostało mi do zrobienia z całą tą siłą.','Przez całe życie wiązałem węzły. Najwięcej kosztowało mnie przecięcie jednego.'],
-['Trzeci ton','Rozbijasz odbicie. Otwierasz dłoń. Ciężar ratownika szarpie liną. Trzeci ton zagłusza ostatnie nazwiska. Górnicy zdobywają dla ciebie wieżę. Rok później jako naczelnik podpisujesz nakaz odbudowy mostu. Koszt podzielą między dzieci tych, którzy zginęli w szturmie. Urzędnik podsuwa ci pieczęć.','Poznałem ten druk. Kiedyś w rubryce «syn» widniało moje imię.','Tym razem umiałem przeczytać każde słowo. Podpisałem.']
-]
-// branch text, inner voice, alternative action, consequence, reflection
-const bridges=[
- ['Poborca rozpoznaje cię po numerze na rękawie. „Przepuszczę cię, jeśli zostawisz broń”.','Z pustymi rękami mój ojciec szedł prosić o pomoc.','Oddaj broń','Poborca chowa twój miecz pod ladą. Ren wraca właśnie z rady. Przez godzinę stoicie przy ladzie i obaj próbujecie sobie przypomnieć, o co się pokłóciliście rano.','Czekałem na niego od południa. Kiedy wrócił, nie spytałem o godzinę.'],
- ['Za plecami poborców straż zatrzaskuje kratę. W budce jest dźwignia. Po drugiej stronie ktoś woła, żebyś zaczekał.','Słyszę już tylko zgrzyt zasuw.','Zawołaj brata','Wołasz Rena. Odpowiada przewoźnik, który widział go w wieży. Zabiera cię tam łodzią. Twój brat potrzebuje świadka. Jeszcze zdążysz.','Zawołałem jednego człowieka. Odpowiedział mi obcy.'],
- ['Nietoperze uciekają przed czymś w głębi szybu. Mara znajduje na ścianie stary sygnałowy przewód. Dwa szarpnięcia i załoga wyciągnie was na powierzchnię.','Na drugim brzegu ktoś może właśnie zamykać za nim drzwi.','Szarpnij dwa razy','Wyciągają was przy rogatce. Wracacie z Marą cali w pyle, prosto w ramiona Rena. Długo śmiejecie się z tego, jak bardzo przypominacie ojca.','Tyle lat uczyłem się wzywać pomoc. Wreszcie to zrobiłem.'],
- ['Woda dochodzi do kolan. Po drugiej stronie gniazda widać światło spichlerza. Mara wyciąga rękę po lampę. „Znam dłuższe przejście”.','Z każdą minutą trudniej mi uwierzyć, że wciąż mam czas.','Idź za Marą','Mara prowadzi was do wyjścia przy przystani. Jest już noc. Ren czeka tam z dwoma kocami. Znał was wystarczająco dobrze, żeby wiedzieć, że przyjdziecie razem.','Dłuższą drogą też zdążyliśmy.'],
- ['Bestie dopadły worków. Przez wyłom możesz wypchnąć kilka wozów z zapasami. Do reszty trzeba będzie przejść pośród kłów.','Na końcu kolejki też będą głodni.','Ratuj wozy','Zabieracie tyle, ile udźwigną wozy. W porcie nikt nie pyta, kto pierwszy wpadł na pomysł zup dla całej ulicy. Przez trzy dni jecie z jednego kotła.','Wiedziałem, ile waży worek. Nigdy nie liczyłem, ile mieści misek.'],
- ['Bestie uciekły. Straż spichlerza zgadza się wydać ryż, jeśli ktoś pokwituje odbiór własnym nazwiskiem. Mara ostrzega, że doliczą to do długu.','Dość już nazwisk w ich księgach.','Podpisz kwit','Piszesz swoje nazwisko. Za tobą podpisuje się Mara, potem cała kolejka. Urzędnik musi przynieść czysty arkusz. Nazajutrz Ren zabiera go na posiedzenie rady.','Nigdy wcześniej nie widziałem tylu ludzi pod jednym długiem.'],
- ['Z molo widać łódź straży. Wioślarz potwierdza, że Ren był skuty. Dodaje, że sam wsiadł do łodzi.','Brat poszedłby dobrowolnie nawet do klatki, gdyby sądził, że nas tym ocali.','Wysłuchaj wioślarza','Wioślarz pamięta, co Ren powiedział Kiranowi. „Tylko luźno. Muszę móc pisać”. Każesz ludziom zostać. Do wieży płyniesz sam.','W mojej opowieści brakowało jednego zdania.'],
- ['Łowcy zbiegów ustępują, ale pochód rośnie. Mara pyta, czy wolno jej odesłać do domu tych, którzy chcą wrócić.','Jeśli rozproszymy się teraz, wyłapią nas po jednym.','Rozejdźcie się','Pozwalasz ludziom odejść. Zostaje sześć osób. Straż bierze was za delegację i wpuszcza na rozmowy. Ren robi wam miejsce przy stole.','Sześć osób zostało z własnej woli. Pamiętam wszystkie imiona.'],
- ['Przez szparę w tarczach widzisz zegar. Od prośby Kirana minęły dwie minuty.','Każda minuta pod tą bramą należy do nich.','Zaczekaj pod bramą','Siadasz na bruku. Kiran odsyła tarczowników. Kiedy z wieży wychodzi Ren, obaj wstajecie tak szybko, że zderzacie się ramionami.','Nie wiedziałem, co zrobić z rękami. Schowałem je w kieszeniach.'],
- ['Kiran odsyła ostatnich ludzi. Zdejmuje hełm. Na skroni ma bliznę po kamieniu, który spadł na niego, gdy po was wracał.','Spłacę mu ten dług, kiedy zobaczę brata.','Przyjmij jego słowo','Kiran siada obok. Pokazuje ci, jak wiąże sznur trzema palcami. Ren zastaje was nad tym samym węzłem, nad którym ślęczeliście jako dzieci.','Uwierzyłem dłoni, którą pamiętałem z ciemności.'],
- ['Z jednej z bram wynoszą rannych. Nosiciele wody proszą o przejście. Ktoś za tobą mówi, że pod noszami przemycają broń.','Nauczyłem się sprawdzać nawet to, czego wolałbym nie wiedzieć.','Przepuść nosze','Pod pierwszymi noszami ukryto tylko bukłak. Przy drugich brakuje człowieka. Zajmujesz jego miejsce. W szpitalu przynoszą ci list od Rena.','Na końcu placu bolały mnie ręce. Przestały zaciskać się w pięści.'],
- ['Na barykadzie syn Kirana owija ostatni kamień skrawkiem koszuli ojca. Z tej odległości nie może chybić.','Nie pozwolę, żeby wybrał za nas obu.','Stań bez broni','Kamień rozcina ci policzek. Chłopak czeka na odwet. Podnosisz skrawek płótna i mu go oddajesz. Dopiero wtedy zaczyna płakać.','Miał po ojcu oczy. Głos już zupełnie własny.'],
- ['Nadzorcy zabrali górnikom kwity. Jeśli pochód stanie, obiecują je zwrócić. Nikt nie chce pierwszy opuścić kilofa.','Jeden krok naprzód i to oni zaczną się bać.','Opuść kilof','Mara robi to samo. Z nocnej zmiany odpowiada wam stuk odkładanego żelaza. Nadzorcy odchodzą z kwitami. Następnego dnia obie zmiany idą po nie razem.','Najgłośniej zabrzmiał drugi kilof.'],
- ['Ostatnią barykadę trzyma twoja dawna brygada. Jeden z górników związał rękawy, żebyś rozpoznał go z daleka. Robiliście tak w pyle.','Widzę go. Chciałbym, żeby było ciemniej.','Rozpoznaj go po imieniu','Wołasz go po imieniu. Odpowiada numerem twojej lampy. Rozbieracie barykadę z dwóch stron. Do rady idziecie razem, choć przez całą drogę milczycie.','Zanim dostałem numer, miałem imię. On też.'],
- ['Przy furtce zostaje kurier. Pokazuje ci drugi kleks. „Pytał, czy jeszcze pamiętasz”.','Pamiętam. Dlatego nie zostawię go tam samego.','Odeślij odpowiedź','Stawiasz dwa kleksy na odwrocie kartki. Ren schodzi z wieży i odczytuje ugodę na placu. Ludzie słuchają go w zupełnej ciszy.','Dwie krople atramentu przeszły tam, gdzie utknął cały pochód.'],
- ['W dziedzińcu tłum napiera na drzwi sądu. Od środka słychać przesuwanie ciężkich szaf. Mara prosi, żebyś wpuścił ją pierwszą.','Długo czekałem, aż te drzwi ustąpią przede mną.','Wyślij Marę','Mara wraca z rejestrem i dwoma skrybami. Na placu każdy może zobaczyć, jak skreślają dług jego dzieci. Ty stoisz z tyłu.','Tego dnia potrafiłem już ustąpić miejsca.'],
- ['Wóz traci koło. Najstarszy skryba prosi, żebyś podtrzymał skrzynię. Na wieku widzisz nazwisko ojca.','Nawet po śmierci musiał ciągnąć za nimi tę skrzynię.','Pomóż skrybie','Niesiecie skrzynię do wieży na drągu. Skryba rozpoznaje nazwisko i pamięta datę wypadku. To on przed laty przepisał dług. Tym razem patrzysz mu na ręce.','Znał datę. Powiedziałem mu, jak miał na imię ojciec.'],
- ['W strażnicy między tobą a księgą stoi już tylko kilku ludzi. Jeden proponuje, żebyś szedł obok wozu aż do rady.','Nie chcę już iść obok.','Eskortuj wóz','Idziesz obok woźnicy. Na schodach wieży Ren zabiera księgę. Po latach opowiada, że nigdy wcześniej nie widział cię równie zmęczonego.','Najcięższy był ostatni odcinek. Szedłem z pustymi rękami.'],
- ['Na dziedzińcu Raizen pokazuje pieczęć. Chce przyłożyć ją na oczach tłumu. Twoi ludzie domagają się, żeby najpierw oddał ją tobie.','Jeśli nas rozdzieli, każe aresztować tych na dole.','Zostań świadkiem','Raizen stempluje księgę na bruku. Ren pokazuje tłumowi każdą stronę. Gdy kończy, straż zabiera cię na przesłuchanie. Nikt nie próbuje jej zatrzymać.','Tym razem ludzie przyszli zobaczyć własne nazwiska.'],
- ['Raizen staje sam przed wejściem do szpitala. Tam rada schroniła się z Renem. „Przyłożymy pieczęć razem. Oboje będziemy trzymać za uchwyt”.','Chcę poczuć w dłoni cały jej ciężar.','Podziel się władzą','Przy ostatniej stronie trzęsą wam się dłonie. Pieczęć wychodzi krzywo, ale jest ważna. Raizen zostaje w szpitalu. Ty czekasz na sąd w celi pod nim.','Przez chwilę musieliśmy ufać sobie nawzajem.'],
- ['Pomiędzy noszami leży ranny z twojej zmiany. Prosi cię, żebyś przepuścił sanitariuszkę. Za nią biegnie Ren z księgą.','Jeśli zgubię go teraz, nigdy już nie dostanę tej strony.','Ustąp noszom','Cofasz ludzi pod ścianę. Ren wraca po pieczęć, a ty zostajesz przy noszach. Ranny zasypia z dłonią zaciśniętą na twoim rękawie.','Trzymał mnie słabiej, niż myślałem. Zostałem do rana.'],
- ['Przy piecu Ren zasłania rejestr własnym ciałem. Od kartki dzieli cię jeden krok i ostatni szereg białych opasek.','To tylko papier. Dlaczego wszyscy tak kurczowo się go trzymają?','Ostempluj kartę','Sam przykładasz pieczęć. Ren sprawdza każdą literę. Gdy chcesz go objąć, odruchowo zasłania twarz.','Od dawna wiedziałem, że ludzie się mnie boją. O nim nie wiedziałem.'],
- ['Na półpiętrze ktoś rozwija linę w poprzek schodów. Poznajesz splot. Mara uczyła go wszystkich nowych na zmianie.','Wiem, w którym miejscu pęknie.','Zatrzymaj pościg','Oddajesz pieczęć najmłodszemu z tragarzy. Wspina się po linie i znika za zakrętem. Po chwili z góry słychać oklaski.','Z dołu brzmiały inaczej.'],
- ['Mara staje przed tobą sama. „Jeśli jeszcze cokolwiek znaczy dla ciebie nasza przysięga, daj mi tę pieczęć”.','Tylko ona wie, czego boję się najbardziej.','Dotrzymaj przysięgi','Kładziesz pieczęć w jej dłoni. Mara zanosi ją Renowi. Wraca po ciebie ze strażą. Prosi, żeby nie zaciskali kajdan na starej bliźnie.','Pamiętała o bliźnie nawet wtedy.'],
- ['Delegaci proszą, żebyś usiadł. Przy stole zostało jedno wolne krzesło. Obok siedzi człowiek, który przepisał na ciebie dług ojca.','Zbyt długo stałem przed jego biurkiem.','Usiądź przy nim','Przy ostatniej karcie skryba głosuje razem z tobą. Potem żąda sądu za rannych w szpitalu. Po raz drugi głosujecie tak samo.','Zabrało mi pół życia, żeby dosiąść się do tego stołu.'],
- ['Na podłodze leży przewrócony stół. Ren pochyla się nad osmaloną kartą. Ktoś podaje mu lampę, żeby mógł odczytać drobne pismo.','Wystarczy zgasić lampę.','Przytrzymaj lampę','Trzymasz lampę nad kartą, aż Ren spisze nazwiska. Radę przenoszą do portu. Ciebie wyprowadzają tylnym wyjściem.','Pierwszy raz od śmierci ojca bałem się, że zabraknie oliwy.'],
- ['Za oknem górnicy czekają na znak. Jeden z nich trzyma na ramionach córkę, żeby mogła zobaczyć brata czytającego na balkonie.','Jeśli mnie słyszą, pójdą za mną.','Odejdź od sznura','Oddajesz Renowi pieczęć przez okno. Pierwsze nazwisko, które rozpoznajesz wśród okrzyków ulgi, należy do córki górnika. Wieczorem ten sam człowiek zeznaje przeciw tobie.','Miał prawo do jednego i drugiego.'],
- ['Jeszcze chwilę temu na schodach bili się ludzie z obu brzegów. Teraz wspólnie próbują odciągnąć cię od liny. W twojej dłoni zostaje ostrze.','Potrafię jeszcze zmusić ich do posłuchu.','Przetnij linę','Przecinasz linę. Trzech ludzi upada razem z tobą. Podnoszą się i wiążą ci ręce tym, co zostało ze sznura. Na dole Ren kończy czytać.','Ten sam sznur mógł przywołać armię.'],
- ['Ratownicy cofają się pod belkę. Oni przypina sznur do pasa. Pamiętasz, jak uczył was chwytać spadającego człowieka. Teraz stoi nad przepaścią.','Został jeden człowiek między mną a dzwonem.','Podaj mu rękę','Chwytasz ratownika za pas. Razem schodzicie z belki. Ren dostaje pieczęć. Kiedy przychodzą po ciebie strażnicy, Oni sam sprawdza ich węzły.','Nie uratowałem miasta. Utrzymałem jednego człowieka.'],
- ['Oni spada. Chwytasz sznur, zanim poruszy serce dzwonu. W wypolerowanym brązie widzisz siebie z poranka. „Po kogo tu przyszedłeś?” — pytasz. Odbicie odpowiada głosem brata. „Po ciebie”.','Jeśli uciszę jeszcze ten jeden głos, wszystko się skończy.','Podciągnij go','Odpowiadasz odbiciu. „Po brata”. Ciągniesz ratownika w górę. Ren wiąże sznur wokół belki, potem wyjmuje ci z dłoni pieczęć. Przed sądem obaj składacie zeznania.','Nie odzyskałem tamtego poranka. Zdążyłem ocalić człowieka, którego zepchnąłem.']
-]
-
-const paths14=[
- ['Sforsuj rogatkę','Poczekaj na Rena'],
- ['Przebij się przez szyb','Poproś o rozejm'],
- ['Odbij zapasy','Daj sygnał lampą'],
- ['Poprowadź pochód','Wyślij posłańca'],
- ['Przełam straż','Daj mu kwadrans'],
- ['Uderz na plac','Odłóż broń'],
- ['Rozbij blokadę','Oddaj się w ich ręce'],
- ['Wejdź z tłumem','Wejdź sam'],
- ['Odbierz księgę','Przepuść konwój'],
- ['Wpuść tłum','Idź z Marą'],
- ['Przełam kordon','Podaj pieczęć bratu'],
- ['Ścigaj Rena','Zaufaj Marze'],
- ['Wtargnij na obrady','Oddaj pieczęć'],
- ['Odepchnij straż','Przetnij sznur'],
- ['Przełam kordon','Pozwól Renowi skończyć']
-]
-let panel=$('story'),vowTime=0,checkpoint=null,reading=0
-try{reading=Number(localStorage.bellVerses14)||0}catch{}
+let panel=$('story'),vowTime=0,checkpoint=null
 function toll(){
  if(mute||!ac||!master)return
  let now=ac.currentTime
@@ -745,36 +634,11 @@ function page(kind,tag,title,body,quote,one,two){
  $('verse').textContent=quote?'„'+quote+'”':'';$('verse').hidden=!quote
  $('pathA').textContent=one;$('pathB').textContent=two;$('pathB').hidden=!two
  $('book').scrollTop=0
- let heat=['Nieufność','Gniew','Nienawiść','Odwet'][shadeTier()]
- $('grudge').textContent=heat.toUpperCase()
- $('heat').hidden=true;$('grudge').hidden=kind!=='gate'
- if(kind==='gate'){
- let [strike,stop]=road%3?[road===44?'Ucisz odbicie':road===43?'Zepchnij go':rosterAction(),interlude()[2]]:paths14[chapter()]
- $('pathA').innerHTML='Fight<small>'+strike+'</small>'
- $('pathB').innerHTML='Violence is not the answer<small>'+stop+'</small>'
- }
-}
-function rosterAction(){
- return ['Rozbij straż','Wyłam kratę','Zejdź głębiej','Idź na wprost','Odbij zapasy','Wypędź straż','Ruszaj do portu','Utrzymaj pochód','Przełam tarcze','Pokonaj Kirana','Przeszukaj nosze','Przełam opór','Przepędź nadzorców','Rozbij brygadę','Wedrzyj się na dziedziniec','Wyważ drzwi','Przejmij wóz','Odbierz księgę','Przejmij pieczęć','Pokonaj Raizena','Zatrzymaj nosze','Odbierz kartę','Przetnij linę','Pokonaj Marę','Wyrzuć delegatów','Rozbij pikietę','Zwołaj górników','Uderz drugi raz'][chapter()*2+road%3-1]
 }
 function askGate(){
- wait=0;let ch=chapter(),[title,body]=gates[ch]
- if(road%3){title=march[road].name;body=interlude()[0]}
+ wait=0
  checkpoint={hp:p.hp,weapon:p.weapon&&{...p.weapon},energy,storm,rounds,slain,score,best,serial,moves:memory14.slice(),skills:new Map(repertoire)}
- if(road===36||road===42){audio();toll()}
- page('gate','DZWON NA MOŚCIE    /    '+(road===44?'CISZA':places[ch].toUpperCase()),title,body,'','Fight','Violence is not the answer')
-}
-function takeRoad(){
- let [title,,quote]=gates[chapter()]
- if(road%3){title=march[road].name;quote=interlude()[1]}
- else{
- if(told&(1<<chapter()))quote=secondVoice[chapter()]
- told^=1<<chapter()
- try{localStorage.bellVoices=told}catch{}
- }
- page('vow','GŁOS RONINA',title,'',quote,'Dalej  →','')
- vowTime=clamp(quote.length*.047,2.4,5);$('vowBar').style.setProperty('--span',vowTime+'s')
- audio();boom(125,.27,.12)
+ campaign.show()
 }
 function enterGate(){
  if(mode!=='vow')return
@@ -782,18 +646,6 @@ function enterGate(){
  Object.assign(p,bodyPhysics(p.mass),{travelDash:null,lockedStrike:false})
  panel.hidden=true;wait=0;alarm=0;combo=life=chain=seq=0;p.dx=p.v=p.y=p.stun=p.anim=0;p.inv=.45;p.x=W*.38
  keys={};queue=[];spawn();screen('play')
-}
-function epilogue(){
- let [title,body,q1,q2]=outcomes[road===45?15:chapter()]
- if(road<45&&road%3){
- let b=interlude();title=b[2];body=b[3];q1=b[4];q2=['Odwróciłem się. Po raz pierwszy zobaczyłem, kto za mną szedł.','Nie wszystkie ślady można zatrzeć. Mogłem przynajmniej nie zostawić następnego.','Długo jeszcze budziłem się z zaciśniętą pięścią.'][shadeTier()%3]
- }
- let seen=false
- try{seen=localStorage['ending14_'+road]==='1';localStorage['ending14_'+road]=seen?'0':'1'}catch{}
- record=max(record,score)
- try{localStorage.rush=record}catch{}
- page('epilogue','EPILOG    /    DZWON NA MOŚCIE',title,body,seen?q2:q1,'Od początku','Menu')
- if(road===45)toll();else boom(167,.52,.085)
 }
 function retryGate(){wipe();
  let c=checkpoint
@@ -804,21 +656,22 @@ function retryGate(){wipe();
  askGate()
 }
 $('pathA').onclick=()=>{
- if(mode==='gate')takeRoad()
+ if(mode==='gate')campaign.answer(false)
  else if(mode==='vow')enterGate()
  else if(mode==='epilogue')start(false)
 }
 $('pathB').onclick=()=>{
- if(mode==='gate')epilogue()
+ if(mode==='gate')campaign.answer(true)
  else if(mode==='epilogue'){panel.hidden=true;screen('menu')}
 }
 function drawBook(){
  g.drawImage(bg,0,0,W,H)
  let portrait=H>W,x=portrait?W*.5:W*.746,y=portrait?H*.216:F*.435
  if(portrait)dot(g,x,y,min(W*.28,H*.154),gold)
- g.fillStyle='rgba(87,0,31,'+(wave*.029)+')';g.fillRect(0,0,W,H)
+ campaign.light()
  g.save();g.translate(x,y)
  let z=portrait?min(W*.00172,H*.00091):min(W*.00131,H*.00163,1.66);g.scale(z,z)
+ if(campaign.projection()){g.restore();return}
  let color='#21101b',lit='#ad472c'
  for(let f of [-1,1]){
  line(g,color,16,96*f,-125,102*f,184)
@@ -831,7 +684,7 @@ function drawBook(){
  poly(g,color,[-60,20,-51,9,-45,-46,-34,-63,-15,-69,15,-69,34,-63,45,-46,51,9,60,20,60,27,-60,27])
  for(let h of [-47,-40,6,16])line(g,lit,2,-(h<0?37:48),h,h<0?37:48,h)
  dot(g,0,-15,14,lit);dot(g,0,-15,11,color)
- line(g,color,6,0,26,0,mode==='epilogue'&&[39,41].includes(road)?48:123)
+ line(g,color,6,0,26,0,mode==='epilogue'?48:123)
  for(let i=0;i<2;i++){
  let h=40+i*6,b=sin(t*3+i)*8
  poly(g,red,[-5,h,-33,h+b,-79,h-b-8,-116,h+b,-86,h-b+6,-42,h+b+13,5,h+8])
@@ -844,17 +697,13 @@ function drawBook(){
 }
 
 function start(vs=false){
+if(!vs)campaign.reset()
 resetCombat();repertoire.clear()
 road=night=0;memory14=[];echoes14=[];roster=null;wipe();panel.hidden=true;checkpoint=null;execution=bufferKill=null;kickAge=1;try{music.currentTime=0}catch{}resetArena();landDust=[];endSlow();slowReady=true;precise=bonusLife=0;bonusTarget=null;duel=vs;airCount=spinTime=spinWave=0;spinVictims=[];energy=storm=rounds=pulse=follow=counter=0;lock=null;ghosts=[];rings=[];p=actor(W*.38);E=[];fx=[];wave=score=best=combo=life=chain=seq=stopT=shake=wait=clock=alarm=0;queue=[];if(duel){screen('play');prep()}else askGate()}
 const arsenal=[
  {name:'KATANA',reach:178,bonus:10,delay:.135,color:'#96edff',uses:24},
  {name:'KOSTUR',reach:215,bonus:6,delay:.17,color:'#fed173',uses:32},
  {name:'MŁOT',reach:167,bonus:21,delay:.29,color:'#ff9360',uses:16}
-]
-const calls=[
- '„Z rozkazu rady. Most zamknięty!”','„Zgaś lampę! Lecą do światła!”','„Ryż jest własnością wieży!”','„Otworzył spichlerz. Brać go!”','„Daj mi te piętnaście minut!”',
- '„To za ojca!”','„Cały rok mniej w szybie!”','„Wpuścić tylko jednego!”','„Chrońcie księgę!”','„Zostaw pieczęć na stole!”',
- '„Ren, schowaj księgę!”','„To ja, Mara. Spójrz na mnie.”','„Połóż pieczęć i usiądź.”','„Osłonię cię, górniku.”','„Pamiętasz ten węzeł?”'
 ]
 const colors={g:'#ffd073',w:'#80ccdb',r:'#ff4322',h:'#fff8e4',u:'#ffdf85'}
 let part=0,stones=[],speech='',speechTime=0,roster=null
@@ -876,7 +725,6 @@ const march=[
  ['u|Pod wieżą|T215P4P6T25T4','u|Oni|3','s|Odbicie|X']
 ].flat().map(str=>{let [flag,name,units]=str.split('|');return {flag,name,units}})
 function chapter(){return min(14,Math.floor(road/3))}
-function interlude(){return bridges[chapter()*2+road%3-1]}
 function shadeTier(){return duel?0:road>=32?3:road>=19?2:road>=8?1:0}
 const craft=['','Czwarty atak kończy serię kopnięciem','Po trzech trafieniach cień powtórzy cios','Meteor rozbija też pobliskich wrogów']
 function beginPart(){
@@ -886,13 +734,14 @@ function beginPart(){
  let count=part===0&&wave<4?2:wave>=9?4:3
  while(E.length<count&&reserve.length)spawnFoe(reserve.shift())
  let boss=E[0].type===3
- speech=boss||part===0?calls[wave-1]:''
+ speech=campaign.voice()
  if(wave===1&&part===2)speech='Tarcza  •  Wybij, chwyć lub zajdź od tyłu'
  if(wave===6&&part===1)speech='Kamienie  •  Skocz lub użyj Błysku'
  if([8,19,32].includes(road))speech=craft[shadeTier()]
- if(road===44){walls=[0,0];speech='„Znam wszystkie twoje ruchy.”';p.weapon=null;floorGear=[];p.hp=100;p.x=W*.26;energy=storm=0}
+ if(road===44){walls=[0,0];p.weapon=null;floorGear=[];p.hp=100;p.x=W*.26;energy=storm=0}
+ campaign.opening()
  if(boss&&music.readyState>=1)try{music.currentTime=29.376}catch{}
- speechTime=3.1;announce(roster.name.toUpperCase(),1.42);boom(boss?74:112,.36,.19)
+ speechTime=3.1;announce(campaign.title().toUpperCase(),1.42);boom(boss?74:112,.36,.19)
 }
 function marchHud(){
  if(!roster)return
@@ -1403,7 +1252,7 @@ function gearHUD(){
 
 function press(k){if(!mute&&!mediaFallback&&(!ac||ac.state!=='running'))audio();if(k==='p'||k==='escape'){if(mode==='play')screen('pause');else if(mode==='pause')screen('play');return}
 if(['gate','vow','epilogue'].includes(mode)){
- if(k==='f'&&mode==='gate'||mode==='vow'&&(k==='enter'||k===' '))$('pathA').click()
+ if(k==='f'&&mode==='gate'||$('pathB').hidden&&(k==='enter'||k===' '))$('pathA').click()
  else if(k==='v'&&mode==='gate')$('pathB').click()
  return
 }
@@ -1437,6 +1286,7 @@ function key(e){return ({arrowleft:'a',arrowright:'d',arrowup:lab?'w':'arrowup',
 onkeydown=e=>{if(e.metaKey||e.ctrlKey)return;
 if(lab&&e.target instanceof HTMLSelectElement)return
 if(!panel.hidden&&(e.key==='Tab'||(e.key==='Enter'||e.key===' ')&&(e.target===$('pathA')||e.target===$('pathB'))))return;
+if(!panel.hidden&&e.key===' '){e.preventDefault();if(!e.repeat)press(' ');return}
 e.preventDefault();if(!e.repeat)press(key(e))}
 onkeyup=e=>releaseKey(key(e))
 const zone=$('zone'),stick=$('stick'),knob=$('knob'),ult=$('ult'),lift=$('lift')
@@ -1838,6 +1688,7 @@ function scenery(){
 
 function weather(){
  scenery()
+ campaign.backdrop()
  if(wave<6||road===44)return
  g.fillStyle=wave<=10?'#17458038':'#69011c31';g.fillRect(0,0,W,F)
  if(wave<=10){
@@ -1871,6 +1722,7 @@ if((e.role==='brute'||e.role==='lancer')&&e.wind>0&&e.wind<.28&&!strong&&kind!==
 }
 if(e.mirror&&!e.breakAt&&e.stun>0&&kind!=='counter')e.breakAt=clock+.51
 if(e.mirror&&e.hp<e.max*.57&&!e.reversed){
+ campaign.turn()
  e.reversed=true;e.breakAt=clock+.13;e.replay=mirrorMoves().reverse()
  e.x=clamp(p.x-p.f*119,37,W-37);e.stun=e.y=e.v=e.dx=e.wind=0;e.cd=.05;burst(e.x,F-69,gold,20);announce('ODBICIE',.56);return
 }
@@ -1940,6 +1792,7 @@ function fatalInput(k,a=prey()){
 }
 function fatalStrike(m){
  let {a,k,f,x}=m
+ if(!duel)campaign.strike('fatal')
  m.hit=true;spray(a,f,4,k==="k"?-1.57:k==="j"?-.43:-.18,true);let damage=min(a.hp,duel?68:a.type===3?108:a.hp)
  a.hp-=damage;combo++;life=2.4;best=max(combo,best);score+=damage*min(12,combo)
  if(!a.hp){
@@ -2068,7 +1921,7 @@ let x=e.x+f*72;if(x>W-30||x<30)x=e.x-f*72
 if(lab)vanish(x,e.y)
 else beginDash(p.x+f*clamp(abs(e.x-p.x)-65,0,210),e.y)
 p.f=Math.sign(e.x-p.x)||f;p.v=e.v;lock=e;follow=.53
-if(dodge){counter=.46;p.inv=.48;energy=min(100,energy+12);announce('KONTRA!');dodge.wind=0;dodge.stun=.46}
+if(dodge){counter=.46;p.inv=.48;energy=min(100,energy+12);announce('KONTRA!');dodge.wind=0;dodge.stun=.46;if(!lab)campaign.evade(dodge)}
 }else{p.f=dir||p.f;if(lab)vanish(p.x+p.f*210,p.y);else beginDash(p.x+p.f*210,p.y)}
 pose('dash',.13);boom(570,.17);return}
 if(k==='i'||k==='s'&&! (p.y>8||p.v>0)){
@@ -2258,13 +2111,13 @@ else driveFoe(a,storm?d*.32:d)
 }
 if(a.run)a.step+=d*(a===p?16:9)*abs(a.run)
 }
-if(!lab&&!storm){campaignStep(d);witnessDefeat();footwork(p)}
+if(!lab&&!storm){campaignStep(d);campaign.update(d);witnessDefeat();footwork(p)}
 E=E.filter(e=>e.hp>0||e.dead>0)
 for(let f of fx){f.x+=f.vx*d;f.y+=f.vy*d;f.vy+=850*d;f.l-=d}fx=fx.filter(f=>f.l>0)
 if(lab)return labFinish()
 if(!E.length&&!reserve.length&&p.hp>0){
  wait+=d
- if(wait>1){endSlow();road++;if(road===45)epilogue();else askGate();return}
+ if(wait>1){endSlow();campaign.finish();return}
 }
 if(p.hp<=0){record=max(score,record);try{localStorage.rush=record}catch{}screen(p.hp<=0?'lost':'win')}
 }
@@ -2339,8 +2192,10 @@ let gait=a.gait,breath=sin(t*4.4+a.type*1.4+(a.serial||0)),stride=sin(gait),dire
 let hx=-2+breath*1.3,hy=3+breath*1.5+run*(2+3.4*cos(gait*2))+(a.brace||0)
 let lean=.24+.035*breath+run*(direction>0?.46:-.34)+(runner?.2:0)+(heavy?.13:0)
 let rear=[11,-33],front=a.weapon?[43,-19]:[42,-42],backLeg=feet[0],leadLeg=feet[1]
-if(hero&&!lab&&!duel&&road>=32&&!pose&&!wind){
- rear=[-18,9];front=[22,8];lean=.11
+if(hero&&!lab&&!duel&&!pose&&!wind&&!still){
+ const shift=clamp((road-8)/24,0,1)
+ rear=[11-29*shift,-33+42*shift];front=[front[0]-20*shift,lerp(front[1],8,shift)]
+ lean=lerp(lean,.11,shift)
 }
 if(a.spared){rear=[-31,-70];front=[34,-71];hy=21;lean=.12}
 const mix=(from,to,q)=>[lerp(from[0],to[0],q),lerp(from[1],to[1],q)]
@@ -2563,7 +2418,7 @@ g.restore()
 for(let i=0;i<37;i++){let x=(i*151+t*(45+i%7*9))%(W+80)-40,y=F*((i*23%37)/37)+sin(t*2+i)*18;g.save();g.translate(x,y);g.rotate(t*2+i);poly(g,i%2?'#be2618bb':'#fff4afbd',[-7,0,1,-2,7,0,0,2]);g.restore()}
 if(!home){
 let x=30,w=min(W*.3,300)
-label('RONIN',x,43,22,ink,'left');label(score+' PKT',x+w,43,17,ink,'right')
+label(duel?'RONIN':campaign.name(),x,43,22,ink,'left');label(score+' PKT',x+w,43,17,ink,'right')
 line(g,ink,18,x,63,x+w,63);line(g,red,11,x,63,x+w*max(0,p.hp)/100,63)
 displayPower();if(duel)duelHud();else marchHud()
 if(alarm>0&&!slowLeft&&!storm)label(notice,W/2,122,min(28,W/(notice.length*.71+2)),storm||duel&&sky>.45?gold:ink)
@@ -2577,4 +2432,4 @@ if(mode!=='play'){g.fillStyle='#ffbe68b8';g.fillRect(0,0,W,H)}
 }}
 let last=performance.now()
 function frame(now){let d=min(.05,(now-last)/1000);last=now;deltaFrame=mode==='pause'?0:mode==='play'?d*worldSpeed:d;t+=deltaFrame;if(mode==='vow'&&!document.hidden&&(vowTime-=d)<=0)enterGate();if(mode==='play')while(d>0&&mode==='play'){tick(min(.009,d));d-=.009}draw();requestAnimationFrame(frame)}
-</script><script src="arena.js"></script><script src="combat.js"></script><script>requestAnimationFrame(frame)</script></html>
+</script><script src="arena.js"></script><script src="combat.js"></script><script src="SPOILERS.js"></script><script src="narrative.js"></script><script>requestAnimationFrame(frame)</script></html>

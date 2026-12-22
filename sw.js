@@ -1,7 +1,7 @@
 const prefix = `stick-rush:${self.registration.scope}:`
-const version = prefix + '1'
+const version = prefix + '2'
 const assets = [
-  'index.html', 'arena.js', 'combat.js', 'manifest.webmanifest',
+  'index.html', 'arena.js', 'combat.js', 'SPOILERS.js', 'narrative.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'lacrimosa.mp3', 'hit1.wav', 'hit2.wav', 'hit3.wav'
 ].map(file => new URL(file, self.registration.scope).href)
 

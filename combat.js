@@ -12,6 +12,7 @@ function rememberStrike(move){
  if(gap<.085)return
  if(gap>.85)rhythm.moves=[]
  rhythm.last=clock
+ if(!duel)campaign.strike(move)
  rhythm.moves.push(move)
  if(rhythm.moves.length>3)rhythm.moves.shift()
  if(!duel&&road<44)learnSequence()
@@ -261,7 +262,7 @@ function directionFrame(d){
  let strong=pendingBlow?.kind==='send'||pendingBlow?.kind==='slam'||duel&&phase==='rush'&&choice==='power'
  let near=strong&&E.some(a=>a.hp>0&&abs(a.x-p.x)<190)
  shot.anticipation=lerp(shot.anticipation,near?.055:0,1-Math.exp(-d*25))
- music.volume=clamp(1-shot.duck*2,0,1)
+ music.volume=clamp(1-shot.duck*2,0,1)*(duel?1:campaign.gain())
  scoreLayers()
 }
 function footwork(a){
