@@ -216,6 +216,7 @@ function strikePower(a,n){
  return Math.round(n*1.75)
 }
 function tempo(dt){
+ const flow=lab?1:flowTempo(dt)
  precise-=dt;bonusLife-=dt
  if(slowTarget&&(slowTarget.hp<=0||queue.length||duel&&!['launch','volley','float'].includes(phase)||!duel&&(storm||p.stun>0)))endSlow()
  if(slowDelay>0){
@@ -226,10 +227,11 @@ function tempo(dt){
   slowLeft-=dt
   if(slowLeft<=0)endSlow()
  }
- worldSpeed=slowLeft>0?.20+.8*Math.pow(max(0,1-slowLeft/.115),2):1
+ worldSpeed=slowLeft>0?.20+.8*Math.pow(max(0,1-slowLeft/.115),2):flow
  return dt*worldSpeed
 }
 function focusHud(){
+ flowHud()
  if(precise>0){
   label('IDEALNIE  +75%',W/2,167,25,'#fff8d9')
  }
@@ -264,6 +266,7 @@ function dust(x,y,n=22){
 }
 function tag(dmg,l=1){
  let a=rival;dmg=strikePower(a,dmg)
+ if(!['burst','finish','nova'].includes(phase))rememberStrike(p.pose)
  recoil(a,9+4*l,phase==='launch');a.hp=max(0,a.hp-dmg);a.stun=.16;life=2.2;combo++;best=max(best,combo);score+=dmg*min(12,combo)
  if(phase!=='nova')energy=min(100,energy+(l===3?16:7))
  spray(a,p.f,a.hp?l:4,phase==="launch"?-1.22:-.38);impact(a.x,F-a.y-86,l)
@@ -323,7 +326,7 @@ function resetDrive(){
 function releaseKey(k,cancel=false){
  keys[k]=false
  if(k!=='j')return
- if(charging&&!cancel&&mode==='play'&&force<=.07&&queue.length<2)queue.push({k,until:clock+.24})
+ if(charging&&!cancel&&mode==='play'&&force<=.07&&queue.length<2)queue.push({...p.input,until:clock+.24})
  if(!cancel&&!slowLeft&&charging&&force>.07&&mode==='play'&&!storm&&!grab&&(!duel||!['finish','defeat','nova','clash','burst'].includes(phase))){
   carry=force;precisionInput('j');queue=[{k:'q',until:clock+.235}]
  }
@@ -357,7 +360,7 @@ function groundPuff(x,power){
 function recoil(a,amount,up=false,contact=false){
  a.recoil=amount;a.tilt=up?-amount*.62:amount*.42
  if(!lab&&a===p&&!contact)bodyReaction(a,up?'head':'body',-a.f*amount*20,amount*20)
- if(a===p){releaseKey('j',true);pendingBlow=null}
+ if(a===p){releaseKey('j',true);pendingBlow=null;if(!lab)rhythm.moves=[]}
 }
 function chargeDraw(){
  if(!force)return
@@ -380,6 +383,7 @@ function directDuel(d,command,dir,u){
   if(threat)return false
   if(phase==='rush'&&choice==='power'||phase==='dive'&&elapsed<.125)return false
   if(p.dash>.001)return false
+  if(phase==='float'||phase==='launch'&&elapsed>.055){queue.shift();chase();return true}
   queue.shift();let saved=timer
   releaseDuel(max(.23,saved));p.stun=0;duelAct('l');return true
  }
@@ -543,7 +547,7 @@ function updateDuel(d){
  let z=phase==='clash'?1:clamp(min(W/(near+365),H/(abs(p.y-a.y)+338)),1,1.58)
  let tilt=phase==='chase'||phase==='volley'?side*.09:phase==='dive'?-.08:0
  let q=1-Math.exp(-d*13)
- cam.z=lerp(cam.z,z,q);cam.x=lerp(cam.x,mid,q);cam.y=lerp(cam.y,F-(p.y+a.y)/2-93,q);cam.r=lerp(cam.r,tilt,q)
+ cam.z=lerp(cam.z,z+shot.anticipation,q);cam.x=lerp(cam.x,mid+shot.lead,q);cam.y=lerp(cam.y,F-(p.y+a.y)/2-93,q);cam.r=lerp(cam.r,tilt,q)
 }
 function duelCamera(){
  let z=max(1,min(max(cam.z,1+abs(cam.r)*2.8)+pulse*.11,W/(abs(p.x-rival.x)+192),H/(abs(p.y-rival.y)+300))), dx=clamp(W/2-cam.x*z,W-W*z,0),dy=clamp(H/2-cam.y*z,H-H*z,0)
@@ -738,7 +742,7 @@ function rosterAction(){
 function askGate(){
  wait=0;let ch=chapter(),[title,body]=gates[ch]
  if(road%3){title=march[road].name;body=interlude()[0]}
- checkpoint={hp:p.hp,weapon:p.weapon&&{...p.weapon},energy,storm,rounds,slain,score,best,serial,moves:memory14.slice()}
+ checkpoint={hp:p.hp,weapon:p.weapon&&{...p.weapon},energy,storm,rounds,slain,score,best,serial,moves:memory14.slice(),skills:new Map(repertoire)}
  if(road===36||road===42){audio();toll()}
  page('gate','DZWON NA MOŚCIE    /    '+(road===44?'CISZA':places[ch].toUpperCase()),title,body,'','Fight','Violence is not the answer')
 }
@@ -756,6 +760,7 @@ function takeRoad(){
 }
 function enterGate(){
  if(mode!=='vow')return
+ resetCombat()
  Object.assign(p,bodyPhysics(p.mass),{travelDash:null,lockedStrike:false})
  panel.hidden=true;wait=0;alarm=0;combo=life=chain=seq=0;p.dx=p.v=p.y=p.stun=p.anim=0;p.inv=.45;p.x=W*.38
  keys={};queue=[];spawn();screen('play')
@@ -774,6 +779,7 @@ function epilogue(){
 }
 function retryGate(){wipe();
  let c=checkpoint
+ repertoire=new Map(c.skills)
  memory14=c.moves.slice();p=actor(W*.38);p.hp=c.hp;p.weapon=c.weapon&&{...c.weapon}
  energy=c.energy;storm=c.storm;rounds=c.rounds;slain=c.slain;score=c.score;best=c.best
  resetArena();serial=c.serial;execution=bufferKill=null;spinVictims=[];spinTime=counter=stopT=pulse=shake=0;endSlow();ghosts=[];rings=[];fx=[];E=[]
@@ -819,7 +825,9 @@ function drawBook(){
  }
 }
 
-function start(vs=false){road=night=0;memory14=[];echoes14=[];roster=null;wipe();panel.hidden=true;checkpoint=null;execution=bufferKill=null;kickAge=1;try{music.currentTime=0}catch{}resetArena();landDust=[];endSlow();slowReady=true;precise=bonusLife=0;bonusTarget=null;duel=vs;airCount=spinTime=spinWave=0;spinVictims=[];energy=storm=rounds=pulse=follow=counter=0;lock=null;ghosts=[];rings=[];p=actor(W*.38);E=[];fx=[];wave=score=best=combo=life=chain=seq=stopT=shake=wait=clock=alarm=0;queue=[];if(duel){screen('play');prep()}else askGate()}
+function start(vs=false){
+resetCombat();repertoire.clear()
+road=night=0;memory14=[];echoes14=[];roster=null;wipe();panel.hidden=true;checkpoint=null;execution=bufferKill=null;kickAge=1;try{music.currentTime=0}catch{}resetArena();landDust=[];endSlow();slowReady=true;precise=bonusLife=0;bonusTarget=null;duel=vs;airCount=spinTime=spinWave=0;spinVictims=[];energy=storm=rounds=pulse=follow=counter=0;lock=null;ghosts=[];rings=[];p=actor(W*.38);E=[];fx=[];wave=score=best=combo=life=chain=seq=stopT=shake=wait=clock=alarm=0;queue=[];if(duel){screen('play');prep()}else askGate()}
 const arsenal=[
  {name:'KATANA',reach:178,bonus:10,delay:.135,color:'#96edff',uses:24},
  {name:'KOSTUR',reach:215,bonus:6,delay:.17,color:'#fed173',uses:32},
@@ -1005,7 +1013,10 @@ const rushStyles={mirror:[3,615,302],shield:[1,104,144],slinger:[2,64,200],mara:
 function spawnFoe(code){
  let n=serial++,side=n%2?-1:1,role=code===3?['kiran','raizen','oni'][wave/5-1]:['','brawler','runner','','brute','lancer','sweeper','bat','worm','glutton','shield','slinger','mara','mirror'][code]
  let [type,hp,speed,w]=rushStyles[role],foe=actor(side>0?W+34+(n%3)*57:-40-(n%3)*56,type)
- if(code===13){foe.x=W*.74;foe.mirror=true;foe.replay=memory14.slice(-9).reverse();if(!foe.replay.length)foe.replay=['dash','sweep','slam']}
+ if(code===13){
+  foe.x=W*.74;foe.mirror=true;foe.replay=mirrorMoves()
+  foe.mastery=min(1,repertoire.size/24)
+ }
  foe.f=code===13?-1:-side;foe.id=n;foe.cd=.3;foe.max=foe.hp=hp+(type===3?0:Math.floor(wave/4)*5)
  foe.beast=code>=7&&code<=9;foe.shield=code===10?4:0
  foe.flag=roster?.flag==='u'?(n%2?'g':'r'):roster?.flag;foe.tint=colors[foe.flag]
@@ -1014,14 +1025,15 @@ function spawnFoe(code){
  if(role==='brute'||role==='glutton')foe.mass=116
  if(foe.mirror)foe.mass=p.mass
  if(w!=null)foe.weapon=gear(w)
+ assignTactic(foe)
  E.push(foe)
 }
 function foeMove(a){
  let i=a.pattern||0
  if(a.mirror){
- if(i%4===0)return 'dash'
- return a.replay[(i-1-Math.floor(i/4))%a.replay.length]
+ return a.replay[i%a.replay.length]
  }
+ if(a.tactic==='wrestler')return 'grapple'
  if(a.type===3){
   let seq=a.role==='mara'?['hook','sweep','dash','hook','thrust']:a.role==='oni'?['slam','dash','slam','sweep']:a.role==='raizen'?['thrust','sweep','thrust','dash']:['dash','jab','sweep','dash']
   return seq[i%seq.length]
@@ -1030,12 +1042,14 @@ function foeMove(a){
  return a.role==='runner'?'dash':a.role==='sweeper'?'sweep':'jab'
 }
 // Maximum range, telegraph, recovery, jump clearance, travel.
-const rushMoves={hook:[337,.68,.78,74,0],jab:[114,.46,.88,100,14],dash:[248,.51,.91,90,168],sweep:[181,.49,.95,39,103],thrust:[214,.56,1,92,28],slam:[176,.75,1.22,55,22]}
+const rushMoves={grapple:[134,.48,1.12,34,85],hook:[337,.68,.78,74,0],jab:[114,.46,.88,100,14],dash:[248,.51,.91,90,168],sweep:[181,.49,.95,39,103],thrust:[214,.56,1,92,28],slam:[176,.75,1.22,55,22]}
 function resolveFoe(a){
  let m=a.move,boss=a.type===3,heavy=m==='slam',low=m==='sweep',spec=rushMoves[m]
  a.wind=0;a.duration=heavy?.38:.27;a.anim=a.duration*.69
  a.pose=a.mirror&&heavy?'slam':a.mirror&&m==='thrust'?'upper':low?'sweep':a.weapon?'swing':m==='dash'?'kick':'jab'
  a.cd=spec[2]*(a.mirror?.44:boss?.68:1);a.dx=a.f*(heavy?48:118)
+ a.cd/=aggression(a)
+ if(m==='grapple'){enemyThrow(a);return}
  boom(heavy?95:210)
  if(heavy){
   burst(a.aimX,F-5,gold,15);shake=max(shake,3)
@@ -1182,6 +1196,7 @@ function monster(a){
 }
 
 function driveFoe(a,d){
+ if(a.stun>0||storm)a.hold=0
  if(a.mirror&&a.breakAt&&clock>=a.breakAt&&!storm){
  a.breakAt=0;a.y=a.dx=a.v=a.stun=a.flight=a.tumble=a.cd=a.anim=0;a.crash=false;a.wind=0
  burst(a.x,F-68,ink,18)
@@ -1192,8 +1207,9 @@ function driveFoe(a,d){
  let spec=rushMoves[a.move]
  a.wind=a.windMax=spec[1]*.92;a.originX=a.x;a.aimX=a.x+a.f*spec[0];a.travel=min(83,spec[4]);a.reach=spec[0]
 }
-if(a.stun>0){a.x=clamp(a.x,25,W-25);return}
+if(a.stun>0||a.fall>0&&a.tactic==='giant'){a.x=clamp(a.x,25,W-25);return}
  if(a.beast)return monsterAI(a,d)
+ if(tacticsStep(a,d))return
  if(a.role==='slinger'){if(!a.y)sling(a,d);return}
  if(a.y>0)return
  let delta=p.x-a.x,dist=abs(delta),boss=a.type===3
@@ -1214,7 +1230,7 @@ if(a.stun>0){a.x=clamp(a.x,25,W-25);return}
  if(abs(target-p.x)<60)target=clamp(p.x+a.f*129,35,W-35)
  burst(a.x,F-67,'#950833',12);a.x=target;burst(a.x,F-67,gold,9);a.f=Math.sign(p.x-a.x)||1;a.cd=.09;return
  }
- if(!a.mirror&&!a.shield&&!a.weapon&&a.cd<=0&&dist>93){
+ if(!a.mirror&&!a.shield&&!a.weapon&&a.cd<=0&&dist>93&&!['wrestler','boxer'].includes(a.tactic)){
   let item=closestDrop(a,236)
   if(item&&abs(item.x-a.x)<35){take(a,item);a.cd=.37;return}
   if(item&&dist>145&&abs(item.x-p.x)<dist+75){a.f=Math.sign(item.x-a.x);a.x+=a.f*223*d;a.run=a.f;return}
@@ -1230,14 +1246,12 @@ if(a.stun>0){a.x=clamp(a.x,25,W-25);return}
  }
  let goal=reach-24+slot*54
  if((!slot||slot===1&&m==='thrust'&&wave>3)&&dist<=reach&&a.cd<=0&&p.y<110&&attackGap<=0&&a.x>12&&a.x<W-12){
-  a.move=m;a.reach=reach;a.originX=a.x;a.aimX=clamp(a.x+a.f*reach,15,W-15)
-  a.travel=min(travel,max(0,dist-54));a.dx=0;a.pattern=(a.pattern||0)+1
-  a.wind=a.windMax=wind*(boss&&a.hp<a.max*.5?.8:wave>8?.91:1)
-  attackGap=wave<4?.45:wave<10?.35:.28
+  let timing=wind*(boss&&a.hp<a.max*.5?.8:wave>8?.91:1)
+  startWind(a,m,reach,timing*(1-(a.mastery||0)*.23)/aggression(a),travel)
   return
  }
  let retreat=slot||a.cd>.28&&(m==='thrust'||a.role==='runner'||a.role==='kiran')
- if(dist>goal||a.x<22||a.x>W-22){a.x+=a.f*((a.pace||165)+wave*3)*d;a.run=a.f}
+ if(dist>goal||a.x<22||a.x>W-22){a.x+=a.f*((a.pace||165)+wave*3)*aggression(a)*d;a.run=a.f}
  else if(dist<goal-36&&retreat){a.x=clamp(a.x-a.f*151*d,22,W-22);a.run=-a.f*.77}
  for(let e of E)if(e!==a&&e.hp>0&&abs(e.x-a.x)<48&&a.x>24&&a.x<W-24)a.x+=(Math.sign(a.x-e.x)||(a.id<e.id?1:-1))*88*d
 }
@@ -1290,6 +1304,8 @@ function toss(){
  }
  p.f=dir;grab=null;grabCD=1.15;p.cd=.155;p.inv=.22;strike(p,'throw',.22)
  b.x=clamp(p.x+dir*56,30,W-30);b.y=46
+ rememberStrike('throw')
+ if(wallThrow(b,dir))return
  knock(b,29,dir,1020,255);b.flight=.57;b.collided=new Set();impact(b.x,F-110,2)
 }
 function physicsGear(d){
@@ -1385,7 +1401,11 @@ if(!duel&&k==='h'){keys.h=true;grapple();return}
 if(!duel&&grab&&'jkl'.includes(k)){toss();return}
 if(k!=='u'||energy>=100)precisionInput(k)
 keys[k]=true
-if(k==='j'&&!storm&&(!duel||!['nova','clash','burst'].includes(phase))){heldTime=force=0;charging=true}
+if(!lab&&(k==='a'||k==='d'))chooseSide(k==='a'?-1:1)
+if(k==='j'&&!storm&&(!duel||!['nova','clash','burst'].includes(phase))){
+ p.input=attackInput()
+ heldTime=force=0;charging=true
+}
 if(k==='j'&&charging)return
 if('ilkwrsuh'.includes(k)){charging=false;heldTime=force=0}
 if(duel&&'jklwuirs'.includes(k)){
@@ -1395,7 +1415,7 @@ if(duel&&'jklwuirs'.includes(k)){
  return
 }
 if('jklwuirs'.includes(k)){if(k!=='j')queue=[];if(queue.length<2)queue.push({k,until:clock+.24})}}
-function key(e){return ({arrowleft:'a',arrowright:'d',arrowup:'w',' ':'w',shift:'l'})[e.key.toLowerCase()]||e.key.toLowerCase()}
+function key(e){return ({arrowleft:'a',arrowright:'d',arrowup:lab?'w':'arrowup',' ':'w',shift:'l'})[e.key.toLowerCase()]||e.key.toLowerCase()}
 onkeydown=e=>{if(e.metaKey||e.ctrlKey)return;
 if(!panel.hidden&&(e.key==='Tab'||(e.key==='Enter'||e.key===' ')&&(e.target===$('pathA')||e.target===$('pathB'))))return;
 e.preventDefault();if(!e.repeat)press(key(e))}
@@ -1408,6 +1428,7 @@ if(e.pointerId!==joy)return
 let x=e.clientX-baseX,y=e.clientY-baseY,r=radius,k=min(1,r/(Math.hypot(x,y)||1))
 knob.style.transform='translate('+x*k+'px,'+y*k+'px)'
 keys.a=x< -r*.13;keys.d=x>r*.13
+if(!lab&&(keys.a||keys.d))chooseSide(keys.a?-1:1)
 if(y< -r*.88&&!jumped){press('w');keys.w=false;jumped=true}
 if(y> -r*.35)jumped=false
 }
@@ -1626,6 +1647,7 @@ function crimson(){
 
 function impact(x,y,l,dir=p.f,angle=0){
  if(lab)return
+ cameraBeat(x,dir,l,angle)
  let strong=l>1
  if(kickAge>.05||l>=kickPower){
  kickAge=0;kickDir=dir;kickPower=l
@@ -1829,7 +1851,7 @@ if((e.role==='brute'||e.role==='lancer')&&e.wind>0&&e.wind<.28&&!strong&&kind!==
 }
 if(e.mirror&&!e.breakAt&&e.stun>0&&kind!=='counter')e.breakAt=clock+.51
 if(e.mirror&&e.hp<e.max*.57&&!e.reversed){
- e.reversed=true;e.breakAt=clock+.13;e.replay=memory14.slice(-8).reverse();if(!e.replay.length)e.replay=['dash','slam']
+ e.reversed=true;e.breakAt=clock+.13;e.replay=mirrorMoves().reverse()
  e.x=clamp(p.x-p.f*119,37,W-37);e.stun=e.y=e.v=e.dx=e.wind=0;e.cd=.05;burst(e.x,F-69,gold,20);announce('ODBICIE',.56);return
 }
 if(e.type===3&&e.wind>0&&!ultHit&&kind!=='counter'){burst(e.x,F-120,gold,4);return}
@@ -1864,6 +1886,7 @@ function armFatal(){
  if(duel&&['clash','burst','finish','defeat'].includes(phase))return
  if(!E.some(a=>a.hp>0))return
  resetDrive();p.travelDash=null;endSlow();queue=[];spinVictims=[];spinTime=0;energy=0;storm=3;rounds=7;slain=0;alarm=0
+ for(let a of E)a.hold=0
  if(grab){mark=grab;grab.stun=.42;grab=null}
  p.inv=.5;p.stun=p.cd=p.dx=p.anim=0;seq=0;bufferKill=execution=null
  if(duel){rival.wind=0;scene('nova',7)}
@@ -2005,8 +2028,9 @@ function fatalHud(){
  label(touch?'ATAK  CIĘCIE    ↑  METEOR    »  TARAN':'J  CIĘCIE      K  METEOR      L  TARAN',x,y+18,15,'#fff')
  line(g,red,5,x-w/2,y+30,x-w/2+w*rounds/7,y+30)
 }
-function act(k){
+function act(k,input={}){
 let e=nearest(),dir=+!!keys.d-!!keys.a
+if(!lab&&input.style&&!p.y&&counter<=0)return contextualStrike(input)
 if(k==='u'){
 if(energy<100||!e){announce(energy<100?'ULT  '+energy+'%':'',.4);return}
 armFatal();return}
@@ -2014,6 +2038,7 @@ if(k==='w'){if(!p.y){p.v=738;boom(290,.12)}return}
 if(k==='l'){
 if(!lab&&p.anim>.07&&p.lockedStrike)return
 pendingBlow=null;if(p.dash>0)return
+if(!lab&&chaseLaunch())return
 let dodge=E.find(a=>a.hp>0&&a.wind>0&&a.wind<.24&&a.move!=='ram'&&abs(a.x-p.x)<=max(175,a.reach||0))
 if(dodge)e=dodge
 p.dash=.32;p.inv=.235;p.cd=.034;p.stun=0
@@ -2094,6 +2119,10 @@ if(kind!=='light')announce(({up:'W NIEBO',slam:'METEOR',send:'ODRZUT',counter:'K
 function combatView(){
 g.save()
 let z=storm?(execution?1.12+.09*pulse:1):1+.115*pulse,x=execution?execution.x:cx,y=execution?F-execution.a.y-74:cy
+if(!storm&&!duel){
+ z+=shot.anticipation
+ x=clamp(lerp(p.x,cx,pulse)+shot.lead,0,W);y=lerp(F-p.y-72,cy,pulse)
+}
 if(duel&&!storm)duelCamera();else{g.translate(x,y);g.scale(z,z);g.translate(-x,-y)}
 if(duel){g.drawImage(bg,0,0,W,H);heavens()}else weather()
 if(storm){
@@ -2140,6 +2169,7 @@ while(combatTime>=1/120&&mode==='play'){
 }
 }
 function combatTick(d){
+if(!lab)directionFrame(d)
 kickAge+=d;if(stopT>0){let pauseTime=min(stopT,d);stopT-=pauseTime;d-=pauseTime;if(d<=0)return}
 d=tempo(d);drive(d);bloodTick(d)
 pulse*=Math.exp(-10*d)
@@ -2200,7 +2230,7 @@ if(a===p){
 if(a.travelDash){advanceDash(d);continue}
 let dir=+!!keys.d-!!keys.a
 if((a.stun<=0||queue[0]?.k==="l"&&a.dash<=0)){if(a.anim>.04&&a.pose!=="dash")dir*=.23;if(force>0)dir*=.54;a.speed=((a.speed||0)-dir*395)*Math.exp(-d*(dir?27:34))+dir*395;a.x+=a.speed*d;a.run=a.speed/395;if(dir&&a.anim<=0)a.f=dir
-if(queue.length&&(!pendingBlow||queue[0].k==='l')&&(a.cd<=0||queue[0].k==='w'||queue[0].k==='u'||queue[0].k==='l'&&a.dash<=0||'kirs'.includes(queue[0].k)&&a.cd<.094)){act(queue.shift().k)}}
+if(queue.length&&(!pendingBlow||queue[0].k==='l')&&(a.cd<=0||queue[0].k==='w'||queue[0].k==='u'||queue[0].k==='l'&&a.dash<=0||'kirs'.includes(queue[0].k)&&a.cd<.094)){let input=queue.shift();act(input.k,input)}}
 a.x=clamp(a.x,30,W-30)
 }else{
 if(lab)labPartner(a,d)
@@ -2208,7 +2238,7 @@ else driveFoe(a,storm?d*.32:d)
 }
 if(a.run)a.step+=d*(a===p?16:9)*abs(a.run)
 }
-if(!lab&&!storm)campaignStep(d)
+if(!lab&&!storm){campaignStep(d);witnessDefeat();footwork(p)}
 E=E.filter(e=>e.hp>0||e.dead>0)
 for(let f of fx){f.x+=f.vx*d;f.y+=f.vy*d;f.vy+=850*d;f.l-=d}fx=fx.filter(f=>f.l>0)
 if(!E.length&&!reserve.length&&p.hp>0){
@@ -2288,6 +2318,10 @@ let gait=a.gait,breath=sin(t*4.4+a.type*1.4+(a.serial||0)),stride=sin(gait),dire
 let hx=-2+breath*1.3,hy=3+breath*1.5+run*(2+3.4*cos(gait*2))+(a.brace||0)
 let lean=.24+.035*breath+run*(direction>0?.46:-.34)+(runner?.2:0)+(heavy?.13:0)
 let rear=[11,-33],front=a.weapon?[43,-19]:[42,-42],backLeg=feet[0],leadLeg=feet[1]
+if(hero&&!lab&&!duel&&road>=32&&!pose&&!wind){
+ rear=[-18,9];front=[22,8];lean=.11
+}
+if(a.spared){rear=[-31,-70];front=[34,-71];hy=21;lean=.12}
 const mix=(from,to,q)=>[lerp(from[0],to[0],q),lerp(from[1],to[1],q)]
 const weight=(x,y,r,q)=>{hx=lerp(hx,x,q);hy=lerp(hy,y,q);lean=lerp(lean,r,q)}
 for(let j of [0,1]){
@@ -2338,6 +2372,11 @@ if((kick||slam||knee)&&!sweep){
  }
  backLeg=mix(backLeg,flight?[-56,8]:[-19,47],power)
  rear=mix(rear,[-54,-5],power);front=mix(front,slam?[28,-66]:[24,-28],power)
+ if(a===p&&pendingBlow?.style==='turn'){
+  let turn=sin(PI*clamp(u/.45,0,1))
+  rear=mix(rear,[61,-39],turn);front=mix(front,[-43,-12],turn)
+  lean-=turn*.32
+ }
 }
 if(dash){
  weight(5,17,1.14,power)
@@ -2359,7 +2398,7 @@ if(pose==='grip'||pose==='throw'){
  let q=pose==='throw'?power:0
  weight(12*q,8,.27+.63*q,1);front=[54+37*q,-37];rear=[48+33*q,-18]
 }
-let hurt=max(hit?ease(a.stun/.13):0,a.dead?1:0,modern?0:ease(backlash/14)),folded=(a.tilt||0)>0
+let hurt=max(hit?ease(a.stun/.13):0,a.dead&&!a.spared?1:0,modern?0:ease(backlash/14)),folded=(a.tilt||0)>0
 if(hurt){
  let kickback=min(1,backlash/14)
  weight(-8,folded?13:5,folded?.86+kickback*.51:-.49-kickback*.48,hurt)
@@ -2421,7 +2460,8 @@ if(duel&&a===p&&phase==='chase')g.rotate(.66*sin(PI*clamp(elapsed/span,0,1)))
 if(!modern&&!duel&&a.stun>0&&!a.tumble&&!a.dead&&flight>.5)g.rotate(-min(.42,a.stun*1.7))
 if(!modern&&!duel&&a.tumble>0&&!a.dead){let fall=sin(min(1,a.tumble/.59)*PI);g.translate(0,20*fall*(1-flight));g.rotate(-1.32*fall)}
 if(!duel&&a===grab)g.rotate(-.64)
-if(a.dead){let drop=ease((.58-a.dead)/.31);g.translate(0,26*drop*(1-flight));g.rotate(-1.44*drop);g.globalAlpha*=clamp(a.dead*5,0,1)}
+if(a.dead&&!a.spared){let drop=ease((.58-a.dead)/.31);g.translate(0,26*drop*(1-flight));g.rotate(-1.44*drop);g.globalAlpha*=clamp(a.dead*5,0,1)}
+if(a.spared)g.globalAlpha*=clamp(a.dead*3,0,1)
 if(hero&&a.inv>0)g.globalAlpha=.78+.17*sin(t*34)
 if(!ghost&&(hero||boss||a.mirror))sash(a,x,y,flight,run,hue)
 if(power>.04&&hero&&!dash&&(kick||slam||up||pose==='swing')){
@@ -2474,7 +2514,7 @@ fighter({...actor(W*.813,1),y:15,stun:1,f:-1},z)
 fighter({...actor(W*.62),y,anim:1,pose:'kick'},z*1.14)
 }else{
 let jolt=kickPower**2*1.21*Math.exp(-kickAge*19)
-g.translate(kickDir*jolt*cos(78*kickAge)+(random()-.5)*shake,jolt*.57*sin(kickAge*92)+(random()-.5)*shake)
+g.translate(kickDir*cos(shot.angle)*jolt*cos(78*kickAge)+(random()-.5)*shake,sin(shot.angle)*jolt*cos(kickAge*78)+jolt*.4*sin(kickAge*92)+(random()-.5)*shake)
 deck();for(let f of landDust){g.save();g.globalAlpha=.38*(1-f.age/.33);dot(g,f.x,f.y,2+f.age*25,'#ffc287');g.restore()}
 if(duel)for(let a of [p,rival]){g.save();g.translate(a.x,F+3);g.scale(1,.14);dot(g,0,0,54*clamp(1-a.y/340,.2,1),'#090310b5');g.restore()}
 if(!duel){if(road!==44)timber();warnings();arenaFloor();drawStones();shadeFX()
@@ -2490,6 +2530,7 @@ for(let a of [...E,p]){
 if(!duel&&a.type&&a.hp>0){
 let x=a.x,y=F-a.y-(a.beast?(a.role==='bat'?133:a.role==='worm'?128:192):a.type===3&&!a.mirror?212:155)
 line(g,ink,6,x-24,y,x+24,y);line(g,red,4,x-24,y,x-24+48*a.hp/a.max,y)
+if(a.tactic&&a.wind<=0)label(a.fleeUntil?'UCIEKA':tactics[a.tactic],x,y-9,11,ink)
 if(mark===a){line(g,gold,4,x-26,y+8,x-26,y+24,x-13,y+24);line(g,gold,4,x+26,y+8,x+26,y+24,x+13,y+24)}
 if(a.role==='glutton'&&a.stun>.58&&a.cd>.61)label('ATAKUJ!',x,y-9,21,gold)
 if(a.wind>0)label(a.move==='sweep'||a.move==='slam'||a.move==='hook'||a.move==='stone'||a.move==='burrow'?'SKOK!':a.beast||a.move==='dash'?'UNIK!':'!',x,y-9,a.move==='jab'?34:22,red)}
@@ -2515,4 +2556,4 @@ if(mode!=='play'){g.fillStyle='#ffbe68b8';g.fillRect(0,0,W,H)}
 }}
 let last=performance.now()
 function frame(now){let d=min(.05,(now-last)/1000);last=now;deltaFrame=mode==='pause'?0:mode==='play'?d*worldSpeed:d;t+=deltaFrame;if(mode==='vow'&&!document.hidden&&(vowTime-=d)<=0)enterGate();if(mode==='play')while(d>0&&mode==='play'){tick(min(.009,d));d-=.009}draw();requestAnimationFrame(frame)}
-</script><script src="arena.js"></script><script>requestAnimationFrame(frame)</script></html>
+</script><script src="arena.js"></script><script src="combat.js"></script><script>requestAnimationFrame(frame)</script></html>

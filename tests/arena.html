@@ -111,6 +111,8 @@ function run(game){
  check(air.target.y>0&&air.target.hp<launched,'Pościg nie dosięga wybitego celu')
  const chased=air.target.hp
  tap('k');advance(55)
+ check(game.tempo(1/120)<1/240,'Trzy różne trafienia nie uruchomiły Flow')
+ advance(120)
  check(air.target.hp<chased&&air.target.y===0,'Meteor nie kończy kombinacji')
  const retreat=fight(true,92)
  game.press('j');advance(81)
@@ -125,6 +127,37 @@ function run(game){
  incoming.target.cd=0
  advance(130)
  check(incoming.hero.hp<100,'Brak kontaktu ciosu przeciwnika')
+ const running=fight(false,92)
+ running.hero.speed=365;game.press('d');tap('j');advance(20)
+ check(running.target.max-running.target.hp>15,'Brak uderzenia z rozpędu')
+ const reverse=fight(false,-92)
+ reverse.hero.speed=370;game.press('a');tap('j');advance(32)
+ check(reverse.hero.pose==='kick'&&reverse.target.hp<reverse.target.max,'Brak kopnięcia z obrotu')
+ const launch=fight(false,92)
+ game.press('arrowup');tap('j');game.releaseKey('arrowup');advance(34)
+ check(launch.target.y>0,'Góra + atak nie wybija')
+ tap('l');advance(20)
+ check(launch.hero.pose==='dash'&&Math.abs(launch.hero.y-launch.target.y)<30,'Brak pościgu po wybiciu')
+ const sweep=fight(false,92)
+ game.press('arrowdown');tap('j');advance(24)
+ check(sweep.target.fall>0,'Dół + atak nie podcina')
+ const wall=fight(false,-75)
+ wall.hero.x=112;wall.target.x=45;wall.hero.f=-1
+ game.press('h');advance(22);game.press('a');game.releaseKey('h');advance(12)
+ check(wall.target.max-wall.target.hp>40,'Brak rzutu o ścianę')
+ const learned=fight(false,92)
+ tap('k');advance(34);tap('j');advance(30)
+ check(game.mirrorMoves().slice(0,2).join('/')==='thrust/dash','Odbicie nie pamięta kombinacji')
+ learned.target.tactic='giant'
+ game.bodyReaction(learned.target,'leg',50,50)
+ check(learned.target.fall>1,'Kolos nie stracił równowagi')
+ const giant=fight(false,92)
+ giant.target.tactic='giant';giant.target.cd=0;giant.target.fall=1
+ advance(80)
+ check(giant.target.wind<=0,'Kolos zaczął atak na ziemi')
+ const jump=fight(false,92)
+ tap('w');tap('j');advance(8)
+ check(jump.hero.y>0&&jump.hero.pose!=='upper','Cios anulował skok')
 }
 window.onload=()=>{
  try{

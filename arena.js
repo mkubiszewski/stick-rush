@@ -271,7 +271,7 @@ function bodyReaction(a,part,push,impulse){
   s.hip.v+=local*.9
  }else{
   s.leg.v+=local*1.5
-  if(impulse>195)a.fall=.72
+  if(impulse>195||a.tactic==='giant')a.fall=a.tactic==='giant'?1.12:.72
  }
  if(impulse>790)a.fall=max(a.fall,.5)
 }
@@ -337,6 +337,7 @@ function strikePoints(a,pose=a.pose){
 function beginContact(kind,strength=0,attacker=p){
  let move=labMoves[attacker===p?p.pose:kind]||labMoves.kick
  let weight=move.weight+(kind==='send'?strength*.35:0)
+ if(attacker===p&&!duel)weight*=1+night*.35
  if(attacker.weapon?.id===2)weight+=.16
  return {kind,weight,targets:new Set(),previous:new Map(),points:null}
 }
@@ -351,15 +352,20 @@ function sampleContact(attack,a,points,d,attacker=p){
 }
 function applyContact(a,attack,contact){
  let {kind,strength,targets}=attack
- let first=!targets.size
+ let first=!attack.connected
  targets.add(a)
+ if(defend(a,attack))return
  let damage={round:p.pose==='sweep'?17:13,up:18,slam:41,send:Math.round(28+42*strength),counter:46,light:seq===4?31:seq===3?12:9}
  let dx=a.dx,v=a.v
- if(!hit(a,damage[kind],kind,first))return
+ let amount=attack.style==='rush'?21:attack.style==='turn'?25:damage[kind]
+ if(!hit(a,amount,kind,first))return
+ attack.connected=true
+ if(first)rememberStrike(attack.style||(kind==='send'||kind==='counter'?kind:attack.pose))
  let launch=a.v,stun=a.stun
  a.dx=dx;a.v=v
  labImpact(a,contact.part,attack,contact.vx,contact.vy)
  if(kind==='up'&&a.hp>0){
+  a.launched=true
   a.v=clamp(a.v,660,900);p.v=a.v-25
   a.dx*=.25
  }else if(kind==='slam'||attack.air)a.v=launch
@@ -383,7 +389,7 @@ function campaignContact(d){
  let age=1-p.anim/p.duration
  if(attack.kind==='slam'&&age>=.48&&!attack.targets.size)p.v=-1100
  if(age>.58||p.stun>0||grab||attack.pose!==p.pose){
-  if(!attack.targets.size){seq=attack.old;boom(300,.09,.07)}
+  if(!attack.connected){seq=attack.old;boom(300,.09,.07)}
   pendingBlow=null
   return
  }
@@ -408,6 +414,7 @@ function spinContacts(candidates,damage){
   })
   if(!touched||!hit(a,damage,'round',!victims.length))continue
   victims.push(a)
+  if(victims.length===1&&damage===13)rememberStrike('spin')
   let dir=Math.sign(a.x-p.x)||p.f
   let push=dir*impactSpeed(p,a,.19,dir*800+p.speed-a.dx,0)
   a.dx=push;bodyReaction(a,'body',push,abs(push))
@@ -415,7 +422,7 @@ function spinContacts(candidates,damage){
  return victims
 }
 function separateBodies(bodies){
- let active=bodies.filter(a=>a.x>=0&&a.x<=W&&!(a.flight>0))
+ let active=bodies.filter(a=>a.x>=0&&a.x<=W&&!(a.flight>0)&&!a.hold)
  for(let i=0;i<active.length;i++){
   for(let j=i+1;j<active.length;j++)labCollision(active[i],active[j])
   labWall(active[i])
@@ -433,7 +440,7 @@ function foeContact(a,d){
   a.contact=null
   return
  }
- if(a.beast||!['jab','thrust','dash','sweep'].includes(a.move)||a.wind>.14)return
+ if(a.beast||!['jab','thrust','dash','sweep'].includes(a.move)||a.wind>.14||alliesBlock(a))return
  const pose=a.weapon?'swing':a.move==='sweep'?'sweep':'jab'
  const attack=a.contact??=beginContact(a.move,0,a)
  const points=strikePoints(a,pose)

@@ -12,7 +12,15 @@ W katalogu repozytorium wykonaj
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Otwórz [localhost:8000](http://127.0.0.1:8000/). Gra nie wymaga instalowania paczek ani kompilacji. Przy publikacji umieść `index.html`, `arena.js` i cztery pliki audio w jednym katalogu.
+Otwórz [localhost:8000](http://127.0.0.1:8000/). Gra nie wymaga instalowania paczek ani kompilacji. Przy publikacji umieść `index.html`, `arena.js`, `combat.js` i cztery pliki audio w jednym katalogu.
+
+## Kampania — V17–V20
+
+Traf trzema różnymi ciosami w krótkich odstępach, żeby uruchomić **Flow**. Czas zwolni na sekundę. Wskaż stronę klawiszem A lub D albo stuknij następny cel.
+
+Atakuj w biegu, zmień kierunek tuż przed ciosem albo rzuć przeciwnikiem w stronę pobliskiej ściany. Po wybiciu naciśnij L, żeby ruszyć za nim. Przytrzymany J przełamuje gardę.
+
+Przeciwnicy mają osiem stylów walki. Z czasem część z nich ucieka, poddaje się lub pomaga rannym. Ronin opuszcza gardę, a kolejne warstwy akompaniamentu milkną. Odbicie w finale korzysta z kombinacji, które udało ci się wykonać w tej kampanii.
 
 ## Walka — V15 i V16
 
@@ -31,6 +39,7 @@ Po uruchomieniu serwera otwórz [test walki](http://127.0.0.1:8000/tests/arena.h
 | A / D | Ruch |
 | W lub spacja | Skok |
 | J | Atak. Przytrzymaj i puść, aby odrzucić przeciwnika |
+| ↑ + J / ↓ + J | Wybicie / podcięcie |
 | K | Wybicie lub Meteor w powietrzu |
 | L | Błysk. Tuż przed trafieniem umożliwia kontrę |
 | I / S | Wir / podcięcie |
