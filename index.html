@@ -177,7 +177,7 @@ speaker.onclick=()=>{mute=!mute;try{localStorage.rushSound=mute?'off':'on'}catch
 controls()
 document.addEventListener('touchend',()=>{if(mode==='play'&&(!ac||ac.state!=='running'||music.paused))audio()},{passive:true})
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')screen('pause')})
-function actor(x,type=0){let hp=[100,78,100,340][type];return {x,type,hp,max:hp,y:0,v:0,dx:0,f:type?-1:1,cd:0,inv:0,stun:0,wind:0,pose:'',anim:0,run:0,dash:0,step:0}}
+function actor(x,type=0){let hp=[100,78,100,340][type];return {x,type,hp,max:hp,y:0,v:0,dx:0,f:type?-1:1,cd:0,inv:0,stun:0,wind:0,pose:'',anim:0,run:0,dash:0,step:0,...bodyPhysics([75,82,89,132][type])}}
 function screen(m){
 labEntry.hidden=m!=='menu'
 if(lab)return labScreen(m)
@@ -288,13 +288,16 @@ function duelAct(k){
  let face=Math.sign(a.x-p.x)||p.f
  let tx=dir?p.x+dir*235:a.x+face*88
  if(tx<38||tx>W-38)tx=dir?clamp(tx,38,W-38):a.x-face*88
- vanish(tx,dir?p.y:a.y);p.f=Math.sign(a.x-p.x);p.cd=.04;p.v=0
+ beginDash(dir?tx:p.x+face*clamp(abs(a.x-p.x)-72,0,220),dir?p.y:a.y)
+ p.f=dir||face;p.cd=.13;p.v=0
  boom(580,.19);timer=max(.25,timer);return}
  let air=p.y>45&&a.y>36,spin=k==='i'||k==='s'&&!air
  choice=k==='q'?'power':spin?'spin':k==='k'||k==='r'||k==='s'?air?'dive':'upper':'jab'
  let distance=abs(p.x-a.x)
- let move=choice==='power'?'cross':choice==='upper'?'upper':choice==='spin'?'spin':stepNo%2?'cross':'jab'
- scene('rush',clamp((distance-75)/2400,.052,.125));strike(p,move,span+.115);p.v=0
+ let move=choice==='power'?'cross':choice==='upper'?'upper':choice==='spin'?k==='s'?'sweep':'kick':stepNo%2?'cross':'jab'
+ scene('rush',clamp((distance-75)/2400,.078,.125));strike(p,move,span+.115);p.v=0
+ p.contact=beginContact(choice==='power'?'send':choice,carry)
+ p.contact.direction=Number(!!keys.d)-Number(!!keys.a)
  p.driveLimit=(Number(!!keys.d)-Number(!!keys.a))*(a.x-p.x)>0?238:choice==='power'?168:105
  if(abs(p.x-a.x)>150)boom(510,.16)
 }
@@ -320,7 +323,7 @@ function resetDrive(){
 function releaseKey(k,cancel=false){
  keys[k]=false
  if(k!=='j')return
- if(lab&&charging&&!cancel&&mode==='play'&&force<=.07&&queue.length<2)queue.push({k,until:clock+.24})
+ if(charging&&!cancel&&mode==='play'&&force<=.07&&queue.length<2)queue.push({k,until:clock+.24})
  if(!cancel&&!slowLeft&&charging&&force>.07&&mode==='play'&&!storm&&!grab&&(!duel||!['finish','defeat','nova','clash','burst'].includes(phase))){
   carry=force;precisionInput('j');queue=[{k:'q',until:clock+.235}]
  }
@@ -339,6 +342,7 @@ function drive(dt){
   let h=a.lastHeight??a.y
   if(h>0&&a.y<=0){
    a.brace=clamp((a.fallSpeed||0)/54,3,17)
+   if(!lab)a.spring.chest.v+=a.brace*.52
    if(a.brace>8){groundPuff(a.x,a.brace);boom(113,.1,.085)}
   }
   if(h>a.y)a.fallSpeed=(h-a.y)/dt
@@ -350,8 +354,9 @@ function drive(dt){
 function groundPuff(x,power){
  for(let i=0;i<8;i++)landDust.push({x:x+random()*30-15,y:F-3-random()*6,v:(random()-.5)*power*21,age:0})
 }
-function recoil(a,amount,up=false){
+function recoil(a,amount,up=false,contact=false){
  a.recoil=amount;a.tilt=up?-amount*.62:amount*.42
+ if(!lab&&a===p&&!contact)bodyReaction(a,up?'head':'body',-a.f*amount*20,amount*20)
  if(a===p){releaseKey('j',true);pendingBlow=null}
 }
 function chargeDraw(){
@@ -373,6 +378,7 @@ function directDuel(d,command,dir,u){
  }
  if(command==='l'){
   if(threat)return false
+  if(phase==='rush'&&choice==='power'||phase==='dive'&&elapsed<.125)return false
   if(p.dash>.001)return false
   queue.shift();let saved=timer
   releaseDuel(max(.23,saved));p.stun=0;duelAct('l');return true
@@ -402,7 +408,9 @@ function directDuel(d,command,dir,u){
  }
  if(!command)return false
  if(phase==='rush'){
-  if('kirs'.includes(command)){queue.shift();choice=command==='i'?'spin':a.y>44?'dive':command==='s'?'spin':'upper';strike(p,choice==='upper'?'upper':'spin',.18)}
+  if('kirs'.includes(command)&&elapsed<span*.45){
+   queue.shift();duelAct(command);return true
+  }
   return false
  }
  if(phase==='free'||phase==='float')return false
@@ -453,8 +461,9 @@ function updateDuel(d){
  let goal=clamp(X-side*75,x-p.driveLimit,x+p.driveLimit)
  p.x=clamp(lerp(x,goal,v),38,W-38);p.y=lerp(y,max(0,y-30),v)
  if(abs(goal-x)>110)p.run=side
+ sampleRush(d)
  if(u>=1){
- if(abs(p.x-a.x)>106||abs(p.y-a.y)>101){boom(365,.1,.07);releaseDuel(max(.05,timer));p.cd=.042;return}
+ if(!p.contact.targets.size){boom(365,.1,.07);releaseDuel(max(.05,timer));p.cd=.042;return}
  if(choice==='power'){
   let strength=carry;carry=0;scene('push',.31);strike(p,'cross',.22);p.anim=.14
   tag(Math.round(26+51*strength),3);groundPuff(p.x,15);return
@@ -465,10 +474,10 @@ function updateDuel(d){
  linkTime=.46;stepNo++;scene('jab',.125);tag(stepNo%2?12:16)
  }
  }else if(phase==='push'){
- a.x=clamp(X+side*298*ease(u),48,W-48);a.y=Y*(1-v)+sin(PI*u)*73
+ a.x=clamp(X+side*p.contact.distance*ease(u),48,W-48);a.y=Y*(1-v)+sin(PI*u)*73
  if(u===1){groundPuff(a.x,14);releaseDuel(.06)}
  }else if(phase==='jab'){
- a.x=clamp(X+side*(stepNo%2?17:31)*ease(u),52,W-52);p.x=clamp(x+side*9*v+dir*164*elapsed,40,W-40)
+ a.x=clamp(X+side*p.contact.distance*ease(u),52,W-52);p.x=clamp(x+side*9*v+dir*164*elapsed,40,W-40)
  if(u===1){if(command)duelAct(queue.shift().k);else{let n=stepNo;releaseDuel(.72);stepNo=n}}
  }else if(phase==='wheel'){
  p.x=lerp(x,clamp(X+side*90,42,W-42),v);p.y=y+sin(PI*u)*85
@@ -521,9 +530,9 @@ function updateDuel(d){
  a.x=clamp(X+side*W*.33*ease(u),50,W-50);a.y=Y*(1-u)+sin(PI*u)*150;p.y=y*(1-v);a.stun=.6
  if(u===1){record=max(score,record);try{localStorage.rush=record}catch{}screen('win')}
  }
- if(dir&&['rush','chase','dive'].includes(phase)){
+ if(dir&&['rush','chase','dive'].includes(phase)&&!(phase==='rush'&&dir===p.contact.direction&&dir*side<0)){
  from[0]=clamp(from[0]+dir*530*d,40,W-40)
- if(dir*(a.x-p.x)<0&&phase==='rush'&&!keys.j){releaseDuel(max(.17,timer));p.x=clamp(p.x+dir*530*d,40,W-40)}
+ if(dir*side<0&&phase==='rush'&&choice!=='power'&&!p.contact.targets.size){releaseDuel(max(.17,timer));p.x=clamp(p.x+dir*530*d,40,W-40)}
  }
  if(phase!=='wheel'){p.f=Math.sign(a.x-p.x)||p.f;a.f=-p.f}
  if(trailAge<=0&&['rush','chase','volley','launch','dive','enemy','hurt'].includes(phase)){
@@ -747,6 +756,7 @@ function takeRoad(){
 }
 function enterGate(){
  if(mode!=='vow')return
+ Object.assign(p,bodyPhysics(p.mass),{travelDash:null,lockedStrike:false})
  panel.hidden=true;wait=0;alarm=0;combo=life=chain=seq=0;p.dx=p.v=p.y=p.stun=p.anim=0;p.inv=.45;p.x=W*.38
  keys={};queue=[];spawn();screen('play')
 }
@@ -1001,6 +1011,8 @@ function spawnFoe(code){
  foe.flag=roster?.flag==='u'?(n%2?'g':'r'):roster?.flag;foe.tint=colors[foe.flag]
  if(foe.type===3)foe.max=foe.hp=Math.round(hp*1.14)
  if(code===7)foe.y=158;foe.role=role;foe.pace=speed;foe.pattern=0
+ if(role==='brute'||role==='glutton')foe.mass=116
+ if(foe.mirror)foe.mass=p.mass
  if(w!=null)foe.weapon=gear(w)
  E.push(foe)
 }
@@ -1037,13 +1049,19 @@ function resolveFoe(a){
   }
   return
  }
+ if(!heavy)return
  let reach=a.reach-abs(a.x-a.originX),gap=(p.x-a.x)*a.f
  if(p.inv>0||p.y>=spec[3]||gap< -15||gap>reach)return
+ damageHero(a)
+}
+function damageHero(a,contact){
+ let boss=a.type===3,heavy=a.move==='slam',low=a.move==='sweep'
  p.hp-=(boss?15:low?6:8)+(a.weapon?Math.ceil(a.weapon.bonus*.4):0)
- recoil(p,heavy?26:16);if(grab){grab.stun=.32;grab=null;grabCD=.56}
+ recoil(p,heavy?26:16,false,!!contact);if(grab){grab.stun=.32;grab=null;grabCD=.56}
  if(boss||heavy)disarm(p,a.f)
- wear(a);p.inv=.66;p.stun=low?.24:.16;p.dx=a.f*(heavy?720:low?252:435)
- if(heavy||low)p.v=heavy?305:150
+ wear(a);p.inv=.66;p.stun=low?.24:.16
+ if(contact)labImpact(p,contact.part,a.contact,contact.vx,contact.vy,a)
+ else{p.dx=a.f*720;p.v=305}
  combo=seq=0;spray(p,a.f,heavy?3:2);impact(p.x,F-p.y-(low?23:78),heavy?3:2,a.f)
 }
 function monsterAI(a,d){
@@ -1203,6 +1221,7 @@ if(a.stun>0){a.x=clamp(a.x,25,W-25);return}
  }
  a.f=Math.sign(delta)||a.f
  let m=foeMove(a),[reach,wind,recovery,height,travel]=rushMoves[m]
+ if(m==='thrust'&&!a.weapon)reach=145
  if(m==='jab'&&a.weapon)reach=a.weapon.reach
  let slot=0
  for(let b of E)if(b!==a&&!b.beast&&b.role!=="slinger"&&b.hp>0&&b.stun<=0&&Math.sign(p.x-b.x)===a.f){
@@ -1252,7 +1271,7 @@ function grapple(){
  let b=valid.includes(mark)?mark:valid.sort((a,b)=>abs(p.x-a.x)-abs(p.x-b.x))[0]
  if(!b){hint('PODEJDŹ BLIŻEJ');return}
  if(b.type===3&&b.stun<=0&&counter<=0){hint('NAJPIERW OGŁUSZ BOSSA');return}
- endSlow();queue=[];grab=b;grabAge=0;p.f=Math.sign(b.x-p.x)||p.f
+ endSlow();queue=[];pendingBlow=p.travelDash=null;grab=b;grabAge=0;p.f=Math.sign(b.x-p.x)||p.f
  p.inv=.33;p.v=p.speed=p.dx=b.v=b.dx=b.wind=0;p.cd=.19;strike(p,'grip',.72);b.stun=.7
  b.shield=0;disarm(b,-p.f);buzz(2);boom(153,.18);mark=null
 }
@@ -1367,7 +1386,7 @@ if(!duel&&grab&&'jkl'.includes(k)){toss();return}
 if(k!=='u'||energy>=100)precisionInput(k)
 keys[k]=true
 if(k==='j'&&!storm&&(!duel||!['nova','clash','burst'].includes(phase))){heldTime=force=0;charging=true}
-if(lab&&k==='j')return
+if(k==='j'&&charging)return
 if('ilkwrsuh'.includes(k)){charging=false;heldTime=force=0}
 if(duel&&'jklwuirs'.includes(k)){
  if(k==='u'&&energy<100){announce('ULT  '+energy+'%',.34);return}
@@ -1836,6 +1855,7 @@ combo++;best=max(best,combo);life=1.8;score+=dmg*min(12,combo)
 if(up&&main&&combo>=2){slowReady=true;primeSlow(e)}
 if(main&&!ultHit){shadowHit(e,kind,face);if(seq===4&&kind==='light'){e.dx=face*510;impact(e.x,F-e.y-67,2,face);announce('CZARNY KOP',.44)}}
 if(!ultHit)energy=min(100,energy+(main?(strong?10:5):2))
+return true
 }
 function pose(name,d){p.pose=name;p.duration=d;p.anim=d*(name==='dash'?1:.87)}
 let execution=null,bufferKill=null,slain=0
@@ -1843,7 +1863,7 @@ const arts={j:'KARMAZYNOWE CIĘCIE',k:'UPADEK NIEBIOS',l:'TARAN'}
 function armFatal(){
  if(duel&&['clash','burst','finish','defeat'].includes(phase))return
  if(!E.some(a=>a.hp>0))return
- resetDrive();endSlow();queue=[];spinVictims=[];spinTime=0;energy=0;storm=3;rounds=7;slain=0;alarm=0
+ resetDrive();p.travelDash=null;endSlow();queue=[];spinVictims=[];spinTime=0;energy=0;storm=3;rounds=7;slain=0;alarm=0
  if(grab){mark=grab;grab.stun=.42;grab=null}
  p.inv=.5;p.stun=p.cd=p.dx=p.anim=0;seq=0;bufferKill=execution=null
  if(duel){rival.wind=0;scene('nova',7)}
@@ -1992,6 +2012,7 @@ if(energy<100||!e){announce(energy<100?'ULT  '+energy+'%':'',.4);return}
 armFatal();return}
 if(k==='w'){if(!p.y){p.v=738;boom(290,.12)}return}
 if(k==='l'){
+if(!lab&&p.anim>.07&&p.lockedStrike)return
 pendingBlow=null;if(p.dash>0)return
 let dodge=E.find(a=>a.hp>0&&a.wind>0&&a.wind<.24&&a.move!=='ram'&&abs(a.x-p.x)<=max(175,a.reach||0))
 if(dodge)e=dodge
@@ -1999,12 +2020,23 @@ p.dash=.32;p.inv=.235;p.cd=.034;p.stun=0
 if(e&&(dodge||abs(e.x-p.x)<490)&&(!dir||dodge||dir*(e.x-p.x)>0)){
 let f=Math.sign(e.x-p.x)||p.f
 let x=e.x+f*72;if(x>W-30||x<30)x=e.x-f*72
-vanish(x,e.y);p.f=Math.sign(e.x-p.x)||f;p.v=e.v;lock=e;follow=.53
+if(lab)vanish(x,e.y)
+else beginDash(p.x+f*clamp(abs(e.x-p.x)-65,0,210),e.y)
+p.f=Math.sign(e.x-p.x)||f;p.v=e.v;lock=e;follow=.53
 if(dodge){counter=.46;p.inv=.48;energy=min(100,energy+12);announce('KONTRA!');dodge.wind=0;dodge.stun=.46}
-}else{p.f=dir||p.f;vanish(p.x+p.f*210,p.y)}
+}else{p.f=dir||p.f;if(lab)vanish(p.x+p.f*210,p.y);else beginDash(p.x+p.f*210,p.y)}
 pose('dash',.13);boom(570,.17);return}
 if(k==='i'||k==='s'&&! (p.y>8||p.v>0)){
 let low=k==='s'
+if(!lab){
+ p.f=Math.sign((e?.x??p.x)-p.x)||p.f
+ p.lockedStrike=false
+ strike(p,low?'sweep':'spin',low?.36:.31)
+ p.cd=.215;p.inv=max(p.inv,.135);seq=0;spinTime=.31
+ if(low)pendingBlow={...beginContact('round'),pose:p.pose,old:0}
+ else{spinWave=.137;spinVictims=spinContacts(E,13)}
+ announce(low?'PODCIĘCIE':'WIR OGNIA');boom(540,.18);return
+}
 pose(low?'sweep':'spin',.315);p.cd=.215;p.inv=max(p.inv,.135);p.dx=p.f*245
 spinTime=.31;spinWave=.137;spinVictims=[];seq=0
 for(let b of E)if(b.hp>0&&abs(b.x-p.x)<190&&abs(b.y-p.y)<116){
@@ -2017,7 +2049,9 @@ let heavy=k==='k'||k==='r'||k==='s' ,pursue=e&&e===lock&&follow>0,dist=e?abs(e.x
 if(e&&e.x>0&&e.x<W&&dist<(pursue?420:heavy?240:290)){
 p.f=Math.sign(e.x-p.x)||p.f
 if(pursue&&e.y>50&&abs(e.y-p.y)>82){
-vanish(e.x-p.f*79,e.y);p.inv=max(.065,p.inv)
+if(lab)vanish(e.x-p.f*79,e.y)
+else beginDash(e.x-p.f*52,e.y)
+p.inv=max(.065,p.inv)
 if(pursue)p.v=e.v
 }}
 let air=p.y>12||p.v>0
@@ -2032,6 +2066,16 @@ pose(move,move==='swing'?weapon.delay+.045:kind==='light'?.158:.24)
 p.cd=max(weapon?.delay||0,kind==='light'?.119:kind==='up'?.185:.216)
 p.dx=p.f*(dist>reach?850:dist>reach-27?290:62)
 let strength=carry;carry=0
+if(!lab){
+ p.lockedStrike=kind==='send'||kind==='slam'
+ strike(p,move,move==='swing'?weapon.delay+.045:labMoves[move]?.time||.23)
+ p.cd=max(p.cd,p.duration*.72)
+ let approach=move==='knee'&&pursue?clamp((dist-45)*17,0,1400):clamp((dist-reach+12)*8,0,620)
+ p.dx=p.f*approach
+ if(kind==='slam'&&e)p.v=e.v
+ pendingBlow={...beginContact(kind,strength),pose:move,old,air,strength}
+ return
+}
 pendingBlow={delay:kind==='send'?.078:move==='swing'?weapon.delay*.36:heavy?.067:.046,kind,old,air,e,reach,strength}
 }
 function connectBlow({kind,old,air,e,reach,strength}){
@@ -2084,9 +2128,18 @@ if(ult.value!==String(energy)){ult.value=String(energy);ult.style.setProperty('-
 let air=duel?['launch','float','chase','volley'].includes(phase):p.y>12||p.v>0
 if(lift.dataset.air!==String(air)){lift.dataset.air=String(air);lift.innerHTML=air?'↓<small>METEOR</small>':'↑<small>WYBIJ</small>'}
 }}
+let combatTime=0
 function tick(d){
 if(mode!=='play')return
 if(lab?.modern)return labTick(d)
+if(lab)return combatTick(d)
+combatTime+=d
+while(combatTime>=1/120&&mode==='play'){
+ combatTime-=1/120
+ combatTick(1/120)
+}
+}
+function combatTick(d){
 kickAge+=d;if(stopT>0){let pauseTime=min(stopT,d);stopT-=pauseTime;d-=pauseTime;if(d<=0)return}
 d=tempo(d);drive(d);bloodTick(d)
 pulse*=Math.exp(-10*d)
@@ -2098,8 +2151,11 @@ rings=rings.filter(f=>f.age<.35)
 if(!p.y&&p.v<=0)airCount=0
 if(spinTime>0){spinTime-=d;spinWave-=d
 if(spinWave<=0&&spinVictims.length){
+if(!lab)spinContacts(spinVictims,17)
+else{
 let first=true
 for(let b of spinVictims)if(b.hp>0&&abs(b.x-p.x)<235){hit(b,17,'round',first);first=false}
+}
 spinVictims=[]
 }}
 counter-=d;follow-=d
@@ -2125,8 +2181,8 @@ if(storm){
  }
 }
 clock+=d;alarm-=d;chain-=d;while(queue.length&&clock>queue[0].until)queue.shift();life-=d;if(life<=0)combo=0;shake*=Math.exp(-18*d)
-if(duel){updateDuel(d);return}
-if(pendingBlow&&(pendingBlow.delay-=d)<=0){
+if(duel){updateDuel(d);duelPhysics(d);return}
+if(lab&&pendingBlow&&(pendingBlow.delay-=d)<=0){
  let blow=pendingBlow;pendingBlow=null
  if(p.stun<=0&&!grab&&!storm)connectBlow(blow)
 }
@@ -2141,6 +2197,7 @@ a.x+=a.dx*d;a.dx*=Math.exp((a.flight>0?-1.35:-7)*d);a.y+=a.v*d;a.v-=1650*d;if(a.
 }spray(a,p.f,3,-1.57);impact(a.x,F-6,3,p.f,-1.57);a.crash=false;a.dx*=.25}else if(a.v< -800)burst(a.x,F,gold,8);a.v=a.y=0}
 a.run=0;if(a.hp<=0)continue
 if(a===p){
+if(a.travelDash){advanceDash(d);continue}
 let dir=+!!keys.d-!!keys.a
 if((a.stun<=0||queue[0]?.k==="l"&&a.dash<=0)){if(a.anim>.04&&a.pose!=="dash")dir*=.23;if(force>0)dir*=.54;a.speed=((a.speed||0)-dir*395)*Math.exp(-d*(dir?27:34))+dir*395;a.x+=a.speed*d;a.run=a.speed/395;if(dir&&a.anim<=0)a.f=dir
 if(queue.length&&(!pendingBlow||queue[0].k==='l')&&(a.cd<=0||queue[0].k==='w'||queue[0].k==='u'||queue[0].k==='l'&&a.dash<=0||'kirs'.includes(queue[0].k)&&a.cd<.094)){act(queue.shift().k)}}
@@ -2151,6 +2208,7 @@ else driveFoe(a,storm?d*.32:d)
 }
 if(a.run)a.step+=d*(a===p?16:9)*abs(a.run)
 }
+if(!lab&&!storm)campaignStep(d)
 E=E.filter(e=>e.hp>0||e.dead>0)
 for(let f of fx){f.x+=f.vx*d;f.y+=f.vy*d;f.vy+=850*d;f.l-=d}fx=fx.filter(f=>f.l>0)
 if(!E.length&&!reserve.length&&p.hp>0){
@@ -2207,17 +2265,19 @@ function sash(a,x,y,flight,run,tint){
  poly(g,tint,upper.concat(lower))
 }
 
-function fighter(a,s=1,dt=deltaFrame){
+function fighter(a,s=1,dt=deltaFrame,simulate=false){
 if(a.beast)return monster(a)
+const modern=lab?lab.modern:!storm&&a.ttl===undefined&&(mode==='play'||mode==='pause')
+if(modern&&!simulate&&!lab&&a.rig&&!a.dead)dt=0
 const hero=!a.type,boss=a.type===3&&!a.mirror,still=mode==='menu'||mode==='help'&&back==='menu',body=a.mirror?'#f6dcc0':hero?night>.35?'#05030a':'#100e17':a.wind>0&&a.wind<.13?'#fff5b9':a.type===2?'#492031':'#271320',hue=a.mirror?'#650c30':duel&&boss?blue:hero&&night>.66?'#c41545':hero?red:a.tint|| (boss?red:a.type===2?'#ffaf29':'#f6d991')
-let pose=a.anim>0?a.pose:'',u=still?.32:clamp(1-a.anim/(a.duration||1),0,1),punch=pose==='jab'||pose==='cross',kick=pose==='kick',dash=pose==='dash',slam=pose==='slam',up=pose==='upper',hit=a.stun>0&&!lab?.modern
+let pose=a.anim>0?a.pose:'',u=still?.32:clamp(1-a.anim/(a.duration||1),0,1),punch=pose==='jab'||pose==='cross',kick=pose==='kick',dash=pose==='dash',slam=pose==='slam',up=pose==='upper',hit=a.stun>0&&!modern
 const ease=q=>smooth(clamp(q,0,1)),wind=a.wind>0,ghost=a.ttl!==undefined
 const flight=ease(a.y/38),run=min(1,abs(a.run))*(1-flight),feet=legTrack(a,run,a.f,s*(boss?1.38:1),dt)
 let wound=hero&&a===p?force:0,backlash=a.recoil||0
 const rush=hero&&duel&&phase==='rush',instant=still||hero&&(duel&&['volley','finish','launch','wheel','dive','recover'].includes(phase)||!duel&&a.duration===.14)
 let peak=duel||!hero?.34:.41
 if(rush)u=peak*clamp(elapsed/span,0,1)
-if(instant||dash||!lab?.modern&&(pose==='spin'||pose==='sweep'))u=max(u,peak*.95)
+if(instant||dash||!modern&&(pose==='spin'||pose==='sweep'))u=max(u,peak*.95)
 const release=wind?ease(1-a.wind/.093):0
 let power=hit?0:wind?release:pose?ease((u-.135)/(peak-.15))*(1-ease((u-peak-.11)/(.89-peak))):0
 const load=wind?ease(((a.windMax||.4)-a.wind)/.15)*(1-release):pose&&!instant&&!hit?(1-ease((u-.155)/.19))*ease(u/.135):0
@@ -2258,7 +2318,7 @@ if(swing){
  else rear=mix(rear,[-25,3],power)
 }else if((punch||up)&&!sweep){
  let cross=pose==='cross',reach=up?[49,-101]:[106,-39+(cross?8:-6)*followThru],guard=up?[-21,-8]:cross?[23,-30]:[9,-24]
- if(up&&lab?.modern)reach=[78,-82]
+ if(up&&modern)reach=[78,-82]
  weight(up?13:cross?15:10,up?-6:4,up?.38:cross?.87:.65,power)
  rear=mix(rear,cross?reach:guard,power)
  front=mix(front,cross?guard:reach,power)
@@ -2267,8 +2327,12 @@ if((kick||slam||knee)&&!sweep){
  let fold=max(load,1-ease((u-.53)/.41))*ease((u-.1)/.18)
  weight(5,0,slam?.37:knee?.06:-.58-.18*followThru,power)
  leadLeg=mix(leadLeg,[32,6],fold)
- leadLeg=mix(leadLeg,knee?[38,-4]:slam?[56,66]:[92,-23+19*followThru],power)
- if(kick&&lab?.modern){
+ leadLeg=mix(leadLeg,knee&&modern?[65,-26]:knee?[38,-4]:slam?[56,66]:[92,-23+19*followThru],power)
+ if(slam&&modern&&!duel){
+  let arc=ease((u-.04)/.2)*(1-ease((u-.56)/.29))
+  leadLeg=mix(leadLeg,[74,-40+76*ease((u-.24)/.28)],arc)
+ }
+ if(kick&&modern){
   let chamber=ease((u-.065)/.2)*(1-ease((u-.56)/.29))
   leadLeg=mix(leadLeg,[25+65*power,-15],chamber)
  }
@@ -2281,7 +2345,7 @@ if(dash){
  backLeg=mix(backLeg,[-61,44],power);leadLeg=mix(leadLeg,[28,47],power)
 }
 if(spin||sweep){
- let turn=wind||!hero||lab?.modern?1:cos((1-a.anim/(a.duration||1)-.14)*PI*3.25)
+ let turn=wind||!hero||modern?1:cos((1-a.anim/(a.duration||1)-.14)*PI*3.25)
  let q=min(1,power*1.9)
  weight(0,sweep?26:2,-turn*(sweep?1.08:.56),q)
  leadLeg=mix(leadLeg,[85*turn,sweep?46:-17],q)
@@ -2295,7 +2359,7 @@ if(pose==='grip'||pose==='throw'){
  let q=pose==='throw'?power:0
  weight(12*q,8,.27+.63*q,1);front=[54+37*q,-37];rear=[48+33*q,-18]
 }
-let hurt=max(hit?ease(a.stun/.13):0,a.dead?1:0,ease(backlash/14)),folded=(a.tilt||0)>0
+let hurt=max(hit?ease(a.stun/.13):0,a.dead?1:0,modern?0:ease(backlash/14)),folded=(a.tilt||0)>0
 if(hurt){
  let kickback=min(1,backlash/14)
  weight(-8,folded?13:5,folded?.86+kickback*.51:-.49-kickback*.48,hurt)
@@ -2309,7 +2373,7 @@ let damp=1-Math.exp(-dt*(power>.38||backlash>8?140:48))
 if(!a.motion)a.motion=target
 if(!ghost)a.motion=target.map((v,i)=>lerp(a.motion[i],v,damp))
 ;[hx,hy,lean]=a.motion
-if(lab?.modern){
+if(modern){
  let shift=run*cos(gait)*direction
  a.twist=.18*shift-.52*load+.32*power
  hx+=7*shift-9*load+8*power+a.spring.hip.x
@@ -2320,7 +2384,7 @@ let hipsX=hx,hipsY=hy,x=hx+40*sin(lean),y=hy-40*cos(lean)
 let rig=[x,y]
 for(let j of [0,1]){
  let tx=a.motion[3+2*j],ty=a.motion[4+2*j]
- if(lab?.modern){
+ if(modern){
   tx+=a.spring.arm.x*(j?1:-.6)
   if(!j){tx=lerp(tx,-42,a.support);ty=lerp(ty,47,a.support)}
  }
@@ -2331,7 +2395,7 @@ for(let j of [0,1]){
 for(let j of [0,1]){
  let n=7+j*2,anchored=!flight&&!ghost&&power===0&&!load&&!hurt
  let tx=anchored?feet[j][0]:a.motion[n],ty=anchored?feet[j][1]:a.motion[n+1]
- if(lab?.modern){
+ if(modern){
   tx+=a.spring.leg.x*(j?1:-.55)
   ty-=j?abs(a.spring.leg.x)*.7:12*a.support
  }
@@ -2341,8 +2405,10 @@ for(let j of [0,1]){
 }
 if(ghost&&a.rig)rig=a.rig
 else a.rig=rig
-if(lab){
- let angle=-backlash*.017+wound*.17+lean*.33+(a.spring?.neck.x||0)
+let angle=-backlash*.017+wound*.17+lean*.33+(modern?a.spring.neck.x:0)
+let weaponAngle=a.wind>0?lerp(-2.02,.04,smooth(clamp(1-a.wind/.078,0,1))):pose==='swing'?-.98-load*1.18+power*1.03+followThru*(a.move==="thrust"?0:1.03):up?-1.37:pose==='spin'?0:-.91
+if(lab||simulate){
+ a.weaponAngle=weaponAngle
  a.hip=[hx,hy];a.head=[x+5*cos(angle)+20*sin(angle),y+5*sin(angle)-20*cos(angle)]
  return
 }
@@ -2352,8 +2418,8 @@ for(let i=0;i<6;i++){g.rotate(PI/3);g.beginPath();g.strokeStyle=i%2?gold:red;g.l
 
 if(duel&&a===rival&&(phase==='volley'||phase==='launch'||phase==='finish'))g.rotate(-.94*sin(PI*clamp(elapsed/span,0,1)))
 if(duel&&a===p&&phase==='chase')g.rotate(.66*sin(PI*clamp(elapsed/span,0,1)))
-if(!duel&&a.stun>0&&!a.tumble&&!a.dead&&flight>.5)g.rotate(-min(.42,a.stun*1.7))
-if(!duel&&a.tumble>0&&!a.dead){let fall=sin(min(1,a.tumble/.59)*PI);g.translate(0,20*fall*(1-flight));g.rotate(-1.32*fall)}
+if(!modern&&!duel&&a.stun>0&&!a.tumble&&!a.dead&&flight>.5)g.rotate(-min(.42,a.stun*1.7))
+if(!modern&&!duel&&a.tumble>0&&!a.dead){let fall=sin(min(1,a.tumble/.59)*PI);g.translate(0,20*fall*(1-flight));g.rotate(-1.32*fall)}
 if(!duel&&a===grab)g.rotate(-.64)
 if(a.dead){let drop=ease((.58-a.dead)/.31);g.translate(0,26*drop*(1-flight));g.rotate(-1.44*drop);g.globalAlpha*=clamp(a.dead*5,0,1)}
 if(hero&&a.inv>0)g.globalAlpha=.78+.17*sin(t*34)
@@ -2369,19 +2435,17 @@ for(let i of [10,14,2,6]){
  if(leg){line(g,shade,8,ex-2,ey,ex+10,ey+1)}
  else{dot(g,ex,ey,6.6,shade);line(g,hue,2.4,lerp(ex,rig[i],.26)-1,lerp(ey,rig[i+1],.26),lerp(ex,rig[i],.26)+1,lerp(ey,rig[i+1],.26))}
 }
-if(a.weapon){
-let rotation=a.wind>0?lerp(-2.02,.04,smooth(clamp(1-a.wind/.078,0,1))):pose==='swing'?-.98-load*1.18+power*1.03+followThru*(a.move==="thrust"?0:1.03):up?-1.37:pose==='spin'?0:-.91
-drawWeapon(a.weapon,rig[8],rig[9],rotation)
-}
+if(a.weapon)drawWeapon(a.weapon,rig[8],rig[9],weaponAngle)
 line(g,body,17,hipsX,hipsY,x,y)
 line(g,body,21,lerp(hipsX,x,.71),lerp(hipsY,y,.71),x,y)
 if(bloodOn&&!ghost&&a.hp<(a.max||100)*.68){
  line(g,'#ba0925',3,x-8,y+2,x+6,y+11,x+4,y+17)
  if(a.hp<a.max*.34)line(g,'#d41a1e',3,x+4,y+2,x-6,y+14,x-6,y+24)
 }
-line(g,hue,4,hipsX-9,hipsY-5,hipsX+9,hipsY-7)
+let twist=modern?9*sin(a.twist):0
+line(g,hue,4,hipsX-9,hipsY-5-twist,hipsX+9,hipsY-7+twist)
 drawRole(a,x,y,rig)
-g.save();g.translate(x,y);g.rotate(-backlash*.017+wound*.17+lean*.33);g.translate(-x,-y)
+g.save();g.translate(x,y);g.rotate(angle);g.translate(-x,-y)
 dot(g,x+5,y-20,18,body)
 if(a.flag==='g'&&!boss){
  poly(g,'#3b2130',[x-20,y-25,x+1,y-45,x+28,y-27])
@@ -2451,5 +2515,4 @@ if(mode!=='play'){g.fillStyle='#ffbe68b8';g.fillRect(0,0,W,H)}
 }}
 let last=performance.now()
 function frame(now){let d=min(.05,(now-last)/1000);last=now;deltaFrame=mode==='pause'?0:mode==='play'?d*worldSpeed:d;t+=deltaFrame;if(mode==='vow'&&!document.hidden&&(vowTime-=d)<=0)enterGate();if(mode==='play')while(d>0&&mode==='play'){tick(min(.009,d));d-=.009}draw();requestAnimationFrame(frame)}
-requestAnimationFrame(frame)
-</script><script src="arena.js"></script></html>
+</script><script src="arena.js"></script><script>requestAnimationFrame(frame)</script></html>

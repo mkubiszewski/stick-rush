@@ -10,10 +10,13 @@ $('leaveLab').onclick=()=>{
  screen('menu')
 }
 
-function sparringBody(x,type,mass){
+function bodyPhysics(mass){
  const spring={}
  for(let part of ['neck','chest','hip','arm','leg'])spring[part]={x:0,v:0}
- return {...actor(x,type),hp:Infinity,mass,spring,speed:0,drop:0,support:0,fall:0,brace:0}
+ return {mass,spring,speed:0,drop:0,support:0,fall:0,brace:0}
+}
+function sparringBody(x,type,mass){
+ return {...actor(x,type),hp:Infinity,...bodyPhysics(mass)}
 }
 function openLab(modern){
  lab={modern,attack:null,elapsed:0}
@@ -201,28 +204,29 @@ function labBalance(a,d){
 
 // Positions in world space, with screen-positive Y. The canvas draws these exact points.
 function labPoint(a,[x,y]){
- return [a.x+a.f*x,F-a.y-52+y]
+ const scale=a.type===3&&!a.mirror?1.38:1
+ return [a.x+a.f*x*scale,F-a.y+(y-52)*scale]
 }
 function labZones(a){
+ if(a.beast)return monsterZones(a)
+ let scale=a.type===3&&!a.mirror?1.38:1
  const joint=n=>labPoint(a,a.rig.slice(n,n+2))
  let head=labPoint(a,a.head),hip=labPoint(a,a.hip)
  return [
-  ['head',head,head,18],['body',joint(0),hip,8.5],
-  ['leg',hip,joint(10),6],['leg',joint(10),joint(12),6],
-  ['leg',hip,joint(14),6],['leg',joint(14),joint(16),6]
+  ['head',head,head,18*scale],['body',joint(0),hip,8.5*scale],
+  ['leg',hip,joint(10),6*scale],['leg',joint(10),joint(12),6*scale],
+  ['leg',hip,joint(14),6*scale],['leg',joint(14),joint(16),6*scale]
  ]
 }
 function touches([x,y],[ax,ay],[bx,by],radius){
  let dx=bx-ax,dy=by-ay
  let u=clamp(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1),0,1)
- return Math.hypot(x-ax-u*dx,y-ay-u*dy)<=radius+7
+ return Math.hypot(x-ax-u*dx,y-ay-u*dy)<=radius
 }
-function labContact(a,attack,tip,oldTip,oldZones,d){
- let age=1-p.anim/attack.time
- if(age<.2||age>.55)return
+function sweptContact(a,tip,oldTip,oldZones,d,attacker=p){
  let dx=tip[0]-oldTip[0],dy=tip[1]-oldTip[1]
  let vx=dx/d-a.dx,vy=dy/d+a.v
- if(!striking(vx,vy))return
+ if(!striking(attacker,vx,vy))return
  let zones=labZones(a)
  // Subdivide fast swings relative to the moving target, not just its final pose.
  let steps=max(1,Math.ceil((Math.hypot(dx,dy)+abs(a.dx*d)+abs(a.v*d))/5))
@@ -231,27 +235,32 @@ function labContact(a,attack,tip,oldTip,oldZones,d){
   for(let j=0;j<zones.length;j++){
    let [part,start,end,radius]=zones[j],old=oldZones[j]
    let blend=(v,w)=>v.map((n,k)=>lerp(n,w[k],q))
-   if(!touches(point,blend(old[1],start),blend(old[2],end),radius))continue
-   labImpact(a,part,attack,vx,vy)
-   attack.hit=true
-   return
+   if(!touches(point,blend(old[1],start),blend(old[2],end),radius+7))continue
+   return {part,vx,vy}
   }
  }
 }
-function striking(vx,vy){
- if(p.pose==='slam')return vy>0
- if(p.pose==='upper'&&vy>=0)return false
- if(p.pose==='kick'&&abs(vy)>abs(vx))return false
- return vx*p.f>200
+function striking(attacker,vx,vy){
+ if(attacker.pose==='slam')return vy>0
+ if(attacker.pose==='upper'&&vy>=0)return false
+ if(attacker.pose==='kick'&&abs(vy)>abs(vx))return false
+ return vx*attacker.f>200
 }
-function labImpact(a,part,attack,vx,vy){
- let mass=p.mass*attack.weight,s=a.spring
+function impactSpeed(attacker,target,weight,vx,vy){
+ let mass=attacker.mass*weight
+ return min(Math.hypot(vx,vy),2800)*1.65*mass/(mass+target.mass)
+}
+function labImpact(a,part,attack,vx,vy,attacker=p){
  let speed=Math.hypot(vx,vy)||1
- let impulse=min(speed,2800)*1.65*mass/(mass+a.mass)
+ let impulse=impactSpeed(attacker,a,attack.weight,vx,vy)
  let push=impulse*vx/speed,lift=-impulse*vy/speed
- a.dx+=push;p.dx-=push*a.mass/p.mass*.18
+ a.dx+=push;attacker.dx-=push*a.mass/attacker.mass*.18
  a.v+=lift
- a.stun=.18+min(.46,impulse/1350)
+ a.stun=max(a.stun,.18+min(.46,impulse/1350))
+ bodyReaction(a,part,push,impulse)
+}
+function bodyReaction(a,part,push,impulse){
+ let s=a.spring
  let local=push*a.f
  s.arm.v+=local*1.3
  if(part==='head'){
@@ -291,6 +300,178 @@ function labStep(d){
   labWall(body);labBalance(body,d)
   fighter(body,1,d)
  }
- if(attack)labContact(a,attack,tip(),before,zones,d)
+ if(attack&&p.anim<=attack.time*.8&&p.anim>=attack.time*.45){
+  let contact=sweptContact(a,tip(),before,zones,d)
+  if(contact){
+   labImpact(a,contact.part,attack,contact.vx,contact.vy)
+   attack.hit=true
+  }
+ }
  if(p.anim<=0)lab.attack=null
+}
+
+function monsterZones(a){
+ const point=(x,y)=>[a.x+x*a.f,F-a.y-y]
+ if(a.role==='bat')return [['body',point(0,56),point(0,72),19]]
+ if(a.role==='worm'){
+  const h=a.y>0?1:.42+.17*sin(clock*7)
+  return [['body',point(-35,12),point(18,12+85*h),21]]
+ }
+ return [['head',point(7,128),point(7,128),30],['body',point(0,71),point(12,71),56]]
+}
+function updateSkeleton(a,d){
+ labBalance(a,d)
+ if(!a.beast)fighter(a,1,d,true)
+}
+function strikePoints(a,pose=a.pose){
+ if(pose==='knee')return [14,16].map(i=>labPoint(a,a.rig.slice(i,i+2)))
+ const joint=labMoves[pose]?.joint??({spin:16,knee:14,swing:8})[pose]
+ let [x,y]=a.rig.slice(joint,joint+2)
+ if(pose!=='swing'||!a.weapon)return [labPoint(a,[x,y])]
+ const length=[102,134,90][a.weapon.id],points=[]
+ for(let n=0;n<=length;n+=8){
+  points.push(labPoint(a,[x+n*cos(a.weaponAngle),y+n*sin(a.weaponAngle)]))
+ }
+ return points
+}
+function beginContact(kind,strength=0,attacker=p){
+ let move=labMoves[attacker===p?p.pose:kind]||labMoves.kick
+ let weight=move.weight+(kind==='send'?strength*.35:0)
+ if(attacker.weapon?.id===2)weight+=.16
+ return {kind,weight,targets:new Set(),previous:new Map(),points:null}
+}
+function sampleContact(attack,a,points,d,attacker=p){
+ let zones=labZones(a),before=attack.previous.get(a)
+ attack.previous.set(a,zones)
+ if(!before||!attack.points||attack.targets.has(a))return
+ for(let i=0;i<min(points.length,attack.points.length);i++){
+  let contact=sweptContact(a,points[i],attack.points[i],before,d,attacker)
+  if(contact)return contact
+ }
+}
+function applyContact(a,attack,contact){
+ let {kind,strength,targets}=attack
+ let first=!targets.size
+ targets.add(a)
+ let damage={round:p.pose==='sweep'?17:13,up:18,slam:41,send:Math.round(28+42*strength),counter:46,light:seq===4?31:seq===3?12:9}
+ let dx=a.dx,v=a.v
+ if(!hit(a,damage[kind],kind,first))return
+ let launch=a.v,stun=a.stun
+ a.dx=dx;a.v=v
+ labImpact(a,contact.part,attack,contact.vx,contact.vy)
+ if(kind==='up'&&a.hp>0){
+  a.v=clamp(a.v,660,900);p.v=a.v-25
+  a.dx*=.25
+ }else if(kind==='slam'||attack.air)a.v=launch
+ if(a.type===3)a.stun=stun
+ if(first)announceContact(kind,attack.air)
+}
+function announceContact(kind,air){
+ if(kind==='light'&&air){
+  airCount++
+  announce(airCount===1?'KOLANO':'KOP Z OBROTU',.3)
+ }
+ if(kind!=='light'&&kind!=='round'){
+  seq=airCount=0
+  announce(({up:'W NIEBO',slam:'METEOR',send:'ODRZUT',counter:'KONTRA ×2'})[kind])
+ }
+ counter=0
+}
+function campaignContact(d){
+ let attack=pendingBlow
+ if(!attack)return
+ let age=1-p.anim/p.duration
+ if(attack.kind==='slam'&&age>=.48&&!attack.targets.size)p.v=-1100
+ if(age>.58||p.stun>0||grab||attack.pose!==p.pose){
+  if(!attack.targets.size){seq=attack.old;boom(300,.09,.07)}
+  pendingBlow=null
+  return
+ }
+ let points=strikePoints(p)
+ for(let a of E){
+  if(a.hp<=0||a.x<0||a.x>W||a.move==='burrow'&&a.wind>0&&attack.kind!=='slam')continue
+  let contact=sampleContact(attack,a,points,d)
+  if(contact&&age>=.2)applyContact(a,attack,contact)
+ }
+ attack.points=points
+}
+// The fire wheel is an area attack. Test its visible ellipse against each body.
+function spinContacts(candidates,damage){
+ let victims=[]
+ for(let a of candidates){
+  if(a.hp<=0||!E.includes(a)||a.move==='burrow'&&a.wind>0)continue
+  if(!a.head&&!a.beast)updateSkeleton(a,0)
+  let center=F-p.y-58
+  let touched=labZones(a).some(([,start,end,r])=>{
+   const scale=([x,y])=>[(x-p.x)/(148+r),(y-center)/(48+r)]
+   return touches([0,0],scale(start),scale(end),1)
+  })
+  if(!touched||!hit(a,damage,'round',!victims.length))continue
+  victims.push(a)
+  let dir=Math.sign(a.x-p.x)||p.f
+  let push=dir*impactSpeed(p,a,.19,dir*800+p.speed-a.dx,0)
+  a.dx=push;bodyReaction(a,'body',push,abs(push))
+ }
+ return victims
+}
+function separateBodies(bodies){
+ let active=bodies.filter(a=>a.x>=0&&a.x<=W&&!(a.flight>0))
+ for(let i=0;i<active.length;i++){
+  for(let j=i+1;j<active.length;j++)labCollision(active[i],active[j])
+  labWall(active[i])
+ }
+}
+function campaignStep(d){
+ const bodies=[p,...E.filter(a=>a.hp>0)]
+ if(!grab)separateBodies(bodies)
+ for(let body of bodies)updateSkeleton(body,d)
+ campaignContact(d)
+ for(let a of E)foeContact(a,d)
+}
+function foeContact(a,d){
+ if(a.wind<=0||a.stun>0||a.hp<=0){
+  a.contact=null
+  return
+ }
+ if(a.beast||!['jab','thrust','dash','sweep'].includes(a.move)||a.wind>.14)return
+ const pose=a.weapon?'swing':a.move==='sweep'?'sweep':'jab'
+ const attack=a.contact??=beginContact(a.move,0,a)
+ const points=strikePoints(a,pose)
+ const contact=sampleContact(attack,p,points,d,a)
+ attack.points=points
+ if(!contact||a.wind>.093||p.inv>0)return
+ attack.targets.add(p)
+ damageHero(a,contact)
+}
+function beginDash(x,y){
+ p.travelDash={x:p.x,y:p.y,to:clamp(x,30,W-30),height:y,age:0}
+ p.speed=p.dx=0
+}
+function advanceDash(d){
+ let dash=p.travelDash
+ if(!dash)return
+ dash.age+=d
+ let u=smooth(min(1,dash.age/.13))
+ p.x=lerp(dash.x,dash.to,u);p.y=lerp(dash.y,dash.height,u)
+ if(u===1)p.travelDash=null
+}
+function duelPhysics(d){
+ if(phase==='free'){
+  advanceDash(d)
+  labCollision(p,rival)
+  labWall(p);labWall(rival)
+ }else p.travelDash=null
+ if(phase!=='rush'){updateSkeleton(p,d);updateSkeleton(rival,d)}
+}
+function sampleRush(d){
+ updateSkeleton(p,d);updateSkeleton(rival,d)
+ const attack=p.contact,points=strikePoints(p)
+ const contact=sampleContact(attack,rival,points,d)
+ attack.points=points
+ if(!contact||elapsed/span<.45)return
+ attack.targets.add(rival)
+ const {part,vx,vy}=contact
+ const impulse=impactSpeed(p,rival,attack.weight,vx,vy)
+ bodyReaction(rival,part,side*impulse,impulse)
+ attack.distance=choice==='power'?clamp(impulse*.39,95,345):clamp(impulse*.09,12,50)
 }

@@ -14,13 +14,15 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 Otwórz [localhost:8000](http://127.0.0.1:8000/). Gra nie wymaga instalowania paczek ani kompilacji. Przy publikacji umieść `index.html`, `arena.js` i cztery pliki audio w jednym katalogu.
 
-## Arena testowa — V15 i V16
+## Walka — V15 i V16
 
-Wybierz **Arena testowa** w menu. Sparingpartner nie atakuje i wraca po odrzucie. Nie ma muzyki, krwi, efektów ani końca rundy. Przycisk **Fizyka** (F) zmienia silnik i ustawia obu zawodników na starcie. **Reset** (T) powtarza próbę bez zmiany silnika. Kampania i Pojedynek zachowują dotychczasową fizykę.
+**Kampania i Pojedynek domyślnie używają nowej fizyki.** Zwykły cios musi dosięgnąć celu. Miejsce kontaktu, prędkość i masa wpływają na reakcję ciała. Specjalne sekwencje Vespera, ULT i ataki obszarowe zachowują własne reguły.
 
-W nowym trybie sprawdź prosty (J), kopnięcie w brzuch (I), podcięcie (S) i wybicie (K). Doskok (L) przerywa zwykłe ataki, ale nie początek naładowanego ciosu ani Meteoru. Na telefonie przesuń palec z ataku w bok, żeby kopnąć, lub w dół, żeby podciąć. Broń, chwyt i ULT są wyłączone.
+Wybierz **Arena testowa** w menu, żeby porównać obie wersje bez muzyki, krwi i efektów. Sparingpartner nie atakuje i wraca po odrzucie. **Fizyka** (F) zmienia silnik tylko na arenie. **Reset** (T) powtarza próbę bez zmiany silnika.
 
-Po uruchomieniu serwera otwórz [test areny](http://127.0.0.1:8000/tests/arena.html). Wynik `OK` oznacza, że próby trafień, powrotu do gardy, pauzy i zmiany silnika przeszły pomyślnie.
+Na arenie sprawdź prosty (J), kopnięcie w brzuch (I), podcięcie (S) i wybicie (K). Doskok (L) przerywa zwykłe ataki, ale nie początek naładowanego ciosu ani Meteoru. Na telefonie przesuń palec z ataku w bok, żeby kopnąć, lub w dół, żeby podciąć. Broń, chwyt i ULT są wyłączone tylko w ramach sparingu.
+
+Po uruchomieniu serwera otwórz [test walki](http://127.0.0.1:8000/tests/arena.html). Wynik `OK` oznacza, że próby trafień, kombinacji i sterowania przeszły pomyślnie w trzech trybach.
 
 ## Sterowanie
 
@@ -41,7 +43,7 @@ Na telefonie steruj lewym kciukiem. Przesuń palec z przycisku ataku w górę, w
 
 ## Kod
 
-- `index.html` zawiera HTML, CSS i JavaScript. Grafika jest rysowana na Canvas 2D.
+- `index.html` zawiera interfejs, logikę gry i grafikę Canvas 2D. `arena.js` obsługuje fizykę walki i sparing.
 - `gates`, `bridges`, `outcomes` i `march` definiują fabułę, wybory i grupy przeciwników.
 - `tick`, `driveFoe` i `hit` obsługują walkę. `scenery` i `fighter` rysują lokacje i postacie.
 - `lacrimosa.mp3` to muzyka, a `hit1.wav`, `hit2.wav` i `hit3.wav` to dźwięki trafień.

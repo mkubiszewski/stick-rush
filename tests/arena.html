@@ -66,6 +66,65 @@ function run(game){
  check(game.nearest().stun>0,'Stary silnik nie rejestruje ciosu')
  click('leaveLab')
  check(game.document.getElementById('labBar').hidden,'Pasek areny został w menu')
+ const actor=game.actor
+ let hero
+ game.actor=(x,type)=>{
+  let body=actor(x,type)
+  if(!type)hero=body
+  return body
+ }
+ function fight(duel,distance){
+  game.start(duel)
+  if(!duel){
+   click('pathA');click('pathA')
+  }
+  const target=game.nearest()
+  target.x=hero.x+distance
+  target.f=-1
+  target.cd=1
+  advance(1)
+  return {hero,target}
+ }
+ for(let duel of [false,true]){
+  let {target}=fight(duel,92),hp=target.hp
+  tap('j');advance(17)
+  check(target.hp<hp&&target.spring.arm.x!==0,'Brak reakcji fizycznej w zwykłej walce')
+  const far=fight(duel,345)
+  hp=far.target.hp
+  tap('j');advance(24)
+  check(far.target.hp===hp,'Trafienie poza zasięgiem w zwykłej walce')
+  const dash=fight(duel,240),x=dash.hero.x
+  tap('l');advance(6)
+  check(dash.hero.x>x&&dash.hero.x<x+130,'Doskok bez fazy ruchu')
+  advance(14)
+  check(dash.hero.x>x+130&&dash.hero.x<dash.target.x,'Doskok przez przeciwnika')
+ }
+ const armed=fight(false,165)
+ armed.hero.weapon=game.gear(1)
+ let uses=armed.hero.weapon.left
+ tap('j');advance(32)
+ check(armed.hero.weapon.left===uses-1,'Broń powinna trafić tylko raz na zamach')
+ const air=fight(false,92)
+ tap('k');advance(34)
+ const launched=air.target.hp
+ tap('j');advance(30)
+ check(air.target.y>0&&air.target.hp<launched,'Pościg nie dosięga wybitego celu')
+ const chased=air.target.hp
+ tap('k');advance(55)
+ check(air.target.hp<chased&&air.target.y===0,'Meteor nie kończy kombinacji')
+ const retreat=fight(true,92)
+ game.press('j');advance(81)
+ game.press('a');game.releaseKey('j');advance(25);game.releaseKey('a')
+ check(retreat.target.hp<retreat.target.max,'Odwrót anulował naładowany cios')
+ const spin=fight(false,92)
+ tap('i');advance(10)
+ const first=spin.target.hp
+ advance(30)
+ check(first<spin.target.max&&spin.target.hp<first,'Brak drugiej fali Wiru')
+ const incoming=fight(false,92)
+ incoming.target.cd=0
+ advance(130)
+ check(incoming.hero.hp<100,'Brak kontaktu ciosu przeciwnika')
 }
 window.onload=()=>{
  try{
