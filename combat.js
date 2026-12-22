@@ -261,8 +261,8 @@ function directionFrame(d){
  let strong=pendingBlow?.kind==='send'||pendingBlow?.kind==='slam'||duel&&phase==='rush'&&choice==='power'
  let near=strong&&E.some(a=>a.hp>0&&abs(a.x-p.x)<190)
  shot.anticipation=lerp(shot.anticipation,near?.055:0,1-Math.exp(-d*25))
- const mix=near?.39:storm?.72:1
- soundstage.level(min(mix,clamp(1-shot.duck*1.95,0,1))*(duel?1:campaign.gain()))
+ const mix=near?.73:storm?.84:1
+ soundstage.level(min(mix,1-shot.duck*.5)*(duel?1:campaign.gain()))
 }
 function footwork(a){
  if(a.y||abs(a.speed)<260)return

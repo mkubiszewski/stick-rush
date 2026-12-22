@@ -70,4 +70,4 @@ Na telefonie steruj lewym kciukiem. Przesuń palec z przycisku ataku w górę, w
 - `path.js` obsługuje parowanie, decyzje w walce, techniki oraz Próbę dnia. `highlights.js` zapisuje powtórki w pamięci.
 - `narrative.js` obsługuje kampanię, `combat.js` taktykę walki, a `march` w `index.html` grupy przeciwników.
 - `tick`, `driveFoe` i `hit` obsługują walkę. `scenery` i `fighter` rysują lokacje i postacie.
-- `lacrimosa.mp3` to muzyka, a `hit1.wav`, `hit2.wav` i `hit3.wav` to dźwięki trafień.
+- `nightfall.mp3` to autorski motyw walki. Przy bossie muzyka przechodzi do mocniejszej części od 24. sekundy. `hit1.wav`, `hit2.wav` i `hit3.wav` to dźwięki trafień.
