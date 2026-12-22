@@ -8,6 +8,45 @@ const output=document.getElementById('result')
 function check(condition,message){
  if(!condition)throw Error(message)
 }
+function groupArena(game,advance,tap){
+ const select=(id,value)=>{
+  const field=game.document.getElementById(id)
+  field.value=value
+  field.dispatchEvent(new Event('change'))
+ }
+ const opponents=[]
+ const spawn=game.labOpponent
+ game.labOpponent=(v,i)=>{
+  const body=spawn(v,i)
+  opponents[i]=body
+  return body
+ }
+ select('labCount','8')
+ check(opponents.length===8&&new Set(opponents.map(a=>a.x)).size===8,'Błędne ustawienie grupy')
+ game.press('a');tap('j');advance(18);game.releaseKey('a')
+ check(opponents[1].dx<0&&opponents[0].dx===0,'Atak po niewłaściwej stronie')
+ game.openLab(true)
+ game.press('j');advance(82);game.releaseKey('j');advance(22)
+ check(opponents[2].fall>0,'Brak przewrócenia kolejnego przeciwnika')
+ select('labCount','1')
+ select('labMass','heavy');tap('j');advance(12)
+ const heavy=opponents[0].dx
+ select('labMass','light');tap('j');advance(12)
+ check(heavy>0&&opponents[0].dx>heavy,'Masa nie wpływa na odrzut')
+ select('labMode','fight')
+ for(let modern of [true,false]){
+  game.openLab(modern)
+  advance(4800)
+  check(game.document.getElementById('pause').hidden,'Brak końca po przegranej')
+  game.document.getElementById('resetLab').click()
+  opponents[0].hp=1
+  tap('j');advance(26)
+  check(!game.nearest()&&game.document.getElementById('pause').hidden,'Brak wygranej po ostatnim KO')
+ }
+ game.labOpponent=spawn
+ select('labMode','practice')
+ select('labMass','mixed')
+}
 function run(game){
  const click=id=>game.document.getElementById(id).click()
  const advance=n=>{for(let i=0;i<n;i++)game.tick(1/120)}
@@ -64,6 +103,7 @@ function run(game){
  check(foe.stun>0,'Nie można wznowić sparingu')
  click('engine');tap('j');advance(20)
  check(game.nearest().stun>0,'Stary silnik nie rejestruje ciosu')
+ groupArena(game,advance,tap)
  click('leaveLab')
  check(game.document.getElementById('labBar').hidden,'Pasek areny został w menu')
  const actor=game.actor

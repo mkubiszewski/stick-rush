@@ -26,7 +26,9 @@ Przeciwnicy mają osiem stylów walki. Z czasem część z nich ucieka, poddaje 
 
 **Kampania i Pojedynek domyślnie używają nowej fizyki.** Zwykły cios musi dosięgnąć celu. Miejsce kontaktu, prędkość i masa wpływają na reakcję ciała. Specjalne sekwencje Vespera, ULT i ataki obszarowe zachowują własne reguły.
 
-Wybierz **Arena testowa** w menu, żeby porównać obie wersje bez muzyki, krwi i efektów. Sparingpartner nie atakuje i wraca po odrzucie. **Fizyka** (F) zmienia silnik tylko na arenie. **Reset** (T) powtarza próbę bez zmiany silnika.
+W **Arenie testowej** wybierz od 1 do 8 przeciwników. **Trening** jest bez końca, dźwięków i kontrataków. W trybie **Walka** pokonaj całą grupę, zanim stracisz zdrowie. **Reset** (T) powtarza rundę, a **Fizyka** (F) przełącza silnik tylko na arenie. Zmiana ustawień zaczyna nową rundę.
+
+Wybierz jedną wagę lub skład mieszany. Lekcy są szybcy, ciężcy mają więcej zdrowia i trudniej ich odrzucić. W nowej fizyce naładuj J, żeby posłać przeciwnika na kolejnego. Kierunek wybierasz przez A/D lub drążek, a konkretny cel przez stuknięcie.
 
 Na arenie sprawdź prosty (J), kopnięcie w brzuch (I), podcięcie (S) i wybicie (K). Doskok (L) przerywa zwykłe ataki, ale nie początek naładowanego ciosu ani Meteoru. Na telefonie przesuń palec z ataku w bok, żeby kopnąć, lub w dół, żeby podciąć. Broń, chwyt i ULT są wyłączone tylko w ramach sparingu.
 

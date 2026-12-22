@@ -76,9 +76,12 @@ h1{font:italic 1000 min(15vw,23vh)/.79 'Arial Black',Arial,sans-serif;margin:0 0
 @media(max-height:460px){#story[data-page=gate] #book{padding-block:3vh}#story[data-page=gate] #paths button{padding:.5em .3em}}
 #labEntry,#labBar button{padding:10px 15px;background:#251823;color:#ffdf92;letter-spacing:1px;font-size:12px}
 #labEntry{margin-top:7px;clip-path:polygon(5% 0,100% 0,95% 100%,0 100%)}
-#labBar{position:fixed;left:3vw;top:max(2vh,env(safe-area-inset-top));display:flex;gap:4px}
+#labBar{position:fixed;left:3vw;top:max(2vh,env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:4px;width:min(91vw - 44px,700px)}
+#labBar select{font:inherit;font-size:12px;border:1px solid #7b3926;border-radius:4px;background:#ffedce;color:#431923;padding:7px 4px;max-width:100%}
+@media(max-width:460px){#labBar button,#labBar select{font-size:11px;padding:8px 5px;letter-spacing:0}}
 #labBar button{padding:10px;border-radius:4px}
 #labBar #engine{background:#a92414;color:white}
+#labBar #labSound{font-size:15px;min-width:34px}
 @media(max-height:390px){#menu:has(#labEntry:not([hidden])) h1{font-size:14vh}}
 </style>
 <canvas id=c></canvas><section id=menu><h1 id=logo>STICK<span>RUSH</span></h1><div id=info hidden></div><button id=go>KAMPANIA ▶</button><button id=legacy>POJEDYNEK</button><button id=labEntry>ARENA TESTOWA</button><button id=help>STEROWANIE</button><button id=redMode hidden>KREW</button></section>
@@ -97,7 +100,13 @@ h1{font:italic 1000 min(15vw,23vh)/.79 'Arial Black',Arial,sans-serif;margin:0 0
 <audio id=hit1 preload=auto src="hit1.wav"></audio><audio id=hit2 preload=auto src="hit2.wav"></audio><audio id=hit3 preload=auto src="hit3.wav"></audio>
 
 <nav><button id=hapt aria-label="Wibracje"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22" style="vertical-align:middle"><rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4 7v10M1 9v6M20 7v10M23 9v6"/></svg></button><button id=sound aria-label="Dźwięk"><svg width="22" height="22" viewBox="0 0 24 24" style="vertical-align:middle"><path fill="currentColor" d="M2 9H6L12 4V20L6 15H2"/><path id=waves d="M15 8Q19 12 15 16M18 5Q25 12 18 19" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button id=pause hidden>Ⅱ</button></nav>
-<div id=labBar hidden><button id=engine></button><button id=resetLab>RESET</button><button id=leaveLab>MENU</button></div>
+<div id=labBar hidden>
+<button id=engine></button><button id=resetLab>RESET</button><button id=leaveLab>MENU</button>
+<select id=labCount aria-label="Liczba przeciwników"></select>
+<select id=labMode aria-label="Tryb areny"><option value="practice">Trening</option><option value="fight">Walka</option></select>
+<select id=labMass aria-label="Masa przeciwników"><option value="mixed">Różne wagi</option><option value="light">Lekcy</option><option value="normal">Średni</option><option value="heavy">Ciężcy</option></select>
+<button id=labSound hidden aria-label="Dźwięk trafień">♪</button>
+</div>
 <script>
 let lab=null
 const labEntry=document.getElementById('labEntry')
@@ -149,9 +158,9 @@ if(typeof navigator.vibrate==='function'&&navigator.vibrate(l===3?[38,29,25]:l==
 }
 hapt.onclick=()=>{tactile=!tactile;try{localStorage.rushTouch=tactile?'on':'off'}catch{}controls();if(tactile)buzz(3);else navigator.vibrate?.(0)}
 function audio(){
-if(lab||mute)return
+if(lab&&!lab.fight||mute)return
 try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch{}
-if(mode==='play'&&music.paused)music.play().catch(()=>{})
+if(!lab&&mode==='play'&&music.paused)music.play().catch(()=>{})
 try{
 if(!ac||ac.state==='closed'){
 let Engine=window.AudioContext||window.webkitAudioContext
@@ -175,10 +184,11 @@ try{a.currentTime=0;a.play().catch(()=>{})}catch{}
 function boom(hz=120,d=.14,vol=.14){if(!ac||mute||!master||ac.state!=='running')return;let o=ac.createOscillator(),v=ac.createGain(),a=ac.currentTime;o.type='triangle';o.frequency.setValueAtTime(hz,a);o.frequency.exponentialRampToValueAtTime(max(58,hz*.34),a+d);v.gain.setValueAtTime(vol,a);v.gain.exponentialRampToValueAtTime(.001,a+d);o.connect(v).connect(master);o.start();o.stop(a+d)}
 speaker.onclick=()=>{mute=!mute;try{localStorage.rushSound=mute?'off':'on'}catch{}controls();if(!mute){audio();sample(2)}else for(let i=1;i<=3;i++)$('hit'+i).pause()}
 controls()
-document.addEventListener('touchend',()=>{if(mode==='play'&&(!ac||ac.state!=='running'||music.paused))audio()},{passive:true})
+document.addEventListener('touchend',()=>{if(mode==='play'&&(!ac||ac.state!=='running'||!lab&&music.paused))audio()},{passive:true})
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')screen('pause')})
 function actor(x,type=0){let hp=[100,78,100,340][type];return {x,type,hp,max:hp,y:0,v:0,dx:0,f:type?-1:1,cd:0,inv:0,stun:0,wind:0,pose:'',anim:0,run:0,dash:0,step:0,...bodyPhysics([75,82,89,132][type])}}
 function screen(m){
+if(lab?.result)return
 labEntry.hidden=m!=='menu'
 if(lab)return labScreen(m)
 mode=m;$('redMode').hidden=m!=='pause';resetDrive();$('extra').hidden=duel||!!storm||m!=='play';$('legacy').hidden=!['menu','win','lost'].includes(m);$('legacy').textContent=m!=='menu'&&duel?'KAMPANIA':'POJEDYNEK';controls();if(m==="play")audio();menu.hidden=m==='play';pause.hidden=m!=='play';pad.hidden=!touch||m!=='play';info.hidden=m==='menu';help.hidden=m==='help';keys={};queue=[];resetStick()
@@ -1266,7 +1276,7 @@ function spawn(){pools=pools.filter(b=>b.r>15).slice(-9);
  if(wave>1)drop(gear(road+1),p.x<W/2?W*.8:W*.2,208)
 }
 function targetAt(e){
- if(lab||mode!=='play'||duel&&!storm)return
+ if(mode!=='play'||lab?.result||duel&&!storm)return
  let x=e.clientX*W/innerWidth,y=e.clientY*H/innerHeight
  if(storm&&execution){
  let z=1.12+.09*pulse,ox=execution.x,oy=F-execution.a.y-74
@@ -1417,6 +1427,7 @@ if(duel&&'jklwuirs'.includes(k)){
 if('jklwuirs'.includes(k)){if(k!=='j')queue=[];if(queue.length<2)queue.push({k,until:clock+.24})}}
 function key(e){return ({arrowleft:'a',arrowright:'d',arrowup:lab?'w':'arrowup',' ':'w',shift:'l'})[e.key.toLowerCase()]||e.key.toLowerCase()}
 onkeydown=e=>{if(e.metaKey||e.ctrlKey)return;
+if(lab&&e.target instanceof HTMLSelectElement)return
 if(!panel.hidden&&(e.key==='Tab'||(e.key==='Enter'||e.key===' ')&&(e.target===$('pathA')||e.target===$('pathB'))))return;
 e.preventDefault();if(!e.repeat)press(key(e))}
 onkeyup=e=>releaseKey(key(e))
@@ -1646,6 +1657,7 @@ function crimson(){
 }
 
 function impact(x,y,l,dir=p.f,angle=0){
+ if(lab?.fight)crack(l)
  if(lab)return
  cameraBeat(x,dir,l,angle)
  let strong=l>1
@@ -2159,7 +2171,7 @@ if(lift.dataset.air!==String(air)){lift.dataset.air=String(air);lift.innerHTML=a
 }}
 let combatTime=0
 function tick(d){
-if(mode!=='play')return
+if(mode!=='play'||lab?.result)return
 if(lab?.modern)return labTick(d)
 if(lab)return combatTick(d)
 combatTime+=d
@@ -2241,6 +2253,7 @@ if(a.run)a.step+=d*(a===p?16:9)*abs(a.run)
 if(!lab&&!storm){campaignStep(d);witnessDefeat();footwork(p)}
 E=E.filter(e=>e.hp>0||e.dead>0)
 for(let f of fx){f.x+=f.vx*d;f.y+=f.vy*d;f.vy+=850*d;f.l-=d}fx=fx.filter(f=>f.l>0)
+if(lab)return labFinish()
 if(!E.length&&!reserve.length&&p.hp>0){
  wait+=d
  if(wait>1){endSlow();road++;if(road===45)epilogue();else askGate();return}
