@@ -1,6 +1,8 @@
 # Stick Rush — Dzwon na moście
 
-[Zagraj w przeglądarce](https://stick-rush-ember-84.stellarglobe32.chatgpt.site/?v=1e1059dd)
+[Zagraj w przeglądarce](https://mkubiszewski.github.io/stick-rush/)
+
+Po pierwszym pobraniu gra działa offline. Na Androidzie w Chrome wybierz **⋮ → Dodaj do ekranu głównego → Zainstaluj**, a na iPhonie w Safari **Udostępnij → Do ekranu początkowego**.
 
 Bijatyka 2D na telefon i komputer. W kampanii Ronin rusza za bratem, który negocjuje zniesienie dziedzicznych długów górników. Przed każdym starciem można odłożyć broń. Osobny tryb Pojedynek pozwala od razu walczyć z Vesperem.
 
@@ -12,7 +14,7 @@ W katalogu repozytorium wykonaj
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Otwórz [localhost:8000](http://127.0.0.1:8000/). Gra nie wymaga instalowania paczek ani kompilacji. Przy publikacji umieść `index.html`, `arena.js`, `combat.js` i cztery pliki audio w jednym katalogu.
+Otwórz [localhost:8000](http://127.0.0.1:8000/). Gra nie wymaga instalowania paczek ani kompilacji. Publikuj przez HTTPS wszystkie pliki gry z katalogu głównego, w tym manifest, ikony i `sw.js`. Przy zmianie zasobów zwiększ numer `version` w `sw.js`, żeby odświeżyć kopię offline.
 
 ## Kampania — V17–V20
 
