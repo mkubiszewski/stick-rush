@@ -741,13 +741,13 @@ const arsenal=[
 const colors={g:'#ffd073',w:'#80ccdb',r:'#ff4322',h:'#fff8e4',u:'#ffdf85'}
 let part=0,stones=[],speech='',speechTime=0,roster=null
 const march=[
- ['g|Rogatka|11121121','g|Poborcy|12115121','g|Straż myta|T1512151'],
- ['m|Strop szybu|77177','m|Gniazdo czerwi|878887','m|Zalany chodnik|787887'],
- ['m|Wśród worków|778887','m|Obżartuchy|979978','g|Straż zapasów|T451251'],
+ ['g|Brama portu|11121121','g|Kontrola biletów|12115121','g|Winda|T1512151'],
+ ['m|Śluza|77177','m|Gniazdo czerwi|878887','m|Zalany tunel|787887'],
+ ['m|Między regałami|778887','m|Obżartuchy|979978','g|Straż magazynu|T451251'],
  ['g|Pierwsze molo|125151','g|Łowcy zbiegów|626521','g|Straż przystani|T5T4215'],
  ['g|Warta Kirana|25121521','g|Mur tarcz|T1T54652','g|Kiran|3'],
  ['w|Dachy portu|P12P12','w|Nosiciele wody|1526P41','w|Barykada|4P625P21'],
- ['w|Zadłużeni|114214','g|Nadzorcy|T254T12','w|Druga zmiana|P62144P651'],
+ ['w|Świadkowie|114214','g|Archiwiści|T254T12','w|Próba atramentu|P62144P651'],
  ['g|Furtka sądu|262615','g|Straż dziedzińca|T15T156','g|Sąd portowy|64T52T45T62'],
  ['g|Konwój ksiąg|T52T15','g|Tajna straż|26262546','g|Ostatnia księga|T5T42645T'],
  ['g|Podzamcze|5T26T4562','g|Straż pieczęci|552T54T62','g|Raizen|3'],
@@ -1598,7 +1598,7 @@ function effects(){
  }
  g.restore()
  }}
-const places=['Rogatka','Szyb solny','Spichlerz','Przystań','Dolna brama','Dachy portu','Plac przy studni','Sąd portowy','Droga skrybów','Dziedziniec','Szpital','Klatka schodowa','Sala rady','Dzwonnica','Nad przepaścią']
+const places=['Brama portu','Tunel pod zatoką','Magazyn nagrań','Przystań','Dolna brama','Dachy portu','Plac przy studni','Sąd portowy','Droga skrybów','Dziedziniec','Szpital','Klatka schodowa','Sala rady','Dzwonnica','Nad przepaścią']
 let road=0,sceneKey='',night=0,echoes14=[],memory14=[],lastEcho=-1
 const landscape=document.createElement('canvas')
 function scenery(){
@@ -1651,15 +1651,31 @@ function scenery(){
  for(let x of [W*.16,W*.84]){beam(x,F-341,341);lamp(x+45,F-230)}
  box(0,F-337,W,20,dark);box(0,F-317,W,5,wood)
  }else if(wave===2){
- gradient('#312942','#bb8875')
- for(let j=0;j<2;j++)for(let x=0;x<W+130;x+=93){
- let h=F*(.22+.21*abs(sin(x*1.7+j)))
- shape(j?'#443049':'#594561',x-115,0,x+40,0,x,h*(1-j*.38),x-37,h*.37,x-60,h*.75)
- shape('#654857',x-60,F,x-35,F-128,x+35,F,x+40,F)
+ gradient('#102739','#6ab5ac')
+ // The ferry crosses the glass roof above the tide tunnel.
+ let hull=W*.52
+ shape('#112535',hull-295,0,hull+280,0,hull+185,87,hull-172,87)
+ stroke('#234450',8,hull-140,94,hull+154,94)
+ for(let i=0;i<42;i++){
+  let x=i*157%W,y=(i*67%230)+60
+  circle(x,y,1+i%4,'#c7ffed4a')
+  if(i%4===0)shape('#143b4eb0',x-11,y,x+7,y-4,x+14,y+3,x+7,y+1,x+13,y-5,x+5,y+3)
  }
- for(let x=80;x<W;x+=289){stroke(dark,21,x-35,F,x+5,F*.31,x+107,F*.21);lamp(x+50,F*.48)}
- stroke(dark,16,0,F*.31,W,F*.31)
- for(let i=0;i<33;i++){let x=i*157%W;shape('#c0c6c5a6',x,F,x+14,F-69+sin(i)*28,x+27,F)}
+ for(let x=-90;x<W;x+=240){
+  shape('#a6f1d526',x,122,x+54,122,x+180,F,x+30,F)
+  stroke('#193447',21,x,0,x,F)
+  stroke('#305363',4,x+7,0,x+7,F)
+  for(let y=24;y<F;y+=86)circle(x,y,3,'#779092')
+ }
+ for(let y of [F*.26,F*.72])stroke('#192e40',14,0,y,W,y)
+ for(let x=0;x<W;x+=310){
+  stroke(dark,7,x,F*.26,x+155,F*.26+47,x+310,F*.26)
+  lamp(x+66,F*.26+80)
+ }
+ let knot=W*.53,ky=F*.26+47*(1-abs(knot%310-155)/155)
+ stroke('#ffdb4f',8,knot-8,ky,knot+8,ky)
+ shape('#ffdb4f',knot,ky,knot+11,ky,knot+36,ky+41,knot+18,ky+34,knot+9,ky+47)
+ box(0,F-20,W,20,'#14283b')
  }else if(wave===3||wave===11||wave===13){
  gradient(wave===3?'#4e2832':'#312c48',wave===11?'#bdaeb0':'#dd8953')
  for(let x=0;x<W;x+=215){
@@ -1669,7 +1685,8 @@ function scenery(){
  if(wave===3){
  for(let k=0;k<3;k++)for(let i=0;i<3-k;i++){
  let xx=x+37+i*66+k*33,yy=F-26-k*46
- circle(xx,yy,31,'#af784d');box(xx-29,yy-3,58,7,'#784638')
+ circle(xx,yy,31,dark);circle(xx,yy,27,'#cd8c51');circle(xx,yy,7,timber)
+ for(let n=0;n<5;n++)circle(xx+16*cos(n*PI*.4),yy+16*sin(n*PI*.4),6,dark)
  }
  crate(x+88,F,79)
  }else if(wave===11){

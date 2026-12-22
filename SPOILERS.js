@@ -3,20 +3,20 @@
 const scriptBook = {
  acts: [
   ['PRZED ŚWITEM', '#ffbf73', [
-   ['Ciepły popiół', 'Budzisz się pod rogatką. Na dłoni masz napis: INA. Pamiętasz, jak siostra uczyła cię gwizdać. Nie pamiętasz jej pogrzebu. Z martwego głośnika dobiega szept: „Człowiek, który ruszył jej ręką, jest w wieży”.', 'Pokaż mi jego twarz.', 'Najpierw chcę usłyszeć jej głos.'],
-   ['Bilet powrotny', 'Straż zamyka przejście. Z ustnika wystaje bilet Iny, jeszcze mokry od tuszu. Kierunek: szyb solny. Kasownik przyjmuje tylko odcisk pięści.', 'Zawsze jeździliśmy na gapę.', 'A jeśli przejdę pod szlabanem?'],
-   ['Nocny dyżur', 'Przy windzie kapitan Kiran nakazuje ludziom zdjąć rękawice. „Pokażcie mu, że sami zaciskacie dłonie”. Sam cofa się ku przystani. Głos zna krótszą drogę.', 'Spotkamy się na dole.', 'Dlaczego patrzą na własne ręce?'],
-   ['Szum soli', 'Szyb przenosi głosy lepiej niż miedź. Na dole nietoperze obsiadły kabel z żółtą wstążką Iny. Z ciemności: „Gdy się boisz, gwizdasz za nisko”.', 'Tylko ona to wiedziała.', 'Ty też fałszujesz.'],
+   ['Za nisko', 'Budzisz się przy bramie portu. Z głośnika płynie krótki gwizd. Sekundę później gwiżdżesz dokładnie tak samo, choć próbujesz zacisnąć usta. Ktoś po drugiej stronie wybucha śmiechem. Tak śmiała się Ina, twoja siostra.', 'Kto tam jest?', 'Ina?'],
+   ['Bilet powrotny', 'Z kasownika wysuwa się mokry bilet na ostatni prom. Ina złożyła go w łódkę, jak kiedyś przy śniadaniu. W środku narysowała drogę pod zatoką. Strażnik widzi datę i zamyka bramę.', 'Otwieraj.', 'Co się stało tamtej nocy?'],
+   ['Nocny dyżur', 'Kapitan Kiran poznaje łódkę. „Sam ją wyjąłeś z kieszeni siostry. Pamiętasz?” Twoja ręka sięga po jego gardło. Kiran odskakuje. Za jego plecami otwiera się winda do tunelu.', 'Dogonię go po drugiej stronie.', 'Chciałem mu podać bilet.'],
+   ['Pod powierzchnią', 'Przez grube szyby widać spód promu. Nietoperze wiszą na przewodzie owiniętym żółtą wstążką Iny. Z głośnika przy śluzie dobiega szept. „Gdy się boisz, zawsze gwiżdżesz za nisko”.', 'Tylko ona to wiedziała.', 'Ty też fałszujesz.'],
    ['Białe larwy', 'Larwy wyjadły izolację. Z każdego odsłoniętego drutu płynie ten sam krótki wdech. Trzeba dotrzeć do zaworu, zanim woda zatopi przewód.', 'Wytrzymaj.', 'Weźmy oddech razem.'],
-   ['Próba syren', 'Odkręcasz zawór. Woda opada, odsłaniając zsyp do spichlerza. Pod paznokciem znajdujesz żółtą farbę. Wstążkę namalowano na kablu.', 'Ktoś wiedział, że tu zejdę.', 'Ina malowała lewą ręką.'],
-   ['Racje', 'Zsyp wyrzuca cię między worki. Na każdym stempel: GODZINA PRACY ZA GODZINĘ RUCHU. Pomiędzy workami coś żuje pasek od noszy.', 'Pamiętam smak tego ryżu.', 'Komu tu pożyczano ruch?'],
-   ['Karmienie', 'Bestie mają pod skórą przekaźniki. Wszystkie obracają się sekundę przed dźwiękiem miski. Za karmnikiem kobieta w czerwieni otwiera właz.', 'Też słyszę ten dźwięk.', 'To nie głód. To próba.'],
-   ['Żółty ścieg', '„Jestem Mara. Nosiłam Inę przez port. Kiran ma zapis ostatniej minuty”. Podaje ci płaszcz. W rękawie zaszyto ostrzeżenie: NIE KOŃCZ ZA MNIE.', 'Przebiję się na molo.', 'Zostaw ten ścieg.']
+   ['Próba syren', 'Przekręcasz zawór. Woda opada i odsłania drzwi do magazynu nagrań. Chcesz zabrać wstążkę na pamiątkę. Na palcach zostaje żółta farba. Ktoś namalował ją na kablu.', 'Kto wiedział, że tędy pójdę?', 'Ina malowała lewą ręką.'],
+   ['Rzeczy znalezione', 'Na półkach leżą szpule opisane jak zguby. „Krok po schodach”. „Nawlekanie igły”. Z pudełka z twoim nazwiskiem wystaje kawałek taśmy. Coś po drugiej stronie regału ciągnie ją zębami.', 'Puszczaj!', 'Co umiałem, zanim tu trafiłem?'],
+   ['Karmienie', 'Zwierzęta mają pod skórą przekaźniki. Wszystkie odwracają głowy ku misce na sekundę przed jej stuknięciem. Kobieta przy włazie powtarza próbę. Tym razem trzyma miskę w powietrzu. Znów się odwracają.', 'Jeszcze raz.', 'Skąd wiedziały, co chciałaś zrobić?'],
+   ['Żółty ścieg', '„Mara. Zszywałam ci rękę po katastrofie. Byłeś tu wczoraj i prosiłeś, żebym ci to oddała”. Podaje ci płaszcz. W mankiecie Ina wyszyła trzy słowa. NIE KOŃCZ ZA MNIE. „Kiran ma nagranie z promu”.', 'Gdzie cumuje?', 'Co jeszcze ci wczoraj mówiłem?']
   ]],
   ['LINIA WODNA', '#ffe7a0', [
-   ['Przypływ', 'Na molo robotnicy przymocowują do ramion klamry. Po wypadkach miasto wypożycza im ruchy zdrowych ludzi. Ktoś właśnie wypożyczył twój prawy sierpowy.', 'Niech spróbują lewego.', 'Czy pytali mnie o zgodę?'],
-   ['Zmiana wacht', 'Prom kapitana odbija. Głos kieruje cię przez magazyn klamer. Na ścianie dwa przyciski: VIOLENCE IS THE ANSWER i VIOLENCE IS NOT THE ANSWER. Oba są starte.', 'Wybieram krótszy napis.', 'Kto ułożył pytanie?'],
-   ['Suchy dok', 'Dokerzy zastępują ci drogę do dolnej bramy. „Jeśli rozbijesz centralę, jutro nie podniosę syna”. Na jego ramieniu klamra z dziecięcymi naklejkami.', 'Potrzebuję tylko kapitana.', 'Nie przyszedłem po twoje ręce.'],
+   ['Przypływ', 'Na molo mężczyzna zapina na łokciu klamrę. Mara tłumaczy, że po wypadku można tu wypożyczyć cudzy ruch. Mężczyzna próbuje podnieść torbę. Zamiast tego wyprowadza twój prawy sierpowy.', 'Znam ten cios.', 'Przepraszam. To chyba moje.'],
+   ['Dwa klawisze', 'Prom Kirana odbija. W warsztacie przy pomoście wciąż działa stary pulpit. Na jednym klawiszu wytarto napis DOKOŃCZ, na drugim ZATRZYMAJ. W szczelinie między nimi tkwi kawałek żółtej nici.', 'Wyciągnę ją.', 'Po co włożyłaś ją akurat tutaj?'],
+   ['Suchy dok', 'Przy bramie staje ci na drodze ojciec z klamrą oblepioną naklejkami dinozaurów. „Pójdziesz za kapitanem, wyłączysz centralę. A kto jutro podniesie mojego syna z łóżka?”', 'Przepuść mnie do Kirana.', 'Chcę tylko obejrzeć nagranie.'],
    ['Warta', 'Kiran wypuszcza z bramy autobusy pełne ludzi w szpitalnych koszulach. Prosi o minutę. Głos w uchu: „Tyle samo dał jej”.', 'Minuta to długo.', 'Ile autobusów zostało?'],
    ['Ostatni autobus', 'Przez szyby widzisz, jak pasażerowie dotykają nadgarstków dwoma palcami. Tarcze zamykają przejazd. Za nimi Kiran zdejmuje klamrę z karku.', 'Już nie masz za kim się schować.', 'Poczekam na ostatnie światła.'],
    ['Kiran', '„Odłączony nie mogę chodzić. Ale tego, co teraz zrobię, nikt mi nie przypisze przez pomyłkę”. Kiran podpiera się mieczem. U pasa ma szpulę z nazwiskiem Iny.', 'Oddaj mi tę minutę.', 'Nie musisz wstawać.'],
@@ -26,8 +26,8 @@ const scriptBook = {
   ]],
   ['PRAWO DO BŁĘDU', '#92f0e9', [
    ['Studnia', 'Za cegłami działa drukarka sądowa. Raz na sekundę wypluwa paski z opisem ruchu. Na ostatnim: RONIN PODNOSI PRAWĄ DŁOŃ. Jeszcze jej nie podniosłeś.', 'A teraz?', 'Poczekajmy.'],
-   ['Przesunięcie', 'Nadzorcy zbierają papier, zanim trafi do robotników. Na odwrocie instrukcja projektu ECHO: przewidzieć brakującą sekundę między intencją a ruchem protezy.', 'Mogę uderzyć dwa razy.', 'A jeśli zmienię zdanie?'],
-   ['Pracownicy jutra', 'Druga zmiana broni przewodu do sądu. Każdy dostaje premię za zgodność z prognozą. Kobieta rozprostowuje dłoń. Z jej paska znika dniówka.', 'Niech potrącą mnie.', 'Mam w kieszeni dwa bilety.'],
+   ['Przesunięcie', 'Na odwrocie paska jest schemat protezy. Sygnał z drugiego brzegu dociera o sekundę za późno. Ktoś dopisał ołówkiem, jak wypełnić tę lukę. „Niech dłoń zgaduje”. Rozpoznajesz pismo Iny.', 'Sprawdzę, jak szybko zgaduje.', 'A jeśli zmienię zdanie?'],
+   ['Próba atramentu', 'Kobieta przy studni pokazuje ci, jak udowodnić błąd. Wyciąga palec nad kałamarzem i cofa go w ostatniej chwili. Palec pozostaje czysty. Na wydruku sądu widnieje jej odcisk.', 'Zabieram to do sądu.', 'Pójdzie pani ze mną?'],
    ['Wejście dla świadków', 'Podajesz w okienku nazwisko siostry. Urzędnik nawet nie szuka. „Sprawca czy świadek?” Obie szuflady opisano twoim pismem.', 'Daj obie.', 'Poproszę o zeznanie Iny.'],
    ['Przesłuchanie', 'Na dziedzińcu trwa proces bez oskarżonych. Sędzia odtwarza przyszłe ciosy. Straż dostaje rozkaz obrony, zanim wchodzisz w zasięg.', 'Przyspiesz taśmę.', 'Niech zobaczą przerwę.'],
    ['Podpis', 'Odnajdujesz własny wniosek. „By uniknąć drgań, cofnięte polecenia uznać za szum”. Pod nim sprzeciw Iny. Skrybowie wynoszą oryginał do archiwum.', 'Wiedziałem, co robię.', 'Nie pamiętam, żebym wiedział.'],
@@ -48,12 +48,12 @@ const scriptBook = {
   ]],
   ['PO SYGNALE', '#f3f5eb', [
    ['Próba miejscowa', 'Rozluźniasz węzeł. Mara po raz pierwszy otwiera dłoń. Na dole ktoś upuszcza szklankę. „Nie umiemy jeszcze oddać ruchu jednej osobie”. Do sali rady wbiegają delegaci.', 'Zatrzymam głosowanie.', 'Niech posłuchają szkła.'],
-   ['Protokół', 'Za pulpitem nie ma nikogo. Przemoc: system ma przejąć ciało. Brak przemocy: system ma je zatrzymać. Obie odpowiedzi na starych przyciskach są rozkazem.', 'Ktoś musi wybrać.', 'Brakuje tu miejsca na rękę.'],
-   ['Bez kworum', 'Z głośników twój głos sprzed godziny: „Doprowadźcie mnie do wieży. Powiedzcie, że chodzi o zemstę. Na poczuciu winy dochodzę tylko do szpitala”. Pod radą zbiera się port.', 'Dobrze mnie znałem.', 'A wy mogliście odmówić?'],
-   ['Dolny brzeg', '„Mogliśmy. Chcieliśmy choć raz usłyszeć siebie w powietrzu”. Chór wskazuje dzwonnicę. Dolny brzeg ciągnie sznur, by wymusić zwrot.', 'Puśćcie!', 'Złapię wasz koniec.'],
+   ['Protokół', 'Na pulpicie rady rozpoznajesz dwa klawisze z warsztatu. DOKOŃCZ poruszy każdą ręką do końca przewidzianego gestu. ZATRZYMAJ unieruchomi ją w połowie. Między klawiszami biegnie cienka żółta nić.', 'Wyrwę przewód.', 'Co się stanie, jeśli pociągnę za nić?'],
+   ['Bez kworum', 'Pociągasz za nić. Z głośnika odzywasz się ty, o godzinę młodszy. „Jeśli znowu zapomnę, zagwiżdżcie. Pójdę za tym dźwiękiem choćby na drugi koniec zatoki”. W tle słyszysz, jak ktoś ćwiczy śmiech Iny.', 'Ile razy już to robiliście?', 'Mogliście mi odmówić.'],
+   ['Dolny brzeg', '„Za pierwszym razem odmówiliśmy. Wtedy sam nas tego nauczyłeś”. Chór wskazuje dzwonnicę. Dolny brzeg ciągnie sznur, by wymusić zwrot.', 'Puśćcie!', 'Złapię wasz koniec.'],
    ['Górny brzeg', 'Po drugiej stronie szpital ciągnie w przeciwną stronę. Dopóki serce dzwonu wisi pośrodku, pompy tłoczą powietrze. Na belce siada nietoperz.', 'Unieruchomię dzwon.', 'Słyszę przerwę między pompami.'],
    ['Przeciwwaga', 'Liny pękają. Oba brzegi ruszają ku wieży. W przerwie między wdechami Chór wystukuje dwa uderzenia. Pod skórą odpowiada ci własny puls.', 'To sygnał do ataku.', 'Tak sprawdza się tętno.'],
-   ['Pod wieżą', 'Kiran podpiera drzwi mieczem. „Operator czeka. Nie pozwól mu zgasić światła”. Za ostatnim kordonem stoisz przed człowiekiem w masce z twoim podpisem.', 'Zdejmij ją.', 'Znam ten zapach soli.'],
+   ['Pod wieżą', 'Kiran podpiera drzwi mieczem. „Operator czeka. Nie pozwól mu zgasić światła”. Za ostatnim kordonem stoisz przed człowiekiem w masce z twoim podpisem.', 'Zdejmij ją.', 'Słyszę, jak odmierza oddech.'],
    ['Oni', 'Oni zdejmuje maskę. To stary technik z promu. „Ja podłączyłem jej hamulec do sieci. Od tamtej nocy pompuję ludziom powietrze, kiedy ty zaczynasz od nowa. Przejmiesz choć jeden oddech?” Młot odmierza takt.', 'Daj mi pulpit.', 'Pokaż mi tempo.'],
    ['Sekunda', 'Przejmujesz pompę. W wypolerowanym metalu ruszasz się pierwszy. To ty z następnej sekundy, gotowy znów wymazać tę godzinę. Chór milknie. Tym razem nikt nie podpowie ci, jak się skończy ruch.', 'Zabiorę mu tę sekundę.', 'Zostawię mu czas.']
   ]]
@@ -67,7 +67,7 @@ const scriptBook = {
   42:['Rachunek','Przez szczelinę w drzwiach widzisz tysiące kresek. Oni kończy kolejną, bierze wdech i ściera pierwszą. Na końcu rzędu rozpoznajesz własny charakter pisma.','Dzieliliśmy się dyżurem.']
  },
  reprises: {
-  0:'Pod napisem dostrzegasz startą cenę godziny. Znasz już ten charakter pisma.',
+  0:'Tym razem wiesz, kiedy wziąć oddech.',
   7:'Kobieta wiąże węzeł zębami.',
   13:'Nie pozdrawiają kapitana. Sprawdzają, czy puls jest jeszcze ich.',
   19:'Na schemacie w rogu poznajesz rękę technika z promu.',
