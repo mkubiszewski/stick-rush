@@ -1,0 +1,50 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Stick Rush — test miksu</title>
+<button id="run">Sprawdź dźwięk</button>
+<pre id="log"></pre>
+<audio id="music" src="../lacrimosa.mp3" loop></audio>
+<audio id="hit1" src="../hit1.wav"></audio>
+<audio id="hit2" src="../hit2.wav"></audio>
+<audio id="hit3" src="../hit3.wav"></audio>
+<script src="../sound.js"></script>
+<script>
+const $=id=>document.getElementById(id),music=$('music')
+let ac,master,mute=false
+function sample(){throw Error('Brak zdekodowanego uderzenia')}
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+$('run').onclick=async()=>{
+ $('run').disabled=true
+ try{
+  ac=new AudioContext()
+  master=ac.createGain()
+  const meter=ac.createAnalyser()
+  meter.fftSize=8192
+  master.connect(meter).connect(ac.destination)
+  const data=new Float32Array(meter.fftSize)
+  async function check(label,play){
+   play()
+   await sleep(115)
+   meter.getFloatTimeDomainData(data)
+   const peak=Math.max(...data.map(Math.abs))
+   if(peak<.001||!Number.isFinite(peak))throw Error(label+' — brak sygnału')
+   $('log').textContent+=label+' '+peak.toFixed(3)+'\n'
+  }
+  soundstage.init(ac)
+  await Promise.all([ac.resume(),music.play()])
+  await sleep(650)
+  await check('Muzyka',()=>soundstage.level(.6))
+  music.pause()
+  for(const l of [1,2,3]){
+   await sleep(900)
+   await check('Cios '+l,()=>soundstage.hit(l))
+  }
+  for(const kind of ['w','m','g']){
+   await sleep(1100)
+   await check(kind,()=>soundstage.material(kind))
+  }
+  $('log').textContent+='OK'
+ }catch(e){$('log').textContent+=e.message}
+ finally{music.pause();if(ac)await ac.close()}
+}
+</script>

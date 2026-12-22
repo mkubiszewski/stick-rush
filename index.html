@@ -173,7 +173,7 @@ function controls(){
 motor.classList.toggle('live',switchTap&&tactile)
 speaker.style.opacity=mute?.54:1;hapt.style.opacity=tactile?1:.48
 speaker.setAttribute('aria-pressed',String(!mute));hapt.setAttribute('aria-pressed',String(tactile))
-if(master)master.gain.value=mute?0:.91
+if(master)master.gain.value=mute||mode==="pause"?0:.91
 if(mute||mode!=='play')music.pause()
 }
 function buzz(l){
@@ -196,8 +196,10 @@ if(!ac||ac.state==='closed'){
 let Engine=window.AudioContext||window.webkitAudioContext
 ac=new Engine({latencyHint:'interactive'});master=ac.createGain()
 master.gain.value=.91
-let lim=ac.createDynamicsCompressor();master.connect(lim);lim.connect(ac.destination)
-noise=null
+let lim=ac.createDynamicsCompressor()
+lim.threshold.value=-10;lim.knee.value=7;lim.ratio.value=8;lim.attack.value=.003;lim.release.value=.14
+master.connect(lim);lim.connect(ac.destination)
+soundstage.init(ac)
 }
 if(ac.state!=='running'&&!resuming){
 resuming=true
@@ -211,7 +213,7 @@ if(mute)return
 let a=$('hit'+l)
 try{a.currentTime=0;a.play().catch(()=>{})}catch{}
 }
-function boom(hz=120,d=.14,vol=.14){if(!ac||mute||!master||ac.state!=='running')return;let o=ac.createOscillator(),v=ac.createGain(),a=ac.currentTime;o.type='triangle';o.frequency.setValueAtTime(hz,a);o.frequency.exponentialRampToValueAtTime(max(58,hz*.34),a+d);v.gain.setValueAtTime(vol,a);v.gain.exponentialRampToValueAtTime(.001,a+d);o.connect(v).connect(master);o.start();o.stop(a+d)}
+function boom(hz=120,d=.14,vol=.14){soundstage.cue(hz,d,vol)}
 speaker.onclick=()=>{mute=!mute;try{localStorage.rushSound=mute?'off':'on'}catch{}controls();if(!mute){audio();sample(2)}else for(let i=1;i<=3;i++)$('hit'+i).pause()}
 controls()
 document.addEventListener('touchend',()=>{if(mode==='play'&&(!ac||ac.state!=='running'||!lab&&music.paused))audio()},{passive:true})
@@ -653,7 +655,7 @@ let panel=$('story'),vowTime=0,checkpoint=null
 function toll(){
  if(mute||!ac||!master)return
  let now=ac.currentTime
- for(let [hz,v] of [[152,.12],[305,.074],[410,.035],[631,.021],[902,.016]]){
+ for(let [hz,v] of [[73.42,.15],[146.83,.11],[220.3,.065],[352,.032],[589,.017]]){
  let o=ac.createOscillator(),gain=ac.createGain()
  o.frequency.value=hz;gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(v,now+.017);gain.gain.exponentialRampToValueAtTime(.0001,now+3.1)
  o.connect(gain).connect(master);o.start(now);o.stop(now+3.2)
@@ -1391,7 +1393,7 @@ surface.onlostpointercapture=surface.onpointercancel=surface.onpointerup=e=>{
 }
 }
 function burst(x,y,col,n){for(let i=0;i<n;i++){let a=random()*6.28,s=100+random()*600;fx.push({x,y,vx:cos(a)*s,vy:sin(a)*s,col,l:.12+random()*.24})}}
-let energy=0,storm=0,rounds=0,ghosts=[],rings=[],pulse=0,cx=0,cy=0,trail=0,noise,lock=null,follow=0,counter=0
+let energy=0,storm=0,rounds=0,ghosts=[],rings=[],pulse=0,cx=0,cy=0,trail=0,lock=null,follow=0,counter=0
 function nearest(){
 if(!duel&&mark?.hp>0&&!(mark.flight>0))return mark
 let dir=+!!keys.d-!!keys.a
@@ -1404,17 +1406,7 @@ let n=clamp(Math.round(Math.hypot(x-p.x,y-p.y)/55),2,7)
 for(let i=0;i<n;i++)ghosts.push({...p,rig:p.rig?.slice(),x:p.x+(x-p.x)*i/n,y:p.y+(y-p.y)*i/n,ttl:.1+.09*i/n})
 p.x=clamp(x,30,W-30);p.y=max(0,y);p.dx=p.speed=0
 }
-function crack(level){
-if(mute)return
-if(!ac||!master||mediaFallback||ac.state!=="running"){sample(level);return}
-if(!noise){noise=ac.createBuffer(1,Math.floor(ac.sampleRate*.28),ac.sampleRate);let q=noise.getChannelData(0);for(let i=0;i<q.length;i++)q[i]=2*random()-1}
-let src=ac.createBufferSource(),v=ac.createGain(),filter=ac.createBiquadFilter(),now=ac.currentTime
-src.buffer=noise;filter.type='lowpass';filter.frequency.setValueAtTime(5900,now);filter.frequency.exponentialRampToValueAtTime(130,now+.06*level)
-v.gain.setValueAtTime(.08*level,now);v.gain.exponentialRampToValueAtTime(.0001,now+.085*level)
-src.connect(filter).connect(v).connect(master);src.start()
-boom(level>1?134:220,.09*level+.08,.22+.08*level)
-if(level===3){boom(74,.49,.39);boom(185,.125,.23)}
-}
+function crack(level){soundstage.hit(level)}
 let walls=[1,1],chips=[],kickDir=1,kickAge=1,kickPower=0
 function drawRole(a,x,y,rig){
  if(!a.role)return
@@ -1497,7 +1489,7 @@ function collideWall(a,dir){
  let i=a.x<W/2?0:1,sign=i?-1:1,smash=walls[i]&&a.y<142
  a.flight=0;a.dx=sign*(smash?735:350)
  if(!smash){impact(a.x,F-a.y-60,2,sign);return}
- walls[i]=0;chips=chips.filter(v=>clock-v.start<1)
+ walls[i]=0;soundstage.material('w');chips=chips.filter(v=>clock-v.start<1)
  for(let j=0;j<35;j++)chips.push({x:a.x,y:F-random()*152,dx:sign*random()*430,v:random()*400,s:5+random()*21,start:clock,col:j%2?'#50202a':'#d67c34'})
  if(a.hp>0){knock(a,18,sign,735,345);a.tumble=.26;lock=a;follow=.72}
  impact(a.x,F-a.y-60,3,sign);announce('PRZEŁAMANIE',.6)
@@ -2531,6 +2523,6 @@ if(mode!=='play'){g.fillStyle='#ffbe68b8';g.fillRect(0,0,W,H)}
 }}
 let last=performance.now()
 function frame(now){let d=min(.05,(now-last)/1000);last=now;deltaFrame=mode==='pause'?0:mode==='play'?d*worldSpeed:d;t+=deltaFrame;if(mode==='vow'&&!document.hidden&&(vowTime-=d)<=0)enterGate();if(mode==='play')while(d>0&&mode==='play'){tick(min(.009,d));d-=.009}draw();requestAnimationFrame(frame)}
-</script><script src="scenery.js"></script><script src="arena.js"></script><script src="combat.js"></script><script src="SPOILERS.js"></script><script src="highlights.js"></script><script src="path.js"></script><script src="narrative.js"></script><script>
+</script><script src="sound.js"></script><script src="scenery.js"></script><script src="arena.js"></script><script src="combat.js"></script><script src="SPOILERS.js"></script><script src="highlights.js"></script><script src="path.js"></script><script src="narrative.js"></script><script>
 if(new URLSearchParams(location.search).get('daily')===new Date().toISOString().slice(0,10))start(false,true)
 requestAnimationFrame(frame)</script></html>

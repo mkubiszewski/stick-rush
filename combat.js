@@ -1,10 +1,9 @@
 // Only confirmed strikes teach the mirror. A retry restores the previous gate's repertoire.
-let repertoire=new Map(),rhythm,shot,beat=-1
+let repertoire=new Map(),rhythm,shot
 function resetCombat(){
  rhythm={last:-Infinity,moves:[],flow:0,cooldown:0}
  shot={anticipation:0,lead:0,duck:0,angle:0}
- beat=-1
- music.volume=1
+ soundstage.level(1)
 }
 function rememberStrike(move){
  if(lab||storm)return
@@ -262,8 +261,8 @@ function directionFrame(d){
  let strong=pendingBlow?.kind==='send'||pendingBlow?.kind==='slam'||duel&&phase==='rush'&&choice==='power'
  let near=strong&&E.some(a=>a.hp>0&&abs(a.x-p.x)<190)
  shot.anticipation=lerp(shot.anticipation,near?.055:0,1-Math.exp(-d*25))
- music.volume=clamp(1-shot.duck*2,0,1)*(duel?1:campaign.gain())
- scoreLayers()
+ const mix=near?.39:storm?.72:1
+ soundstage.level(min(mix,clamp(1-shot.duck*1.95,0,1))*(duel?1:campaign.gain()))
 }
 function footwork(a){
  if(a.y||abs(a.speed)<260)return
@@ -272,25 +271,6 @@ function footwork(a){
  a.footstep=step
  groundPuff(a.x-Math.sign(a.speed)*20,3)
 }
-function accompaniment(freq,type,duration,gain){
- const osc=ac.createOscillator(),level=ac.createGain(),now=ac.currentTime
- osc.type=type;osc.frequency.value=freq
- level.gain.setValueAtTime(0,now)
- level.gain.linearRampToValueAtTime(gain*music.volume,now+.012)
- level.gain.exponentialRampToValueAtTime(.0001,now+duration)
- osc.connect(level).connect(master);osc.start();osc.stop(now+duration)
-}
-// The recording is a single mix. Thin the live accompaniment rather than filtering the recording.
-function scoreLayers(){
- if(mute||!ac||ac.state!=='running'||music.paused||duel)return
- const pulse=Math.floor(music.currentTime*2)
- if(beat===pulse)return
- beat=pulse
- if(road<32&&pulse%4===0)accompaniment(73.42,'sine',1.3,.065)
- if(road<20&&pulse%2===0)accompaniment(220,'triangle',.42,.026)
- if(road<10)accompaniment(pulse%2?587.33:880,'sine',.16,.014)
-}
-
 // A deliberate target choice buys one pursuit. Keep the attack buffered through travel.
 function flowPursuit(k,input){
  if(!rhythm.flow||!mark||mark.hp<=0||!['j','k','r','s','q'].includes(k)||input.pursuit)return false

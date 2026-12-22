@@ -26,7 +26,7 @@ var parkour=(()=>{
   for(let i=0;i<22;i++)chips.push({x:x+random()*54-27,y:F-random()*64,
    dx:dir*(random()*490-140),v:80+random()*395,s:4+random()*(glass?9:16),start:clock,col:colors[i%2]})
   impact(x,F-45,metal?3:2,dir)
-  boom(metal?310:glass?1550:104,metal?.27:.14,.12)
+  soundstage.material(o.kind)
   groundPuff(x,10)
   if(ram){
    a.wind=a.flight=0;a.stun=1.38;a.cd=1.8;a.dx=-dir*345;a.v=175
