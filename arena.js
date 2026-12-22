@@ -342,7 +342,7 @@ function sweptContact(a,tip,oldTip,oldZones,d,attacker=p){
    let [part,start,end,radius]=zones[j],old=oldZones[j]
    let blend=(v,w)=>v.map((n,k)=>lerp(n,w[k],q))
    if(!touches(point,blend(old[1],start),blend(old[2],end),radius+7))continue
-   return {part,vx,vy}
+   return {part,vx,vy,point}
   }
  }
 }
@@ -480,7 +480,7 @@ function applyContact(a,attack,contact){
  let damage={round:p.pose==='sweep'?17:13,up:18,slam:41,send:Math.round(28+42*strength),counter:46,light:seq===4?31:seq===3?12:9}
  let dx=a.dx,v=a.v
  let amount=attack.style==='rush'?21:attack.style==='turn'?25:damage[kind]
- if(!hit(a,amount,kind,first))return
+ if(!hit(a,amount,kind,first,contact.point))return
  attack.connected=true
  if(first)rememberStrike(attack.style||(kind==='send'||kind==='counter'?kind:attack.pose))
  let launch=a.v,stun=a.stun
@@ -579,6 +579,10 @@ function beginDash(x,y){
 function advanceDash(d){
  let dash=p.travelDash
  if(!dash)return
+ if(p.stun>0){p.travelDash=null;return}
+ if(!duel&&p.rig&&Math.hypot(dash.to-dash.x,dash.height-dash.y)>88&&Math.floor(dash.age*40)!==Math.floor((dash.age+d)*40)){
+  ghosts.push({...p,rig:p.rig.slice(),feet:p.feet?.map(f=>f.slice()),motion:p.motion?.slice(),ttl:.105})
+ }
  dash.age+=d
  let u=smooth(min(1,dash.age/.13))
  p.x=lerp(dash.x,dash.to,u);p.y=lerp(dash.y,dash.height,u)

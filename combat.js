@@ -290,3 +290,34 @@ function scoreLayers(){
  if(road<20&&pulse%2===0)accompaniment(220,'triangle',.42,.026)
  if(road<10)accompaniment(pulse%2?587.33:880,'sine',.16,.014)
 }
+
+// A deliberate target choice buys one pursuit. Keep the attack buffered through travel.
+function flowPursuit(k,input){
+ if(!rhythm.flow||!mark||mark.hp<=0||!['j','k','r','s','q'].includes(k)||input.pursuit)return false
+ const gap=mark.x-p.x,range=abs(gap)
+ if(mark.x<24||mark.x>W-24||range>440||range<110&&abs(p.y-mark.y)<65)return false
+ p.f=Math.sign(gap)||p.f
+ lock=mark;follow=.62;rhythm.flow=0
+ p.inv=max(p.inv,.17);p.cd=.09;p.v=mark.v
+ beginDash(mark.x+clamp(mark.dx*.09,-32,32)-p.f*92,max(0,mark.y+mark.v*.1-9))
+ strike(p,'dash',.13)
+ queue.unshift({...input,k,pursuit:true,until:clock+.35})
+ boom(440,.13,.09)
+ return true
+}
+function drawPursuit(){
+ if(!rhythm.flow||duel||storm)return
+ for(let a of E){
+  if(a.hp<=0||a.x<24||a.x>W-24||abs(a.x-p.x)>440)continue
+  let chosen=mark===a,x=a.x,y=F-a.y-(a.beast?62:76)
+  let r=(chosen?44:32)+3*sin(t*16)
+  g.save();g.translate(x,y);g.rotate(t*1.6)
+  g.globalAlpha=chosen?1:.6
+  for(let i=0;i<4;i++){
+   g.rotate(PI/2)
+   line(g,ink,6,r,-9,r,9)
+   line(g,chosen?'#faffbb':gold,3,r,-9,r,9)
+  }
+  g.restore()
+ }
+}

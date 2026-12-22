@@ -139,6 +139,14 @@ function run(game){
   advance(14)
   check(dash.hero.x>x+130&&dash.hero.x<dash.target.x,'Doskok przez przeciwnika')
  }
+ const pursuit=fight(false,295)
+ game.rememberStrike('jab');advance(13);game.rememberStrike('cross');advance(13);game.rememberStrike('kick')
+ game.chooseSide(1)
+ const from=pursuit.hero.x
+ tap('j');advance(7)
+ check(pursuit.hero.x>from&&pursuit.hero.x<from+180,'Pościg Flow powinien mieć fazę ruchu')
+ advance(40)
+ check(pursuit.target.hp<pursuit.target.max,'Utracony cios po wyborze celu Flow '+[pursuit.hero.pose,pursuit.hero.x,pursuit.target.x,pursuit.hero.y,pursuit.target.y,pursuit.target.tactic])
  const armed=fight(false,165)
  armed.hero.weapon=game.gear(1)
  let uses=armed.hero.weapon.left

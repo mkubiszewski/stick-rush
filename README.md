@@ -20,7 +20,7 @@ Otwórz [localhost:8000](http://127.0.0.1:8000/). Gra nie wymaga instalowania pa
 
 Wybierz odpowiedź dotykiem albo klawiszem F lub V. Kwestię można przewinąć spacją lub Enterem. Po porażce wracasz do początku starcia. Aby poznać historię bez spoilerów, omiń plik `SPOILERS.js`.
 
-Traf trzema różnymi ciosami w krótkich odstępach, żeby uruchomić **Flow**. Czas zwolni na sekundę. Wskaż stronę klawiszem A lub D albo stuknij następny cel.
+Traf trzema różnymi ciosami w krótkich odstępach, żeby uruchomić **Flow**. Czas zwolni na sekundę. Wskaż stronę klawiszem A lub D albo stuknij następny cel. Gdy pojawią się znaczniki, wskaż wroga i zaatakuj. Ronin doskoczy do niego i wykona wybrany cios.
 
 Atakuj w biegu, zmień kierunek tuż przed ciosem albo rzuć przeciwnikiem w stronę pobliskiej ściany. Po wybiciu naciśnij L, żeby ruszyć za nim. Przytrzymany J przełamuje gardę.
 
