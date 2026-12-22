@@ -1,7 +1,7 @@
 const prefix = `stick-rush:${self.registration.scope}:`
-const version = prefix + '4'
+const version = prefix + '5'
 const assets = [
-  'index.html', 'arena.js', 'combat.js', 'SPOILERS.js', 'narrative.js', 'manifest.webmanifest',
+  './', 'arena.js', 'combat.js', 'SPOILERS.js', 'narrative.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'lacrimosa.mp3', 'hit1.wav', 'hit2.wav', 'hit3.wav'
 ].map(file => new URL(file, self.registration.scope).href)
 
@@ -21,7 +21,7 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return
   const url = new URL(event.request.url)
   url.search = ''
-  const key = url.href === self.registration.scope ? assets[0] : url.href
+  const key = url.href === new URL('index.html', self.registration.scope).href ? assets[0] : url.href
   if (!assets.includes(key)) return
   event.respondWith(caches.match(key, {cacheName: version}).then(response =>
     response || fetch(event.request)
