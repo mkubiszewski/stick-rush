@@ -60,6 +60,23 @@ function run(game){
  fight(92)
  tap('j');tap('k');click('pause');click('go');advance(38)
  if(hero.pose==='jab'||hero.pose==='upper')issues.push('queue survived pause')
+ // A direction belongs to the tap, even if released before the next tick.
+ for(const side of [-1,1])for(const finish of ['meteor','drive']){
+  const {hero,target}=fight(side*92)
+  target.f=-side
+  const key=side>0?'d':'a'
+  tap('k');advance(34);tap('j');advance(30)
+  const hp=target.hp
+  if(!target.launched||target.y<20||hp>=target.max-18)issues.push('missing knee '+side)
+  if(finish==='drive')game.press(key)
+  tap('k');game.releaseKey(key)
+  advance(31)
+  if(finish==='drive'&&!(target.flight>0&&target.dx*side>350&&target.hp<hp)){
+   issues.push(['drive',side,hero.pose,hp,target.hp,Math.round((target.x-hero.x)*side),Math.round(target.y-hero.y),target.flight])
+  }
+  advance(145)
+  if(finish==='meteor'&&!(target.hp<hp&&target.y===0))issues.push('meteor '+side)
+ }
  const miss=fight(360)
  tap('j');tap('k');advance(45)
  if(miss.target.hp!==miss.target.max||miss.target.launched)issues.push('phantom contact')

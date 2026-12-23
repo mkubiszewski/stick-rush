@@ -118,6 +118,7 @@ function bufferMove(k){
   return
  }
  const move={k,until:clock+.24}
+ if(k==='k'&&!lab)move.aim=Number(!!keys.d)-Number(!!keys.a)
  if(!lab&&'kirs'.includes(k)&&queue[0]?.k==='j'&&!queue[0].pursuit){
   queue[1]=move
   return
@@ -151,6 +152,36 @@ function contextualStrike(input){
  pendingBlow={...beginContact('light'),pose:p.pose,old:seq,style:input.style}
  pendingBlow.weight=turn?.32:.28
  announce(turn?'KOP Z OBROTU':'Z ROZPĘDU',.36)
+}
+// Kick a juggled opponent into the lane. Read the direction at button-down,
+// then recheck the target at execution. The foot must still make contact.
+function canDrive(a,dir){
+ return !lab&&!duel&&!storm&&a&&a===lock&&a.hp>0&&follow>0&&clock<a.driveUntil&&
+  p.y>20&&a.y>18&&a.stun>0&&!a.flight&&abs(a.y-p.y)<56&&
+  (a.x-p.x)*dir>0&&abs(a.x-p.x)<166
+}
+function startDrive(a,dir){
+ const gap=abs(a.x-p.x)
+ p.f=dir
+ p.dx=dir*clamp((gap-76)*12+dir*a.dx*.68,0,940)
+ p.v=a.v
+ p.lockedStrike=true
+ p.cd=.285
+ strike(p,'kick',.34)
+ pendingBlow={...beginContact('send',.125),pose:'kick',old:seq,air:true,strength:.125,drive:a}
+ a.driveUntil=0
+ boom(480,.15,.09)
+}
+function driveContact(a){
+ const speed=clamp(1130*82/a.mass,660,1220)
+ a.dx=p.f*speed
+ a.v=-clamp(a.y*2.35,145,440)
+ a.stun=max(a.stun,.59)
+ a.launched=false
+ a.tumble=.46
+ a.spring.chest.v-=p.f*a.f*11
+ p.v=215;p.dx=-p.f*260
+ // The ordinary flight system handles the floor, wall, props and secondary hits.
 }
 function chaseLaunch(){
  if(!lock||lock.hp<=0||follow<=0||lock.y<32||!lock.launched||abs(lock.x-p.x)>380)return false

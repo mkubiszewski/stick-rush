@@ -252,7 +252,7 @@ if(m==='play')measureHud()
 logo.innerHTML=({menu:'STICK<span>RUSH</span>',pause:'PAUZA',help:'RUCHY',win:'WYGRANA',lost:'K.O.'})[m]||''
 logo.style.fontSize=m==='menu'?'':'min(12vw,18vh)'
 go.textContent=m==='menu'?'KAMPANIA ▶':m==='pause'?'WRÓĆ ▶':m==='help'?'OK':m==='lost'&&!duel?'SPRÓBUJ ZNOWU':'REWANŻ ▶'
-info.textContent=m==='help'?'Atak (J) • stuknij, przytrzymaj i puść dla odrzutu.\nK wybija → J ściga → K kończy Meteorem.\nPrzesuń palec z przycisku ATAK\n↑ Wybij (R)     ↔ Wir ognia (I)\n↓ Podcięcie lub Meteor w locie (S)\nZłoty » → Błysk (L). Poczekaj, by ocalić.\nChwyt (H) rozbraja. Atak (J) kontruje.\nRuch A D • Skok W • ULT U → 3 finisze\nJ Cięcie   K Meteor   L Taran\nStuknij wroga, by wybrać cel.\nE podnosi broń. Trzymaj H, wskaż kierunek\ni puść. Rzuć w skrzynię, szkło lub odbojnik.\nPrzy ścianie lub przeszkodzie → kierunek + Błysk,\npotem Atak, by kopnąć. Bossa najpierw ogłusz.':m==='pause'?(duel?'POJEDYNEK':(road===44?'ODBICIE':places[chapter()].toUpperCase()))+'     •     '+score+' PKT':'WYNIK  '+score+'   •   KOMBO ×'+best+'\nREKORD  '+record
+info.textContent=m==='help'?'Atak (J) • stuknij, przytrzymaj i puść dla odrzutu.\nK wybija → J ściga → K kończy Meteorem.\nPo kolanie trzymaj kierunek do rywala + K → Taran.\nPrzesuń palec z przycisku ATAK\n↑ Wybij (R)     ↔ Wir ognia (I)\n↓ Podcięcie lub Meteor w locie (S)\nZłoty » → Błysk (L). Poczekaj, by ocalić.\nChwyt (H) rozbraja. Atak (J) kontruje.\nRuch A D • Skok W • ULT U → 3 finisze\nJ Cięcie   K Meteor   L Taran\nStuknij wroga, by wybrać cel.\nE podnosi broń. Trzymaj H, wskaż kierunek\ni puść. Rzuć w skrzynię, szkło lub odbojnik.\nPrzy ścianie lub przeszkodzie → kierunek + Błysk,\npotem Atak, by kopnąć. Bossa najpierw ogłusz.':m==='pause'?(duel?'POJEDYNEK':(road===44?'ODBICIE':places[chapter()].toUpperCase()))+'     •     '+score+' PKT':'WYNIK  '+score+'   •   KOMBO ×'+best+'\nREKORD  '+record
 }
 $('quit').onclick=()=>{panel.hidden=true;screen('menu')}
 $('daily').onclick=()=>start(false,true)
@@ -2075,6 +2075,7 @@ let e=nearest(),dir=+!!keys.d-!!keys.a
 if(!lab&&!duel&&k==='j'&&clock<p.springUntil){
  p.springUntil=0;counter=.28;input={};rhythm.flow=0
 }
+if(k==='k'&&canDrive(e,input.aim))return startDrive(e,input.aim)
 if(!lab&&!duel&&flowPursuit(k,input))return
 if(!lab&&input.style&&!p.y&&counter<=0)return contextualStrike(input)
 if(k==='u'){
@@ -2213,7 +2214,10 @@ if(ready)label('ULT',min(W*.3,300)+61,91,16)
 if(touch){
 if(ult.value!==String(energy)){ult.value=String(energy);ult.style.setProperty('--charge',energy+'%');ult.classList.toggle('ready',ready);ult.textContent=ready?'✦ ULT':energy+'%'}
 let air=duel?['launch','float','chase','volley'].includes(phase):p.y>12||p.v>0
-if(lift.dataset.air!==String(air)){lift.dataset.air=String(air);lift.innerHTML=air?'↓<small>METEOR</small>':'↑<small>WYBIJ</small>'}
+const aim=Number(!!keys.d)-Number(!!keys.a)
+const drive=canDrive(lock,aim)
+const icon=drive?'drive'+aim:String(air)
+if(lift.dataset.air!==icon){lift.dataset.air=icon;lift.innerHTML=drive?(aim>0?'→':'←')+'<small>TARAN</small>':air?'↓<small>METEOR</small>':'↑<small>WYBIJ</small>'}
 }}
 let combatTime=0
 function tick(d){

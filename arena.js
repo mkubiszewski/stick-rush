@@ -497,13 +497,16 @@ function applyContact(a,attack,contact){
  a.dx=dx;a.v=v
  const impulse=labImpact(a,contact.part,attack,contact.vx,contact.vy)
  combatTrace?.contact(attack.attackId,a,contact.part,contact.point,impulse)
- if(kind==='up'&&a.hp>0){
+ if(first&&kind==='light'&&attack.air&&a.y>18&&a.hp>0)a.driveUntil=clock+.38
+ if(attack.drive)driveContact(a)
+ else if(kind==='up'&&a.hp>0){
   a.launched=true
   a.v=clamp(a.v,660,900);p.v=a.v-25
   a.dx*=.25
  }else if(kind==='slam'||attack.air)a.v=launch
  if(a.type===3)a.stun=stun
  if(first)announceContact(kind,attack.air)
+ if(first&&attack.drive)announce('TARAN',.44)
 }
 function announceContact(kind,air){
  if(kind==='light'&&air){
@@ -536,6 +539,7 @@ function campaignContact(d){
  }
  let points=strikePoints(p)
  for(let a of E){
+  if(attack.drive&&attack.drive!==a)continue
   if(a.hp<=0||a.x<0||a.x>W||a.move==='burrow'&&a.wind>0&&attack.kind!=='slam')continue
   let contact=sampleContact(attack,a,points,d)
   if(contact&&age>=.2)applyContact(a,attack,contact)
