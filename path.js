@@ -155,6 +155,12 @@ const pathRun=(()=>{
   }
   g.restore()
  }
+ function offerHint(enemy){
+  const seconds=max(.1,enemy.offer).toFixed(1).replace('.',',')
+  const grabHint=touch?'ROZBRÓJ':'H ROZBRÓJ'
+  const attackHint=counter>0?(touch?'ATAK: KONTRA':'J KONTRA'):(touch?'ATAK':'J ATAK')
+  return `CZEKAJ ${seconds} s  ·  ${grabHint}  ·  ${attackHint}`
+ }
  function hud(threat=peekThreat()){
   const cue=!!threat
   $('blink').classList.toggle('parry',cue)
@@ -165,11 +171,11 @@ const pathRun=(()=>{
    line(g,'#142527e8',24,W/2-92,75,W/2+92,75);label(msg,W/2,80,14,'#a4ffe1')
   }
   if(a||cue){
-   let msg=a?.yielded&&counter<=0?(touch?'ROZBRÓJ   /   ATAK':'H  ROZBRÓJ   /   J  ATAK'):a?(touch?'CHWYT  ·  ROZBRÓJ     /     ATAK  ·  KONTRA':'H  ROZBRÓJ     /     J  KONTRA'):(touch?'»   BŁYSK TERAZ':'L   ·   BŁYSK TERAZ')
-   let y=H>W?H*.28:195,w=min(198,W*.29)
+   let msg=a?offerHint(a):(touch?'»   BŁYSK TERAZ':'L   ·   BŁYSK TERAZ')
+   let y=H>W?H*.28:195,w=a?min(236,W*.42):min(198,W*.29)
    line(g,ink,34,W/2-w,y,W/2+w,y)
    label(msg,W/2,y+5,min(17,2*w/(msg.length*.64)),a?'#a4ffe1':gold)
-   if(a)line(g,'#82ffdc',3,W/2-w,y+16,W/2-w+2*w*min(1,a.offer/.72),y+16)
+   if(a)line(g,'#82ffdc',3,W/2-w,y+16,W/2-w+2*w*min(1,a.offer/(a.yielded?1.15:.72)),y+16)
   }
  }
  function glyph(parryReady,x,y){

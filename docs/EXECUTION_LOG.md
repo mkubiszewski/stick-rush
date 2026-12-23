@@ -1,5 +1,9 @@
 # Dziennik produkcji
 
+## 2026-12-23 · A05 · wybór po paradzie
+
+**Kontrakt:** `b8e1504`, czysta baza po G0, A02 web i A04 zielone. Limit 45 min, maks. dwie poprawki, wspólny limit 5000 Copilot AI Credits bez odczytu. Po L przy zamachu z obu stron jeden wiersz pokazuje czekanie z malejącym czasem symulacji, rozbrojenie i kontrę tylko w jej oknie. Po odczekaniu, H, trafieniu J albo ponowieniu znika. Bez zmian walki; 30/60/120 Hz prezentacji, bez dźwięku i drgań.
+
 ## 2026-12-23 · A02 · uzupełnienie G1
 
 **DONE w zakresie web G1**, `fix/A02_contrast` → `feature/stick_rush_a01_a02`, `dce52be`. Przed: wyłączone wibracje na bieli 2,93:1. Po jednej poprawce (przekreślenie zamiast przezroczystości) minimum ikon 10,37:1; próbki tła przy kotwicach tekstu ≥12,82:1. Na karcie i integracji: `node tests/hud.cjs` 120 scen, gesty, Błysk, G0 OK, 120 rAF integracji 16,7/16,8 ms mediana/p95. Chrome 158, cache 20→21 po aktywacji, offline wynik 321, w walce dotknij obu ikon, kadr `/tmp/rush-g1/live.png`. Obrót jak w A02. Fizyczny iPhone/Safari nadal niesprawdzony. Cofnięcie: `git revert dce52be` i G0.
