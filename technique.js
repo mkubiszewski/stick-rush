@@ -1,3 +1,65 @@
+const rivalProfiles={
+ boxer:{name:'BOKSER',color:'#542337',damage:11,spacing:60,speed:250,range:86,
+  moves:['jab','jab','jab'],wind:[.39,.29,.33],rest:[.18,.2,.93],tip:'Po trzecim prostym wejdź z kontrą'},
+ kicker:{name:'KICKBOKSER',color:'#145759',damage:19,spacing:91,speed:210,range:99,
+  moves:['kick','sweep'],wind:[.49,.61],rest:[.64,.82],tip:'Skróć dystans doskokiem po kopnięciu'},
+ wrestler:{name:'ZAPAŚNIK',color:'#423064',damage:14,spacing:50,speed:240,range:64,
+  moves:['grip','jab'],wind:[.52,.38],rest:[.97,.48],tip:'Chwyt omija gardę • odskocz lub skocz'},
+ berserker:{name:'BERSERKER',color:'#832815',damage:29,spacing:122,speed:290,range:184,
+  moves:['dash'],wind:[.72],rest:[1.13],tip:'Sprowokuj szarżę • po pudle masz czas na kontrę'}
+}
+function rivalPlan(rival,step,distance){
+ const profile=lab.profile
+ if(rival.cd<=0&&distance<=profile.range&&p.y<55){
+  const index=rival.pattern%profile.moves.length
+  startWind(rival,profile.moves[index],profile.range,profile.wind[index],0)
+  return
+ }
+ const retreat=clock<lab.retreat
+ const gap=distance-(retreat?138:profile.spacing)
+ if(gap<0&&!retreat&&profile!==rivalProfiles.kicker)return
+ rival.run=rival.f*clamp(gap/20,-1,1)
+ rival.x+=rival.run*profile.speed*step
+}
+function rivalRecover(rival){
+ const profile=lab.profile
+ rival.cd=profile.rest[(rival.pattern-1)%profile.moves.length]
+ if(profile===rivalProfiles.kicker)lab.retreat=clock+.31
+ if(!rival.contact?.targets.has(p))lab.exposed=clock+min(.78,rival.cd)
+}
+function rushForward(rival,step){
+ if(rival.wind>.34||rival.wind<.1)return
+ const space=(p.x-rival.x)*rival.f-60
+ const remaining=128-abs(rival.x-rival.originX)
+ rival.x+=rival.f*max(0,min(space,remaining,step*560))
+}
+function finishGrapple(rival){
+ rival.cd=lab.profile.rest[0]
+ if((p.x-rival.x)*rival.f<=0||abs(p.x-rival.x)>68||p.y>8||p.inv>0){
+  lab.exposed=clock+.68
+  announce('PUDŁO  ·  KONTRUJ!',.55)
+  return
+ }
+ resetDrive();queue=[];lab.attack=lab.clinch=null
+ p.anim=p.speed=0;p.stun=.58;p.fall=.68;p.dx=rival.f*325;p.v=250
+ strike(rival,'throw',.31)
+ labDamage(p,24);impact(p.x,F-52,3)
+ announce('RZUT  −24')
+}
+function rivalKit(rival,bones){
+ const profile=lab.profile
+ if(profile===rivalProfiles.boxer){
+  for(const joint of [4,8])dot(g,bones[joint],bones[joint+1],10,'#ca3421')
+ }else if(profile===rivalProfiles.kicker){
+  for(const joint of [10,14])line(g,'#28a497',9,...bones.slice(joint,joint+4))
+ }else if(profile===rivalProfiles.wrestler){
+  line(g,'#845fc1',17,-7,-5,6,-5)
+ }else{
+  const [left,top]=rival.head
+  line(g,'#ff6826',6,left-16,top-5,left+16,top-5)
+  line(g,'#ff6826',4,left-15,top-5,left-34,top+5*sin(clock*12))
+ }
+}
 const techniques={
  straight:{pose:'cross',time:.32,damage:13,weight:.19},
  hook:{pose:'jab',time:.34,damage:17,weight:.22},
@@ -158,10 +220,13 @@ function techHud(rival){
  const aim=techAim()
  const actions=aim>0?'J  TYLNY PROSTY     K  WYSOKI KOP     L  DOSKOK     H  RZUT':aim<0?'J  SIERPOWY     K  OBRÓT     L  ODSKOK     H  RZUT':'J  PROSTY     K  KOP     L  GARDA     H  OBALENIE'
  if(touch){
-  const tip=rival.wind>0?'GARDA tuż przed ciosem = parada':aim?actions.replace(/[JKLH]  /g,''):'Kierunek zmienia ciosy   •   PIĘŚĆ ↑ wybicie  ↓ podcięcie'
+  let tip=lab.profile?.tip||'Kierunek zmienia ciosy   •   PIĘŚĆ ↑ wybicie  ↓ podcięcie'
+  if(aim)tip=actions.replace(/(?:^| +)[JKLH]  /g,'   ')
+  if(rival.wind>0&&rival.move!=='grip')tip='GARDA tuż przed ciosem = parada'
   label(tip,W/2,H*.29,19,ink,'center',W*.88)
  }else{
   label(actions,W/2,F+40,19,gold,'center',W*.94)
-  label('A/D + akcja: zmień technikę    •    W skok    R wybicie    S podcięcie    Przytrzymaj J: mocny',W/2,F+74,16,'#ffeac7','center',W*.94)
+  const hint=lab.profile?.tip||'A/D + akcja: zmień technikę    •    W skok    R wybicie    S podcięcie    Przytrzymaj J: mocny'
+  label(hint,W/2,F+74,16,'#ffeac7','center',W*.94)
  }
 }

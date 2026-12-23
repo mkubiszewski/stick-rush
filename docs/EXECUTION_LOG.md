@@ -1,5 +1,13 @@
 # Dziennik produkcji
 
+## 2026-12-23 · F03 · rywale
+
+**Karta OK.** `?f03=1` → Pojedynek 2.2 · Rywale → lista na górze lub Arena testowa → wybór rywala. Bokser łączy trzy proste, Kickbokser po kopnięciu odchodzi i zmienia poziom, Zapaśnik rzuca przez blok, Berserker po szarży ma długą przerwę. Technik dostępny bez zmian zasad. Korekta 1: dłuższy rozbieg Berserkera; próba wydłużenia pamięci Zapaśnika nie usunęła zwycięstwa samym J (30:0). Korekta 2: cofnięto zmianę pamięci, przy chwycie rywala zablokowany prosty nie wypycha już gracza poza zasięg (0:37).
+
+`node tests/rivals.cjs` OK: 4 style × 4 zachowania × 2 strony × 30/60/120 Hz, bez audio i drgań, rewanż i powrót do Technika. Bezczynność i samo J przegrywają ze wszystkimi. Próba dodatkowa: automatyczna parada (odskok na chwyt) i wysokie kopnięcie wygrywają 100:0 z każdym nowym rywalem; ludzka ocena trudności otwarta. Obejrzano ruch w emulacji 844×389 Chrome 158, nie na fizycznym telefonie. G0, F01, F02, ślad, gesty, HUD, błysk, oferta, balans 6/6, kombinacje ±B02 OK. Po aktywacji offline 35 → 36, pauza i klasyczny trening OK.
+
+Kontrakt przed zmianą: czysty `fc54a95`, diff, składnia, Technik i G0 offline 35 OK. Próba porażki: tylko Technik obsługuje kierunkowe techniki gracza, brak rywala atakującego chwytem, kopnięciem lub szarżą. W jednej arenie wybrać pięć stylów, rozpoznać atak bez dźwięku, uniknąć go, ponowić bez zmiany rywala. Sprawdzić obie strony, 30/60/120 Hz, trafienia i pudła. Jeden przyrost, do dwóch korekt, bez nowych zależności, publikacji i zmian main. Limit sesji 5000 AI Credits, saldo niewidoczne.
+
 ## 2026-12-23 · F02 + F03 · Technik
 
 **Integracja OK:** `bbc2405`, `feature/F02_technik` → `feature/stick_rush_f02`. Powtórzono diff, składnię, Technik, F01, ślad, gesty, HUD, błysk, ofertę, G0 z offline 35, balans 6/6 oraz kombinacje z B02 i bez. Bez zmiany main i publikacji. Cofnięcie: `git revert bbc2405` i G0.

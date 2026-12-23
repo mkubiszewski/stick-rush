@@ -136,7 +136,7 @@ nav button[aria-pressed=false]::after{content:'';position:absolute;left:8px;top:
 <div id=labBar hidden>
 <button id=engine></button><button id=resetLab>RESET</button><button id=leaveLab>MENU</button>
 <select id=labCount aria-label="Liczba przeciwników"></select>
-<select id=labMode aria-label="Tryb areny"><option value="practice">Trening</option><option value="fight">Walka</option><option value="spar">Pojedynek 2.0</option><option value="tech">2.1 · Technik</option></select>
+<select id=labMode aria-label="Tryb areny i rywal"><option value="practice">Trening</option><option value="fight">Walka</option><option value="spar">Pojedynek 2.0</option><optgroup label="Pojedynek · wybierz rywala"><option value="tech">Technik</option><option value="boxer">Bokser</option><option value="kicker">Kickbokser</option><option value="wrestler">Zapaśnik</option><option value="berserker">Berserker</option></optgroup></select>
 <select id=labMass aria-label="Masa przeciwników"><option value="mixed">Różne wagi</option><option value="light">Lekcy</option><option value="normal">Średni</option><option value="heavy">Ciężcy</option></select>
 <button id=labSound hidden aria-label="Dźwięk trafień">♪</button>
 </div>
@@ -2387,6 +2387,8 @@ let power=hit?0:wind?release:pose?ease((u-.135)/(peak-.15))*(1-ease((u-peak-.11)
 const load=wind?ease(((a.windMax||.4)-a.wind)/.15)*(1-release):pose&&!instant&&!hit?(1-ease((u-.155)/.19))*ease(u/.135):0
 const followThru=ease((u-peak)/.24)*power,heavy=a.role==='brute'||a.role==='oni',runner=a.role==='runner'||a.role==='sweeper'
 if(wind){punch=true;kick=false}
+if(wind&&lab?.profile&&a.move==='kick'){punch=false;kick=true;u=.28}
+if(wind&&lab?.profile&&a.move==='grip'){punch=false;pose='grip'}
 let sweep=pose==='sweep'||(wind||pose==='kick')&&a.move==='sweep',spin=pose==='spin',knee=pose==='knee',swing=pose==='swing'||wind&&a.weapon
 let gait=a.gait,breath=sin((lab?.tech?clock:t)*4.4+a.type*1.4+(a.serial||0)),stride=sin(gait),direction=Math.sign(a.run*a.f)||1
 let hx=-2+breath*1.3,hy=3+breath*1.5+run*(2+3.4*cos(gait*2))+(a.brace||0)
