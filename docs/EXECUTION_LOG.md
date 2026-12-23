@@ -1,5 +1,11 @@
 # Dziennik produkcji
 
+## 2026-12-23 · F04 · Fight Night
+
+**Karta OK.** Z menu FIGHT NIGHT → szybka walka lub turniej. Wyniki w pamięci meczu, rewanż z bieżącym rywalem. `node tests/fight.cjs`: pauza, trafienie, porażka 0:2 bez obrony, rewanż, pięć wyników 2:1 (wymuszone końcówki, w tym kontra dotykowa przy 1 HP), powrót do areny i klasyka, start turnieju offline. Emulacja Chromium 844×389 i podgląd KO w ruchu 667×375 z obrotem do 390×844, bez testu na sprzęcie. Korekta 1: test gestów wykrył zły zasób pod `index.html` w cache; przywrócono stronę na pierwszą pozycję, dodano próbę offline, poprawiono lądowanie. Korekta 2: przejście z kopnięcia do celebracji i rozbłysk KO. F01–F04, ślad, gesty, HUD, błysk, oferta, G0 offline 37, balans 6/6, kombinacje ±B02 OK.
+
+Kontrakt: czyste `539cac8`, składnia, diff, G0 offline 36, rywale i kombinacje ±B02 OK. W F03 po pierwszym KO jest tylko rewanż. Z menu uruchomić szybki mecz lub pięciu rywali po kolei, obejrzeć VS, odliczanie i KO, wygrać 2:1, przegrać i ponowić, sprawdzić statystyki, pauzę i powrót do klasyka. Jeden przyrost, dwie korekty, bez zapisu kariery, zależności i publikacji. Limit sesji 5000 AI Credits, saldo niewidoczne.
+
 ## 2026-12-23 · F03 · rywale
 
 **Integracja OK:** `07a76f1`, `feature/F03_rywale` → `feature/stick_rush_f03`. Powtórzono kontrolę diffu, składnię, F03, F02, F01, ślad, gesty, HUD, błysk, ofertę, G0 z offline 36, balans 6/6 oraz kombinacje z B02 i bez. Bez zmiany `main` i publikacji. Cofnięcie: `git revert 07a76f1` i G0.

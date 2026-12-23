@@ -1,8 +1,8 @@
 const prefix = `stick-rush:${self.registration.scope}:`
-const version = prefix + '36'
+const version = prefix + '37'
 const assets = [
   './', 'arena.js', 'technique.js', 'scenery.js', 'sound.js', 'combat.js', 'path.js', 'highlights.js', 'SPOILERS.js', 'narrative.js', 'manifest.webmanifest',
-  'icon-192.png', 'icon-512.png', 'nightfall.mp3', 'hit1.wav', 'hit2.wav', 'hit3.wav'
+  'fight.js', 'icon-192.png', 'icon-512.png', 'nightfall.mp3', 'hit1.wav', 'hit2.wav', 'hit3.wav'
 ].map(file => new URL(file, self.registration.scope).href)
 
 self.addEventListener('install', event => {

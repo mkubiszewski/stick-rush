@@ -30,6 +30,7 @@ function labSoundState(){
  $('labSound').setAttribute('aria-pressed',String(!mute))
 }
 $('leaveLab').onclick=()=>{
+ $('labMode').hidden=$('resetLab').hidden=false
  if(lab.tech)$('loot').hidden=false
  if(lab.spar){$('labMode').value='practice';sparControls(false)}
  lab=null
@@ -97,6 +98,7 @@ function sparHit(rival,attack,contact){
   return
  }
  const punish=clock<lab.exposed
+ if(lab.match&&punish)lab.match.counters++
  const damage=(attack.damage||({jab:9,upper:16,kick:18,sweep:12,cross:22,slam:24})[p.pose])+(punish?9:0)
  rival.wind=0;lab.exposed=0;lab.last=style
  lab.hits=clock<lab.linkUntil?lab.hits+1:1
@@ -151,7 +153,8 @@ function sparHud(){
   const name=lab.profile?.name||(lab.tech?'TECHNIK':'RYWAL')
   label(`${dir<0?'TY':name}  ${actor.hp}`,start,top-17,18,'#291622',dir<0?'right':'left')
  }
- label('VS',center,top+6,19,'#291622')
+ label(lab.match?`${lab.match.wins}:${lab.match.losses}`:'VS',center,top+6,19,'#291622')
+ if(lab.match&&fightHud())return
  if(lab.result||mode==='pause')label(lab.result||'PAUZA',center,F*.44,46,'#291622')
  else if(rival.wind>0){
   const warning=({sweep:'↓  NISKO',grip:'CHWYT · ODSKOCZ',kick:'KOP',dash:'SZARŻA'})[rival.move]||'!  PROSTY'
@@ -189,7 +192,7 @@ function labOpponent(_,i){
  a.cd=.8+i*.21
  return a
 }
-function openLab(modern){
+function openLab(modern,match=null){
  const profile=rivalProfiles[$('labMode').value]
  const tech=!!profile||$('labMode').value==='tech'
  const spar=tech||$('labMode').value==='spar'
@@ -197,6 +200,8 @@ function openLab(modern){
  if(spar||lab?.spar)sparControls(spar)
  const count=spar?1:Number($('labCount').value)
  lab={spar,tech,profile,modern:spar||modern,attack:null,elapsed:0,count,fight:spar||$('labMode').value==='fight',result:''}
+ lab.match=match
+ $('labMode').hidden=$('resetLab').hidden=!!match
  duel=false;resetArena();endSlow();wipe()
  resetDrive();spinVictims=[];walls=[1,1];chips=[];stones=[]
  slowReady=false;lock=null;ghosts=[];rings=[];fx=[];landDust=[];echoes14=[]
@@ -223,6 +228,7 @@ function openLab(modern){
 function labScreen(m){
  mode=m
  menu.hidden=true;pause.hidden=false;pad.hidden=!touch||m!=='play'
+ if(lab.match&&lab.match.delay>0)pad.hidden=true
  pause.textContent=m==='play'?'Ⅱ':'▶'
  keys={};queue=[];resetStick()
  if(lab.modern)resetDrive()
@@ -234,6 +240,7 @@ function labScreen(m){
  motor.classList.remove('live')
 }
 function labKey(k){
+ if(lab.match&&(lab.match.delay>0||k==='t'||lab.result))return true
  if(lab.tech&&!lab.result&&techKey(k))return true
  if(lab.spar&&k==='f')return true
  if(lab.spar&&!lab.result&&k==='l'){
@@ -312,6 +319,7 @@ function labFinish(){
  if(lab.spar)$('resetLab').textContent='REWANŻ'
  pad.hidden=pause.hidden=true
  resetDrive();resetStick();queue=[]
+ if(lab.match)fightKnockout()
 }
 function drawLab(){
  g.fillStyle='#ffedce';g.fillRect(0,0,W,H)
@@ -323,6 +331,7 @@ function drawLab(){
   labStatus(a)
   g.save();g.translate(a.x,F-a.y-52);g.scale(a.f,1)
   if(lab.spar)bones=sparPose(a)
+  if(lab.match&&lab.result)fightPose(a,bones)
   if(lab.profile&&a!==p)col=lab.profile.color
   if(a.hp<=0)g.globalAlpha=.32
   const width=Math.sqrt(a.mass/82)
@@ -582,6 +591,10 @@ function labTick(d){
 }
 function labDamage(a,amount){
  if(!lab.fight||a.hp<=0)return
+ if(lab.match&&a!==p){
+  lab.match.hits++
+  lab.match.best=max(lab.match.best,lab.hits,1)
+ }
  a.hp=max(0,a.hp-amount)
  if(!a.hp){a.dead=.48;a.fall=.78;a.wind=0}
 }
@@ -602,7 +615,9 @@ function labContacts(attack,before,d){
 function labStep(d){
  clock+=d;chain-=d;attackGap-=d;alarm-=d
  if(charging){heldTime+=d;force=clamp((heldTime-.205)/.46,0,1)}
+ const previous=lab.attack,grip=lab.clinch
  labInput()
+ if(lab.match&&(lab.attack&&lab.attack!==previous||lab.clinch&&lab.clinch!==grip))lab.match.attempts++
  const attack=lab.attack,live=E.filter(a=>a.hp>0)
  const before=attack&&{
   tip:labPoint(p,p.rig.slice(attack.joint,attack.joint+2)),

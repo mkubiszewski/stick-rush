@@ -115,8 +115,17 @@ h1{font:italic 1000 min(15vw,23vh)/.79 'Arial Black',Arial,sans-serif;margin:0 0
 @media(max-height:500px){#menu:has(#info:not([hidden])) #logo{display:none}#info{line-height:1.16;font-size:11px}}
 nav button[aria-pressed=false]{position:relative;color:#d5bda5}
 nav button[aria-pressed=false]::after{content:'';position:absolute;left:8px;top:21px;width:28px;height:2px;background:currentColor;box-shadow:0 -2px #190f19;transform:rotate(-45deg)}
+#fightEntry,#fightCard button{padding:10px 22px;background:#b92c17;color:#fff4ce;letter-spacing:1px;margin-top:7px;clip-path:polygon(5% 0,100% 0,95% 100%,0 100%)}
+#fightCard{width:min(94vw,520px);padding:clamp(12px,4vh,30px);border:0;border-top:5px solid #ed4224;background:#251823;color:#ffedce;text-align:center;touch-action:pan-y}
+#fightCard::backdrop{background:#190f18aa}
+#fightCard h2{font:italic 1000 clamp(24px,7vh,42px) Arial;margin:10px 0;color:#ffcf71}
+#fightCard p{white-space:pre-line;line-height:1.55;margin:8px 0}
+#fightCard select,#fightCard button+button{background:#ffedce;color:#431923;padding:10px;font:inherit}
+#fightCard select{margin:6px;border:0}
+#fightCard small{letter-spacing:2px;color:#ffad83}
+@media(max-height:370px){#menu:has(#fightEntry:not([hidden])) button{padding-block:5px;margin-top:3px}}
 </style>
-<canvas id=c></canvas><section id=menu><h1 id=logo>STICK<span>RUSH</span></h1><div id=info hidden></div><button id=go>KAMPANIA ▶</button><button id=legacy>POJEDYNEK</button><button id=daily>PRÓBA DNIA</button><button id=labEntry>ARENA TESTOWA</button><button id=help>STEROWANIE</button><button id=quit hidden>MENU</button><button id=redMode hidden>KREW</button></section>
+<canvas id=c></canvas><section id=menu><h1 id=logo>STICK<span>RUSH</span></h1><div id=info hidden></div><button id=go>KAMPANIA ▶</button><button id=fightEntry>FIGHT NIGHT ▶</button><button id=legacy>POJEDYNEK</button><button id=daily>PRÓBA DNIA</button><button id=labEntry>ARENA TESTOWA</button><button id=help>STEROWANIE</button><button id=quit hidden>MENU</button><button id=redMode hidden>KREW</button></section>
 <section id=story hidden aria-live=polite><article id=book>
 <div id=folio></div><h2 id=chapter></h2><p id=passage></p><blockquote id=verse></blockquote>
 <div id=skills hidden></div><div id=paths><button id=pathA></button><button id=pathB></button></div><button hidden id=shareDay>WYŚLIJ WYZWANIE</button><div id=vowBar></div>
@@ -133,6 +142,12 @@ nav button[aria-pressed=false]::after{content:'';position:absolute;left:8px;top:
 <audio id=hit1 preload=auto src="hit1.wav"></audio><audio id=hit2 preload=auto src="hit2.wav"></audio><audio id=hit3 preload=auto src="hit3.wav"></audio>
 
 <nav><button id=hapt aria-label="Wibracje"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22" style="vertical-align:middle"><rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4 7v10M1 9v6M20 7v10M23 9v6"/></svg></button><button id=sound aria-label="Dźwięk"><svg width="22" height="22" viewBox="0 0 24 24" style="vertical-align:middle"><path fill="currentColor" d="M2 9H6L12 4V20L6 15H2"/><path id=waves d="M15 8Q19 12 15 16M18 5Q25 12 18 19" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button id=pause hidden>Ⅱ</button></nav>
+<dialog id=fightCard aria-labelledby=fightTitle>
+<small id=fightStage></small><h2 id=fightTitle></h2>
+<select id=fightPick aria-label="Rywal szybkiej walki"></select>
+<p id=fightNote></p>
+<button id=fightNext></button> <button id=fightTour>TURNIEJ × 5</button> <button id=fightExit>MENU</button>
+</dialog>
 <div id=labBar hidden>
 <button id=engine></button><button id=resetLab>RESET</button><button id=leaveLab>MENU</button>
 <select id=labCount aria-label="Liczba przeciwników"></select>
@@ -246,6 +261,7 @@ $('daily').hidden=m!=='menu'
 $('quit').hidden=lab||!['pause','lost'].includes(m)
 $('blink').classList.remove('parry');$('hold').classList.remove('offer')
 labEntry.hidden=m!=='menu'
+$('fightEntry').hidden=m!=='menu'
 if(lab)return labScreen(m)
 mode=m;$('redMode').hidden=m!=='pause';resetDrive();$('extra').hidden=duel||!!storm||m!=='play';$('legacy').hidden=!['menu','win','lost'].includes(m);$('legacy').textContent=m!=='menu'&&duel?'KAMPANIA':'POJEDYNEK';controls();if(m==="play")audio();menu.hidden=m==='play';pause.hidden=m!=='play';pad.hidden=!touch||m!=='play';info.hidden=m==='menu';help.hidden=m==='help';keys={};queue=[];resetStick()
 if(m==='play')measureHud()
@@ -1403,6 +1419,7 @@ function combatInput(action,phase,pointerId=null){
 }
 function key(e){return ({arrowleft:'a',arrowright:'d',arrowup:lab?'w':'arrowup',' ':'w',shift:'l'})[e.key.toLowerCase()]||e.key.toLowerCase()}
 onkeydown=e=>{if(e.metaKey||e.ctrlKey)return;
+if($('fightCard').open)return
 if(lab&&e.target instanceof HTMLSelectElement)return
 if(!panel.hidden&&(e.key==='Tab'||(e.key==='Enter'||e.key===' ')&&(e.target===$('pathA')||e.target===$('pathB'))))return;
 if(!panel.hidden&&e.key===' '){e.preventDefault();if(!e.repeat)press(' ');return}
@@ -2222,6 +2239,7 @@ if(lift.dataset.air!==icon){lift.dataset.air=icon;lift.innerHTML=drive?(aim>0?'�
 }}
 let combatTime=0
 function tick(d){
+if(mode==='play'&&lab?.match&&fightBreak(d))return
 if(mode!=='play'||lab?.result)return
 if(lab?.modern)return labTick(d)
 if(lab)return combatTick(d)
@@ -2697,6 +2715,6 @@ if(mode!=='play'){g.fillStyle='#ffbe68b8';g.fillRect(0,0,W,H)}
 }}
 let last=performance.now()
 function frame(now){let d=min(.05,(now-last)/1000);last=now;deltaFrame=mode==='pause'?0:mode==='play'?d*worldSpeed:d;t+=deltaFrame;if(mode==='vow'&&!document.hidden&&(vowTime-=d)<=0)enterGate();if(mode==='play')while(d>0&&mode==='play'){tick(min(.009,d));d-=.009}draw();requestAnimationFrame(frame)}
-</script><script src="sound.js"></script><script src="scenery.js"></script><script src="arena.js"></script><script src="technique.js"></script><script src="combat.js"></script><script src="SPOILERS.js"></script><script src="highlights.js"></script><script src="path.js"></script><script src="narrative.js"></script><script>
+</script><script src="sound.js"></script><script src="scenery.js"></script><script src="arena.js"></script><script src="technique.js"></script><script src="fight.js"></script><script src="combat.js"></script><script src="SPOILERS.js"></script><script src="highlights.js"></script><script src="path.js"></script><script src="narrative.js"></script><script>
 if(new URLSearchParams(location.search).get('daily')===new Date().toISOString().slice(0,10))start(false,true)
 requestAnimationFrame(frame)</script></html>
