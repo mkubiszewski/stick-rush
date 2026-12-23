@@ -128,28 +128,104 @@ function sparResult(mix,punish,guarded){
  if(guarded)return 'PRZEŁAMANIE'
  return lab.hits>1?`${lab.hits} × SERIA`:'TRAFIENIE'
 }
-function sparPose(actor){
- const bones=actor.rig.slice()
- if(lab.match&&actor!==p&&clock<lab.exposed&&fightRead()&&!lab.result){
-  const height=fightRead()==='DÓŁ'?25:fightRead()==='KOP'?-50:-23
-  bones.splice(2,8,17,-9,35,height,26,-12,39,height+12)
-  line(g,'#a92414',6,48,height-12,48,height+20)
-  return bones
- }
- const guarding=actor===p?keys.l&&canGuard():clock<lab.guardUntil&&clock>=lab.openUntil
- if(guarding){
-  const color=actor===p?'#168c86':'#c13923'
-  line(g,color,6,35,-65,44,-49,43,-21,35,-12)
-  if(!actor.wind)bones.splice(2,8,12,-14,23,-57,31,-14,37,-53)
- }
- if(actor.stun>0||actor.y||actor.fall||actor.anim>0&&!['jab','cross'].includes(actor.pose))return bones
- const upright=1-min(1,abs(actor.run))
- bones.hip=[actor.hip[0],lerp(actor.hip[1],-6,upright)]
+function sparBlend(from,to,amount){
+ return from.map((value,index)=>lerp(value,to[index],amount))
+}
+function sparBeat(actor){
+ const move=actor.wind?actor.move:actor.anim>0?actor.pose:''
+ const phase=actor.wind?1-actor.wind/actor.windMax:1-actor.anim/(actor.duration||1)
+ const advance=smooth(clamp(phase/.18,0,1))
+ const returnToGuard=smooth(clamp((phase-.5)/.48,0,1))
+ const reach=actor.wind?smooth(clamp(1-actor.wind/.105,0,1)):smooth(clamp((phase-.12)/.29,0,1))*(1-returnToGuard)
+ const load=actor.wind?smooth(clamp(phase*3,0,1))*(1-reach):advance*(1-reach)*(1-returnToGuard)
+ const hurt=max(actor.support,smooth(clamp(actor.stun/.18,0,1)))
+ return {move,reach:reach*(1-hurt),load:load*(1-hurt),hurt,air:smooth(clamp(actor.y/32,0,1))}
+}
+function sparTorso(actor,bones,beat){
+ const {reach,load,hurt,move}=beat
+ const breath=sin(clock*4.6+actor.type*2)
+ const crouch=move==='sweep'?reach:0
+ const space=abs(p.x-E[0].x)
+ const shift=clamp(actor.hip[0],-16,18)*.54
+ const height=-9+breath*1.4+load*5+20*crouch+abs(actor.run)*3
+ bones.hip=sparBlend([shift,height],actor.hip,max(actor.support,hurt*.5))
+ const lean=clamp((actor.rig[0]-actor.hip[0])/40,-1,1)
+ const angle=lerp(.16+lean*.24,lean,clamp(reach+hurt,0,1))-.18*load
+ bones[0]=min(bones.hip[0]+39*sin(angle),max(8,space*.48-21))
+ bones[1]=bones.hip[1]-39*cos(angle)
+ bones.head=sparBlend([bones[0]+5+angle*4,bones[1]-19],actor.head,hurt*.45)
+ bones.head[0]=min(bones.head[0],space*.5-19)-hurt*8
+}
+function sparLegs(actor,bones,beat){
+ const {move,reach,load,hurt,air}=beat
+ const kick=['kick','sweep','slam'].includes(move)
+ const lift=kick?min(1,load+reach):0
  for(const joint of [10,14]){
-  bones[joint]=lerp(bones[joint],(bones.hip[0]+bones[joint+2])/2+(joint===10?5:11),upright)
-  bones[joint+1]=lerp(bones[joint+1],(bones.hip[1]+bones[joint+3])/2,upright)
+  const front=joint===14
+  const foot=actor.feet[front?1:0]
+  const stance=front?31:-34
+  const step=clamp(foot[0]-stance,-19,19)
+  const ground=[stance+step,47-min(15,47-foot[1])*abs(actor.run)]
+  const target=sparBlend(ground,actor.rig.slice(joint+2,joint+4),max(air,actor.support,front?lift:0))
+  const knee=sparBlend(bones.hip,target,.5)
+  knee[0]+=front?11:6
+  knee[1]+=front?1:3
+  const fold=max(actor.support,air,front&&kick?lift:hurt*.18)
+  const bend=sparBlend(knee,actor.rig.slice(joint,joint+2),fold)
+  if(front&&move==='kick'&&!air){
+   const chamber=load*(1-reach)
+   bend[0]=lerp(bend[0],32,chamber);bend[1]=lerp(bend[1],-22,chamber)
+   target[0]=lerp(target[0],20,chamber);target[1]=lerp(target[1],10,chamber)
+  }
+  bones.splice(joint,4,...bend,...target)
  }
+}
+function sparCover(actor,hurt){
+ const guard=actor===p?keys.l&&canGuard():clock<lab.guardUntil&&clock>=lab.openUntil&&!actor.wind
+ const read=actor!==p&&lab.match&&clock<lab.exposed&&!lab.result&&fightRead()
+ if(!read&&(!guard||hurt))return null
+ return read==='DÓŁ'?24:read==='PIĘŚĆ'?-30:-56
+}
+function sparArms(actor,bones,beat){
+ const {move,reach,load,hurt}=beat
+ const distance=abs(p.x-E[0].x)
+ const cover=sparCover(actor,hurt)
+ for(const joint of [2,6]){
+  const front=joint===6
+  const root=bones[0],top=bones[1]
+  const rest=[root+(front?29:10),top+(front?1:-5)]
+  const fist=sparBlend(rest,actor.rig.slice(joint+2,joint+4),max(reach,hurt,load*.46,beat.air*.6))
+  if(reach>0&&['jab','cross','upper','dash'].includes(move))fist[0]=min(fist[0],max(39,distance-12))
+  if(cover!==null){
+   fist[0]=root+(front?29:17);fist[1]=cover+(front?5:-4)
+  }
+  const extension=clamp(Math.hypot(fist[0]-root,fist[1]-top)/60,0,1)
+  const bend=Math.sqrt(1-extension*extension)
+  const elbow=[(root+fist[0])/2-(front?1:14)*bend,(top+fist[1])/2+25*bend]
+  bones.splice(joint,4,...elbow,...fist)
+ }
+ if(cover!==null)line(g,actor===p?'#168c86':'#c13923',5,bones[8]+11,cover-13,bones[8]+15,cover,bones[8]+11,cover+18)
+}
+function sparPose(actor){
+ const bones=actor.rig.slice(),beat=sparBeat(actor)
+ sparTorso(actor,bones,beat)
+ sparLegs(actor,bones,beat)
+ sparArms(actor,bones,beat)
  return bones
+}
+function sparCamera(){
+ const rival=E[0],gap=abs(p.x-rival.x)
+ const zoom=min(H/412,W/(gap+245),(F-H*.26)/(155+max(p.y,rival.y)))
+ const center=(p.x+rival.x)/2
+ const offset=(center-W/2)*.32*max(0,1-(gap+190)*zoom/W)
+ return {zoom,project:position=>W/2+offset+(position-center)*zoom}
+}
+function sparRibbon(bones){
+ const [left,top]=bones.hip
+ const flow=min(1,abs(p.run)+abs(p.dx)/380+abs(p.twist)*1.6)
+ const tail=left-33-flow*18,tip=top+18-23*flow+sin(clock*10)*4
+ const middle=top+3+sin(clock*10+1)*4
+ poly(g,red,[left,top-3,left-21,middle-3,tail,tip,tail+8,tip+1,tail+5,tip+5,left-21,middle+3,left,top+3])
 }
 function sparStage(){
  const sky=g.createLinearGradient(0,0,0,F)
@@ -157,6 +233,8 @@ function sparStage(){
  g.fillStyle=sky;g.fillRect(0,0,W,F)
  dot(g,W/2,F*.67,F*.25,'#fff4cf')
  for(const height of [28,66,104])line(g,'#b1503426',5,0,F-height,W,F-height)
+ const camera=sparCamera()
+ g.save();g.translate(camera.project(0),F);g.scale(camera.zoom,camera.zoom);g.translate(0,-F)
  for(const actor of [p,E[0]]){
   g.save();g.translate(actor.x,F);g.scale(1,.11);dot(g,0,0,57,'#28112855');g.restore()
  }
@@ -175,9 +253,10 @@ function sparHud(){
  if(lab.result||mode==='pause')label(lab.result||'PAUZA',center,F*.44,46,'#291622')
  else if(rival.wind>0){
   const warning=({sweep:'↓  NISKO',grip:'CHWYT · ODSKOCZ',kick:'KOP',dash:'SZARŻA'})[rival.move]||'!  PROSTY'
-  label(warning,clamp(rival.x,105,W-105),F-175,20,red)
-  line(g,ink,5,rival.x-42,F-163,rival.x+42,F-163)
-  line(g,rival.wind<.19&&rival.move!=='grip'?'#0b9480':red,5,rival.x-42,F-163,rival.x+42-84*rival.wind/rival.windMax,F-163)
+  const camera=sparCamera(),left=camera.project(rival.x),height=F-148*camera.zoom
+  label(warning,clamp(left,105,W-105),height-12,20,red)
+  line(g,ink,5,left-42,height,left+42,height)
+  line(g,rival.wind<.19&&rival.move!=='grip'?'#0b9480':red,5,left-42,height,left+42-84*rival.wind/rival.windMax,height)
  }
  if(alarm>0&&!lab.result&&mode==='play')label(notice,center,F*.46,22,'#79232b','center',W*.9)
  if(lab.tech&&!lab.result)return techHud(rival)
@@ -339,6 +418,18 @@ function labFinish(){
  resetDrive();resetStick();queue=[]
  if(lab.match)fightKnockout()
 }
+function labLimbs(actor,bones,color,width){
+ for(const joint of [10,14,2,6]){
+  const leg=joint>6
+  const root=leg?(bones.hip||actor.hip):bones.slice(0,2)
+  const far=lab.spar&&(joint===10||joint===2)
+  const shade=far&&actor===p?'#43303b':color
+  const [left,top]=bones.slice(joint+2,joint+4)
+  line(g,shade,(leg?12:10)*width,...root,...bones.slice(joint,joint+4))
+  dot(g,left,top,7,shade)
+  if(lab.spar&&leg&&top>=45)line(g,shade,8,left,47,left+10,48)
+ }
+}
 function drawLab(){
  g.fillStyle='#ffedce';g.fillRect(0,0,W,H)
  g.fillStyle=ink;g.fillRect(0,F,W,H-F)
@@ -353,19 +444,17 @@ function drawLab(){
   if(lab.profile&&a!==p)col=lab.profile.color
   if(a.hp<=0)g.globalAlpha=.32
   const width=Math.sqrt(a.mass/82)
-  for(let n of [10,14,2,6]){
-   let root=n>6?(bones.hip||a.hip):bones.slice(0,2)
-   line(g,col,(n>6?12:10)*width,...root,...bones.slice(n,n+4))
-   dot(g,bones[n+2],bones[n+3],7,col)
-  }
-  line(g,col,17*width,...(bones.hip||a.hip),bones[0],bones[1],...a.head)
-  dot(g,...a.head,18,col)
+  if(lab.spar&&a===p)sparRibbon(bones)
+  labLimbs(a,bones,col,width)
+  const head=bones.head||a.head
+  line(g,col,17*width,...(bones.hip||a.hip),bones[0],bones[1],...head)
+  dot(g,...head,18,col)
   if(lab.profile&&a!==p)rivalKit(a,bones)
   g.translate(...(bones.hip||a.hip));g.rotate(a.twist||0)
   line(g,a===p?red:gold,4,-9,0,9,0)
   g.restore()
  }
- if(lab.spar)return sparHud()
+ if(lab.spar){g.restore();return sparHud()}
  if(lab.result){
   label(lab.result,W/2,F*.52,48,ink)
   label('RESET  ·  REWANŻ',W/2,F*.52+32,19,red)

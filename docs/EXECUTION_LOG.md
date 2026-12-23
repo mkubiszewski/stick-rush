@@ -1,5 +1,11 @@
 # Dziennik produkcji
 
+## 2026-12-23 · M01 · ruch w pojedynkach
+
+Kontrakt: czyste `996746f`, składnia, diff, G0 offline 38, F05 i kombinacje ±B02 OK. Próba: nagrać prosty, kop, odpowiedź Boksera i powrót do gardy. Utrzymać stopę podporową na ziemi, płynnie przenosić ciężar, rozróżnić zamach, kontakt i powrót bez zmiany trajektorii trafień, czasu ani HP. Porównać ślad i obraz. Jeden przyrost, do dwóch korekt, limit sesji 5000 AI Credits (saldo niewidoczne), bez publikacji.
+
+**Karta OK:** Fight Night i sparingi: przeniesienie ciężaru, garda, kop i reakcje na trafienia, zbliżenie kamery. Dwie korekty: separacja głów i odrzut; stabilizacja podpory i prowadzenie kolana. Chromium 1080×600, 30 Hz: porównano obraz tej samej wymiany z Bokserem, ślad HP, pozycji i rigów obu postaci identyczny przez 145 klatek. `node tests/motion.cjs` OK (844×390 i 390×844, obie strony, 30/60/120 Hz). Regresja OK, po drugiej korekcie ponowiono ruch, F01–F05, G0 offline 39, kombinacje ±B02, składnię i diff. Emulacja, bez fizycznego telefonu.
+
 ## 2026-12-23 · F05 · adaptacja w Fight Night
 
 **Integracja OK:** `7224133`, `feature/F05_adaptacja` → `feature/stick_rush_f05`. Powtórzono diff, składnię, F01–F05, ślad, gesty, HUD, błysk, ofertę, G0 offline 38, balans 6/6 i kombinacje ±B02. Bez zmian main i publikacji. Cofnięcie: `git revert 7224133` i G0.

@@ -55,7 +55,7 @@ function rivalKit(rival,bones){
  }else if(profile===rivalProfiles.wrestler){
   line(g,'#845fc1',17,-7,-5,6,-5)
  }else{
-  const [left,top]=rival.head
+  const [left,top]=bones.head||rival.head
   line(g,'#ff6826',6,left-16,top-5,left+16,top-5)
   line(g,'#ff6826',4,left-15,top-5,left-34,top+5*sin(clock*12))
  }
@@ -217,7 +217,8 @@ function techImpact(rival,attack,contact){
 function techHud(rival){
  const flash=lab.flash
  if(flash&&clock<flash.until){
-  const [left,top]=flash.point,age=1-(flash.until-clock)/.115
+  const camera=sparCamera(),left=camera.project(flash.point[0]),top=F+(flash.point[1]-F)*camera.zoom
+  const age=1-(flash.until-clock)/.115
   for(let ray=0;ray<8;ray++){
    const dx=cos(ray*PI/4)*flash.size,dy=sin(ray*PI/4)*flash.size
    line(g,ray%2?gold:'#fff',4,left+dx*age,top+dy*age,left+dx,top+dy)
