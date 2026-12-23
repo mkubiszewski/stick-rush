@@ -2,6 +2,10 @@
 
 ## 2026-12-23 · A05 · wybór po paradzie
 
+**DONE (G2 w zakresie podpowiedzi)** · `feature/A05_parry_hint` → `feature/stick_rush_a01_a02`, `9298228`. Przed: `node tests/offer.cjs` zatrzymał się na wierszu bez czekania i czasu. Po: 48 prób OK (dotyk/klawiatura × dwie strony × czekanie/H/J/retry × prezentacja 30/60/120 Hz przy kroku 1/120 s), bez różnic wyniku, HP i kroku rozstrzygnięcia między częstotliwościami. Gdy kończy się kontra, pozostaje zwykły atak. Licznik podaje czas gry, nie zegara ściennego.
+
+**Zamknięcie A, 09:04 UTC:** na karcie i integracji diff, składnia, wybór, HUD 120 scen, gesty 20 cykli, Błysk, arena, audio 7, dymny i offline OK. Integracja: 120 rAF mediana/p95 16,7/16,7 ms, komunikaty zastane jak A01. HTTP jak A01, Chrome 158, cache 21→22, po aktywacji offline wynik 321 zachowany. W pierwszym starciu ustawiono napastnika +52, zamach 0,27 s, działający zegar, dźwięk i drgania wyłączone. Dotknij BŁYSK, następnie czekaj (844×390), ROZBRÓJ (390×844) lub ATAK (667×375): ocalenie, rozbrojenie, kontra. Kadry `/tmp/rush-g1/offer-<szerokość>.png`. Cofnięcie A05: `git revert 9298228` i G0. Brak zmian poza integracją w zakresie A. Pozostaje A03 na fizycznym iPhonie oraz kontrola HUD w Safari; nie rozpoczęto B. Lokalny `main` na `124249c`, wysyłka zablokowana brakiem logowania. Kredyty bez odczytu.
+
 **Kontrakt:** `b8e1504`, czysta baza po G0, A02 web i A04 zielone. Limit 45 min, maks. dwie poprawki, wspólny limit 5000 Copilot AI Credits bez odczytu. Po L przy zamachu z obu stron jeden wiersz pokazuje czekanie z malejącym czasem symulacji, rozbrojenie i kontrę tylko w jej oknie. Po odczekaniu, H, trafieniu J albo ponowieniu znika. Bez zmian walki; 30/60/120 Hz prezentacji, bez dźwięku i drgań.
 
 ## 2026-12-23 · A02 · uzupełnienie G1
