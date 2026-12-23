@@ -2,6 +2,12 @@
 
 ## 2026-12-23 · B01 · ślad wejść i kontaktów gracza
 
+**Pierwszy przyrost OK, B01 w toku.** `feature/B01_combat_trace` → `feature/stick_rush_b01`, `4374da9`, lokalnie. Podwójne wywołanie `applyContact` dla tego samego zamachu i celu na granicy funkcji: przed 75→66→57 HP, po 75→66 i combo 1. Nie jest to dowód częstotliwości błędu w grze. `node tests/trace.cjs`: 6 scenariuszy referencyjnych, 36 porównań po 48 kroków 1/120 s, oba kierunki, trafienie, pudło, wir na dwa cele, odczyt i rysowanie w różnych rytmach. Klawiatura, dotyk i anulowanie OK. Jedna poprawka testu: zatrzymanie rAF przed załadowaniem gry, aby oczekująca klatka nie zużyła wejścia.
+
+**Regresja na karcie i integracji:** diff, składnia, ślad, gesty (20 cykli i 4 obroty), próba telefonu z kontrolą błędów, HUD 120, Błysk, wybór po paradzie 48, arena, audio 7, dymny i offline OK. Chrome 158 Linux, integracja: 120 rAF mediana/p95 16,7/16,7 ms. Ostrzeżenia jak w bazie. Lokalna aktualizacja cache 23→24 w jednym profilu, offline rekord 321. Emulowany dotyk 844×390, `?b01=1`, działający zegar, WYBIJ z odległości 52: z efektami i bez nich HP gracza/celu 100/57, wynik 18, combo 1. Kadry `/tmp/rush-b01-true.png` i `/tmp/rush-b01-false.png`.
+
+**Pozostało:** kontakty przeciwników, rzuty i kolizje w locie, pozostałe reakcje oraz izolacja losowości efektów. Ślad ostatniego kroku nie jest pełną powtórką. Cofnięcie: `git revert 4374da9` i G0.
+
 **Wejście:** użytkownik potwierdził działanie po udostępnieniu A03. Nie znamy modelu, iOS ani wariantów haptyki; nie jest to G5. A02 i A04 zielone w przeglądarce. Baza `1f4df35`, czysty main, G0 OK. Pierwszy przyrost B01, do 60 min i dwóch poprawek, wspólny limit 5000 Copilot AI Credits bez odczytu.
 
 **Kontrakt:** w opcjonalnym trybie `?b01=1` odtwórz te same przyciski w kampanii. Powtórne zgłoszenie tego samego kontaktu nie odejmuje HP, dwie fale wiru mają różne ID, anulowanie nie atakuje. Porównaj kroki, kontakty, HP i wynik przy 30/60/120 Hz, z obserwacją i bez, także po podwójnym rysowaniu. Domyślnie pozostaw starą kampanię. Nie zmieniaj okien, fizyki ani zapisu.
