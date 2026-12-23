@@ -2,17 +2,22 @@
 let repertoire=new Map(),rhythm,shot
 let combatTrace=null
 function createCombatTrace(){
- const ids=new WeakMap()
+ const ids=new WeakMap(),flights=new WeakMap()
  let targetId=0,attackId=0,eventId=0,sequence=0,step=1
  let intents=[],contacts=[],cues=[],latest=null
  function input(action,phase,pointerId,direction=Number(!!keys.d)-Number(!!keys.a)){
   intents.push(Object.freeze({seq:++sequence,source:pointerId===null?'keyboard':'touch',
    pointerId,action,phase,direction,atMs:performance.now()}))
  }
- function contact(attack,target,zone,point,impulse){
+ function contact(attack,target,zone,point,impulse,material='body'){
   if(!ids.has(target))ids.set(target,++targetId)
   contacts.push(Object.freeze({tick:step,attackId:attack,targetId:ids.get(target),zone,
-   point:Object.freeze([...point]),impulse,material:'body'}))
+   point:Object.freeze([...point]),impulse,material}))
+ }
+ function launch(target,horizontal,vertical,collided){
+  if(collided&&!flights.has(collided))flights.set(collided,++attackId)
+  const attack=collided?flights.get(collided):++attackId
+  contact(attack,target,'body',[target.x,F-target.y-62],Math.hypot(horizontal,vertical))
  }
  function impactCue(horizontal,vertical,strength){
   cues.push(Object.freeze({tick:step,eventId:++eventId,kind:'impact',strength,
@@ -23,7 +28,7 @@ function createCombatTrace(){
   intents=[];contacts=[];cues=[]
   for(const cue of latest.cues)playImpact(cue.strength)
  }
- return {input,contact,impactCue,finish,nextAttack:()=>++attackId,read:()=>latest}
+ return {input,contact,launch,impactCue,finish,nextAttack:()=>++attackId,read:()=>latest}
 }
 function resetCombat(){
  rhythm={last:-Infinity,moves:[],flow:0,cooldown:0}
@@ -112,6 +117,7 @@ function wallThrow(a,dir){
  if((dir>0?W-a.x:a.x)>115)return false
  a.x=dir>0?W-26:26
  knock(a,37,dir,830,120)
+ combatTrace?.launch(a,a.dx,a.v)
  collideWall(a,dir)
  announce('O ŚCIANĘ',.45)
  return true

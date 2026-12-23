@@ -1,5 +1,9 @@
 # Dziennik produkcji
 
+## 2026-12-23 · B01 · cios przeciwnika i lot
+
+**Kontrakt:** czyste `1ac35c9`, G0 i ślad OK. Do 40 minut, dwie poprawki, wspólne 5000 Copilot AI Credits bez odczytu. W `?b01=1` ustaw jab w zasięgu oraz poza nim, następnie osobno puść chwyt w kierunku drugiego celu. Oczekiwane: jeden kontakt dla trafienia, zero dla pudła, osobne fazy rzutu i zderzenia, zgodność HP, combo i wyniku z kampanią w obu kierunkach przy 30/60/120 Hz. Bez zmiany fizyki.
+
 ## 2026-12-23 · B01 · ślad wejść i kontaktów gracza
 
 **Pierwszy przyrost OK, B01 w toku.** `feature/B01_combat_trace` → `feature/stick_rush_b01`, `4374da9`, lokalnie. Podwójne wywołanie `applyContact` dla tego samego zamachu i celu na granicy funkcji: przed 75→66→57 HP, po 75→66 i combo 1. Nie jest to dowód częstotliwości błędu w grze. `node tests/trace.cjs`: 6 scenariuszy referencyjnych, 36 porównań po 48 kroków 1/120 s, oba kierunki, trafienie, pudło, wir na dwa cele, odczyt i rysowanie w różnych rytmach. Klawiatura, dotyk i anulowanie OK. Jedna poprawka testu: zatrzymanie rAF przed załadowaniem gry, aby oczekująca klatka nie zużyła wejścia.

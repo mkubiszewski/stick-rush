@@ -34,7 +34,10 @@ var parkour=(()=>{
    return
   }
   const face=metal?-dir:dir,vx=metal?685:max(480,abs(a.dx)*.84)
-  if(a.hp>0)knock(a,metal?17:glass?10:13,face,vx,metal?455:208)
+  if(a.hp>0){
+   knock(a,metal?17:glass?10:13,face,vx,metal?455:208)
+   combatTrace?.contact(combatTrace.nextAttack(),a,'body',[x,F-45],Math.hypot(a.dx,a.v),o.kind)
+  }
   else {a.dx=face*vx;a.v=metal?455:208}
   a.flight=metal?0:max(.27,a.flight);a.tumble=.33
   if(metal&&a.hp>0){lock=a;follow=.72}

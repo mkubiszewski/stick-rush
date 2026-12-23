@@ -1003,8 +1003,13 @@ function damageHero(a,contact){
  recoil(p,heavy?26:16,false,!!contact);if(grab){grab.stun=.32;grab=null;grabCD=.56}
  if(boss||heavy)disarm(p,a.f)
  wear(a);p.inv=.66;p.stun=low?.24:.16
- if(contact)labImpact(p,contact.part,a.contact,contact.vx,contact.vy,a)
- else{p.dx=a.f*720;p.v=305}
+ if(contact){
+  const impulse=labImpact(p,contact.part,a.contact,contact.vx,contact.vy,a)
+  combatTrace?.contact(a.contact.attackId,p,contact.part,contact.point,impulse)
+ }else{
+  p.dx=a.f*720;p.v=305
+  combatTrace?.contact(combatTrace.nextAttack(),p,'body',[p.x,F-p.y-78],Math.hypot(p.dx,p.v))
+ }
  combo=seq=0;spray(p,a.f,heavy?3:2);impact(contact?.point?.[0]??p.x,contact?.point?.[1]??(F-p.y-(low?23:78)),heavy?3:2,a.f)
 }
 function monsterAI(a,d){
@@ -1252,6 +1257,7 @@ function toss(){
  if(!obstacle&&wallThrow(b,dir))return
  if(obstacle&&abs(obstacle.x-p.x)<56)b.x=obstacle.x
  knock(b,29,dir,1020,255);b.flight=.57;b.collided=new Set();impact(b.x,F-110,2)
+ combatTrace?.launch(b,b.dx,b.v)
 }
 function physicsGear(d){
  speechTime-=d;advanceStones(storm?d*.32:d)
@@ -1274,7 +1280,9 @@ function physicsGear(d){
  if(!(a.flight>0))continue
  a.flight=max(0,a.flight-d);let dir=Math.sign(a.dx)||1
  for(let b of E)if(a!==b&&b.hp>0&&!a.collided.has(b)&&abs(b.x-a.x)<61&&abs(b.y-a.y)<105){
- a.collided.add(b);knock(b,34,dir,640,340);a.dx*=.78;impact(b.x,F-b.y-62,2);announce('DOMINO  ×'+(1+a.collided.size))
+ a.collided.add(b);knock(b,34,dir,640,340)
+ combatTrace?.launch(b,b.dx,b.v,a.collided)
+ a.dx*=.78;impact(b.x,F-b.y-62,2);announce('DOMINO  ×'+(1+a.collided.size))
  }
  parkour.flight(a,dir)
  if(a.flight>0&&(a.x<=28||a.x>=W-28)){collideWall(a,dir)}
@@ -1549,7 +1557,10 @@ function collideWall(a,dir){
  if(!smash){impact(a.x,F-a.y-60,2,sign);return}
  walls[i]=0;soundstage.material('w');chips=chips.filter(v=>clock-v.start<1)
  for(let j=0;j<35;j++)chips.push({x:a.x,y:F-random()*152,dx:sign*random()*430,v:random()*400,s:5+random()*21,start:clock,col:j%2?'#50202a':'#d67c34'})
- if(a.hp>0){knock(a,18,sign,735,345);a.tumble=.26;lock=a;follow=.72}
+ if(a.hp>0){
+  knock(a,18,sign,735,345);a.tumble=.26;lock=a;follow=.72
+  combatTrace?.launch(a,a.dx,a.v)
+ }
  impact(a.x,F-a.y-60,3,sign);announce('PRZEŁAMANIE',.6)
 }
 let bloodOn=true,drops12=[],pools=[],slashes=[]
