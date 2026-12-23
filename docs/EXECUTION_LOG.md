@@ -2,6 +2,8 @@
 
 ## 2026-12-23 · F01 · prototyp pojedynku
 
+**Integracja OK:** `95cba91`, `feature/F01_combat_lab` → `feature/stick_rush_f01`. Powtórzono diff, składnię, F01, ślad, gesty, HUD, błysk, ofertę, G0 z offline 34, balans 6/6 i kombinacje w obu wariantach. Po aktywacji workera pozostał tylko cache 34; pauza, powrót do treningu i starej fizyki OK. Lokalny fast-forward do main, bez publikacji. Wycofanie: `git revert 95cba91` i G0.
+
 **Karta OK.** Arena testowa → Pojedynek 2.0 lub `?f01=1` → Pojedynek 2.0. A/D ruch, W skok, J prosty (przytrzymanie: mocny), K kopnięcie (w locie: atak w dół), R/S wybicie/podcięcie (na dotyku gest pięścią w górę/dół), L garda. Parada przez pierwsze 150 ms, potem niski cios omija blok. Rewanż przyciskiem lub Enter. Bez chwytu i drabinki w tym prototypie.
 
 Korekta 1: samo S wygrywało bez strat, rywal teraz broni powtórek. Korekta 2: odstęp podpowiedzi na dotyku, pamięć powtórki 1,6 s i dłuższe kopnięcie. Próba skrócenia prostego odrzucona (56 vs 62 HP po odbiciu stron). `node tests/sparring.cjs`: 30/60/120 Hz, obie strony, bez audio i wibracji; spam J i S przegrywa (rywal 82 i 88 HP), zmienne J/S wygrywa (100 HP); J→K 27 obrażeń, kontra 18, okno ±1 krok, pudło, lot i rewanż OK. To porównanie stałych wejść, nie ocena frajdy. Ruch obejrzany w Chrome 158, emulacja 844×389, bez potwierdzenia na urządzeniu. G0, ślad, gesty, HUD, błysk, oferta, balans 6/6 i kombinacje z B02 i bez OK. Offline 33→34 sprawdzony po przejęciu strony przez nowy worker; wcześniejsze odświeżenie podczas instalacji wciąż ładowało starą wersję.
