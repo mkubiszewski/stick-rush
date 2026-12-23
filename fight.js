@@ -30,8 +30,9 @@ $('fightTour').onclick=()=>fightVersus(fightOrder)
 function fightVersus(order,index=0){
  const profile=fightProfile(order[index])
  const stage=order.length===1?'SZYBKA WALKA':`TURNIEJ   /   ${index+1} Z ${order.length}`
- const match={order,index,stage,wins:0,losses:0,attempts:0,hits:0,counters:0,best:0,seconds:0}
- fightPanel(stage,`TY  VS  ${profile.name}`,`${profile.tip}\nWygraj dwie rundy.`, 'DO WALKI ▶',()=>fightRound(match))
+ const match={order,index,stage,wins:0,losses:0,attempts:0,hits:0,counters:0,best:0,seconds:0,read:'',streak:0}
+ const feint=touch?'Przytrzymaj PIĘŚĆ i stuknij GARDĘ':'Przytrzymaj J i naciśnij L'
+ fightPanel(stage,`TY  VS  ${profile.name}`,`${profile.tip}\nSeria: pięść → kop   •   Zwód: ${feint}`, 'DO WALKI ▶',()=>fightRound(match))
 }
 function fightRound(match){
  fightCard.close()
@@ -46,6 +47,64 @@ function fightKnockout(){
  else match.losses++
  match.delay=1.65
  keys={}
+}
+function fightZone(pose){
+ if(pose==='sweep')return 'DÓŁ'
+ return pose==='kick'||pose==='slam'?'KOP':'PIĘŚĆ'
+}
+function fightRead(){
+ return lab.match.streak>=2?lab.match.read:''
+}
+function fightLearn(zone,counter){
+ const match=lab.match
+ lab.errors=0
+ if(match.read!==zone)match.streak=0
+ if(!counter)return
+ match.counters++
+ match.read=zone
+ match.streak++
+}
+function fightCheckMiss(attack){
+ if(attack.linked||attack.failed)return
+ if(!attack.targets.size&&p.anim>attack.time*.45)return
+ attack.failed=true
+ fightError()
+}
+function fightError(){
+ lab.errors=clock<lab.errorUntil?lab.errors+1:1
+ lab.errorUntil=clock+1.15
+ if(lab.errors<3)return
+ lab.errors=0
+ lab.restUntil=clock+.92
+ announce('ZŁAP ODDECH  ·  BROŃ SIĘ',.8)
+}
+function fightCover(rival,zone){
+ if(clock>=lab.exposed||fightRead()!==zone)return false
+ lab.exposed=0
+ rival.stun=0;rival.cd=.08
+ p.dx=-p.f*115
+ announce('CZYTAM KONTRĘ  ·  ZMIEŃ CIOS',.68)
+ return true
+}
+function fightFeint(){
+ if(!charging||heldTime<.12||p.anim>0||p.stun>0||p.y||techAim()||clock<lab.feintReady)return false
+ const rival=E[0]
+ if(rival.wind||rival.fall>0||abs(rival.x-p.x)>115||clock<lab.restUntil)return false
+ resetDrive();queue=[]
+ lab.feintReady=clock+2.4
+ lab.match.streak=0
+ lab.guardUntil=0;lab.exposed=clock+.52
+ rival.cd=max(.52,rival.cd)
+ rival.spring.chest.v=-4
+ announce('ZWÓD  ·  ATAKUJ!',.48)
+ return true
+}
+function fightTired(){
+ if(clock>=lab.restUntil)return false
+ const action=queue[0].k
+ if(action==='w'||action==='l')return false
+ queue.shift()
+ return true
 }
 function fightBreak(delta){
  const match=lab.match
@@ -99,6 +158,7 @@ function fightHud(){
   return true
  }
  if(delay<=0)return false
+ if(fightRead())label(`RYWAL CZYTA: ${fightRead()}  ·  ZMIEŃ KONTRĘ`,W/2,F*.61,21,ink,'center',W*.86)
  label(Math.ceil(delay/.6),W/2,F*.49,84,red)
  return true
 }

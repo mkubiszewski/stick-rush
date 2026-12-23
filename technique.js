@@ -68,6 +68,7 @@ const techniques={
  flying:{pose:'kick',time:.39,damage:20,weight:.28}
 }
 function setupTechnique(){
+ if(lab.match)Object.assign(lab,{errors:0,errorUntil:0,restUntil:0,feintReady:0})
  $('extra').hidden=false;$('loot').hidden=true
  Object.assign(lab,{history:[],stepReady:0,clinch:null,flash:null,retreat:0,counterUntil:0})
 }
@@ -85,6 +86,7 @@ function techKey(key){
 }
 function techInput(){
  if(lab.clinch||p.anim>0&&!(lab.attack?.linked&&p.anim<.1))return
+ if(lab.match&&fightTired())return
  const {k:key,aim=0}=queue.shift()
  p.f=Math.sign(E[0].x-p.x)||p.f
  lab.attack=null
@@ -138,7 +140,9 @@ function techClinch(rival){
  if(clock<grip.grabAt)return
  if(!grip.held){
   if(abs(rival.x-p.x)>68||rival.y>5||rival.fall>0||lab.counterUntil>clock){
-   lab.clinch=null;rival.cd=0;announce('PUSTY CHWYT',.3);return
+   lab.clinch=null;rival.cd=0;announce('PUSTY CHWYT',.3)
+   if(lab.match)fightError()
+   return
   }
   grip.held=true
   rival.wind=rival.dx=p.dx=0;rival.stun=.24
@@ -151,6 +155,7 @@ function techClinch(rival){
  rival.dx=p.f*(throwing?450:90);rival.v=throwing?345:0
  rival.fall=throwing?.62:.84;rival.stun=.48;rival.cd=.55
  rival.spring.hip.v=-180
+ if(lab.match)fightLearn('CHWYT',false)
  labDamage(rival,throwing?19:13)
  impact(rival.x,F-54,3)
  lab.guardUntil=0;lab.last='';lab.history=[]
@@ -159,6 +164,7 @@ function techClinch(rival){
 function techResolve(rival){
  if(lab.clinch)techClinch(rival)
  const attack=lab.attack
+ if(lab.match&&attack)fightCheckMiss(attack)
  if(!attack||attack.targets.size||attack.missed||p.anim>attack.time*.45)return
  attack.missed=true
  if(rival.stun>0||rival.wind>0||rival.fall>0)return
@@ -216,6 +222,12 @@ function techHud(rival){
    const dx=cos(ray*PI/4)*flash.size,dy=sin(ray*PI/4)*flash.size
    line(g,ray%2?gold:'#fff',4,left+dx*age,top+dy*age,left+dx,top+dy)
   }
+ }
+ const read=lab.match&&fightRead()
+ if(lab.match&&(clock<lab.restUntil||read)){
+  const hint=clock<lab.restUntil?'ODDECH  ·  RUCH I GARDA':`RYWAL CZYTA: ${read}  ·  ZMIEŃ CIOS LUB ZRÓB ZWÓD`
+  label(hint,W/2,touch?H*.29:F+40,19,touch?ink:gold,'center',W*.92)
+  return
  }
  const aim=techAim()
  const actions=aim>0?'J  TYLNY PROSTY     K  WYSOKI KOP     L  DOSKOK     H  RZUT':aim<0?'J  SIERPOWY     K  OBRÓT     L  ODSKOK     H  RZUT':'J  PROSTY     K  KOP     L  GARDA     H  OBALENIE'

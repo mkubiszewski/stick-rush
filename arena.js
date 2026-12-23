@@ -87,19 +87,24 @@ function sparHit(rival,attack,contact){
  attack.targets.add(rival)
  const low=p.pose==='sweep',heavy=p.pose==='cross'&&!attack.style||p.pose==='slam'||attack.style==='round'
  const style=attack.style||p.pose
+ if(lab.match&&fightCover(rival,fightZone(p.pose)))return
  const repeat=lab.last===style&&clock<lab.readUntil&&(!lab.tech||clock>=lab.exposed)
  if(lab.tech&&!lab.profile&&techDefence(rival,style,repeat))return
  lab.readUntil=clock+1.6
  const guarded=clock<lab.guardUntil&&clock>=lab.openUntil&&(!lab.tech||clock>=lab.exposed)
- if(repeat||guarded&&!low&&!heavy){
+ const mix=lab.match&&lab.last==='jab'&&p.pose==='kick'&&clock<lab.linkUntil
+ if(repeat||guarded&&!low&&!heavy&&!mix){
   if(lab.profile!==rivalProfiles.wrestler||rival.move!=='grip'||!rival.wind)p.dx=-p.f*90
   rival.cd=0
   announce(repeat?'BLOK  ·  ZMIEŃ CIOS':'BLOK  ·  PODCIĘCIE LUB MOCNY')
   return
  }
+ sparLand(rival,attack,contact,{style,heavy,low,mix,guarded})
+}
+function sparLand(rival,attack,contact,{style,heavy,low,mix,guarded}){
  const punish=clock<lab.exposed
- if(lab.match&&punish)lab.match.counters++
- const damage=(attack.damage||({jab:9,upper:16,kick:18,sweep:12,cross:22,slam:24})[p.pose])+(punish?9:0)
+ if(lab.match)fightLearn(fightZone(p.pose),punish)
+ const damage=(attack.damage||({jab:9,upper:16,kick:18,sweep:12,cross:22,slam:24})[p.pose])+(punish?9:0)+(mix?4:0)
  rival.wind=0;lab.exposed=0;lab.last=style
  lab.hits=clock<lab.linkUntil?lab.hits+1:1
  lab.linkUntil=clock+.53
@@ -114,11 +119,23 @@ function sparHit(rival,attack,contact){
  if(lab.tech)techImpact(rival,attack,contact)
  labDamage(rival,damage)
  impact(...contact.point,heavy?3:1)
- const result=punish?'KONTRA':guarded?'PRZEŁAMANIE':lab.hits>1?`${lab.hits} × SERIA`:'TRAFIENIE'
+ const result=sparResult(mix,punish,guarded)
  announce(`${result}  −${damage}`,.46)
+}
+function sparResult(mix,punish,guarded){
+ if(mix)return 'PIĘŚĆ → KOP'
+ if(punish)return 'KONTRA'
+ if(guarded)return 'PRZEŁAMANIE'
+ return lab.hits>1?`${lab.hits} × SERIA`:'TRAFIENIE'
 }
 function sparPose(actor){
  const bones=actor.rig.slice()
+ if(lab.match&&actor!==p&&clock<lab.exposed&&fightRead()&&!lab.result){
+  const height=fightRead()==='DÓŁ'?25:fightRead()==='KOP'?-50:-23
+  bones.splice(2,8,17,-9,35,height,26,-12,39,height+12)
+  line(g,'#a92414',6,48,height-12,48,height+20)
+  return bones
+ }
  const guarding=actor===p?keys.l&&canGuard():clock<lab.guardUntil&&clock>=lab.openUntil
  if(guarding){
   const color=actor===p?'#168c86':'#c13923'
@@ -241,6 +258,7 @@ function labScreen(m){
 }
 function labKey(k){
  if(lab.match&&(lab.match.delay>0||k==='t'||lab.result))return true
+ if(lab.match&&k==='l'&&fightFeint())return true
  if(lab.tech&&!lab.result&&techKey(k))return true
  if(lab.spar&&k==='f')return true
  if(lab.spar&&!lab.result&&k==='l'){
