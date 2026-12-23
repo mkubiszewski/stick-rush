@@ -113,6 +113,8 @@ h1{font:italic 1000 min(15vw,23vh)/.79 'Arial Black',Arial,sans-serif;margin:0 0
 @media(max-aspect-ratio:1/1){#story:not([hidden])~#highlight{left:4vw}}
 #menu:has(#info:not([hidden])){overflow:auto}
 @media(max-height:500px){#menu:has(#info:not([hidden])) #logo{display:none}#info{line-height:1.16;font-size:11px}}
+nav button[aria-pressed=false]{position:relative;color:#d5bda5}
+nav button[aria-pressed=false]::after{content:'';position:absolute;left:8px;top:21px;width:28px;height:2px;background:currentColor;box-shadow:0 -2px #190f19;transform:rotate(-45deg)}
 </style>
 <canvas id=c></canvas><section id=menu><h1 id=logo>STICK<span>RUSH</span></h1><div id=info hidden></div><button id=go>KAMPANIA ▶</button><button id=legacy>POJEDYNEK</button><button id=daily>PRÓBA DNIA</button><button id=labEntry>ARENA TESTOWA</button><button id=help>STEROWANIE</button><button id=quit hidden>MENU</button><button id=redMode hidden>KREW</button></section>
 <section id=story hidden aria-live=polite><article id=book>
@@ -182,7 +184,6 @@ let tactile=true,lastTap=-1000,master=null,resuming=false,mediaFallback=false
 try{tactile=localStorage.rushTouch!=='off';mute=localStorage.rushSound==='off'}catch{}
 function controls(){
 motor.classList.toggle('live',switchTap&&tactile)
-speaker.style.opacity=mute?.54:1;hapt.style.opacity=tactile?1:.48
 speaker.setAttribute('aria-pressed',String(!mute));hapt.setAttribute('aria-pressed',String(tactile))
 if(master)master.gain.value=mute||mode==="pause"?0:.91
 if(mute||mode!=='play')music.pause()

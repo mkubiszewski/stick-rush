@@ -1,5 +1,9 @@
 # Dziennik produkcji
 
+## 2026-12-23 · A02 · uzupełnienie G1
+
+**Kontrakt:** czysta baza `124249c`, G0, gesty, Błysk i HUD OK. Do 30 min w pozostałym czasie A02, maks. dwie poprawki, wspólny limit 5000 Copilot AI Credits bez odczytu. Wyłącz dźwięk i wibracje, porównaj ikony na jasnym i ciemnym tle (≥3:1). Zmierz kolor napisów względem tła Canvas przed rysowaniem (≥4,5:1). Bez zmian logiki sterowania.
+
 ## 2026-12-23 · A04 · priorytet Błysku
 
 **Kontrakt:** czysta `feature/stick_rush_a01_a02` przy `efed432`, 08:48 UTC, 105 min, maks. dwie poprawki, wspólny limit 5000 Copilot AI Credits bez odczytu. G0, 20 cykli gestów i HUD OK. Przy aktywnym pościgu (żywy cel po wybiciu, wysokość ≥32) i przeszkodzie sprawdzić L z gotowym ciosem, nadlatującym pociskiem i bez zagrożenia. Dwa odczyty nie zmieniają stanu, jeden L daje jedną paradę, poza oknem pozostaje pościg → przeszkoda → doskok. Bez zmian fizyki, okien i obrażeń.
