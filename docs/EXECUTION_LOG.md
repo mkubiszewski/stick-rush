@@ -1,5 +1,9 @@
 # Dziennik produkcji
 
+## 2026-12-23 · B01 · odbiór adaptera kampanii
+
+**Kontrakt:** czyste `c859e37`, G0 i 108 porównań OK. Do 45 minut i dwóch poprawek, wspólny limit 5000 Copilot AI Credits bez miernika. W kampanii `?b01=1` ustaw hak, chwyt i szarżę, wyłącz początkową ochronę. Oczekiwany jeden kontakt przy zmianie HP, żadnego przy przerwanym rzucie. Odróżnij obronę od obrażeń; sprawdź obie strony i granice aktywności ciosu ±1 krok. Porównaj z domyślną kampanią, również bez odczytu i przy zmiennym rysowaniu. Bez zmian balansu. Po zielonej integracji zgoda użytkownika na publikację B01 na `main`.
+
 ## 2026-12-23 · B01 · pocisk i parada
 
 **Trzeci przyrost OK, B01 w toku.** `feature/B01_projectile_parry` → `feature/stick_rush_b01`, `b909aff`. Przed: kamień z 100 jednostek przy prędkości 630 dawał 91 HP albo po Błysku 100 HP i jedną blokadę, bez wpisu w śladzie. Po: jeden kontakt w kroku 15 albo jedna reakcja w kroku 1, bez dodatkowych obrażeń. `tests/trace.cjs`: 18 referencji, 108 porównań, 12 prób granicznych z podwójnym HUD i ponowieniem akcji. Na granicy 158 kamień poza oknem, przy 0,29 s jab w oknie. W testach przy 30/120 Hz wymuszono odpowiednio 0,01/0,99 zamiast losowań, przy 60 Hz normalne losowania. Wyniki identyczne w tych scenariuszach, bez wymiany generatora w grze.

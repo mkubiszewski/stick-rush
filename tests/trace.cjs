@@ -10,11 +10,21 @@ function prepare(side,distance) {
   mark=E[0]
 }
 
-function scenario({action,rate,repeat,observe,side,distance}) {
+function prepareSpecial(action) {
+  p.inv=0
+  const enemy=E[0]
+  const beast=['ram','bat','worm'].includes(action)
+  Object.assign(enemy,{wind:.005,windMax:.5,move:action,travel:0,aimX:enemy.x,originX:enemy.x,
+    stun:0,reach:176,beast,fromY:0})
+  if (beast) enemy.role=action
+}
+
+function scenario({action,rate,repeat,observe,side,distance,special}) {
   window.effectSample=rate===30?.01:rate===120?.99:null
   prepare(side,distance)
   const throwing=action==='throw'
-  const input=['jab','throw','stone','miss'].includes(action)?null:action
+  const input=action.length===1?action:null
+  if (special) prepareSpecial(action)
   if (['stone','miss','l'].includes(action)) {
     p.inv=0
     stones=[{owner:E[0],x:p.x+side*distance,y:F-88,age:0,dx:side*(action==='miss'?630:-630)}]
@@ -50,13 +60,61 @@ function scenario({action,rate,repeat,observe,side,distance}) {
       const values=[frame,...groups,...groups.flat()]
       if (!values.every(Object.isFrozen)) throw Error('mutable trace')
       if (frame.contacts.some(contact=>!Object.isFrozen(contact.point)||![contact.attackId,contact.impulse,...contact.point].every(Number.isFinite))) throw Error('contact')
-      if (frame.cues.some(cue=>!Object.isFrozen(cue.worldPoint))) throw Error('cue')
+      if (frame.cues.some(cue=>!cue.material || !Object.isFrozen(cue.worldPoint) || !cue.worldPoint.every(Number.isFinite))) throw Error('cue')
       if (groups.some(group=>group.length)) {
         trace.push({...frame,intents:frame.intents.map(({atMs,...intent})=>intent)})
       }
     }
     return {outcome:{changes,health:health(),score,combo,sounds,blocks:E[0].blocks||0,energy,stonesLeft:stones.length},trace}
   } finally { playImpact=original }
+}
+
+function strikeWindows() {
+  const original=sampleContact
+  let count=0
+  try {
+    sampleContact=()=>({point:[E[0].x,F-70],part:'body',vx:700,vy:0})
+    for (const side of [-1,1]) for (const limit of [.2,.58]) for (const offset of [-1,0,1]) {
+      prepare(side,52)
+      E=E.slice(0,1)
+      p.pose='jab'; p.duration=.19
+      p.anim=p.duration-limit*p.duration-offset/120
+      updateSkeleton(p,0)
+      pendingBlow={...beginContact('light'),pose:'jab',old:0}
+      campaignContact(1/120); campaignContact(1/120); combatTrace.finish()
+      const expected=limit===.2?offset>=0:offset<=0
+      if (combatTrace.read().contacts.length!==Number(expected) || E[0].hp!==(expected?66:75)) throw Error(`strike ${side} ${limit} ${offset}`)
+      count++
+    }
+    return count
+  } finally { sampleContact=original }
+}
+
+function specialReactions() {
+  prepare(1,65)
+  p.inv=0
+  enemyThrow(E[0]); p.stun=0; finishThrow(E[0],.2); combatTrace.finish()
+  const interrupted=combatTrace.read()
+  if (p.hp!==100 || E[0].hold || interrupted.contacts.length || interrupted.reactions[0]?.kind!=='hold') throw Error('interrupted throw')
+  for (const [state,kind,damage] of [[{shield:2},'block',0],[{tactic:'boxer'},'slip',0],
+    [{tactic:'fencer',weapon:gear(0)},'deflect',0],[{role:'brute',wind:.2},'absorb',5],[{role:'glutton',wind:.2},'absorb',3]]) {
+    prepare(1,52)
+    const enemy=Object.assign(E[0],{stun:0},state)
+    p.pose='jab'
+    const attack={...beginContact('light'),pose:'jab'}
+    const hitPoint={point:[enemy.x,F-70],part:'body',vx:700,vy:0}
+    applyContact(enemy,attack,hitPoint); applyContact(enemy,attack,hitPoint); combatTrace.finish()
+    const {contacts,reactions}=combatTrace.read()
+    if (reactions.length!==1 || reactions[0].kind!==kind || enemy.hp!==75-damage || contacts.length!==Number(damage>0)) throw Error(kind)
+    if (damage && (contacts[0].attackId!==attack.attackId || contacts[0].targetId!==reactions[0].targetId)) throw Error('absorbed contact')
+  }
+  for (const manual of [true,false]) {
+    prepare(1,52)
+    const enemy=E[0]
+    pathRun.spare(enemy,manual); pathRun.spare(enemy,manual); combatTrace.finish()
+    const {contacts,reactions}=combatTrace.read()
+    if (contacts.length || reactions.length!==1 || reactions[0].kind!=='release' || reactions[0].source!==(manual?'manual':'auto')) throw Error('release')
+  }
 }
 
 function parryWindows() {
@@ -118,15 +176,23 @@ function boundaries() {
   return frame.intents.map(intent=>[intent.source,intent.pointerId,intent.phase])
 }
 
-function checkTrace({trace,outcome},action,distance) {
+function checkTrace({trace,outcome},{action,distance,special}) {
   const contacts=trace.flatMap(frame=>frame.contacts)
   const cues=trace.flatMap(frame=>frame.cues)
   const reactions=trace.flatMap(frame=>frame.reactions)
-  const inputs=['jab','throw','stone','miss'].includes(action)?[]:[[action,'start'],[action,'end']]
+  const inputs=action.length===1?[[action,'start'],[action,'end']]:[]
   assert.deepEqual(trace.flatMap(frame=>frame.intents).map(intent=>[intent.action,intent.phase]),inputs)
   assert.deepEqual(cues.map(cue=>cue.strength),outcome.sounds)
   assert.equal(new Set(cues.map(cue=>cue.eventId)).size,cues.length)
   assert.equal(new Set(contacts.map(contact=>`${contact.attackId}:${contact.targetId}`)).size,contacts.length)
+  if (special) {
+    const held=action==='grapple'
+    const step=held?24:1
+    assert.deepEqual(outcome.changes,[[step,special,75,75]])
+    assert.deepEqual(contacts.map(hit=>hit.tick),[step])
+    assert.deepEqual(reactions,held?[{tick:1,kind:'hold',source:'grapple',targetId:contacts[0].targetId}]:[])
+    return
+  }
   if (action==='l') {
     assert.deepEqual(reactions,[{tick:1,kind:'parry',targetId:1,source:'stone'}])
     assert.deepEqual([outcome.blocks,outcome.stonesLeft,outcome.health[0]],[1,0,100])
@@ -137,6 +203,7 @@ function checkTrace({trace,outcome},action,distance) {
     return assert.equal(contacts.length,0)
   }
   if (action==='stone') {
+    assert.deepEqual(cues.map(cue=>cue.material),['stone'])
     assert.deepEqual(outcome.health,[91,75,75])
     assert.equal(outcome.stonesLeft,0)
     assert.deepEqual(contacts.map(hit=>[hit.tick,hit.material,hit.impulse]),[[15,'stone',321]])
@@ -148,6 +215,7 @@ function checkTrace({trace,outcome},action,distance) {
       assert.deepEqual(outcome.changes[1].slice(1),[100,46,41])
       const material=contacts[2]?.material
       assert.ok(['w','m'].includes(material))
+      assert.equal(cues.at(-1).material,material)
       assert.deepEqual(outcome.health,[100,material==='w'?33:29,41])
       assert.equal(contacts[0].targetId,contacts[2].targetId)
     } else assert.deepEqual(outcome.health,[92,75,75])
@@ -190,11 +258,14 @@ async function run() {
       const sample=Math.random
       Math.random=()=>window.effectSample??sample()
     })
-    await page.addInitScript({content:`window.prepare=${prepare.toString()}`})
+    await page.addInitScript({content:`window.prepare=${prepare.toString()};window.prepareSpecial=${prepareSpecial.toString()}`})
     const base='http://127.0.0.1:8000/'
     const fixtures=[]
     const cases=[['k',52],['k',300],['i',52],['jab',85],['jab',300],['throw',148],['stone',100],['miss',100],['l',100]]
-    for (const side of [-1,1]) for (const [action,distance] of cases) fixtures.push({side,action,distance})
+    for (const side of [-1,1]) {
+      for (const [action,distance] of cases) fixtures.push({side,action,distance})
+      for (const [action,special] of Object.entries({hook:92,grapple:89,ram:84,bat:93,worm:90,slam:92})) fixtures.push({side,action,distance:65,special})
+    }
     await page.goto(base)
     for (const fixture of fixtures) {
       fixture.original=(await page.evaluate(scenario,{...fixture,rate:60,repeat:1})).outcome
@@ -202,6 +273,8 @@ async function run() {
     assert.ok(await page.evaluate(()=>combatTrace===null))
     await page.goto(base+'?b01=1')
     await checkDevices(page)
+    assert.equal(await page.evaluate(strikeWindows),12)
+    await page.evaluate(specialReactions)
     assert.equal(await page.evaluate(parryWindows),12)
     assert.deepEqual(await page.evaluate(boundaries),[['touch',42,'start'],['touch',42,'cancel']])
     for (const fixture of fixtures) {
@@ -210,7 +283,7 @@ async function run() {
         const result=await page.evaluate(scenario,{...fixture,rate,repeat,observe})
         assert.deepEqual(result.outcome,fixture.original)
         if (!observe) continue
-        checkTrace(result,fixture.action,fixture.distance)
+        checkTrace(result,fixture)
         reference??=result.trace
         assert.deepEqual(result.trace,reference)
       }

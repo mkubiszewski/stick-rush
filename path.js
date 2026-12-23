@@ -75,6 +75,7 @@ const pathRun=(()=>{
  function offered(){return E.find(a=>a.offer>0&&a.hp>0)}
  function spare(a,manual=false){
   if(!a||a.hp<=0)return false
+  combatTrace?.reaction(a,'release',manual?'manual':'auto')
   disarm(a,-a.f)
   Object.assign(a,{offer:0,spared:true,hp:0,dead:.88,dx:0,wind:0,flight:0,hold:0,stun:0,tumble:0,breakAt:0})
   if(a===lock)lock=null

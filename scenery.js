@@ -25,7 +25,7 @@ var parkour=(()=>{
   const colors=metal?['#637282','#fbd25a']:glass?['#86d8e6','#e8ffff']:['#7c3e28','#ffb96a']
   for(let i=0;i<22;i++)chips.push({x:x+random()*54-27,y:F-random()*64,
    dx:dir*(random()*490-140),v:80+random()*395,s:4+random()*(glass?9:16),start:clock,col:colors[i%2]})
-  impact(x,F-45,metal?3:2,dir)
+  impact(x,F-45,metal?3:2,dir,0,o.kind)
   soundstage.material(o.kind)
   groundPuff(x,10)
   if(ram){

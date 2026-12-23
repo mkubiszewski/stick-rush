@@ -24,6 +24,12 @@ Brak repozytoryjnego polecenia CI dla przeglądarki. Użyj dostępnego sterownik
 
 **Dymny przebieg:** menu → kampania → parada → kontra → pauza → wznowienie → porażka → ponowienie; start pojedynku, laboratorium i próby dnia. Sprawdź konsolę, próbę w starym profilu po aktualizacji i offline po pierwszym pełnym ładowaniu. Nowy nieobsłużony wyjątek, brak obowiązkowego zasobu, zawieszenie lub regresja zapisu blokują integrację. Dla samych dokumentów zamiast uruchamiania gry: ścieżki, odnośniki, unikalność kart, graf zależności, zgodność czasów i brak spoilerów w treści publicznej.
 
+## B01 · ślad kampanii
+
+Przy serwerze G0 uruchom `node tests/trace.cjs` z `playwright-core` dostępnym dla Node i `CHROME` wskazującym plik wykonywalny Chromium. Test porównuje zwykłą kampanię z `/?b01=1`. Ustawienia 30/60/120 Hz oznaczają rysowanie co 4/2/1 kroki symulacji, nie pomiar odświeżania urządzenia. Test zmienia też próbki losowe prezentacji, rysuje podwójnie, pomija rysowanie i pomija odczyt śladu. Porównuje kolejność intencji bez czasu ściennego `atMs`.
+
+Do diagnostyki otwórz `/?b01=1` i rozpocznij kampanię. `combatTrace.read()` zwraca ostatni zakończony krok albo `null` przed pierwszym krokiem. Odczyt po `tick` może pominąć wcześniejsze kroki tej samej klatki; do dokładnego porównania podawaj `tick(1/120)` jak w teście. `contacts` opisuje trafienia, `reactions` m.in. chwyt, paradę i obronę, `cues` sygnały uderzeń. Zredukowane obrażenia bez odrzutu mają kontakt z impulsem 0. Ślad nie jest zapisem całej rozgrywki. Bez parametru diagnostyka jest wyłączona.
+
 ## Scenariusze do zbudowania wraz z kartami
 
 | Bramka | Próba i próg |

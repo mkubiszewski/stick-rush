@@ -13,8 +13,11 @@ function createCombatTrace(){
   if(!ids.has(target))ids.set(target,++targetId)
   return ids.get(target)
  }
- function parry(enemy,rock){
-  reactions.push(Object.freeze({tick:step,kind:'parry',targetId:identify(enemy),source:rock?'stone':enemy.move}))
+ function reaction(target,kind,source){
+  reactions.push(Object.freeze({tick:step,kind,targetId:identify(target),source}))
+ }
+ function incoming(height,impulse=Math.hypot(p.dx,p.v)){
+  contact(++attackId,p,'body',[p.x,height],impulse)
  }
  function contact(attack,target,zone,point,impulse,material='body'){
   contacts.push(Object.freeze({tick:step,attackId:attack,targetId:identify(target),zone,
@@ -25,8 +28,8 @@ function createCombatTrace(){
   const attack=collided?flights.get(collided):++attackId
   contact(attack,target,'body',[target.x,F-target.y-62],Math.hypot(horizontal,vertical))
  }
- function impactCue(horizontal,vertical,strength){
-  cues.push(Object.freeze({tick:step,eventId:++eventId,kind:'impact',strength,
+ function impactCue(horizontal,vertical,strength,material){
+  cues.push(Object.freeze({tick:step,eventId:++eventId,kind:'impact',strength,material,
    worldPoint:Object.freeze([horizontal,vertical])}))
  }
  function finish(){
@@ -35,7 +38,7 @@ function createCombatTrace(){
   intents=[];contacts=[];reactions=[];cues=[]
   for(const cue of latest.cues)playImpact(cue.strength)
  }
- return {input,contact,parry,launch,impactCue,finish,nextAttack:()=>++attackId,read:()=>latest}
+ return {input,contact,reaction,incoming,launch,impactCue,finish,nextAttack:()=>++attackId,read:()=>latest}
 }
 function resetCombat(){
  rhythm={last:-Infinity,moves:[],flow:0,cooldown:0}
@@ -162,6 +165,7 @@ function defend(a,attack){
  let slip=a.tactic==='boxer'&&move==='jab'
  let parry=a.tactic==='fencer'&&a.weapon
  if(!read&&!slip&&!parry)return false
+ combatTrace?.reaction(a,read?'predict':slip?'slip':'deflect',move)
  a.guardUntil=clock+1.45
  a.dx=-a.f*(slip?360:120);a.spring.chest.v=-17
  if(parry){p.dx=-p.f*255;p.cd=.24;boom(880,.12)}
@@ -180,6 +184,7 @@ function enemyThrow(a){
  recoil(p,18);p.stun=.62;p.inv=.85
  p.dx=p.speed=p.v=0
  a.hold=.19;strike(a,'grip',.2)
+ combatTrace?.reaction(p,'hold','grapple')
 }
 function finishThrow(a,d){
  if(p.stun<=0||storm||abs(p.x-a.x)>100){
@@ -192,6 +197,7 @@ function finishThrow(a,d){
  p.y=106*sin(PI*u*.8)
  if(a.hold)return
  p.hp-=11;p.fall=.64;p.dx=-a.f*830;p.v=330
+ combatTrace?.incoming(F-p.y-50)
  strike(a,'throw',.32);impact(p.x,F-p.y-50,2,-a.f)
 }
 function aggression(a){

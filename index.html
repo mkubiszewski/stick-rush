@@ -833,6 +833,7 @@ function drift(d){
  if(a.hp>0&&E.includes(a)&&abs(a.x-f.x)<230){
  let damage=shadeTier()===3?23:15
  a.hp-=damage;combo++;life=1.85;best=max(combo,best);score+=damage*min(combo,12)
+ combatTrace?.contact(combatTrace.nextAttack(),a,'body',[a.x,F-a.y-64],0)
  recoil(a,16);spray(a,f.f,2);impact(a.x,F-a.y-64,2,f.f);announce('DRUGI CIEŃ',.34)
  if(a.hp<=0){a.dead=.5;score+=200;disarm(a,f.f);a.dx=620*f.f;a.v=296;a.wind=0}
  }
@@ -887,7 +888,7 @@ function advanceStones(d){
  b.spent=true;p.hp-=9;p.stun=.16;p.inv=.59;p.dx=Math.sign(b.dx)*321;combo=seq=0
  combatTrace?.contact(combatTrace.nextAttack(),p,'body',[b.x,b.y],abs(p.dx),'stone')
  if(grab){grab.stun=.32;grab=null;grabCD=.56}
- recoil(p,14);spray(p,Math.sign(b.dx),1);impact(p.x,b.y,2,Math.sign(b.dx))
+ recoil(p,14);spray(p,Math.sign(b.dx),1);impact(p.x,b.y,2,Math.sign(b.dx),0,'stone')
  }
  }
  stones=stones.filter(b=>!b.spent&&b.age<1.46&&b.x>0&&b.x<W)
@@ -989,6 +990,7 @@ function resolveFoe(a){
   a.rope=.18;a.end=a.aimX
   if(p.inv<=0&&p.y<74&&(p.x-a.x)*a.f>0&&abs(p.x-a.x)<338){
    a.end=p.x;p.dx=-a.f*1080;p.stun=.135;p.hp-=8;p.inv=.31;recoil(p,16);impact(p.x,F-58,2,-a.f)
+   combatTrace?.incoming(F-58,abs(p.dx))
    a.cd=.27;attackGap=.21
   }
   return
@@ -1009,7 +1011,7 @@ function damageHero(a,contact){
   combatTrace?.contact(a.contact.attackId,p,contact.part,contact.point,impulse)
  }else{
   p.dx=a.f*720;p.v=305
-  combatTrace?.contact(combatTrace.nextAttack(),p,'body',[p.x,F-p.y-78],Math.hypot(p.dx,p.v))
+  combatTrace?.incoming(F-p.y-78)
  }
  combo=seq=0;spray(p,a.f,heavy?3:2);impact(contact?.point?.[0]??p.x,contact?.point?.[1]??(F-p.y-(low?23:78)),heavy?3:2,a.f)
 }
@@ -1034,6 +1036,7 @@ function monsterAI(a,d){
  a.connected=true
  let f=worm?Math.sign(dx)||a.f:a.f
  recoil(p,bat?15:24);p.hp-=bat?7:worm?10:16;p.inv=.68;p.stun=.21;p.v=worm?564:bat?104:293;p.dx=f*(bat?437:worm?162:889);combo=seq=0
+ combatTrace?.incoming(F-p.y-57)
  if(grab){grab.stun=.32;grab=null;grabCD=.56}
  if(!bat&&!worm)disarm(p,f)
  spray(p,f,bat?2:3,worm?-1.38:-.3);impact(p.x,F-p.y-57,bat?2:3,f,worm?-1.38:0)
@@ -1562,7 +1565,7 @@ function collideWall(a,dir){
   knock(a,18,sign,735,345);a.tumble=.26;lock=a;follow=.72
   combatTrace?.launch(a,a.dx,a.v)
  }
- impact(a.x,F-a.y-60,3,sign);announce('PRZEŁAMANIE',.6)
+ impact(a.x,F-a.y-60,3,sign,0,'w');announce('PRZEŁAMANIE',.6)
 }
 let bloodOn=true,drops12=[],pools=[],slashes=[]
 try{bloodOn=localStorage.rushRed!=='off'}catch{}
@@ -1634,14 +1637,14 @@ function crimson(){
 }
 
 function playImpact(strength){buzz(strength);crack(strength)}
-function impact(x,y,l,dir=p.f,angle=0){
+function impact(x,y,l,dir=p.f,angle=0,material='body'){
  if(lab?.fight)crack(l)
  if(lab)return
  cameraBeat(x,dir,l,angle)
  let strong=l>1
  if(kickAge>.05||l>=kickPower){
  kickAge=0;kickDir=dir;kickPower=l
- if(combatTrace)combatTrace.impactCue(x,y,l)
+ if(combatTrace)combatTrace.impactCue(x,y,l,material)
  else playImpact(l)
  }
  rings.push({x,y,l,dir,angle,age:0})
@@ -1845,6 +1848,7 @@ if(e.shield&&e.stun<=0&&e.y<8&&(p.x-e.x)*e.f>=0&&!ultHit){
  if(!strong&&p.pose!=='sweep'&&p.weapon?.id!==2){
  e.shield--;burst(e.x+e.f*38,F-77,gold,9);boom(611,.1,.18)
  if(e.shield){
+  combatTrace?.reaction(e,'block',kind)
   announce('BLOK',.3)
   if(e.wind<=0&&e.cd<=0){
    e.move='jab';e.originX=e.x;e.reach=161;e.aimX=e.x+161*e.f;e.travel=47
@@ -1855,17 +1859,25 @@ if(e.shield&&e.stun<=0&&e.y<8&&(p.x-e.x)*e.f>=0&&!ultHit){
  e.stun=.44;e.wind=0;announce('TARCZA PĘKŁA',.55)
  }else{e.shield=0;burst(e.x,F-60,gold,18)}
 }
-if(e.role==='glutton'&&e.wind>0&&!strong&&!ultHit&&e.hp>3){burst(e.x,F-61,'#cfff3a',6);e.hp-=3;boom(96,.12);return}
+if(e.role==='glutton'&&e.wind>0&&!strong&&!ultHit&&e.hp>3){
+ combatTrace?.reaction(e,'absorb',kind)
+ burst(e.x,F-61,'#cfff3a',6);e.hp-=3;boom(96,.12);return
+}
 if((e.role==='brute'||e.role==='lancer')&&e.wind>0&&e.wind<.28&&!strong&&kind!=='round'&&e.hp>dmg){
+ combatTrace?.reaction(e,'absorb',kind)
  e.hp-=Math.ceil(dmg/2);burst(e.x,F-e.y-76,gold,6);return
 }
 if(e.mirror&&!e.breakAt&&e.stun>0&&kind!=='counter')e.breakAt=clock+.51
 if(e.mirror&&e.hp<e.max*.57&&!e.reversed){
+ combatTrace?.reaction(e,'reverse',kind)
  campaign.turn()
  e.reversed=true;e.breakAt=clock+.13;e.replay=mirrorMoves().reverse()
  e.x=clamp(p.x-p.f*119,37,W-37);e.stun=e.y=e.v=e.dx=e.wind=0;e.cd=.05;burst(e.x,F-69,gold,20);announce('ODBICIE',.56);return
 }
-if(e.type===3&&e.wind>0&&!ultHit&&kind!=='counter'){burst(e.x,F-120,gold,4);return}
+if(e.type===3&&e.wind>0&&!ultHit&&kind!=='counter'){
+ combatTrace?.reaction(e,'block',kind)
+ burst(e.x,F-120,gold,4);return
+}
 let face=Math.sign(e.x-p.x)||p.f
 let armed=!ultHit&&kind!=='counter'?p.weapon:null
 if(armed)dmg+=p.weapon.bonus
@@ -1935,6 +1947,7 @@ function fatalStrike(m){
  if(!duel)campaign.strike('fatal')
  m.hit=true;spray(a,f,4,k==="k"?-1.57:k==="j"?-.43:-.18,true);let damage=min(a.hp,duel?68:a.type===3?108:a.hp)
  a.hp-=damage;combo++;life=2.4;best=max(combo,best);score+=damage*min(12,combo)
+ combatTrace?.contact(combatTrace.nextAttack(),a,'body',[x,k==='k'?F-17:F-a.y-72],0)
  if(!a.hp){
  score+=300;slain++
  for(let i=0;i<32;i++){
@@ -1979,6 +1992,7 @@ function fatalFrame(d){
  m.victims??=new Set()
  for(let b of E)if(b!==a&&b.hp>0&&!m.victims.has(b)&&abs(b.x-a.x)<62&&abs(b.y-a.y)<119){
  m.victims.add(b);knock(b,38,f,760,318);burst(b.x,F-b.y-70,gold,16)
+ combatTrace?.launch(b,b.dx,b.v,m.victims)
  }}
  }
  }
@@ -2070,7 +2084,7 @@ p.f=Math.sign(e.x-p.x)||f;p.v=e.v;lock=e;follow=.53
 if(dodge){
  if(threat?.rock)threat.rock.spent=true
  counter=.46;p.inv=.48;energy=min(100,energy+12);announce('KONTRA!');dodge.wind=0;dodge.stun=.46
- if(!lab){mark=dodge;pathRun.parry(dodge);combatTrace?.parry(dodge,threat.rock)}
+ if(!lab){mark=dodge;pathRun.parry(dodge);combatTrace?.reaction(dodge,'parry',threat.rock?'stone':dodge.move)}
 }
 }else{p.f=dir||p.f;if(lab)vanish(p.x+p.f*210,p.y);else beginDash(p.x+p.f*210,p.y)}
 pose('dash',.13);boom(570,.17);return}
@@ -2246,7 +2260,11 @@ for(let k of ['anim','cd','stun','inv','dash'])a[k]-=d
 if(a.dead)a.dead-=d
 if(a===grab||a===p&&grab){a.run=0;continue}
 a.x+=a.dx*d;a.dx*=Math.exp((a.flight>0?-1.35:-7)*d);a.y+=a.v*d;a.v-=1650*d;if(a.y<=0){if(a.crash){if(a.darkCrush){a.darkCrush=false
- for(let b of E)if(b!==a&&b.hp>0&&abs(b.x-a.x)<(pathRun.has(5)?300:228)&&b.y<77)knock(b,pathRun.has(5)?45:34,Math.sign(b.x-a.x)||1,605,423)
+ const waveId=combatTrace?.nextAttack()
+ for(let b of E)if(b!==a&&b.hp>0&&abs(b.x-a.x)<(pathRun.has(5)?300:228)&&b.y<77){
+  knock(b,pathRun.has(5)?45:34,Math.sign(b.x-a.x)||1,605,423)
+  combatTrace?.contact(waveId,b,'body',[b.x,F-b.y-62],Math.hypot(b.dx,b.v))
+ }
  burst(a.x,F-8,'#2b0329',39);announce('ZAĆMIENIE',.5)
 }spray(a,p.f,3,-1.57);impact(a.x,F-6,3,p.f,-1.57);a.crash=false;a.dx*=.25}else if(a.v< -800)burst(a.x,F,gold,8);a.v=a.y=0}
 a.run=0;if(a.hp<=0)continue

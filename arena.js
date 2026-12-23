@@ -473,6 +473,12 @@ function sampleContact(attack,a,points,d,attacker=p){
   if(contact)return contact
  }
 }
+function resolveContact(target,attackId,damage,kind,first,zone,point,effectPoint=point){
+ const before=target.hp
+ if(hit(target,damage,kind,first,effectPoint))return true
+ if(target.hp<before)combatTrace?.contact(attackId,target,zone,point,0)
+ return false
+}
 function applyContact(a,attack,contact){
  let {kind,strength,targets}=attack
  if(targets.has(a))return
@@ -482,7 +488,7 @@ function applyContact(a,attack,contact){
  let damage={round:p.pose==='sweep'?17:13,up:18,slam:41,send:Math.round(28+42*strength),counter:46,light:seq===4?31:seq===3?12:9}
  let dx=a.dx,v=a.v
  let amount=attack.style==='rush'?(pathRun.has(1)?32:21):attack.style==='turn'?25:damage[kind]
- if(!hit(a,amount,kind,first,contact.point))return
+ if(!resolveContact(a,attack.attackId,amount,kind,first,contact.part,contact.point))return
  attack.connected=true
  if(first)rememberStrike(attack.style||(kind==='send'||kind==='counter'?kind:attack.pose))
  let launch=a.v,stun=a.stun
@@ -538,7 +544,7 @@ function spinContacts(candidates,damage){
    const scale=([x,y])=>[(x-p.x)/(148+r),(y-center)/(48+r)]
    return touches([0,0],scale(start),scale(end),1)
   })
-  if(!touched||!hit(a,damage,'round',!victims.length))continue
+  if(!touched||!resolveContact(a,attackId,damage,'round',!victims.length,touched[0],touched[1],null))continue
   victims.push(a)
   if(victims.length===1&&damage===13)rememberStrike('spin')
   let dir=Math.sign(a.x-p.x)||p.f
