@@ -172,7 +172,25 @@ function predicts(move){
  }
  return best>=2&&expected===move
 }
-function defend(a,attack){
+function holdsGuard(enemy){
+ return enemy.hp>0&&!(enemy.stun>0||enemy.fall>0||enemy.y>0||enemy.offer>0||enemy.guardUntil>clock)&&
+  (p.x-enemy.x)*enemy.f>=0&&(enemy.tactic==='giant'||enemy.tactic==='fencer'&&!!enemy.weapon)
+}
+function stanceGuard(enemy,attack,contact){
+ if(!holdsGuard(enemy)||attack.kind!=='light'||contact?.part==='leg')return false
+ const blade=enemy.tactic==='fencer'
+ const [pointX,pointY]=contact?.point||[enemy.x+enemy.f*35,F-76]
+ combatTrace?.reaction(enemy,blade?'deflect':'brace',attack.pose)
+ burst(pointX,pointY,blade?'#fff6b8':gold,10)
+ enemy.spring.chest.v=blade?-12:-5
+ p.dx=enemy.f*(blade?245:145)
+ p.cd=max(p.cd,blade?.24:.18)
+ stopT=max(stopT,.022)
+ boom(blade?880:165,.09)
+ return true
+}
+function defend(a,attack,contact){
+ if(usesInitiative()&&(a.tactic==='fencer'||a.tactic==='giant'))return stanceGuard(a,attack,contact)
  if(!a.tactic||a.stun>0||a.wind>0||a.guardUntil>clock||attack.kind!=='light')return false
  if((p.x-a.x)*a.f<0||a.y>0)return false
  const move=attack.style||attack.pose

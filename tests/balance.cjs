@@ -5,6 +5,10 @@ function setup(stance,position,side=1) {
   mute=true; tactile=false
   start(); $('pathA').click(); $('pathA').click()
   E=[]; reserve=[]; serial=0; road=1; attackGap=0
+  if (side<0) {
+    for (const drop of floorGear) {drop.x=W-drop.x; drop.dx=-drop.dx}
+    for (const prop of [parkour.ahead(0,1,W),parkour.ahead(W,-1,W)]) prop.at=1-prop.at
+  }
   p.x=position==='wall'?(side>0?55:W-55):W/2
   p.inv=0; p.f=side
   spawnFoe(stance==='giant'?4:5)
@@ -59,6 +63,42 @@ function leadChecks() {
   if (usesInitiative()) throw Error('daily preview')
 }
 
+function stanceChecks(side) {
+  for (const stance of ['fencer','giant']) {
+    const [enemy]=setup(stance,'center',side)
+    tick(1/120)
+    const wind=enemy.wind
+    for (const part of ['head','body']) {
+      const attack=beginContact('light')
+      attack.pose='jab'
+      applyContact(enemy,attack,{part,point:[enemy.x,F-70],vx:side*450,vy:0})
+      if (enemy.hp!==enemy.max || enemy.wind!==wind || stopT!==.022) throw Error('frontal guard')
+    }
+    enemy.f=side
+    if (defend(enemy,{kind:'light'})) throw Error('back guarded')
+    enemy.f=-side
+    if (stance==='fencer') disarm(enemy,side)
+    else {p.y=70; resolveFoe(enemy); p.y=0}
+    if (defend(enemy,{kind:'light'})) throw Error('opening guarded')
+    const [target]=setup(stance,'center',side)
+    combatInput('s','start'); combatInput('s','end')
+    for (let step=0;step<24;step++) tick(1/120)
+    if (!target.fall || target.wind>0 || target.weapon || target.hp>=target.max) throw Error('sweep')
+    labBalance(target,target.fall)
+    bodyReaction(target,'leg',400,400)
+    if (target.fall) throw Error('repeat knockdown')
+  }
+  setup('giant','center',side)
+  E[0].x=p.x+side*350
+  act('q')
+  for (let step=0;step<40 && pendingBlow;step++) tick(1/120)
+  if (stopT || p.cd<.27 || pathRun.canBlink()) throw Error('heavy miss')
+  for (let step=0;step<36;step++) tick(1/120)
+  if (!pathRun.canBlink()) throw Error('miss recovery')
+  impact(p.x,F,3); impact(p.x,F,1)
+  if (stopT!==.078) throw Error('stacked pause')
+}
+
 function match({stance,position,strategy,rate,side}) {
   const targets=setup(stance,position,side)
   const direction=side>0?'d':'a'
@@ -68,8 +108,11 @@ function match({stance,position,strategy,rate,side}) {
     if (strategy==='spam' && step===Math.round(nextPunch*120*.18)) {
       combatInput('j','start'); combatInput('j','end'); nextPunch++
     }
-    if (strategy==='plan') for (const [at,key,phase] of script) {
-      if (step>=36 && (step-36)%216===at) combatInput(key,phase)
+    const double=strategy==='timed' && stance==='giant'
+    if (double && (step===70 || step===71)) combatInput('l',step===70?'start':'end')
+    const startStep=double?270:36
+    if (strategy!=='spam') for (const [at,key,phase] of script) {
+      if (step>=startStep && (step-startStep)%216===at) combatInput(key,phase)
     }
     tick(1/120)
     if (targets.filter(enemy=>enemy.hp>0 && enemy.wind>0).length>1) overlap++
@@ -91,23 +134,30 @@ async function run() {
       await page.goto(base+variant)
       const handovers=[]
       if (variant) await page.evaluate(leadChecks)
-      for (const side of [-1,1]) handovers.push(await page.evaluate(handoff,side))
+      for (const side of [-1,1]) {
+        if (variant) await page.evaluate(stanceChecks,side)
+        handovers.push(await page.evaluate(handoff,side))
+      }
       console.log(variant||'campaign',handovers)
       let wins=0
       for (const stance of ['fencer','giant']) for (const position of ['center','wall','partner']) {
         const results=[]
-        for (const strategy of ['spam','plan']) {
+        for (const strategy of ['spam','plan','timed']) {
           const fixture={stance,position,strategy,side:1}
           const result=await page.evaluate(match,{...fixture,rate:60})
           if (variant) assert.equal(result.overlap,0)
           results.push(result)
-          if (variant) for (const rate of [30,120]) assert.deepEqual(await page.evaluate(match,{...fixture,rate}),result)
+          if (variant) {
+            for (const rate of [30,120]) assert.deepEqual(await page.evaluate(match,{...fixture,rate}),result)
+            assert.deepEqual(await page.evaluate(match,{...fixture,side:-1,rate:60}),result,JSON.stringify(fixture))
+          }
         }
-        const [spam,plan]=results
+        const [spam,reference,plan]=results
         if (plan.resolved>spam.resolved || plan.resolved===spam.resolved && plan.hp>spam.hp) wins++
-        console.log(stance,position,spam,plan)
+        console.log(stance,position,spam,reference,plan)
       }
       console.log('Plan wins',wins,'/ 6')
+      if (variant) assert.ok(wins>=4)
       if (variant) for (const handover of handovers) {
         assert.equal(handover.overlap,0)
         assert.ok(handover.gap>=120 && handover.gap<250)

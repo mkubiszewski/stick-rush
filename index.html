@@ -788,6 +788,7 @@ function beginPart(){
  part=road%3;roster=march[road];stones=[];wait=0;mark=lock=grab=null
  nextSpawn=1.48;attackGap=.48;waveAge=0;night=pathRun.night();echoes14=[];lastEcho=-1
  reserve=[...roster.units].map(c=>({T:10,P:11,M:12,X:13})[c]||Number(c))
+ if(usesInitiative()&&road===2)reserve[1]=4
  let count=part===0&&wave<4?2:wave>=9?4:3
  while(E.length<count&&reserve.length)spawnFoe(reserve.shift())
  let boss=E[0].type===3
@@ -997,7 +998,10 @@ function resolveFoe(a){
  }
  if(!heavy)return
  let reach=a.reach-abs(a.x-a.originX),gap=(p.x-a.x)*a.f
- if(p.inv>0||p.y>=spec[3]||gap< -15||gap>reach)return
+ if(p.inv>0||p.y>=spec[3]||gap< -15||gap>reach){
+  if(usesInitiative()&&a.tactic==='giant')a.guardUntil=clock+.55
+  return
+ }
  damageHero(a)
 }
 function damageHero(a,contact){
@@ -1153,7 +1157,7 @@ function driveFoe(a,d){
  let spec=rushMoves[a.move]
  a.wind=a.windMax=spec[1]*.92;a.originX=a.x;a.aimX=a.x+a.f*spec[0];a.travel=min(83,spec[4]);a.reach=spec[0]
 }
-if(a.stun>0||a.fall>0&&a.tactic==='giant'){a.x=clamp(a.x,25,W-25);return}
+if(a.stun>0||a.fall>0&&(a.tactic==='giant'||usesInitiative()&&a.tactic==='fencer')){a.x=clamp(a.x,25,W-25);return}
  if(a.beast)return monsterAI(a,d)
  if(usesInitiative()&&a.wind<=0&&!a.hold&&!a.y&&(a.x<40||a.x>W-40)){
   advanceTo(a,clamp(a.x,40,W-40),d,a.pace||165)
@@ -1486,6 +1490,10 @@ function drawRole(a,x,y,rig){
  if(!a.role)return
  g.save();g.translate(x,y)
  let id=a.role
+ if(usesInitiative()&&holdsGuard(a)){
+  const blade=a.tactic==='fencer'
+  line(g,blade?'#abfffa':gold,4,18,-15,blade?34:29,-5,blade?42:29,17)
+ }
  if(a.flag==='r'||id==='mara'){
   for(let n=0;n<2;n++)poly(g,'#f5301d',[-6,0,-40,n*8+sin(t*12)*7,-62,-6+n*13,-37,10+n*7,-5,9])
  }

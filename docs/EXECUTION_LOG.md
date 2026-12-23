@@ -1,5 +1,9 @@
 # Dziennik produkcji
 
+## 2026-12-23 · B02 · postawy i kontakt
+
+**Kontrakt:** czyste `1c21e1d`, G0 OK. `node tests/balance.cjs`: J co 180 ms rozwiązuje 6/6 bez straty HP, plan wygrywa 0/6. Zachować próbę porównawczą, dodać stały rytm dwóch parad kolosa. W `?b02=1` frontalne J nie anuluje przygotowania obu postaw, obejście lub rozbrojenie szermierza i podcięcie lub pudło kolosa otwierają obronę. Sprawdzić ≥4/6, obie strony, strefy, koszt pudła i pauzę. Do 60 minut, dwie poprawki, wspólne 5000 Copilot AI Credits bez miernika.
+
 ## 2026-12-23 · B02 · inicjatywa w grupie
 
 **Pierwszy przyrost OK, B02 w toku.** `feature/B02_attack_lead` → `feature/stick_rush_b02`, `5af133d`, lokalnie. `node tests/balance.cjs`: kolos i partner po przeciwnych stronach, obaj 90 jednostek od gracza. Przed: partner zaczynał 301 ms za wcześnie, 53 wspólne kroki. Po: 0 wspólnych kroków, 122 ms symulacji przerwy z obu stron. Sprawdzone: kontra szermierza, flanka, tarcza, chwyt, zwolnienie po utracie HP prowadzącego, zakres i próba dnia. Jedna poprawka: wejście od krawędzi przed zamachem. W ruchu 844×390, emulacja, zmiana prowadzącego 0,75975 → 0,88175 s, `/tmp/b02-lead.jpg`.

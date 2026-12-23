@@ -297,6 +297,7 @@ function springStep(s,rate,d,goal=0){
 }
 function labBalance(a,d){
  const s=a.spring
+ if(a.fall>0&&a.fall<=d&&usesInitiative())a.steadyUntil=clock+.32
  a.fall=max(0,a.fall-d)
  let down=smooth(clamp(a.fall/.32,0,1))
  a.support=lerp(a.support,down,1-Math.exp(-18*d))
@@ -368,6 +369,7 @@ function labImpact(a,part,attack,vx,vy,attacker=p){
 }
 function bodyReaction(a,part,push,impulse){
  let s=a.spring
+ const steady=usesInitiative()&&(a.fall>0||a.steadyUntil>clock)
  let local=push*a.f
  s.arm.v+=local*1.3
  if(part==='head'){
@@ -378,9 +380,9 @@ function bodyReaction(a,part,push,impulse){
   s.hip.v+=local*.9
  }else{
   s.leg.v+=local*1.5
-  if(impulse>195||a.tactic==='giant')a.fall=a.tactic==='giant'?1.12:.72
+  if(!steady&&(impulse>195||a.tactic==='giant'))a.fall=a.tactic==='giant'?1.12:.72
  }
- if(impulse>790)a.fall=max(a.fall,.5)
+ if(!steady&&impulse>790)a.fall=max(a.fall,.5)
 }
 function labTick(d){
  // Contact velocity must not depend on the last fractional tick of a display frame.
@@ -484,7 +486,7 @@ function applyContact(a,attack,contact){
  if(targets.has(a))return
  let first=!attack.connected
  targets.add(a)
- if(defend(a,attack))return
+ if(defend(a,attack,contact))return
  let damage={round:p.pose==='sweep'?17:13,up:18,slam:41,send:Math.round(28+42*strength),counter:46,light:seq===4?31:seq===3?12:9}
  let dx=a.dx,v=a.v
  let amount=attack.style==='rush'?(pathRun.has(1)?32:21):attack.style==='turn'?25:damage[kind]
@@ -514,13 +516,21 @@ function announceContact(kind,air){
  }
  counter=0
 }
+function recoverMiss(attack,age){
+ seq=attack.old
+ if(!usesInitiative())return boom(300,.09,.07)
+ if(age<=.58||attack.targets.size||p.stun>0||grab||attack.pose!==p.pose)return
+ const recovery=p.lockedStrike?.28:.11
+ p.cd=max(p.cd,recovery)
+ if(p.lockedStrike&&p.anim>0){p.duration*=recovery/p.anim;p.anim=recovery}
+}
 function campaignContact(d){
  let attack=pendingBlow
  if(!attack)return
  let age=1-p.anim/p.duration
  if(attack.kind==='slam'&&age>=.48&&!attack.targets.size)p.v=-1100
  if(age>.58||p.stun>0||grab||attack.pose!==p.pose){
-  if(!attack.connected){seq=attack.old;boom(300,.09,.07)}
+  if(!attack.connected)recoverMiss(attack,age)
   pendingBlow=null
   return
  }
