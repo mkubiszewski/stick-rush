@@ -2,6 +2,8 @@
 
 ## 2026-12-23 · M04 · przejścia w serii
 
+**Integracja OK:** `980ed41`, `feature/M04_serie` → `feature/stick_rush_m04` na bazie M03. Powtórzono diff, składnię, ruch, F01–F05, ślad (180 porównań), gesty, HUD (120 scen), błysk, ofertę, G0 offline 42, balans 6/6 i kombinacje ±B02. Cofnięcie M04: `git revert 980ed41` i G0.
+
 **Karta OK:** Chromium, Bokser, J → K: skok pięści w kroku 1/120 s z 28,62 do 0,32 jednostki; po zmianie obie strony 0,32, pełny wyprost bez różnicy, rywal 73 HP. Jedna korekta: ujemny licznik ogłuszenia nie blokuje przejścia. Obejrzano serię w zwolnieniu, 145 klatek 1080×600 przy 30 Hz: ślad HP, pozycji i szkieletów identyczny bajt w bajt. Ruch, F01–F05, ślad kampanii, G0 offline 42, kombinacje ±B02, składnia i diff OK. Bez próby na fizycznym telefonie.
 
 Kontrakt: czyste `9772df4`, G0 offline 41, ruch, składnia, diff i kombinacje ±B02 OK. Bokser, J → K po 1/6 s: ograniczyć skok pięści na granicy ciosów do 6 jednostek w kroku 1/120 s, wygasić przejście przed pełnym wyprostem, zachować ślad fizyki. Obie strony, bez nowych wejść. Jeden przyrost, do dwóch korekt w pozostałym budżecie 5000 AI Credits (saldo niewidoczne). Zgoda na push M03 i M04 po integracji.
