@@ -2011,10 +2011,11 @@ if(energy<100||!e){announce(energy<100?'ULT  '+energy+'%':'',.4);return}
 armFatal();return}
 if(k==='w'){if(!p.y){p.v=738;boom(290,.12)}return}
 if(k==='l'){
-if(!lab&&p.anim>.07&&p.lockedStrike)return
-if(p.dash>0)return;pendingBlow=null
-if(!lab&&chaseLaunch())return
-let dodge=!lab?pathRun.danger():E.find(a=>a.hp>0&&a.wind>0&&a.wind<.24&&a.move!=='ram'&&abs(a.x-p.x)<=max(175,a.reach||0))
+if(lab?p.dash>0:!pathRun.canBlink())return
+pendingBlow=null
+const threat=lab?null:pathRun.peekThreat()
+if(!lab&&!threat&&chaseLaunch())return
+let dodge=!lab?threat?.enemy:E.find(a=>a.hp>0&&a.wind>0&&a.wind<.24&&a.move!=='ram'&&abs(a.x-p.x)<=max(175,a.reach||0))
 if(!dodge&&parkour.vault(dir))return
 if(dodge)e=dodge
 p.dash=.32;p.inv=.235;p.cd=.034;p.stun=0
@@ -2024,7 +2025,11 @@ let x=e.x+f*72;if(x>W-30||x<30)x=e.x-f*72
 if(lab)vanish(x,e.y)
 else beginDash(p.x+f*clamp(abs(e.x-p.x)-65,0,210),e.y)
 p.f=Math.sign(e.x-p.x)||f;p.v=e.v;lock=e;follow=.53
-if(dodge){counter=.46;p.inv=.48;energy=min(100,energy+12);announce('KONTRA!');dodge.wind=0;dodge.stun=.46;if(!lab){mark=dodge;pathRun.parry(dodge)}}
+if(dodge){
+ if(threat?.rock)threat.rock.spent=true
+ counter=.46;p.inv=.48;energy=min(100,energy+12);announce('KONTRA!');dodge.wind=0;dodge.stun=.46
+ if(!lab){mark=dodge;pathRun.parry(dodge)}
+}
 }else{p.f=dir||p.f;if(lab)vanish(p.x+p.f*210,p.y);else beginDash(p.x+p.f*210,p.y)}
 pose('dash',.13);boom(570,.17);return}
 if(k==='i'||k==='s'&&! (p.y>8||p.v>0)){
@@ -2489,8 +2494,8 @@ g.restore()
 }
 
 function label(str,x,y,size,color=ink,align='center',maxWidth){g.fillStyle=(duel&&sky>.45||!duel&&(night>.46||wave===2||wave===3||wave===11||wave===13))&&color===ink?gold:color;g.textAlign=align;g.font='italic 1000 '+size+'px Arial';g.fillText(str,x,y,maxWidth)}
-function enemyWarning(enemy,horizontal,vertical){
- if(!(enemy.wind>0||enemy.offer>0))return
+function enemyWarning(enemy,horizontal,vertical,parryReady){
+ if(!parryReady&&!(enemy.wind>0||enemy.offer>0))return
  const point=g.getTransform().transformPoint({x:horizontal,y:vertical})
  const jump=['sweep','slam','hook','stone','burrow'].includes(enemy.move)
  const message=jump?'SKOK!':enemy.beast||enemy.move==='dash'?'UNIK!':'!'
@@ -2501,7 +2506,7 @@ function enemyWarning(enemy,horizontal,vertical){
   if(center+margin>box.left&&center-margin<box.right)baseline=min(baseline,box.top-6)
  }
  g.save();g.setTransform(r,0,0,r,0,0)
- if(enemy.offer||pathRun.ready(enemy))pathRun.glyph(enemy,center,baseline)
+ if(enemy.offer>0||parryReady)pathRun.glyph(parryReady,center,baseline)
  else if(enemy.wind>0){
   line(g,ink,36,center-margin+21,baseline-21,center+margin-21,baseline-21)
   label(message,center,baseline-11,enemy.move==='jab'?34:22,gold)
@@ -2512,6 +2517,7 @@ function draw(){
 if(lab)return drawLab()
 if(mode==='gate'||mode==='vow'||mode==='epilogue'){drawBook();return}
 let home=mode==='menu'||mode==='help'&&back==='menu',narrow=W<H
+const threat=pathRun.peekThreat()
 if(home)g.drawImage(bg,0,0,W,H);else combatView()
 if(home||duel||[1,4,6,7,9,10].includes(wave))for(let i=0;i<9;i++){let x=W*.53+i*12+sin(i*65)*37+t*4%110,y=F*.2+sin(i*11)*24+i*3;line(g,'#59252a',1.8,x-5,y-3,x,y+sin(t*5+i)*2,x+6,y-4)}
 g.save()
@@ -2525,7 +2531,7 @@ g.translate(kickDir*cos(shot.angle)*jolt*cos(78*kickAge)+(random()-.5)*shake,sin
 shot.inverse=g.getTransform().inverse()
 deck();for(let f of landDust){g.save();g.globalAlpha=.38*(1-f.age/.33);dot(g,f.x,f.y,2+f.age*25,'#ffc287');g.restore()}
 if(duel)for(let a of [p,rival]){g.save();g.translate(a.x,F+3);g.scale(1,.14);dot(g,0,0,54*clamp(1-a.y/340,.2,1),'#090310b5');g.restore()}
-if(!duel){parkour.draw();if(road!==44)timber();warnings();arenaFloor();drawStones();shadeFX();pathRun.brush()
+if(!duel){parkour.draw(!!threat);if(road!==44)timber();warnings();arenaFloor();drawStones();shadeFX();pathRun.brush()
  for(let a of E)if(a.rope>0){line(g,ink,6,a.x,F-78,a.end,F-58);line(g,gold,2,a.x,F-78,a.end,F-58)}
  if(grab){let d=throwDirection(grab)
  if(d){let x=p.x+d*110,y=F-144;line(g,gold,5,x,y,x+d*64,y);poly(g,gold,[x+d*84,y,x+d*60,y-14,x+d*60,y+14])}}
@@ -2552,7 +2558,7 @@ line(g,ink,6,x-24,y,x+24,y);line(g,red,4,x-24,y,x-24+48*a.hp/a.max,y)
 if(a.tactic&&a.wind<=0)label(a.fleeUntil?'UCIEKA':tactics[a.tactic],x,y-9,11,ink)
 if(mark===a){line(g,gold,4,x-26,y+8,x-26,y+24,x-13,y+24);line(g,gold,4,x+26,y+8,x+26,y+24,x+13,y+24)}
 if(a.role==='glutton'&&a.stun>.58&&a.cd>.61)label('ATAKUJ!',x,y-9,21,gold)
-enemyWarning(a,x,y)}
+enemyWarning(a,x,y,threat?.enemy===a)}
 
  }
  drawPursuit();g.restore()
@@ -2573,7 +2579,7 @@ if(storm)fatalHud();else if(!duel)gearHUD()
 if(!storm){if(slowLeft){if(!touch||duel||H>W)label('TRAF W ZIELONE POLE   +75%',W/2,F+(duel?.55:.25)*(H-F),min(17,W/59),gold)}else if(duel&&phase==='float')label('ATAK  /  METEOR',W/2,F+.55*(H-F),min(19,W/45),gold);else if(duel&&clock<5)label('STUKAJ  •  PRZYTRZYMAJ I PUŚĆ, BY ODEPCHNĄĆ',W/2,F+.55*(H-F),min(17,W/64),gold);else if(duel&&!touch)label('A D   RUCH    W   SKOK    J   SERIA    K   WYBIJ    I   WIR    S   PODCIĘCIE    L   BŁYSK    U   ULT    P   PAUZA',W/2,F+(H-F)*.57,min(17,W/53),gold)
 else if(duel&&narrow)label('ATAK   ↑ WYBIJ    ↔ WIR    ↓ METEOR',W/2,F+55,20,gold)
 }
-if(mode==='play'){focusHud();pathRun.hud()}
+if(mode==='play'){focusHud();pathRun.hud(threat)}
 if(mode!=='play'){g.fillStyle='#ffbe68b8';g.fillRect(0,0,W,H)}
 }}
 let last=performance.now()

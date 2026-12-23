@@ -1,5 +1,9 @@
 # Dziennik produkcji
 
+## 2026-12-23 · A04 · priorytet Błysku
+
+**Kontrakt:** czysta `feature/stick_rush_a01_a02` przy `efed432`, 08:48 UTC, 105 min, maks. dwie poprawki, wspólny limit 5000 Copilot AI Credits bez odczytu. G0, 20 cykli gestów i HUD OK. Przy aktywnym pościgu (żywy cel po wybiciu, wysokość ≥32) i przeszkodzie sprawdzić L z gotowym ciosem, nadlatującym pociskiem i bez zagrożenia. Dwa odczyty nie zmieniają stanu, jeden L daje jedną paradę, poza oknem pozostaje pościg → przeszkoda → doskok. Bez zmian fizyki, okien i obrażeń.
+
 ## 2026-12-23 · A03 · gesty
 
 **Kontrakt przed zmianą:** `a3068b2`, czysta `feature/stick_rush_a01_a02`, 08:43 UTC, limit 105 min i do dwóch poprawek, wspólny limit 5000 Copilot AI Credits bez odczytu. G0 i 120 scen HUD OK po uruchomieniu lokalnego HTTP. Przytrzymaj J przez 0,35 s, dołóż i puść drugi palec na J: czas i właściciel mają pozostać bez zmian. Pauza podczas ruchu i J ma natychmiast usunąć `down`, bieg i ładowanie. Po wznowieniu puszczenie starego gestu, cancel i utrata capture nie mogą zlecić ataku; swipe ma zlecić jeden ruch. 20 cykli, bez zmiany progów.

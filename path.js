@@ -41,10 +41,16 @@ const pathRun=(()=>{
   return a.hp>0&&a.wind>0&&a.wind<=windowFor(a)&&!a.connected&&
    (a.beast||a.move==='stone'||abs(a.x-p.x)<=max(175,a.reach||0))
  }
- function danger(){
+ function canBlink(){
+  return !!stage&&mode==='play'&&!duel&&!lab&&!storm&&!grab&&!p.travelDash&&p.dash<=0&&!(p.anim>.07&&p.lockedStrike)
+ }
+ function peekThreat(){
+  if(!canBlink())return null
   const rock=stones.find(b=>b.owner?.hp>0&&!b.spent&&(p.x-b.x)*b.dx>0&&abs(p.x-b.x)<158)
-  if(rock){rock.spent=true;return rock.owner}
-  return E.filter(ready).sort((a,b)=>a.wind-b.wind)[0]
+  if(rock)return {enemy:rock.owner,rock}
+  let enemy=null
+  for(const foe of E)if(ready(foe)&&(!enemy||foe.wind<enemy.wind))enemy=foe
+  return enemy?{enemy}:null
  }
  function parry(a){
   stage.brush={x:(p.x+a.x)/2,y:F-a.y-66,f:p.f,life:.42}
@@ -149,10 +155,11 @@ const pathRun=(()=>{
   }
   g.restore()
  }
- function hud(){
-  if(!stage||duel||storm||lab)return
-  let a=offered(),cue=p.dash<=0&&(E.some(ready)||stones.some(b=>abs(b.x-p.x)<158&&(p.x-b.x)*b.dx>0))
+ function hud(threat=peekThreat()){
+  const cue=!!threat
   $('blink').classList.toggle('parry',cue)
+  if(!stage||duel||storm||lab)return
+  let a=cue?null:offered()
   if(stage.free||stage.help){
    const msg='OCALENI  '+stage.free+(stage.help?'    +1 SOJUSZNIK':'')
    line(g,'#142527e8',24,W/2-92,75,W/2+92,75);label(msg,W/2,80,14,'#a4ffe1')
@@ -165,11 +172,8 @@ const pathRun=(()=>{
    if(a)line(g,'#82ffdc',3,W/2-w,y+16,W/2-w+2*w*min(1,a.offer/.72),y+16)
   }
  }
- function glyph(a,x,y){
-  if(a.offer>0||ready(a)&&p.dash<=0){
-   let col=a.offer>0?'#84ffdf':gold
-   dot(g,x,y-23,17,ink);label(a.offer>0?'◇':'»',x,y-16,23,col)
-  }
+ function glyph(parryReady,x,y){
+  dot(g,x,y-23,17,ink);label(parryReady?'»':'◇',x,y-16,23,parryReady?gold:'#84ffdf')
  }
  function total(){return 'Ocaleni '+ledger.free+'   ·   Polegli '+ledger.fallen}
  function challenge(){
@@ -200,6 +204,6 @@ const pathRun=(()=>{
    }catch(e){if(e.name!=='AbortError')window.prompt('Skopiuj wyzwanie',url.href)}
   }
  }
- return {reset,open,ready,parry,spare,react,tick,tempo,countTime,hud,brush,glyph,has,offered,danger,night,conclude,reward,pick,total,challenge,dailyEnd,dailyRoad,
+ return {reset,open,canBlink,peekThreat,parry,spare,react,tick,tempo,countTime,hud,brush,glyph,has,offered,night,conclude,reward,pick,total,challenge,dailyEnd,dailyRoad,
   get learning(){return choices.length>0},get daily(){return day},get summary(){return summary},get peaceful(){return ledger&&ledger.free>ledger.fallen}}
 })()

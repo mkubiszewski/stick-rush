@@ -76,12 +76,12 @@ var parkour=(()=>{
   burst(wall?p.x:o.x,F-63,gold,9);boom(420,.13)
   return true
  }
- function draw(){
+ function draw(parryReady){
   if(!active())return
   const dir=grab?throwDirection(grab):0
   const aim=grab&&dir&&ahead(p.x,dir,472)
   const path=!grab&&!storm&&p.dash<=0&&!p.travelDash&&p.stun<=0&&route(+!!keys.d-!!keys.a)
-  if(path&&!$('blink').classList.contains('parry')){
+  if(path&&!parryReady){
    const x=path.wall?(p.x<W/2?86:W-86):path.o.x
    const y=F-172
    line(g,ink,23,x-61,y,x+61,y)
