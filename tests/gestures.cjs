@@ -80,6 +80,26 @@ async function pauseGesture(page,input) {
   await checkIdle(page)
 }
 
+async function rotate(page,input,width,height) {
+  await input.down(1,'#stick',25)
+  await input.down(2,'#punch')
+  await page.evaluate(() => drive(.35))
+  await page.setViewportSize({width,height:height+5})
+  await page.evaluate(() => resize())
+  assert.ok(await page.evaluate(() => keys.d && charging && force>0))
+  await page.setViewportSize({width:height,height:width})
+  await page.evaluate(() => resize())
+  await checkIdle(page)
+  await input.move(2,-35)
+  await input.move(1,-35)
+  await input.up(2)
+  await input.up(1)
+  await checkIdle(page)
+  await input.down(1,'#punch')
+  await input.up(1)
+  await checkIdle(page,['j'])
+}
+
 async function interruptions(page,input) {
   await input.down(1,'#punch')
   await input.move(1,32)
@@ -119,6 +139,7 @@ async function run() {
         await pauseGesture(page,input)
         await interruptions(page,input)
       }
+      await rotate(page,input,width,height)
       console.log(width,height,'OK')
     }
     assert.deepEqual(errors,[])

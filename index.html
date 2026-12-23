@@ -159,6 +159,13 @@ function measureHud(){
   .filter(box=>box.width).map(box=>({left:box.left*scale,right:box.right*scale,top:box.top*scale})):[]
 }
 function resize(){
+if(W && (H>W)!==(innerHeight>innerWidth)){
+ for(const cancel of activeGestures)cancel()
+ if(joy!==null){
+  if(zone.hasPointerCapture(joy))zone.releasePointerCapture(joy)
+  resetStick()
+ }
+}
 let old=W;H=max(600,680*innerHeight/innerWidth);W=H*innerWidth/innerHeight;F=H*(W<H?.74:.81);r=min(touch?1.55:2,devicePixelRatio)*innerWidth/W;c.width=bg.width=W*r;c.height=bg.height=H*r;g.setTransform(r,0,0,r,0,0);b.setTransform(r,0,0,r,0,0)
 measureHud()
 if(p){for(let a of [p,...E,...floorGear])a.x*=W/old}

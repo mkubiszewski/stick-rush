@@ -1,5 +1,9 @@
 # Dziennik produkcji
 
+## 2026-12-23 · A03 · obrót podczas gestu
+
+**Kontrakt:** `0353df8`, czysta baza, G0 i gesty OK. Do 25 minut, maks. dwie poprawki, wspólny limit 5000 Copilot AI Credits bez odczytu. Trzymaj ruch i ATAK przez 0,35 s, obróć ekran, przesuń i puść stare kontakty. Oczekiwane: brak ruchu, ładowania, klas `down` i zleconego ataku; następny dotyk daje jeden cios. Zmiana wysokości bez obrotu nie powinna przerywać gestu.
+
 ## 2026-12-23 · A05 · wybór po paradzie
 
 **DONE (G2 w zakresie podpowiedzi)** · `feature/A05_parry_hint` → `feature/stick_rush_a01_a02`, `9298228`. Przed: `node tests/offer.cjs` zatrzymał się na wierszu bez czekania i czasu. Po: 48 prób OK (dotyk/klawiatura × dwie strony × czekanie/H/J/retry × prezentacja 30/60/120 Hz przy kroku 1/120 s), bez różnic wyniku, HP i kroku rozstrzygnięcia między częstotliwościami. Gdy kończy się kontra, pozostaje zwykły atak. Licznik podaje czas gry, nie zegara ściennego.
