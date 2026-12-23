@@ -2,6 +2,14 @@
 
 ## 2026-12-23 · B02 · postawy i kontakt
 
+**DO WERYFIKACJI — bez scalenia do main.** `feature/B02_stances` → `feature/stick_rush_b02`, `1d42ce1`. Przy `?b02=1` w trzecim starciu kolos zastępuje jednego przeciwnika. Szermierz traci gardę po obejściu lub rozbrojeniu, kolos po podcięciu lub chybieniu młotem (550 ms). Blok: 22 ms, bez sumowania pauz. Pudło: 110/280 ms wyhamowania. Ochrona podpory przez 320 ms po wstaniu.
+
+**Pomiar:** `node tests/balance.cjs`, układ i kolejność jak w pierwszym przyroście. Szermierz L od 36, kolos L w 70, potem od 270; po ostatniej paradzie ruch i H jak w skrypcie odniesienia. J: szermierz 0/52, 0/52, 0/52; kolos 0/49, 0/49, 0/49. Plan: szermierz 1/100, 1/100, 1/80; kolos 1/100, 1/100, 0/92. **6/6** według reguły rozwiązani → HP, ostatnia próba wyłącznie dzięki HP. Bez flagi 0/6. Identyczne wyniki 30/60/120 Hz, lustrzane 60 Hz. Dwie korekty sceny lustrzanej: przenieść też broń na ziemi i odbić położenie skrzyni oraz odbojnika. Bez zmian ustawienia odniesienia.
+
+**Karta i integracja:** diff, składnia, balans, ślad (180 porównań osobno bez i z B02, granice ±1), gesty, próba telefonu w emulacji, HUD 120, Błysk, wybór 48, arena, audio, dymny i offline OK. Chrome 158 Linux, integracja 120 rAF mediana/p95 16,7/16,8 ms, ostrzeżenia bazowe. Aktualizacja lokalna 27→29: przed zmianą kontrolera możliwy stary kod; po `controllerchange` offline rekord 321, obie postawy, pięciu w rezerwie. Cofnięcie przyrostu: `git revert 1d42ce1` i G0.
+
+**Próba ręczna:** `setup` z testu balansu, środek, 10 HP gracza, J co 180 ms aż do porażki, klatki przed HUD co 4 kroki i przy porażce. Lokalny podgląd `/tmp/stick-rush-b02.gif` (844×389, zwolniony). Odpowiedź „Nie lub brak podglądu” nie potwierdza rozpoznania błędu. Powtórzyć ocenę z graczem po udostępnieniu widocznego podglądu, bez sugerowania odpowiedzi.
+
 **Kontrakt:** czyste `1c21e1d`, G0 OK. `node tests/balance.cjs`: J co 180 ms rozwiązuje 6/6 bez straty HP, plan wygrywa 0/6. Zachować próbę porównawczą, dodać stały rytm dwóch parad kolosa. W `?b02=1` frontalne J nie anuluje przygotowania obu postaw, obejście lub rozbrojenie szermierza i podcięcie lub pudło kolosa otwierają obronę. Sprawdzić ≥4/6, obie strony, strefy, koszt pudła i pauzę. Do 60 minut, dwie poprawki, wspólne 5000 Copilot AI Credits bez miernika.
 
 ## 2026-12-23 · B02 · inicjatywa w grupie
