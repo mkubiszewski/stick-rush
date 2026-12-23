@@ -108,6 +108,29 @@ function chooseSide(dir){
  if(mark!==lock)lock=null
  if(mark)p.f=dir
 }
+// The first tap owns the next strike. A swipe can replace only the follow-up.
+// Blink cancels offense and waits at most 100 ms of simulation for a legal step.
+function bufferMove(k){
+ if(!lab&&k==='l'){
+  const lock=p.lockedStrike?p.anim-.07:0
+  if(max(p.dash,lock)>.1)return
+  queue=[{k,until:clock+.1}]
+  return
+ }
+ const move={k,until:clock+.24}
+ if(!lab&&'kirs'.includes(k)&&queue[0]?.k==='j'&&!queue[0].pursuit){
+  queue[1]=move
+  return
+ }
+ queue=[move]
+}
+function moveReady(a){
+ const k=queue[0]?.k
+ if(!k)return false
+ if(k==='l'&&!lab)return pathRun.canBlink()
+ if(pendingBlow&&k!=='l')return false
+ return a.cd<=0||k==='w'||k==='u'||k==='l'&&a.dash<=0||'kirs'.includes(k)&&a.cd<.094
+}
 function attackInput(){
  if(lab)return {k:'j'}
  if(keys.arrowdown)return {k:'s'}

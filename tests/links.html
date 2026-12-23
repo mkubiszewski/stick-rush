@@ -1,0 +1,78 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Stick Rush · kombinacje</title>
+<pre id="result">Testowanie…</pre>
+<iframe title="Gra" width="960" height="540"></iframe>
+<script>
+const frame=document.querySelector('iframe')
+const result=document.querySelector('#result')
+function run(game){
+ const click=id=>game.document.getElementById(id).click()
+ const advance=n=>{for(let i=0;i<n;i++)game.tick(1/120)}
+ const tap=k=>{game.combatInput(k,'start');game.combatInput(k,'end')}
+ const actor=game.actor
+ let hero
+ game.actor=(x,type)=>{
+  let body=actor(x,type)
+  if(!type)hero=body
+  return body
+ }
+ function fight(distance){
+  game.start(false)
+  click('pathA');click('pathA')
+  const target=game.nearest()
+  target.x=hero.x+distance
+  target.f=-1
+  target.cd=1
+  advance(1)
+  return {hero,target}
+ }
+ // Two intents can arrive between ticks, especially during hit stop.
+ const issues=[]
+ for(const side of [1,-1])for(const [key,pose] of [['k','upper'],['r','upper'],['s','sweep'],['i','spin']]){
+  const {hero,target}=fight(side*92)
+  target.f=-side
+  tap('j');tap(key);advance(1)
+  if(hero.pose!=='jab')issues.push('lost jab '+key)
+  advance(24)
+  if(hero.pose!==pose||target.hp===target.max)issues.push('follow-up '+key)
+  if(key==='k'||key==='r'){
+   advance(13)
+   if(!(target.y>0&&target.launched))issues.push('launch '+key)
+  }
+ }
+ for(const [field,delay] of [['dash',.06],['lock',.06],['dash',.32]]){
+  const {hero}=fight(340)
+  if(field==='dash')hero.dash=delay
+  else Object.assign(hero,{lockedStrike:true,anim:.07+delay,pose:'cross'})
+  tap('l');advance(5)
+  if(hero.travelDash)issues.push('early '+field)
+  advance(6)
+  if(delay<.1&&!hero.travelDash)issues.push('lost blink '+field)
+  advance(36)
+  if(delay>.3&&hero.pose==='dash')issues.push('stale blink')
+ }
+ fight(270)
+ tap('j');tap('k');tap('l');advance(4)
+ if(!hero.travelDash)issues.push('blink priority')
+ advance(35)
+ if(hero.pose==='jab'||hero.pose==='upper')issues.push('attack after cancel')
+ fight(92)
+ tap('j');tap('k');click('pause');click('go');advance(38)
+ if(hero.pose==='jab'||hero.pose==='upper')issues.push('queue survived pause')
+ const miss=fight(360)
+ tap('j');tap('k');advance(45)
+ if(miss.target.hp!==miss.target.max||miss.target.launched)issues.push('phantom contact')
+ if(issues.length)throw Error(issues.join(', '))
+}
+frame.onload=()=>{
+ try{
+  run(frame.contentWindow)
+  result.textContent='OK'
+ }catch(error){
+  result.textContent=error.message
+  throw error
+ }
+}
+frame.src=new URLSearchParams(location.search).get('b02')==='1'?'../index.html?b02=1':'../index.html'
+</script>

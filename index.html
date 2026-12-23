@@ -1390,7 +1390,8 @@ if(duel&&'jklwuirs'.includes(k)){
  if(queue.length<2)queue.push({k,until:clock+(k==='l'?.19:.205)})
  return
 }
-if('jklwuirs'.includes(k)){if(k!=='j')queue=[];if(queue.length<2)queue.push({k,until:clock+.24})}}
+if('klwuirs'.includes(k))bufferMove(k)
+}
 function combatInput(action,phase,pointerId=null){
  if(combatTrace&&mode==='play'&&/^(?:[adjklwirsuhe]|arrowup|arrowdown)$/.test(action)){
   const direction=action==='a'?-1:action==='d'?1:undefined
@@ -1455,7 +1456,8 @@ let x=e.clientX-sx,y=e.clientY-sy
 if(Math.hypot(x,y)<17)return
 swiped=true;combatInput('j','cancel',activePointer)
 let k=abs(x)>abs(y)?'i':y<0?'r':'s'
-queue=[];combatInput(k,'start',activePointer);combatInput(k,'end',activePointer)
+if(duel||lab)queue=[]
+combatInput(k,'start',activePointer);combatInput(k,'end',activePointer)
 }
 surface.onpointerdown=e=>{
  if(activePointer!==null)return
@@ -1907,6 +1909,7 @@ else if(p.y>8){e.v=165;p.v=155+(e.y-p.y)*3}
 if(e.hp<=0){e.v=slam?-1450:480;e.dx=face*(slam?380:1190);e.stun=1;e.dead=.58;score+=200}
 if(e.flight)e.flight=0
 if(!duel&&(launch||kind==='counter'||armed?.id===2&&kind==='light')){e.flight=.52;e.collided=new Set();e.tumble=.31}
+if(main&&kind==='light'&&!p.y&&!armed&&!lab&&!duel)e.linkUntil=clock+.27
 if(main){lock=e;follow=.62;impact(point?.[0]??e.x,point?.[1]??(F-e.y-78),slam||launch||kind==='counter'||e.hp<=0?3:up||armed?.id===2?2:1,face,up?-1.24:slam?1.23:0)}
 else burst(e.x,F-e.y-76,gold,7)
 combo++;best=max(best,combo);life=1.8;score+=dmg*min(12,combo)
@@ -2145,6 +2148,12 @@ if(!lab){
  strike(p,move,move==='swing'?weapon.delay+.045:labMoves[move]?.time||.23)
  p.cd=max(p.cd,p.duration*.72)
  let approach=move==='knee'&&pursue?clamp((dist-45)*17,0,1400):clamp((dist-reach+12)*8,0,620)
+ // Step into the uppercut after a confirmed jab. Contact still requires the fist.
+ if(kind==='up'&&pursue&&clock<e.linkUntil&&e.stun>0&&!e.flight&&!air&&dist<162&&dir*p.f>=0){
+  const gap=dist+clamp(e.dx*p.f*.072,0,24)-63
+  approach=max(approach,clamp(gap*14,0,910))
+  e.linkUntil=0
+ }
  p.dx=p.f*approach
  if(kind==='slam'&&e)p.v=e.v
  pendingBlow={...beginContact(kind,strength),pose:move,old,air,strength}
@@ -2284,7 +2293,7 @@ if(a===p){
 if(a.travelDash){advanceDash(d);continue}
 let dir=+!!keys.d-!!keys.a
 if((a.stun<=0||queue[0]?.k==="l"&&a.dash<=0)){if(a.anim>.04&&a.pose!=="dash")dir*=.23;if(force>0)dir*=.54;a.speed=((a.speed||0)-dir*395)*Math.exp(-d*(dir?27:34))+dir*395;a.x+=a.speed*d;a.run=a.speed/395;if(dir&&a.anim<=0)a.f=Math.sign(dir)
-if(queue.length&&(!pendingBlow||queue[0].k==='l')&&(a.cd<=0||queue[0].k==='w'||queue[0].k==='u'||queue[0].k==='l'&&a.dash<=0||'kirs'.includes(queue[0].k)&&a.cd<.094)){let input=queue.shift();act(input.k,input)}}
+if(moveReady(a)){let input=queue.shift();act(input.k,input)}}
 a.x=clamp(a.x,30,W-30)
 }else{
 if(lab)labPartner(a,d)
