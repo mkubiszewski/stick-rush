@@ -2,6 +2,8 @@
 
 ## 2026-12-23 · F03 · rywale
 
+**Integracja OK:** `07a76f1`, `feature/F03_rywale` → `feature/stick_rush_f03`. Powtórzono kontrolę diffu, składnię, F03, F02, F01, ślad, gesty, HUD, błysk, ofertę, G0 z offline 36, balans 6/6 oraz kombinacje z B02 i bez. Bez zmiany `main` i publikacji. Cofnięcie: `git revert 07a76f1` i G0.
+
 **Karta OK.** `?f03=1` → Pojedynek 2.2 · Rywale → lista na górze lub Arena testowa → wybór rywala. Bokser łączy trzy proste, Kickbokser po kopnięciu odchodzi i zmienia poziom, Zapaśnik rzuca przez blok, Berserker po szarży ma długą przerwę. Technik dostępny bez zmian zasad. Korekta 1: dłuższy rozbieg Berserkera; próba wydłużenia pamięci Zapaśnika nie usunęła zwycięstwa samym J (30:0). Korekta 2: cofnięto zmianę pamięci, przy chwycie rywala zablokowany prosty nie wypycha już gracza poza zasięg (0:37).
 
 `node tests/rivals.cjs` OK: 4 style × 4 zachowania × 2 strony × 30/60/120 Hz, bez audio i drgań, rewanż i powrót do Technika. Bezczynność i samo J przegrywają ze wszystkimi. Próba dodatkowa: automatyczna parada (odskok na chwyt) i wysokie kopnięcie wygrywają 100:0 z każdym nowym rywalem; ludzka ocena trudności otwarta. Obejrzano ruch w emulacji 844×389 Chrome 158, nie na fizycznym telefonie. G0, F01, F02, ślad, gesty, HUD, błysk, oferta, balans 6/6, kombinacje ±B02 OK. Po aktywacji offline 35 → 36, pauza i klasyczny trening OK.
