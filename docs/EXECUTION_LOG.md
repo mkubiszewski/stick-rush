@@ -8,6 +8,12 @@
 
 **Kontrakt A02:** przed zmianą nav 40×40 / 33×33 CSS px, w pionie wynik wchodzi na belkę, pomoc pod ULT; w poziomie ustawić napastnika pod prawymi akcjami. Po zmianie ≥44×44, etykiety i ostrzeżenie poza przyciskami w trzech pozycjach G1, także po obrocie. Bez zmian kamery i walki.
 
+**A01 · DONE (pomiar przeglądarkowy)** `8039a1a`. **A02 · DO WERYFIKACJI** `860b86f` (zielona integracja przeglądarkowa). `SHOTS=/tmp/rush-a02 node tests/hud.cjs` przed: m.in. 844 ostrzeżenie/ULT, pion pomoc/joystick i pomoc/ULT, za mała nawigacja. Po: 120/120 scen bez badanych przecięć (5 rozmiarów G1 × brak/lewe/prawe 44 px × 5/50/78/95% szerokości × dwa czasy zamachu). Nawigacja 44×44 CSS px, osobny wiersz tytułu w pionie, pomoc poza padem, pozycja znaku liczona po transformacji kamery. Kadry lokalne `hud-<szerokość>.png` w katalogach obu prób. Obrót 844→390 przy prawej ścianie podczas sygnału, L → parada (`/tmp/rush-a02/rotate2.png`). Bez zmian symulacji.
+
+**Zamknięcie 08:32 UTC:** na `feature/stick_rush_a01_a02` powtórzono diff, składnię JS i CJS, oba skrypty testowe: OK. 120 rAF mediana/p95 16,7/16,7 ms. Audio: 7 pomiarów, nie odsłuch. Offline po przeładowaniu OK. Aktualizacja 17→18 w tym samym profilu, dwie próby: przy natychmiastowym przeładowaniu widoczny stary HUD, po `controllerchange` i aktywacji nowy HUD offline, 16 zasobów, wynik kontrolny 321 zachowany. Nie zakładać, że sama obecność nowego cache oznacza aktywację. Nadal występują komunikaty bazowe i błąd sieci podczas pracy offline, bez wyjątku strony.
+
+Uruchomienie: `python3 -m http.server 8000 --bind 127.0.0.1`, kampania → pierwsze starcie. Cofnięcie A02: `git revert 860b86f` na integracji i ponowne G0. Brak zmian poza integracją. Nie wykonano próby fizycznego dotyku, Safari ani pełnego pomiaru kontrastu; przed zamknięciem G1 sprawdzić na urządzeniu obie orientacje, wycięcia i kontrast. Następna niezależna karta: A03. Zużycie kredytów nieznane.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola
