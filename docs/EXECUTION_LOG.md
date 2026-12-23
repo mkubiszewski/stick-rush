@@ -2,6 +2,12 @@
 
 ## 2026-12-23 · B01 · odbiór adaptera kampanii
 
+**B01 DONE · G0 i G2 web.** `feature/B01_special_windows` → `feature/stick_rush_b01`, `60d1de5`. Przed: hak, rzut przeciwnika i trzy ataki stworzeń odejmowały HP bez wpisu; ciężki cios miał wpis. Po: jeden kontakt w kroku utraty HP dla wszystkich sześciu przypadków, także po zmianie strony. Chwyt w kroku 1 i obrażenia w 24; przerwanie bez utraty HP. Blok, unik, odbicie, redukcja obrażeń i dwa sposoby uwolnienia mają osobne próby. Sygnały uderzeń zawierają materiał.
+
+**Dowód:** [instrukcja](QUALITY_GATES.md#b01--ślad-kampanii), `node tests/trace.cjs`: 30 referencji kampanii, 180 porównań, 12 prób granic Błysku i 12 prób aktywności ciosu (20% i 58% ±1 krok, wymuszony kontakt geometryczny). Niezmienny wynik przy 30/60/120 Hz prezentacji, bez odczytu, bez rysowania i po podwójnym rysowaniu. Karta i integracja: diff, składnia, gesty, test telefonu, HUD 120, Błysk 62 + 18 i 6 pudeł, wybór 48, arena, audio 7, dymny i offline OK. Chrome 158 Linux, integracja 120 rAF mediana/p95 16,7/16,7 ms, ostrzeżenia bazowe.
+
+**Aktualizacja:** lokalne przejście z `1f4df35` (cache 23) do 27, ten sam profil offline, rekord 321. W ruchu 844×390, emulowany dotyk, rzut z 65 jednostek z efektami oraz bez rysowania efektów, dźwięku i drgań: po 48 krokach 89 HP, wynik i combo 0, te same kroki chwytu i trafienia. Kadry `/tmp/b01-grab.jpg`. To nie jest G5 ani pełne przejście kampanii. Domyślnie stara kampania; diagnostyka tylko z `?b01=1`. Cofnięcie całego B01: na osobnej gałęzi odwróć kolejno `60d1de5`, `b909aff`, `111c957`, `4374da9`, nadaj nową wersję cache i powtórz G0.
+
 **Kontrakt:** czyste `c859e37`, G0 i 108 porównań OK. Do 45 minut i dwóch poprawek, wspólny limit 5000 Copilot AI Credits bez miernika. W kampanii `?b01=1` ustaw hak, chwyt i szarżę, wyłącz początkową ochronę. Oczekiwany jeden kontakt przy zmianie HP, żadnego przy przerwanym rzucie. Odróżnij obronę od obrażeń; sprawdź obie strony i granice aktywności ciosu ±1 krok. Porównaj z domyślną kampanią, również bez odczytu i przy zmiennym rysowaniu. Bez zmian balansu. Po zielonej integracji zgoda użytkownika na publikację B01 na `main`.
 
 ## 2026-12-23 · B01 · pocisk i parada
