@@ -48,6 +48,24 @@ function sharedMotion(scene){
  }finally{sparPose=original}
 }
 
+function reactionSample(side){
+ $('labMode').value='boxer';openLab(true)
+ const target=E[0]
+ target.f=side;target.x=p.x-side*110
+ const differences=[]
+ for(const zone of ['head','body','leg']){
+  const control={...target}
+  bodyReaction(target,zone,-side*360,360)
+  clock+=.06
+  const pose=sparPose(target),rest=sparPose(control)
+  differences.push([pose.head[0]-rest.head[0],pose[1]-rest[1],pose[15]-rest[15]])
+  clock+=.24
+  const settled=sparPose(target),expected=sparPose(control)
+  if([...settled,...settled.head,...settled.hip].join()!==[...expected,...expected.head,...expected.hip].join())throw Error('Reaction did not settle')
+ }
+ return differences
+}
+
 async function run(){
  const browser=await chromium.launch({executablePath:process.env.CHROME})
  try{
@@ -55,6 +73,11 @@ async function run(){
   await page.addInitScript({content:'window.requestAnimationFrame=()=>0'})
   await page.goto('http://127.0.0.1:8000/')
   await page.evaluate(()=>{mute=true;tactile=false})
+  for(const side of [-1,1]){
+   const [head,body,leg]=await page.evaluate(reactionSample,side)
+   assert.ok(head[0]<-6&&body[1]>5&&leg[2]<-5,'Distinct head, torso and knee reactions')
+  }
+  await page.evaluate(()=>$('leaveLab').click())
   for(const scene of ['campaign','daily','duel','arena-new','arena-old']){
    assert.deepEqual(await page.evaluate(sharedMotion,scene),[true,true],scene)
   }

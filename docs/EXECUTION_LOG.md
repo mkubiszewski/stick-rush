@@ -1,5 +1,11 @@
 # Dziennik produkcji
 
+## 2026-12-23 · M03 · reakcje na kontakt
+
+**Karta OK:** `tests/motion.cjs` przed: brak różnic po samym impulsie. Po: obie strony, trzy strefy i wygaszenie OK. Jedna korekta ogranicza wychylenie głowy w zwarciu. Chromium 1080×600, Fight Night → Bokser, J → K i odpowiedź: 145 klatek przy 30 Hz, porównano obraz w zwolnieniu, ślad HP, pozycji i szkieletów identyczny bajt w bajt. Ruch, F01–F05, ślad kampanii, G0 offline 41, kombinacje ±B02, składnia i diff OK. Bez próby na fizycznym telefonie.
+
+Kontrakt: czyste `e770ede`, G0 offline 40, ruch, składnia, diff i kombinacje ±B02 OK. Próba: ten sam impuls z obu stron, bez kroku fizyki. Po 60 ms głowa ma odskoczyć, tułów zgiąć się, po niskim trafieniu kolano ma się ugiąć; po 300 ms brak dodatkowej deformacji. Porównać przebieg wymiany przed i po. Jeden przyrost, do dwóch korekt w ramach limitu 5000 AI Credits (saldo niewidoczne), bez publikacji.
+
 ## 2026-12-23 · M02 · wspólny ruch walki
 
 **Integracja OK:** `5b75de5`, `feature/M02_wspolny_ruch` → `feature/stick_rush_m02` na bazie M01. Powtórzono diff, składnię, ruch, F01–F05, ślad (180 porównań), gesty, HUD (120 scen), błysk, ofertę, G0 offline 40, balans 6/6 i kombinacje ±B02. Cofnięcie M02: `git revert 5b75de5` i G0.

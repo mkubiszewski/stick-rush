@@ -217,6 +217,29 @@ function facingDistance(actor,scale){
  }
  return distance
 }
+const reactionCues=new WeakMap()
+function contactPose(actor,bones,distance){
+ const cue=reactionCues.get(actor)
+ if(!cue)return
+ const age=clock-cue.start
+ if(age<0||age>=.26)return
+ const snap=smooth(min(1,age/.045))*(1-smooth(clamp((age-.065)/.195,0,1)))
+ const amount=snap*cue.strength*(1-actor.support)
+ const away=cue.direction*actor.f*amount
+ if(cue.zone==='head'){
+  bones[0]+=6*away; bones[1]-=2*amount
+  bones.head[0]+=14*away; bones.head[1]-=5*amount
+ }else if(cue.zone==='body'){
+  bones.hip[0]+=6*away
+  bones[0]-=5*away; bones[1]+=8*amount
+  bones.head[0]=min(distance*.5-19,bones.head[0]-8*away); bones.head[1]+=13*amount
+ }else{
+  bones.hip[1]+=6*amount
+  bones[14]-=9*away; bones[15]-=10*amount
+  bones[16]+=13*away; bones[17]-=12*amount
+  bones[0]+=5*away; bones.head[0]+=7*away
+ }
+}
 function sparPose(actor,frame=null){
  const bones=actor.rig.slice(),beat=sparBeat(actor)
  beat.distance=facingDistance(actor,frame?.scale||1)
@@ -227,6 +250,7 @@ function sparPose(actor,frame=null){
  beat.stride=lab?.spar?0:clamp(abs(actor.run),0,1)*(1-beat.reach)
  sparTorso(actor,bones,beat,frame||actor)
  sparLegs(actor,bones,beat)
+ contactPose(actor,bones,beat.distance)
  sparArms(actor,bones,beat)
  return bones
 }
@@ -688,6 +712,7 @@ function labImpact(a,part,attack,vx,vy,attacker=p){
  return impulse
 }
 function bodyReaction(a,part,push,impulse){
+ if(impulse>0)reactionCues.set(a,{zone:part,start:clock,direction:Math.sign(push)||-a.f,strength:clamp(impulse/420,.46,1)})
  let s=a.spring
  const steady=usesInitiative()&&(a.fall>0||a.steadyUntil>clock)
  let local=push*a.f
