@@ -2,6 +2,12 @@
 
 ## 2026-12-23 · B01 · cios przeciwnika i lot
 
+**Drugi przyrost OK, B01 w toku.** `feature/B01_incoming_flight` → `feature/stick_rush_b01`, `111c957`, lokalnie. Przed: jab z 85 po wyłączeniu ochrony startowej zmniejszał HP do 92 bez kontaktu w śladzie; rzut i domino dawały sygnały w krokach 1 i 11 bez kontaktów. Po: `node tests/trace.cjs` 12 referencji, 72 porównania, trafienia zgodne z krokami zmian HP. Dodatkowo dwa cele jednego lotu bez powtórzeń i dwie fazy rzutu o ścianę. Dwie iteracje: rozdzielenie faz ściany i wydłużenie prób rzutu z 48 do 120 kroków, aby objąć także skrzynię i odbojnik.
+
+**Próba w ruchu:** Chrome 158, emulacja 844×390, rzut w prawo ze środka, drugi cel +148. Pierwsze odczyty po różnym czasie dały 97 i 148 pkt. Po synchronizacji na kroku 120, z efektami oraz bez rysowania efektów i sygnałów uderzenia: w obu próbach kontakty 1/11/52, HP 100/29/41, wynik 148, combo 3. Kadry `/tmp/b01-motion.jpg`. Nie jest to test sprzętowy.
+
+**Karta i integracja:** diff, składnia, ślad, gesty, próba telefonu, HUD 120, Błysk, wybór 48, arena, audio, dymny i offline OK, cache 25 w świeżym profilu. Integracja 120 rAF mediana/p95 16,7/16,8 ms, ostrzeżenia bazowe. Cofnięcie: `git revert 111c957` i G0. Pozostają m.in. pociski, specjalne reakcje, granice okien i izolacja losowości prezentacji.
+
 **Kontrakt:** czyste `1ac35c9`, G0 i ślad OK. Do 40 minut, dwie poprawki, wspólne 5000 Copilot AI Credits bez odczytu. W `?b01=1` ustaw jab w zasięgu oraz poza nim, następnie osobno puść chwyt w kierunku drugiego celu. Oczekiwane: jeden kontakt dla trafienia, zero dla pudła, osobne fazy rzutu i zderzenia, zgodność HP, combo i wyniku z kampanią w obu kierunkach przy 30/60/120 Hz. Bez zmiany fizyki.
 
 ## 2026-12-23 · B01 · ślad wejść i kontaktów gracza
