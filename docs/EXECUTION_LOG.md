@@ -2,6 +2,12 @@
 
 ## 2026-12-23 · B02 · inicjatywa w grupie
 
+**Pierwszy przyrost OK, B02 w toku.** `feature/B02_attack_lead` → `feature/stick_rush_b02`, `5af133d`, lokalnie. `node tests/balance.cjs`: kolos i partner po przeciwnych stronach, obaj 90 jednostek od gracza. Przed: partner zaczynał 301 ms za wcześnie, 53 wspólne kroki. Po: 0 wspólnych kroków, 122 ms symulacji przerwy z obu stron. Sprawdzone: kontra szermierza, flanka, tarcza, chwyt, zwolnienie po utracie HP prowadzącego, zakres i próba dnia. Jedna poprawka: wejście od krawędzi przed zamachem. W ruchu 844×390, emulacja, zmiana prowadzącego 0,75975 → 0,88175 s, `/tmp/b02-lead.jpg`.
+
+**Pomiar balansu, nie odbiór:** 720 kroków lub do rozwiązania spotkania. J co 180 ms kontra stały skrypt L → ruch → H od kroku 36 co 216 kroków. Rozwiązani/HP dla J: 1/100, 1/100, 2/100 dla obu postaw (środek, ściana, partner). Skrypt w B02: szermierz 1/100, 1/100, 1/80; kolos 0/100, 0/88, 1/92. Identycznie przy 30/60/120 Hz prezentacji. **0/6 wygranych skryptu, próg ≥4/6 niespełniony.** Pierwszy Błysk skryptu jest za wczesny dla ciężkiego zamachu. Następnie sprawdzić alternatywne sekwencje dopasowane do postaw, reakcje stref, koszt pudła i hitstop. Zachować próbę odniesienia. Czytelność po porażce bez HUD do weryfikacji z graczem.
+
+**Regresja karty i integracji:** diff, składnia, balans (inicjatywa), ślad 180, gesty, próba telefonu, HUD 120, Błysk, wybór 48, arena, audio, dymny i offline OK. Chrome 158 Linux, 120 rAF mediana/p95 16,7/16,7 ms, ostrzeżenia bazowe. Lokalna aktualizacja 27→28, ten sam profil offline, rekord 321 i jeden prowadzący po wejściu w kampanię. Cofnięcie: `git revert 5af133d` i G0. Bez publikacji.
+
 **Kontrakt:** czyste `36ebefd`, G0 i 180 porównań B01 OK. Do 45 minut, maks. dwie poprawki, wspólne 5000 Copilot AI Credits bez odczytu. Tylko lokalny wariant `?b02=1` w pierwszych trzech starciach kampanii. Przygotuj ciężki zamach i partnera po przeciwnej stronie. Nie zaczynaj drugiego zamachu w trakcie pierwszego ani przez 120 ms symulacji po jego zakończeniu. Sprawdź też kontrę, osłonę i flankę. Zmierz sześć ustawień z [projektu walki](COMBAT_DESIGN.md) przed strojeniem postaw. Bez zmian domyślnej kampanii, pojedynku, laboratorium i próby dnia.
 
 ## 2026-12-23 · B01 · odbiór adaptera kampanii
