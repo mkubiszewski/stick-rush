@@ -346,7 +346,10 @@ function prep(){jumpLock=evade=linkTime=0;
  scene('free',0);announce('RONIN   ×   VESPER',1.25)
 }
 const lerp=(a,b,u)=>a+(b-a)*u,smooth=u=>u*u*(3-2*u),ease=u=>1-(1-u)**3
-function strike(a,m,d=.19){a.anim=a.duration=d;a.pose=m}
+function strike(a,m,d=.19){
+ if(a===p)linkPose(a,m)
+ a.anim=a.duration=d;a.pose=m
+}
 function dust(x,y,n=22){
  for(let i=0;i<n;i++)shards.push({x,y,vx:random()*840-420,vy:-random()*650-100,s:random()*11+2,h:.55+random()*.62})
 }
@@ -2158,7 +2161,7 @@ let move=({up:'upper',slam:'slam',send:'cross',counter:'kick'})[kind]||(air?(air
 let weapon=p.weapon,reach=weapon?.reach||110
 if(kind==='light'&&seq===4){weapon=null;move='kick';reach=150}
 if(weapon&&(kind==='light'||kind==='send'))move='swing'
-pose(move,move==='swing'?weapon.delay+.045:kind==='light'?.158:.24)
+if(lab)pose(move,move==='swing'?weapon.delay+.045:kind==='light'?.158:.24)
 p.cd=max(weapon?.delay||0,kind==='light'?.119:kind==='up'?.185:.216)
 p.dx=p.f*(dist>reach?850:dist>reach-27?290:62)
 let strength=carry;carry=0

@@ -205,7 +205,7 @@ function sparArms(actor,bones,beat){
   const elbow=[(root+fist[0])/2-(front?1:14)*bend,(top+fist[1])/2+25*bend]
   bones.splice(joint,4,...elbow,...fist)
  }
- if(cover!==null)line(g,actor===p?'#168c86':'#c13923',5,bones[8]+11,cover-13,bones[8]+15,cover,bones[8]+11,cover+18)
+ bones.cover=cover
 }
 function facingDistance(actor,scale){
  if(lab?.spar)return abs(p.x-E[0].x)
@@ -240,6 +240,33 @@ function contactPose(actor,bones,distance){
   bones[0]+=5*away; bones.head[0]+=7*away
  }
 }
+const comboCues=new WeakMap()
+const comboMoves=new Set(['jab','cross','upper','kick','sweep','knee','slam'])
+function linkPose(actor,next){
+ const active=actor.anim>0&&actor.anim<actor.duration*.65&&actor.rig&&actor.hip
+ const allowed=active&&!actor.weapon&&actor.stun<=0&&!storm&&actor.look===actor.f
+ if(!allowed||!comboMoves.has(actor.pose)||!comboMoves.has(next)){
+  comboCues.delete(actor)
+  return
+ }
+ const previous=sparPose(actor)
+ comboCues.set(actor,{previous,next,face:actor.f})
+}
+function blendCombo(actor,bones){
+ const cue=comboCues.get(actor)
+ if(!cue||actor.pose!==cue.next||actor.f!==cue.face||actor.stun>0||actor.anim<=0)return
+ const phase=1-actor.anim/actor.duration
+ if(phase>=.32)return
+ const release=smooth(clamp(phase/.32,0,1))
+ const weight=smooth(clamp(phase/.22,0,1))
+ const from=cue.previous
+ bones.hip=sparBlend(from.hip,bones.hip,weight)
+ bones.head=sparBlend(from.head,bones.head,weight)
+ for(let joint=0;joint<bones.length;joint++){
+  const arm=joint>=2&&joint<10
+  bones[joint]=lerp(from[joint],bones[joint],arm?release:weight)
+ }
+}
 function sparPose(actor,frame=null){
  const bones=actor.rig.slice(),beat=sparBeat(actor)
  beat.distance=facingDistance(actor,frame?.scale||1)
@@ -252,6 +279,7 @@ function sparPose(actor,frame=null){
  sparLegs(actor,bones,beat)
  contactPose(actor,bones,beat.distance)
  sparArms(actor,bones,beat)
+ blendCombo(actor,bones)
  return bones
 }
 function sparCamera(){
@@ -481,6 +509,8 @@ function drawLab(){
   labStatus(a)
   g.save();g.translate(a.x,F-a.y-52);g.scale(a.f,1)
   const bones=sparPose(a)
+  const cover=bones.cover
+  if(cover!==null)line(g,a===p?'#168c86':'#c13923',5,bones[8]+11,cover-13,bones[8]+15,cover,bones[8]+11,cover+18)
   if(lab.match&&lab.result)fightPose(a,bones)
   if(lab.profile&&a!==p)col=lab.profile.color
   if(a.hp<=0)g.globalAlpha=.32

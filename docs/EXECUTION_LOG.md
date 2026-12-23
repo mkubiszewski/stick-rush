@@ -1,5 +1,11 @@
 # Dziennik produkcji
 
+## 2026-12-23 · M04 · przejścia w serii
+
+**Karta OK:** Chromium, Bokser, J → K: skok pięści w kroku 1/120 s z 28,62 do 0,32 jednostki; po zmianie obie strony 0,32, pełny wyprost bez różnicy, rywal 73 HP. Jedna korekta: ujemny licznik ogłuszenia nie blokuje przejścia. Obejrzano serię w zwolnieniu, 145 klatek 1080×600 przy 30 Hz: ślad HP, pozycji i szkieletów identyczny bajt w bajt. Ruch, F01–F05, ślad kampanii, G0 offline 42, kombinacje ±B02, składnia i diff OK. Bez próby na fizycznym telefonie.
+
+Kontrakt: czyste `9772df4`, G0 offline 41, ruch, składnia, diff i kombinacje ±B02 OK. Bokser, J → K po 1/6 s: ograniczyć skok pięści na granicy ciosów do 6 jednostek w kroku 1/120 s, wygasić przejście przed pełnym wyprostem, zachować ślad fizyki. Obie strony, bez nowych wejść. Jeden przyrost, do dwóch korekt w pozostałym budżecie 5000 AI Credits (saldo niewidoczne). Zgoda na push M03 i M04 po integracji.
+
 ## 2026-12-23 · M03 · reakcje na kontakt
 
 **Integracja OK:** `d1272fc`, `feature/M03_reakcje` → `feature/stick_rush_m03`. Powtórzono diff, składnię, ruch, F01–F05, ślad (180 porównań), gesty, HUD (120 scen), błysk, ofertę, G0 offline 41, balans 6/6 i kombinacje ±B02. Bez zmian main i publikacji. Cofnięcie: `git revert d1272fc` i G0.

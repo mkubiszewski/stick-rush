@@ -66,6 +66,25 @@ function reactionSample(side){
  return differences
 }
 
+function combination(side){
+ $('labMode').value='boxer';openLab(true)
+ if(side<0)for(const body of [p,E[0]]){
+  body.x=W-body.x;body.lastX=body.x;body.f*=-1
+ }
+ const tap=key=>{combatInput(key,'start');combatInput(key,'end')}
+ tap('j')
+ for(let step=0;step<20;step++)tick(1/120)
+ const before=sparPose(p)
+ if(p.pose!=='jab'||!lab.attack?.linked)throw Error('Missing jab')
+ tap('k');tick(1/120)
+ if(p.pose!=='kick')throw Error('Missing kick')
+ const after=sparPose(p)
+ const jump=Math.hypot(after[8]-before[8],after[9]-before[9])
+ for(let step=0;step<21;step++)tick(1/120)
+ const peak=sparPose(p),single=sparPose({...p})
+ return {jump,extension:peak[16]-single[16],hp:E[0].hp}
+}
+
 async function run(){
  const browser=await chromium.launch({executablePath:process.env.CHROME})
  try{
@@ -74,6 +93,9 @@ async function run(){
   await page.goto('http://127.0.0.1:8000/')
   await page.evaluate(()=>{mute=true;tactile=false})
   for(const side of [-1,1]){
+   const series=await page.evaluate(combination,side)
+   console.log('J → K',side,series)
+   assert.ok(series.jump<=6&&series.extension===0&&series.hp<91)
    const [head,body,leg]=await page.evaluate(reactionSample,side)
    assert.ok(head[0]<-6&&body[1]>5&&leg[2]<-5,'Distinct head, torso and knee reactions')
   }
