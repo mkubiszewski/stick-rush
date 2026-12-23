@@ -1,5 +1,9 @@
 # Dziennik produkcji
 
+## 2026-12-23 · B02 · sylwetka w gardzie
+
+**Kontrakt:** czyste `787668b`, G0 OK. W próbie bez HUD z 10 HP przy cofnięciu broni tylne kolano zbliża się do podłoża, zawodnicy wyglądają jakby klęczeli. Porównać te same klatki przed i po: wyższa miednica i wyraźne podudzie przy obciążeniu obu stóp. Bez zmiany symulacji, punktów kontaktu, podcięcia, upadku i poddania. Do 25 minut, dwie poprawki, wspólny limit kredytów bez miernika.
+
 ## 2026-12-23 · B02 · postawy i kontakt
 
 **DO WERYFIKACJI — bez scalenia do main.** `feature/B02_stances` → `feature/stick_rush_b02`, `1d42ce1`. Przy `?b02=1` w trzecim starciu kolos zastępuje jednego przeciwnika. Szermierz traci gardę po obejściu lub rozbrojeniu, kolos po podcięciu lub chybieniu młotem (550 ms). Blok: 22 ms, bez sumowania pauz. Pudło: 110/280 ms wyhamowania. Ochrona podpory przez 320 ms po wstaniu.

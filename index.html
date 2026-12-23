@@ -2350,6 +2350,11 @@ function sash(a,x,y,flight,run,tint){
  poly(g,tint,upper.concat(lower))
 }
 
+function standingPose(actor,pose,flight,run){
+ if(!usesInitiative()||actor.dead||actor.spared||actor.offer>0||actor===grab||actor.stun>0)return 0
+ if(pose&&!['ready','jab','cross','swing'].includes(pose))return 0
+ return (1-flight)*(1-run)*(1-actor.support)
+}
 function fighter(a,s=1,dt=deltaFrame,simulate=false){
 if(a.beast)return monster(a)
 const modern=lab?lab.modern:!storm&&a.ttl===undefined&&(mode==='play'||mode==='pause')
@@ -2533,11 +2538,19 @@ if(!ghost&&(hero||boss||a.mirror))sash(a,x,y,flight,run,hue)
 if(power>.04&&hero&&!dash&&(kick||slam||up||pose==='swing')){
 g.save();g.globalAlpha*=power*.52;g.scale(1,up?-1:1)
 for(let i=0;i<3;i++){g.beginPath();g.strokeStyle=i===0?'#fff5c3':red;g.lineWidth=i?3:6;g.arc(0,-22,(kick||slam?101:86)+i*7,-1.55+i*.36+u*1.6,.02+i*.24+u*1.55);g.stroke()}g.restore()}
+const standing=modern?standingPose(a,pose,flight,run):0
+hipsY-=standing*clamp(hipsY+6,0,16)
 for(let i of [10,14,2,6]){
  let leg=i>6,bx=leg?hipsX:x,by=leg?hipsY:y,ex=rig[i+2],ey=rig[i+3]
+ let jointX=rig[i],jointY=rig[i+1]
+ if(leg&&standing){
+  const bend=i===10?.1:.19
+  jointX=lerp(jointX,(bx+ex)/2+(ey-by)*bend,standing)
+  jointY=lerp(jointY,(by+ey)/2-(ex-bx)*bend,standing)
+ }
  let shade=a.mirror?'#e4c8be':(i===10||i===2)&&(a.wind<=0||a.wind>.13)?(hero?'#37202c':'#452431'):body
- line(g,shade,leg?14:11,bx,by,rig[i],rig[i+1])
- line(g,shade,leg?11:9,rig[i],rig[i+1],ex,ey)
+ line(g,shade,leg?14:11,bx,by,jointX,jointY)
+ line(g,shade,leg?11:9,jointX,jointY,ex,ey)
  if(leg){line(g,shade,8,ex-2,ey,ex+10,ey+1)}
  else{dot(g,ex,ey,6.6,shade);line(g,hue,2.4,lerp(ex,rig[i],.26)-1,lerp(ey,rig[i+1],.26),lerp(ex,rig[i],.26)+1,lerp(ey,rig[i+1],.26))}
 }
