@@ -1,5 +1,9 @@
 # Dziennik produkcji
 
+## 2026-12-23 · A03 · próba na telefonie
+
+**Kontrakt:** `47b447b`, czysta baza po G0. Do 25 minut, maks. dwie poprawki, wspólny limit 5000 Copilot AI Credits bez odczytu. Przed: `tests/touch.html` 404, test CDP wymaga komputera. Po: w Safari bez konsoli sprawdź obrót i pauzę z ruchem oraz ładowaniem, następnie pojedynczy ATAK. Sam obrót bez gestu nie zalicza próby. Bez zmian aplikacji, zależności ani cache.
+
 ## 2026-12-23 · A03 · obrót podczas gestu
 
 **G1 web OK, DO WERYFIKACJI na iPhonie** · `fix/A03_rotation` → `feature/stick_rush_rotation`, `c33f604`. Przed: po obrocie 667×375 → 375×667 ruch i ładowanie nadal aktywne, jedna klasa `down`. Po jednej poprawce: `node tests/gestures.cjs` 20 wcześniejszych cykli i 4 obroty z dwoma kontaktami OK, zmiana wysokości o 5 px zachowuje gest. Na karcie i integracji: HTTP na porcie 8001 (zamiast 8000 w adresach testów), diff, składnia, HUD 120, Błysk, wybór 48, arena, audio 7, dymny i offline OK. Integracja: 120 rAF mediana/p95 16,7/16,7 ms, ostrzeżenia jak A01.
