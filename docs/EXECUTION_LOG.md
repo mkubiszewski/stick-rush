@@ -2,6 +2,10 @@
 
 ## 2026-12-23 · A03 · obrót podczas gestu
 
+**G1 web OK, DO WERYFIKACJI na iPhonie** · `fix/A03_rotation` → `feature/stick_rush_rotation`, `c33f604`. Przed: po obrocie 667×375 → 375×667 ruch i ładowanie nadal aktywne, jedna klasa `down`. Po jednej poprawce: `node tests/gestures.cjs` 20 wcześniejszych cykli i 4 obroty z dwoma kontaktami OK, zmiana wysokości o 5 px zachowuje gest. Na karcie i integracji: HTTP na porcie 8001 (zamiast 8000 w adresach testów), diff, składnia, HUD 120, Błysk, wybór 48, arena, audio 7, dymny i offline OK. Integracja: 120 rAF mediana/p95 16,7/16,7 ms, ostrzeżenia jak A01.
+
+Chrome 158 z emulacją dotyku, aktywacja cache 22→23, offline rekord 321, działający zegar 844×390 → 390×844: zero aktywnych gestów i pusta kolejka po puszczeniu (`/tmp/a03-rotation.png`). Na iPhonie w Safari powtórz kontrakt w obu kierunkach z wibracjami oraz bez, również pauzę z A03. Bez potwierdzenia urządzenia nie zamykam A03 ani nie rozpoczynam B01. Cofnięcie: `git revert c33f604` i G0. Bez publikacji; kredyty bez odczytu.
+
 **Kontrakt:** `0353df8`, czysta baza, G0 i gesty OK. Do 25 minut, maks. dwie poprawki, wspólny limit 5000 Copilot AI Credits bez odczytu. Trzymaj ruch i ATAK przez 0,35 s, obróć ekran, przesuń i puść stare kontakty. Oczekiwane: brak ruchu, ładowania, klas `down` i zleconego ataku; następny dotyk daje jeden cios. Zmiana wysokości bez obrotu nie powinna przerywać gestu.
 
 ## 2026-12-23 · A05 · wybór po paradzie
