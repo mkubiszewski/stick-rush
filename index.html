@@ -232,6 +232,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='pl
 function actor(x,type=0){let hp=[100,78,100,340][type];return {x,type,hp,max:hp,y:0,v:0,dx:0,f:type?-1:1,cd:0,inv:0,stun:0,wind:0,pose:'',anim:0,run:0,dash:0,step:0,...bodyPhysics([75,82,89,132][type])}}
 function screen(m){
 if(lab?.result)return
+for(const cancel of activeGestures)cancel()
 replay.show(m)
 $('daily').hidden=m!=='menu'
 $('quit').hidden=lab||!['pause','lost'].includes(m)
@@ -1389,9 +1390,17 @@ stick.style.left=clamp(e.clientX-r,0,z.width-2*r)+'px';stick.style.top=clamp(e.c
 b=stick.getBoundingClientRect();baseX=b.left+b.width/2;baseY=b.top+b.height/2;radius=b.width*.31
 steer(e)}
 zone.onpointermove=steer;zone.onpointerup=zone.onpointercancel=zone.onlostpointercapture=e=>{if(joy===e.pointerId)resetStick()}
+const activeGestures=new Set()
 for(let el of pad.querySelectorAll('button')){
 let key=el.dataset.k,sx,sy,swiped,activePointer=null
 let surface=key==='j'&&switchTap?$('attackZone'):el
+function finishGesture(cancel=true){
+ const owner=activePointer
+ activePointer=null;activeGestures.delete(finishGesture)
+ el.classList.remove('down')
+ if(!swiped)releaseKey(key,cancel)
+ if(surface.hasPointerCapture(owner))surface.releasePointerCapture(owner)
+}
 surface.onpointermove=e=>{
 if(activePointer!==e.pointerId||key!=='j'||swiped||!surface.hasPointerCapture(e.pointerId)&&e.target!==motor)return
 let x=e.clientX-sx,y=e.clientY-sy
@@ -1401,14 +1410,16 @@ let k=abs(x)>abs(y)?'i':y<0?'r':'s'
 queue=[];press(k);keys[k]=false
 }
 surface.onpointerdown=e=>{
+ if(activePointer!==null)return
  if(e.target!==motor){e.preventDefault();surface.setPointerCapture(e.pointerId)}
  activePointer=e.pointerId;sx=e.clientX;sy=e.clientY;swiped=false
+ activeGestures.add(finishGesture)
  el.classList.add('down');press(key)
  if(key==='j'&&!switchTap)buzz(1)
 }
 surface.onlostpointercapture=surface.onpointercancel=surface.onpointerup=e=>{
  if(activePointer!==e.pointerId)return
- activePointer=null;el.classList.remove('down');releaseKey(key,e.type!=='pointerup')
+ finishGesture(e.type!=='pointerup')
 }
 }
 function burst(x,y,col,n){for(let i=0;i<n;i++){let a=random()*6.28,s=100+random()*600;fx.push({x,y,vx:cos(a)*s,vy:sin(a)*s,col,l:.12+random()*.24})}}

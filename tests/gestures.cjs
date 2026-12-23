@@ -1,0 +1,128 @@
+const assert = require('node:assert/strict')
+const {chromium} = require('playwright-core')
+
+async function setup(page) {
+  await page.goto('http://127.0.0.1:8000/')
+  await page.evaluate(() => {
+    window.requestAnimationFrame = () => 0
+    start(); $('pathA').click(); $('pathA').click()
+  })
+  const session = await page.context().newCDPSession(page)
+  const contacts = new Map()
+  async function send(type) {
+    await session.send('Input.dispatchTouchEvent',{type,touchPoints:[...contacts.values()]})
+  }
+  return {
+    async down(id,selector,offset=0) {
+      const box = await page.locator(selector).boundingBox()
+      contacts.set(id,{id,x:box.x+box.width/2+offset,y:box.y+box.height/2})
+      await send('touchStart')
+    },
+    async move(id,distance) {
+      contacts.get(id).x += distance
+      await send('touchMove')
+    },
+    async up(id) {
+      const contact = contacts.get(id)
+      contacts.delete(id)
+      await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[contact]})
+    },
+    async cancel() {
+      contacts.clear()
+      await send('touchCancel')
+    }
+  }
+}
+
+async function checkIdle(page,expected=[]) {
+  const state = await page.evaluate(() => ({
+    movement:joy!==null || !!keys.a || !!keys.d,
+    attack:charging || !!keys.j || heldTime!==0 || force!==0,
+    down:document.querySelectorAll('#pad .down').length,
+    actions:queue.splice(0).map(action => action.k)
+  }))
+  assert.deepEqual(state,{movement:false,attack:false,down:0,actions:expected})
+}
+
+async function owner(page,input) {
+  await input.down(1,'#punch')
+  await page.evaluate(() => drive(.35))
+  await input.down(2,'#punch',12)
+  await input.up(2)
+  assert.deepEqual(await page.evaluate(() => [charging,heldTime,punch.classList.contains('down')]),[true,.35,true])
+  await input.up(1)
+  await checkIdle(page,['q'])
+  await input.down(1,'#punch')
+  await input.down(2,'#punch',12)
+  await input.up(1)
+  await checkIdle(page,['j'])
+  await input.up(2)
+  await checkIdle(page)
+  await input.down(1,'#stick',25)
+  await input.down(2,'#punch')
+  await input.up(2)
+  assert.ok(await page.evaluate(() => keys.d && joy!==null))
+  await input.up(1)
+  await checkIdle(page,['j'])
+}
+
+async function pauseGesture(page,input) {
+  await input.down(1,'#stick',25)
+  await input.down(2,'#punch')
+  assert.ok(await page.evaluate(() => { drive(.35); return keys.d && charging && force>0 }))
+  await page.evaluate(() => pause.click())
+  await checkIdle(page)
+  await page.evaluate(() => go.click())
+  await input.move(2,35)
+  await input.move(1,-35)
+  await input.up(1)
+  await input.up(2)
+  await checkIdle(page)
+}
+
+async function interruptions(page,input) {
+  await input.down(1,'#punch')
+  await input.move(1,32)
+  await input.move(1,32)
+  await input.up(1)
+  await checkIdle(page,['i'])
+  await input.down(1,'#punch')
+  await input.down(2,'#stick',25)
+  await input.cancel()
+  await checkIdle(page)
+  await page.evaluate(() => punch.addEventListener('gotpointercapture',event => {
+    punch.releasePointerCapture(event.pointerId)
+  },{once:true}))
+  await input.down(1,'#punch')
+  await input.move(1,3)
+  await input.move(1,4)
+  await checkIdle(page)
+  await input.up(1)
+  await checkIdle(page)
+  await input.down(1,'#punch')
+  await input.up(1)
+  await checkIdle(page,['j'])
+}
+
+async function run() {
+  const browser = await chromium.launch({executablePath:process.env.CHROME})
+  try {
+    const page = await browser.newPage({hasTouch:true})
+    const errors = []
+    page.on('pageerror',error => errors.push(error.message))
+    const input = await setup(page)
+    for (const [width,height] of [[667,375],[844,390],[390,844],[430,932]]) {
+      await page.setViewportSize({width,height})
+      await page.evaluate(() => resize())
+      for (let cycle=0; cycle<5; cycle++) {
+        await owner(page,input)
+        await pauseGesture(page,input)
+        await interruptions(page,input)
+      }
+      console.log(width,height,'OK')
+    }
+    assert.deepEqual(errors,[])
+  } finally { await browser.close() }
+}
+
+run().catch(error => { console.error(error); process.exitCode=1 })
