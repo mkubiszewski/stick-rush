@@ -11,9 +11,15 @@ function prepare(side,distance) {
 }
 
 function scenario({action,rate,repeat,observe,side,distance}) {
+  window.effectSample=rate===30?.01:rate===120?.99:null
   prepare(side,distance)
-  const incoming=action==='jab',throwing=action==='throw'
-  if (incoming) {
+  const throwing=action==='throw'
+  const input=['jab','throw','stone','miss'].includes(action)?null:action
+  if (['stone','miss','l'].includes(action)) {
+    p.inv=0
+    stones=[{owner:E[0],x:p.x+side*distance,y:F-88,age:0,dx:side*(action==='miss'?630:-630)}]
+  }
+  if (action==='jab') {
     p.inv=0
     Object.assign(E[0],{wind:.14,windMax:.5,move:'jab',reach:161,travel:47,stun:0,originX:E[0].x,aimX:p.x})
   }
@@ -30,7 +36,7 @@ function scenario({action,rate,repeat,observe,side,distance}) {
   try {
     const steps=throwing?120:48
     for (let step=1;step<=steps;step++) {
-      if (!incoming && !throwing && step<=2) combatInput(action,step===1?'start':'end')
+      if (input && step<=2) combatInput(input,step===1?'start':'end')
       tick(1/120)
       if (![p,...E].every(actor=>[actor.x,actor.y,actor.hp,actor.v,actor.dx].every(Number.isFinite))) throw Error('invalid actor')
       const after=health()
@@ -40,16 +46,41 @@ function scenario({action,rate,repeat,observe,side,distance}) {
       if (!observe) continue
       const frame=combatTrace.read()
       if (frame.tick!==step || frame!==combatTrace.read()) throw Error('unstable step')
-      const values=[frame,frame.intents,frame.contacts,frame.cues,...frame.intents,...frame.contacts,...frame.cues]
+      const groups=[frame.intents,frame.contacts,frame.reactions,frame.cues]
+      const values=[frame,...groups,...groups.flat()]
       if (!values.every(Object.isFrozen)) throw Error('mutable trace')
       if (frame.contacts.some(contact=>!Object.isFrozen(contact.point)||![contact.attackId,contact.impulse,...contact.point].every(Number.isFinite))) throw Error('contact')
       if (frame.cues.some(cue=>!Object.isFrozen(cue.worldPoint))) throw Error('cue')
-      if (frame.intents.length || frame.contacts.length || frame.cues.length) {
+      if (groups.some(group=>group.length)) {
         trace.push({...frame,intents:frame.intents.map(({atMs,...intent})=>intent)})
       }
     }
-    return {outcome:{changes,health:health(),score,combo,sounds},trace}
+    return {outcome:{changes,health:health(),score,combo,sounds,blocks:E[0].blocks||0,energy,stonesLeft:stones.length},trace}
   } finally { playImpact=original }
+}
+
+function parryWindows() {
+  let count=0
+  for (const side of [-1,1]) for (const source of ['stone','jab']) for (const offset of [-1,0,1]) {
+    prepare(side,90)
+    p.x=W/2
+    const enemy=E[0]
+    enemy.x=p.x+side*90
+    const rock={owner:enemy,x:p.x+side*(158+offset*630/120),y:F-88,age:0,dx:-side*630}
+    if (source==='stone') stones=[rock]
+    else Object.assign(enemy,{move:'jab',wind:.29+offset/120})
+    const expected=source==='stone'?offset<0:offset<=0
+    pathRun.hud(); pathRun.hud(); combatTrace.finish()
+    const preview=combatTrace.read()
+    if (rock.spent || preview.reactions.length || preview.contacts.length) throw Error('preview resolved threat')
+    act('l'); act('l'); combatTrace.finish()
+    const {contacts,reactions}=combatTrace.read()
+    if (contacts.length || reactions.length!==Number(expected) || (enemy.blocks||0)!==Number(expected)) throw Error(`${source} ${side} ${offset}`)
+    if (expected && (reactions[0].source!==source || reactions[0].tick!==2)) throw Error('reaction source')
+    if (!!rock.spent!==(source==='stone' && expected)) throw Error('stone consumption')
+    count++
+  }
+  return count
 }
 
 function boundaries() {
@@ -90,14 +121,26 @@ function boundaries() {
 function checkTrace({trace,outcome},action,distance) {
   const contacts=trace.flatMap(frame=>frame.contacts)
   const cues=trace.flatMap(frame=>frame.cues)
-  const inputs=['jab','throw'].includes(action)?[]:[[action,'start'],[action,'end']]
+  const reactions=trace.flatMap(frame=>frame.reactions)
+  const inputs=['jab','throw','stone','miss'].includes(action)?[]:[[action,'start'],[action,'end']]
   assert.deepEqual(trace.flatMap(frame=>frame.intents).map(intent=>[intent.action,intent.phase]),inputs)
   assert.deepEqual(cues.map(cue=>cue.strength),outcome.sounds)
   assert.equal(new Set(cues.map(cue=>cue.eventId)).size,cues.length)
   assert.equal(new Set(contacts.map(contact=>`${contact.attackId}:${contact.targetId}`)).size,contacts.length)
-  if (distance===300) {
+  if (action==='l') {
+    assert.deepEqual(reactions,[{tick:1,kind:'parry',targetId:1,source:'stone'}])
+    assert.deepEqual([outcome.blocks,outcome.stonesLeft,outcome.health[0]],[1,0,100])
+    assert.equal(cues.length,0)
+  } else assert.deepEqual(reactions,[])
+  if (distance===300 || action==='miss' || action==='l') {
     assert.deepEqual(outcome.changes,[])
     return assert.equal(contacts.length,0)
+  }
+  if (action==='stone') {
+    assert.deepEqual(outcome.health,[91,75,75])
+    assert.equal(outcome.stonesLeft,0)
+    assert.deepEqual(contacts.map(hit=>[hit.tick,hit.material,hit.impulse]),[[15,'stone',321]])
+    assert.deepEqual(outcome.changes,[[15,91,75,75]])
   }
   if (action==='jab' || action==='throw') {
     const count=action==='jab'?1:3
@@ -142,10 +185,16 @@ async function run() {
     const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true})
     const errors=[]
     page.on('pageerror',error=>errors.push(error.message))
-    await page.addInitScript({content:`window.requestAnimationFrame=()=>0;window.prepare=${prepare.toString()}`})
+    await page.addInitScript(()=>{
+      window.requestAnimationFrame=()=>0
+      const sample=Math.random
+      Math.random=()=>window.effectSample??sample()
+    })
+    await page.addInitScript({content:`window.prepare=${prepare.toString()}`})
     const base='http://127.0.0.1:8000/'
     const fixtures=[]
-    for (const side of [-1,1]) for (const [action,distance] of [['k',52],['k',300],['i',52],['jab',85],['jab',300],['throw',148]]) fixtures.push({side,action,distance})
+    const cases=[['k',52],['k',300],['i',52],['jab',85],['jab',300],['throw',148],['stone',100],['miss',100],['l',100]]
+    for (const side of [-1,1]) for (const [action,distance] of cases) fixtures.push({side,action,distance})
     await page.goto(base)
     for (const fixture of fixtures) {
       fixture.original=(await page.evaluate(scenario,{...fixture,rate:60,repeat:1})).outcome
@@ -153,6 +202,7 @@ async function run() {
     assert.ok(await page.evaluate(()=>combatTrace===null))
     await page.goto(base+'?b01=1')
     await checkDevices(page)
+    assert.equal(await page.evaluate(parryWindows),12)
     assert.deepEqual(await page.evaluate(boundaries),[['touch',42,'start'],['touch',42,'cancel']])
     for (const fixture of fixtures) {
       let reference

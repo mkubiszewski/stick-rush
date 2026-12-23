@@ -1,5 +1,9 @@
 # Dziennik produkcji
 
+## 2026-12-23 · B01 · pocisk i parada
+
+**Kontrakt:** czyste `b291c33`, G0 i 72 porównania OK. Do 35 minut, dwie poprawki, wspólne 5000 Copilot AI Credits bez odczytu. W `?b01=1` wypuść kamień z obu stron przy wyłączonej ochronie startowej. Trafienie ma dać jeden kontakt i −9 HP, skuteczny Błysk jedną reakcję bez obrażeń, odczyt HUD ani pudło żadnego zdarzenia walki. Sprawdź ±1 krok wokół 158 jednostek i 0,29 s, porównaj z kampanią przy 30/60/120 Hz bez zmiany okien i kolejności rozliczania.
+
 ## 2026-12-23 · B01 · cios przeciwnika i lot
 
 **Drugi przyrost OK, B01 w toku.** `feature/B01_incoming_flight` → `feature/stick_rush_b01`, `111c957`, lokalnie. Przed: jab z 85 po wyłączeniu ochrony startowej zmniejszał HP do 92 bez kontaktu w śladzie; rzut i domino dawały sygnały w krokach 1 i 11 bez kontaktów. Po: `node tests/trace.cjs` 12 referencji, 72 porównania, trafienia zgodne z krokami zmian HP. Dodatkowo dwa cele jednego lotu bez powtórzeń i dwie fazy rzutu o ścianę. Dwie iteracje: rozdzielenie faz ściany i wydłużenie prób rzutu z 48 do 120 kroków, aby objąć także skrzynię i odbojnik.

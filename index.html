@@ -885,6 +885,7 @@ function advanceStones(d){
  b.age+=d;b.x+=b.dx*d;b.y=F-88+40*b.age*b.age
  if(abs(b.x-p.x)<23&&b.y<F-p.y&&b.y>F-p.y-136&&p.inv<=0){
  b.spent=true;p.hp-=9;p.stun=.16;p.inv=.59;p.dx=Math.sign(b.dx)*321;combo=seq=0
+ combatTrace?.contact(combatTrace.nextAttack(),p,'body',[b.x,b.y],abs(p.dx),'stone')
  if(grab){grab.stun=.32;grab=null;grabCD=.56}
  recoil(p,14);spray(p,Math.sign(b.dx),1);impact(p.x,b.y,2,Math.sign(b.dx))
  }
@@ -2069,7 +2070,7 @@ p.f=Math.sign(e.x-p.x)||f;p.v=e.v;lock=e;follow=.53
 if(dodge){
  if(threat?.rock)threat.rock.spent=true
  counter=.46;p.inv=.48;energy=min(100,energy+12);announce('KONTRA!');dodge.wind=0;dodge.stun=.46
- if(!lab){mark=dodge;pathRun.parry(dodge)}
+ if(!lab){mark=dodge;pathRun.parry(dodge);combatTrace?.parry(dodge,threat.rock)}
 }
 }else{p.f=dir||p.f;if(lab)vanish(p.x+p.f*210,p.y);else beginDash(p.x+p.f*210,p.y)}
 pose('dash',.13);boom(570,.17);return}
