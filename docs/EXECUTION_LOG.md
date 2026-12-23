@@ -1,5 +1,13 @@
 # Dziennik produkcji
 
+## 2026-12-23 · F01 · prototyp pojedynku
+
+**Karta OK.** Arena testowa → Pojedynek 2.0 lub `?f01=1` → Pojedynek 2.0. A/D ruch, W skok, J prosty (przytrzymanie: mocny), K kopnięcie (w locie: atak w dół), R/S wybicie/podcięcie (na dotyku gest pięścią w górę/dół), L garda. Parada przez pierwsze 150 ms, potem niski cios omija blok. Rewanż przyciskiem lub Enter. Bez chwytu i drabinki w tym prototypie.
+
+Korekta 1: samo S wygrywało bez strat, rywal teraz broni powtórek. Korekta 2: odstęp podpowiedzi na dotyku, pamięć powtórki 1,6 s i dłuższe kopnięcie. Próba skrócenia prostego odrzucona (56 vs 62 HP po odbiciu stron). `node tests/sparring.cjs`: 30/60/120 Hz, obie strony, bez audio i wibracji; spam J i S przegrywa (rywal 82 i 88 HP), zmienne J/S wygrywa (100 HP); J→K 27 obrażeń, kontra 18, okno ±1 krok, pudło, lot i rewanż OK. To porównanie stałych wejść, nie ocena frajdy. Ruch obejrzany w Chrome 158, emulacja 844×389, bez potwierdzenia na urządzeniu. G0, ślad, gesty, HUD, błysk, oferta, balans 6/6 i kombinacje z B02 i bez OK. Offline 33→34 sprawdzony po przejęciu strony przez nowy worker; wcześniejsze odświeżenie podczas instalacji wciąż ładowało starą wersję.
+
+Kontrakt przed zmianą: `f7d67bb`, czysty main, składnia, diff i G0 z offline 33 OK. Próba porażki: na Arenie kolejne J automatycznie wybierają trzy różne ruchy, L wykonuje doskok zamiast zatrzymać cios. W osobnym pojedynku J ma być zawsze prostym, K kopnięciem, L gardą z krótką paradą. Po bloku rywala można zmienić poziom ataku lub przełamać gardę zamiast powtarzać J. Jeden rywal, rewanż, bez zmian kampanii. Budżet: jeden przyrost, do dwóch korekt, cel do 25% pozostałych AI Credits (brak odczytu salda, bez przeliczania na tokeny).
+
 ## 2026-12-23 · B02 · sylwetka w gardzie
 
 **Poprawka OK:** `217756d`, `fix/B02_standing_guard` → `feature/stick_rush_b02`. Rysowanie unosi biodra i prostuje tylną nogę, bez zapisu do szkieletu symulacji. Porównanie klatek 2/9/15 i 2/14/26 w `/tmp/b02-compare.jpg`, podgląd w ruchu `/tmp/stick-rush-stance.gif`. Przy zamachu kolano nie dotyka już podłoża, stopy pozostają na miejscu. Tak jak przed zmianą porażka przy 10 HP po 18/30 ujęciach, HP przeciwników 82/133. Na karcie i integracji: diff, składnia, G0 z offline 30, ślad 180 bez flagi i 180 z flagą, balans 6/6 OK. Chrome 158 Linux, rAF 16,7/16,7 ms, ostrzeżenia bazowe. Zgoda na push do main dotyczy wariantu `?b02=1`; ocena czytelności przez gracza nadal otwarta. Cofnięcie poprawki: `git revert 217756d` i G0.

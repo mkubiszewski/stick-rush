@@ -136,7 +136,7 @@ nav button[aria-pressed=false]::after{content:'';position:absolute;left:8px;top:
 <div id=labBar hidden>
 <button id=engine></button><button id=resetLab>RESET</button><button id=leaveLab>MENU</button>
 <select id=labCount aria-label="Liczba przeciwników"></select>
-<select id=labMode aria-label="Tryb areny"><option value="practice">Trening</option><option value="fight">Walka</option></select>
+<select id=labMode aria-label="Tryb areny"><option value="practice">Trening</option><option value="fight">Walka</option><option value="spar">Pojedynek 2.0</option></select>
 <select id=labMass aria-label="Masa przeciwników"><option value="mixed">Różne wagi</option><option value="light">Lekcy</option><option value="normal">Średni</option><option value="heavy">Ciężcy</option></select>
 <button id=labSound hidden aria-label="Dźwięk trafień">♪</button>
 </div>
@@ -2443,7 +2443,7 @@ if((kick||slam||knee)&&!sweep){
  }
  if(kick&&modern){
   let chamber=ease((u-.065)/.2)*(1-ease((u-.56)/.29))
-  leadLeg=mix(leadLeg,[25+65*power,-15],chamber)
+  leadLeg=mix(leadLeg,[25+(lab?.spar?79:65)*power,-15],chamber)
  }
  backLeg=mix(backLeg,flight?[-56,8]:[-19,47],power)
  rear=mix(rear,[-54,-5],power);front=mix(front,slam?[28,-66]:[24,-28],power)
