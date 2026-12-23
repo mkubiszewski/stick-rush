@@ -2,6 +2,8 @@
 
 ## 2026-12-23 · B02 · sylwetka w gardzie
 
+**Poprawka OK:** `217756d`, `fix/B02_standing_guard` → `feature/stick_rush_b02`. Rysowanie unosi biodra i prostuje tylną nogę, bez zapisu do szkieletu symulacji. Porównanie klatek 2/9/15 i 2/14/26 w `/tmp/b02-compare.jpg`, podgląd w ruchu `/tmp/stick-rush-stance.gif`. Przy zamachu kolano nie dotyka już podłoża, stopy pozostają na miejscu. Tak jak przed zmianą porażka przy 10 HP po 18/30 ujęciach, HP przeciwników 82/133. Na karcie i integracji: diff, składnia, G0 z offline 30, ślad 180 bez flagi i 180 z flagą, balans 6/6 OK. Chrome 158 Linux, rAF 16,7/16,7 ms, ostrzeżenia bazowe. Zgoda na push do main dotyczy wariantu `?b02=1`; ocena czytelności przez gracza nadal otwarta. Cofnięcie poprawki: `git revert 217756d` i G0.
+
 **Kontrakt:** czyste `787668b`, G0 OK. W próbie bez HUD z 10 HP przy cofnięciu broni tylne kolano zbliża się do podłoża, zawodnicy wyglądają jakby klęczeli. Porównać te same klatki przed i po: wyższa miednica i wyraźne podudzie przy obciążeniu obu stóp. Bez zmiany symulacji, punktów kontaktu, podcięcia, upadku i poddania. Do 25 minut, dwie poprawki, wspólny limit kredytów bez miernika.
 
 ## 2026-12-23 · B02 · postawy i kontakt
