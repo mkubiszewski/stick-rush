@@ -2,6 +2,8 @@
 
 ## 2026-12-23 · F02 + F03 · Technik
 
+**Integracja OK:** `bbc2405`, `feature/F02_technik` → `feature/stick_rush_f02`. Powtórzono diff, składnię, Technik, F01, ślad, gesty, HUD, błysk, ofertę, G0 z offline 35, balans 6/6 oraz kombinacje z B02 i bez. Bez zmiany main i publikacji. Cofnięcie: `git revert bbc2405` i G0.
+
 **Karta OK.** `?f02=1` → Pojedynek 2.1 · Technik lub wybór w Arenie testowej. W stronę rywala + J/K/L: tylny prosty, wysokie kopnięcie, doskok. W tył: sierpowy, kopnięcie obrotowe, odskok. W locie kierunek + K daje kopnięcie z wyskoku. H w zwarciu obala, z kierunkiem rzuca. Neutralne J/K/L, R, S i przytrzymanie J jak w F01. Na dotyku drążek + przycisk, gesty pionowe na pięści. Technik reaguje na powtarzane pary, wycofuje się po trafieniu, przyspiesza po pudle i atakuje nisko przy gardzie.
 
 Korekta 1: wysoki kop nie przechodził poziomego filtra, a kop z wyskoku przelatywał nad rywalem. Korekta 2: test po przeniesieniu zawodników zachowywał stare pozycje stóp; ustawiono symetryczną bazę i krok oddechu z zegara symulacji. `node tests/technique.cjs`: obie strony, 30/60/120 Hz, bez dźwięku i drgań, zgodne wyniki. Chwyt 67/68 działa, 69 pudło. Obalenie 13, rzut 19, parada → sierpowy 26. Spam J przegrywa 0:64, J/S nadal wygrywa, ale z 52 HP (trzy odczyty pary). Powtórzona obserwacja w ruchu, w tym drążek i przyciski w emulacji 844×389 Chrome 158, nie sprzęt. G0, F01, ślad, gesty, HUD, błysk, oferta, balans 6/6, kombinacje ±B02 OK. Po aktywacji cache 35 zastąpił 34; offline, pauza i klasyczny trening OK.
