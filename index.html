@@ -1155,6 +1155,10 @@ function driveFoe(a,d){
 }
 if(a.stun>0||a.fall>0&&a.tactic==='giant'){a.x=clamp(a.x,25,W-25);return}
  if(a.beast)return monsterAI(a,d)
+ if(usesInitiative()&&a.wind<=0&&!a.hold&&!a.y&&(a.x<40||a.x>W-40)){
+  advanceTo(a,clamp(a.x,40,W-40),d,a.pace||165)
+  return
+ }
  if(tacticsStep(a,d))return
  if(a.role==='slinger'){if(!a.y)sling(a,d);return}
  if(a.y>0)return
@@ -1266,7 +1270,7 @@ function toss(){
 function physicsGear(d){
  speechTime-=d;advanceStones(storm?d*.32:d)
  for(let a of E)if(a.rope>0)a.rope-=d
- waveAge+=d;nextSpawn-=d;attackGap-=d;grabCD-=d;flashAge-=d
+ waveAge+=d;nextSpawn-=d;advanceInitiative(d);grabCD-=d;flashAge-=d
  if(reserve.length&&nextSpawn<=0&&E.filter(a=>a.hp>0).length<(wave<6?3:wave<11?4:5)){spawnFoe(reserve.shift());nextSpawn=wave<6?1.38:1.04}
  if(mark?.hp<=0)mark=null
  for(let b of floorGear){
@@ -1850,7 +1854,7 @@ if(e.shield&&e.stun<=0&&e.y<8&&(p.x-e.x)*e.f>=0&&!ultHit){
  if(e.shield){
   combatTrace?.reaction(e,'block',kind)
   announce('BLOK',.3)
-  if(e.wind<=0&&e.cd<=0){
+  if(e.wind<=0&&e.cd<=0&&canLead(e)){
    e.move='jab';e.originX=e.x;e.reach=161;e.aimX=e.x+161*e.f;e.travel=47
    e.wind=e.windMax=.33;e.pattern++
   }

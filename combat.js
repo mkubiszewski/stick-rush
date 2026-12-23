@@ -1,6 +1,21 @@
 // Only confirmed strikes teach the mirror. A retry restores the previous gate's repertoire.
 let repertoire=new Map(),rhythm,shot
 let combatTrace=null
+const balancePreview=new URLSearchParams(location.search).get('b02')==='1'
+function usesInitiative(){
+ return balancePreview&&!lab&&!duel&&!pathRun.daily&&road<3
+}
+function hasLeader(){
+ return E.some(enemy=>enemy.hp>0&&(enemy.wind>0||enemy.hold>0))
+}
+function canLead(actor){
+ if(!usesInitiative())return true
+ return attackGap<=0&&actor.x>=40&&actor.x<=W-40&&!hasLeader()
+}
+function advanceInitiative(elapsed){
+ attackGap-=elapsed
+ if(usesInitiative()&&hasLeader())attackGap=max(attackGap,.12)
+}
 function createCombatTrace(){
  const ids=new WeakMap(),flights=new WeakMap()
  let targetId=0,attackId=0,eventId=0,sequence=0,step=1
@@ -174,6 +189,7 @@ function defend(a,attack){
  return true
 }
 function startWind(a,move,reach,wind,travel){
+ if(!canLead(a))return
  a.move=move;a.reach=reach;a.originX=a.x;a.aimX=clamp(a.x+a.f*reach,15,W-15)
  a.travel=min(travel,max(0,abs(p.x-a.x)-54));a.dx=0;a.pattern++
  a.wind=a.windMax=wind

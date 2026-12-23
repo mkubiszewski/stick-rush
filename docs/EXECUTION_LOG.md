@@ -1,5 +1,9 @@
 # Dziennik produkcji
 
+## 2026-12-23 · B02 · inicjatywa w grupie
+
+**Kontrakt:** czyste `36ebefd`, G0 i 180 porównań B01 OK. Do 45 minut, maks. dwie poprawki, wspólne 5000 Copilot AI Credits bez odczytu. Tylko lokalny wariant `?b02=1` w pierwszych trzech starciach kampanii. Przygotuj ciężki zamach i partnera po przeciwnej stronie. Nie zaczynaj drugiego zamachu w trakcie pierwszego ani przez 120 ms symulacji po jego zakończeniu. Sprawdź też kontrę, osłonę i flankę. Zmierz sześć ustawień z [projektu walki](COMBAT_DESIGN.md) przed strojeniem postaw. Bez zmian domyślnej kampanii, pojedynku, laboratorium i próby dnia.
+
 ## 2026-12-23 · B01 · odbiór adaptera kampanii
 
 **B01 DONE · G0 i G2 web.** `feature/B01_special_windows` → `feature/stick_rush_b01`, `60d1de5`. Przed: hak, rzut przeciwnika i trzy ataki stworzeń odejmowały HP bez wpisu; ciężki cios miał wpis. Po: jeden kontakt w kroku utraty HP dla wszystkich sześciu przypadków, także po zmianie strony. Chwyt w kroku 1 i obrażenia w 24; przerwanie bez utraty HP. Blok, unik, odbicie, redukcja obrażeń i dwa sposoby uwolnienia mają osobne próby. Sygnały uderzeń zawierają materiał.
