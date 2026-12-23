@@ -1,5 +1,11 @@
 # Dziennik produkcji
 
+## 2026-12-23 · M02 · wspólny ruch walki
+
+**Karta OK:** `tests/motion.cjs` przed: kampania nie używała M01 po żadnej stronie; po: wspólne pozy obu stron w pięciu scenariuszach, oddzielne od szkieletu fizyki. Obejrzano klatki J → K w Chromium 1080×600 (kampania, próba dnia, pojedynek, arena). Osobne animacje broni, chwytów, stworzeń i sekwencji specjalnych; kamery i reguły trybów bez zmian. Jedna korekta: bez kopiowania całej postaci, poprawa kroku i dystansu w powietrzu. Regresja OK, po korekcie powtórzono ruch, G0 offline 40, składnię, diff i kombinacje ±B02. Bez fizycznego telefonu.
+
+Kontrakt: czyste `20474be`, G0 offline 39, składnia, diff, ruch i kombinacje ±B02 OK. Przed zmianą tylko sparingi i Fight Night wywołują pozę M01. Sprawdzić w ruchu kampanię, próbę dnia, klasyczny pojedynek i oba silniki areny: wspólne przenoszenie ciężaru, garda, kontakt i powrót, bez podmiany symulacji, specjalnych akcji ani sterowania. Jeden przyrost, do dwóch korekt, w ramach 5000 AI Credits (saldo niewidoczne). Zgoda na main po integracji.
+
 ## 2026-12-23 · M01 · ruch w pojedynkach
 
 **Integracja OK:** `fcf4003`, `fix/M01_ruch` → `feature/stick_rush_m01`. Powtórzono diff, składnię, ruch, F01–F05, ślad, gesty, HUD, błysk, ofertę, G0 offline 39, balans 6/6 i kombinacje ±B02. Bez zmian main i publikacji. Cofnięcie: `git revert fcf4003` i G0.

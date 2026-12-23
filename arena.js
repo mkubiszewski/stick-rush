@@ -133,7 +133,7 @@ function sparBlend(from,to,amount){
 }
 function sparBeat(actor){
  const move=actor.wind?actor.move:actor.anim>0?actor.pose:''
- const phase=actor.wind?1-actor.wind/actor.windMax:1-actor.anim/(actor.duration||1)
+ const phase=actor.wind?1-actor.wind/(actor.windMax||1):1-actor.anim/(actor.duration||1)
  const advance=smooth(clamp(phase/.18,0,1))
  const returnToGuard=smooth(clamp((phase-.5)/.48,0,1))
  const reach=actor.wind?smooth(clamp(1-actor.wind/.105,0,1)):smooth(clamp((phase-.12)/.29,0,1))*(1-returnToGuard)
@@ -141,24 +141,24 @@ function sparBeat(actor){
  const hurt=max(actor.support,smooth(clamp(actor.stun/.18,0,1)))
  return {move,reach:reach*(1-hurt),load:load*(1-hurt),hurt,air:smooth(clamp(actor.y/32,0,1))}
 }
-function sparTorso(actor,bones,beat){
+function sparTorso(actor,bones,beat,{hip,head}){
  const {reach,load,hurt,move}=beat
  const breath=sin(clock*4.6+actor.type*2)
  const crouch=move==='sweep'?reach:0
- const space=abs(p.x-E[0].x)
- const shift=clamp(actor.hip[0],-16,18)*.54
+ const space=beat.distance
+ const shift=clamp(hip[0],-16,18)*.54
  const height=-9+breath*1.4+load*5+20*crouch+abs(actor.run)*3
- bones.hip=sparBlend([shift,height],actor.hip,max(actor.support,hurt*.5))
- const lean=clamp((actor.rig[0]-actor.hip[0])/40,-1,1)
+ bones.hip=sparBlend([shift,height],hip,max(actor.support,hurt*.5))
+ const lean=clamp((actor.rig[0]-hip[0])/40,-1,1)
  const angle=lerp(.16+lean*.24,lean,clamp(reach+hurt,0,1))-.18*load
  bones[0]=min(bones.hip[0]+39*sin(angle),max(8,space*.48-21))
  bones[1]=bones.hip[1]-39*cos(angle)
- bones.head=sparBlend([bones[0]+5+angle*4,bones[1]-19],actor.head,hurt*.45)
+ bones.head=sparBlend([bones[0]+5+angle*4,bones[1]-19],head,hurt*.45)
  bones.head[0]=min(bones.head[0],space*.5-19)-hurt*8
 }
 function sparLegs(actor,bones,beat){
  const {move,reach,load,hurt,air}=beat
- const kick=['kick','sweep','slam'].includes(move)
+ const kick=['kick','sweep','slam','knee','spin'].includes(move)
  const lift=kick?min(1,load+reach):0
  for(const joint of [10,14]){
   const front=joint===14
@@ -166,7 +166,7 @@ function sparLegs(actor,bones,beat){
   const stance=front?31:-34
   const step=clamp(foot[0]-stance,-19,19)
   const ground=[stance+step,47-min(15,47-foot[1])*abs(actor.run)]
-  const target=sparBlend(ground,actor.rig.slice(joint+2,joint+4),max(air,actor.support,front?lift:0))
+  const target=sparBlend(ground,actor.rig.slice(joint+2,joint+4),max(air,actor.support,front?lift:0,beat.stride))
   const knee=sparBlend(bones.hip,target,.5)
   knee[0]+=front?11:6
   knee[1]+=front?1:3
@@ -181,6 +181,7 @@ function sparLegs(actor,bones,beat){
  }
 }
 function sparCover(actor,hurt){
+ if(!lab?.spar)return null
  const guard=actor===p?keys.l&&canGuard():clock<lab.guardUntil&&clock>=lab.openUntil&&!actor.wind
  const read=actor!==p&&lab.match&&clock<lab.exposed&&!lab.result&&fightRead()
  if(!read&&(!guard||hurt))return null
@@ -188,13 +189,13 @@ function sparCover(actor,hurt){
 }
 function sparArms(actor,bones,beat){
  const {move,reach,load,hurt}=beat
- const distance=abs(p.x-E[0].x)
+ const distance=beat.distance
  const cover=sparCover(actor,hurt)
  for(const joint of [2,6]){
   const front=joint===6
   const root=bones[0],top=bones[1]
   const rest=[root+(front?29:10),top+(front?1:-5)]
-  const fist=sparBlend(rest,actor.rig.slice(joint+2,joint+4),max(reach,hurt,load*.46,beat.air*.6))
+  const fist=sparBlend(rest,actor.rig.slice(joint+2,joint+4),max(reach,hurt,load*.46,beat.air*.6,beat.stride))
   if(reach>0&&['jab','cross','upper','dash'].includes(move))fist[0]=min(fist[0],max(39,distance-12))
   if(cover!==null){
    fist[0]=root+(front?29:17);fist[1]=cover+(front?5:-4)
@@ -206,9 +207,25 @@ function sparArms(actor,bones,beat){
  }
  if(cover!==null)line(g,actor===p?'#168c86':'#c13923',5,bones[8]+11,cover-13,bones[8]+15,cover,bones[8]+11,cover+18)
 }
-function sparPose(actor){
+function facingDistance(actor,scale){
+ if(lab?.spar)return abs(p.x-E[0].x)
+ if(actor!==p)return (p.x-actor.x)*actor.f>=0&&abs(actor.y-p.y)<80?abs(p.x-actor.x)/scale:Infinity
+ let distance=Infinity
+ for(const enemy of E){
+  const gap=(enemy.x-p.x)*p.f
+  if(gap>=0&&enemy.hp>0&&abs(enemy.y-p.y)<80)distance=min(distance,gap)
+ }
+ return distance
+}
+function sparPose(actor,frame=null){
  const bones=actor.rig.slice(),beat=sparBeat(actor)
- sparTorso(actor,bones,beat)
+ beat.distance=facingDistance(actor,frame?.scale||1)
+ if(frame){
+  beat.reach=frame.power*(1-beat.hurt)
+  beat.load=frame.load*(1-beat.hurt)
+ }
+ beat.stride=lab?.spar?0:clamp(abs(actor.run),0,1)*(1-beat.reach)
+ sparTorso(actor,bones,beat,frame||actor)
  sparLegs(actor,bones,beat)
  sparArms(actor,bones,beat)
  return bones
@@ -422,12 +439,12 @@ function labLimbs(actor,bones,color,width){
  for(const joint of [10,14,2,6]){
   const leg=joint>6
   const root=leg?(bones.hip||actor.hip):bones.slice(0,2)
-  const far=lab.spar&&(joint===10||joint===2)
+  const far=joint===10||joint===2
   const shade=far&&actor===p?'#43303b':color
   const [left,top]=bones.slice(joint+2,joint+4)
   line(g,shade,(leg?12:10)*width,...root,...bones.slice(joint,joint+4))
   dot(g,left,top,7,shade)
-  if(lab.spar&&leg&&top>=45)line(g,shade,8,left,47,left+10,48)
+  if(leg&&top>=45)line(g,shade,8,left,47,left+10,48)
  }
 }
 function drawLab(){
@@ -436,15 +453,15 @@ function drawLab(){
  if(lab.spar)sparStage()
  for(let a of [...E,p]){
   if(!lab.modern&&mode==='play')fighter(a)
-  let bones=a.rig,col=a===p?ink:a.mass>100?'#48335d':a.mass<70?'#176365':'#772f29'
+  let col=a===p?ink:a.mass>100?'#48335d':a.mass<70?'#176365':'#772f29'
   labStatus(a)
   g.save();g.translate(a.x,F-a.y-52);g.scale(a.f,1)
-  if(lab.spar)bones=sparPose(a)
+  const bones=sparPose(a)
   if(lab.match&&lab.result)fightPose(a,bones)
   if(lab.profile&&a!==p)col=lab.profile.color
   if(a.hp<=0)g.globalAlpha=.32
   const width=Math.sqrt(a.mass/82)
-  if(lab.spar&&a===p)sparRibbon(bones)
+  if(a===p)sparRibbon(bones)
   labLimbs(a,bones,col,width)
   const head=bones.head||a.head
   line(g,col,17*width,...(bones.hip||a.hip),bones[0],bones[1],...head)

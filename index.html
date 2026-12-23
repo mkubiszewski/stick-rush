@@ -2387,6 +2387,11 @@ function standingPose(actor,pose,flight,run){
  if(pose&&!['ready','jab','cross','swing'].includes(pose))return 0
  return (1-flight)*(1-run)*(1-actor.support)
 }
+function usesCombatPose(actor,pose){
+ if(actor.dead||actor.spared||actor.offer>0||actor===grab||actor.travelDash)return false
+ if(actor.weapon||actor===p&&(grab||charging||force>0))return false
+ return !['take','grip','throw','swing'].includes(pose)
+}
 function fighter(a,s=1,dt=deltaFrame,simulate=false){
 if(a.beast)return monster(a)
 const modern=lab?lab.modern:!storm&&a.ttl===undefined&&(mode==='play'||mode==='pause')
@@ -2568,6 +2573,12 @@ if(lab||simulate){
  return
 }
 s*=boss?1.38:1;g.save();g.translate(a.x,F-a.y-52*s);g.scale(s*a.f,s)
+const shared=modern&&usesCombatPose(a,pose)
+if(shared){
+ rig=sparPose(a,{hip:[hx,hy],head:[x+5*cos(angle)+20*sin(angle),y+5*sin(angle)-20*cos(angle)],power,load,scale:s})
+ ;[hipsX,hipsY]=rig.hip
+ ;[x,y]=rig
+}
 if(hero&&spinTime>0&&a===p){g.save();g.translate(0,pose==='sweep'?32:-6);g.scale(1,.32);g.rotate(12*(.31-spinTime));g.globalAlpha=min(1,spinTime*9)
 for(let i=0;i<6;i++){g.rotate(PI/3);g.beginPath();g.strokeStyle=i%2?gold:red;g.lineWidth=i%2?8:15;g.arc(0,0,131+13*(i%2),0,1.56);g.stroke()}g.restore()}
 
@@ -2583,7 +2594,7 @@ if(!ghost&&(hero||boss||a.mirror))sash(a,x,y,flight,run,hue)
 if(power>.04&&hero&&!dash&&(kick||slam||up||pose==='swing')){
 g.save();g.globalAlpha*=power*.52;g.scale(1,up?-1:1)
 for(let i=0;i<3;i++){g.beginPath();g.strokeStyle=i===0?'#fff5c3':red;g.lineWidth=i?3:6;g.arc(0,-22,(kick||slam?101:86)+i*7,-1.55+i*.36+u*1.6,.02+i*.24+u*1.55);g.stroke()}g.restore()}
-const standing=modern?standingPose(a,pose,flight,run):0
+const standing=modern&&!shared?standingPose(a,pose,flight,run):0
 hipsY-=standing*clamp(hipsY+6,0,16)
 for(let i of [10,14,2,6]){
  let leg=i>6,bx=leg?hipsX:x,by=leg?hipsY:y,ex=rig[i+2],ey=rig[i+3]
@@ -2609,7 +2620,9 @@ if(bloodOn&&!ghost&&a.hp<(a.max||100)*.68){
 let twist=modern?9*sin(a.twist):0
 line(g,hue,4,hipsX-9,hipsY-5-twist,hipsX+9,hipsY-7+twist)
 drawRole(a,x,y,rig)
-g.save();g.translate(x,y);g.rotate(angle);g.translate(-x,-y)
+g.save()
+if(shared)g.translate(rig.head[0]-x-5,rig.head[1]-y+20)
+else{g.translate(x,y);g.rotate(angle);g.translate(-x,-y)}
 dot(g,x+5,y-20,18,body)
 if(a.flag==='g'&&!boss){
  poly(g,'#3b2130',[x-20,y-25,x+1,y-45,x+28,y-27])

@@ -25,6 +25,29 @@ function sample({side,rate}){
  return [Math.min(...heights)<-25,heights.at(-1),Math.min(...feet),Math.max(...feet),E[0].hp]
 }
 
+function sharedMotion(scene){
+ if(scene.startsWith('arena')){
+  $('labMode').value='practice';openLab(scene==='arena-new')
+ }else{
+  start(scene==='duel',scene==='daily')
+  if(!duel){$('pathA').click();$('pathA').click()}
+ }
+ const original=sparPose,seen=new Set()
+ sparPose=(actor,...args)=>{
+  const bones=original(actor,...args)
+  if(bones===actor.rig||![...bones,...bones.head,...bones.hip].every(Number.isFinite))throw Error('Invalid display rig: '+scene)
+  seen.add(actor)
+  return bones
+ }
+ try{
+  combatInput('j','start');combatInput('j','end')
+  for(let frame=0;frame<45;frame++){
+   tick(1/60);draw()
+  }
+  return [seen.has(p),E.some(enemy=>seen.has(enemy))]
+ }finally{sparPose=original}
+}
+
 async function run(){
  const browser=await chromium.launch({executablePath:process.env.CHROME})
  try{
@@ -32,6 +55,9 @@ async function run(){
   await page.addInitScript({content:'window.requestAnimationFrame=()=>0'})
   await page.goto('http://127.0.0.1:8000/')
   await page.evaluate(()=>{mute=true;tactile=false})
+  for(const scene of ['campaign','daily','duel','arena-new','arena-old']){
+   assert.deepEqual(await page.evaluate(sharedMotion,scene),[true,true],scene)
+  }
   for(const [width,height] of [[844,390],[390,844]]){
    await page.setViewportSize({width,height});await page.evaluate(()=>resize())
    for(const side of [-1,1])for(const rate of [30,60,120]){
