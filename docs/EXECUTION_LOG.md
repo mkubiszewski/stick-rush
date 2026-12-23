@@ -1,5 +1,11 @@
 # Dziennik produkcji
 
+## 2026-12-23 · B01 · ślad wejść i kontaktów gracza
+
+**Wejście:** użytkownik potwierdził działanie po udostępnieniu A03. Nie znamy modelu, iOS ani wariantów haptyki; nie jest to G5. A02 i A04 zielone w przeglądarce. Baza `1f4df35`, czysty main, G0 OK. Pierwszy przyrost B01, do 60 min i dwóch poprawek, wspólny limit 5000 Copilot AI Credits bez odczytu.
+
+**Kontrakt:** w opcjonalnym trybie `?b01=1` odtwórz te same przyciski w kampanii. Powtórne zgłoszenie tego samego kontaktu nie odejmuje HP, dwie fale wiru mają różne ID, anulowanie nie atakuje. Porównaj kroki, kontakty, HP i wynik przy 30/60/120 Hz, z obserwacją i bez, także po podwójnym rysowaniu. Domyślnie pozostaw starą kampanię. Nie zmieniaj okien, fizyki ani zapisu.
+
 ## 2026-12-23 · A03 · próba na telefonie
 
 **Narzędzie QA DONE, A03 DO WERYFIKACJI na urządzeniu.** `feature/A03_device_check` → `feature/stick_rush_rotation`, `5084ad0`. W Safari otwórz [próbę](../tests/touch.html) przez HTTP z tej gałęzi, odblokuj obrót. Trzymaj prawą stronę drążka i ATAK do komunikatu, obróć, puść, stuknij ATAK. Powtórz chwyt do automatycznej pauzy, puść, wybierz WRÓĆ, stuknij ATAK. Zanotuj wynik, model i wersję iOS. Odśwież, zmień wibracje ikoną przed próbą i powtórz w przeciwnym kierunku. Test zatrzymuje symulację i bada kolejkę, nie siłę drgań ani płynność walki. Nie zastępuje próby w grze.

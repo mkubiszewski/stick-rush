@@ -699,6 +699,7 @@ function askGate(){
 function enterGate(){
  if(mode!=='vow')return
  resetCombat()
+ combatTrace=!pathRun.daily&&new URLSearchParams(location.search).get('b01')==='1'?createCombatTrace():null
  Object.assign(p,bodyPhysics(p.mass),{travelDash:null,lockedStrike:false})
  panel.hidden=true;wait=0;alarm=0;combo=life=chain=seq=0;p.dx=p.v=p.y=p.stun=p.anim=0;p.inv=.45;p.x=W*.38
  keys={};queue=[];spawn();screen('play')
@@ -899,6 +900,7 @@ function drawStones(){
 let floorGear=[],reserve=[],mark=null,grab=null,grabAge=0,grabCD=0,waveAge=0,nextSpawn=0,attackGap=0,serial=0,tip=0,flashText='',flashAge=0
 function gear(n){let w=arsenal[n%3];return {...w,id:n%3,left:w.uses}}
 function resetArena(){
+ combatTrace=null
  floorGear=[];reserve=[];mark=grab=null;grabCD=serial=flashAge=0
 }
 function hint(msg){flashText=msg;flashAge=.98}
@@ -1369,23 +1371,41 @@ if(duel&&'jklwuirs'.includes(k)){
  return
 }
 if('jklwuirs'.includes(k)){if(k!=='j')queue=[];if(queue.length<2)queue.push({k,until:clock+.24})}}
+function combatInput(action,phase,pointerId=null){
+ if(combatTrace&&mode==='play'&&/^(?:[adjklwirsuhe]|arrowup|arrowdown)$/.test(action)){
+  const direction=action==='a'?-1:action==='d'?1:undefined
+  combatTrace.input(action,phase,pointerId,direction)
+ }
+ if(phase==='start')press(action)
+ else releaseKey(action,phase==='cancel')
+}
 function key(e){return ({arrowleft:'a',arrowright:'d',arrowup:lab?'w':'arrowup',' ':'w',shift:'l'})[e.key.toLowerCase()]||e.key.toLowerCase()}
 onkeydown=e=>{if(e.metaKey||e.ctrlKey)return;
 if(lab&&e.target instanceof HTMLSelectElement)return
 if(!panel.hidden&&(e.key==='Tab'||(e.key==='Enter'||e.key===' ')&&(e.target===$('pathA')||e.target===$('pathB'))))return;
 if(!panel.hidden&&e.key===' '){e.preventDefault();if(!e.repeat)press(' ');return}
-e.preventDefault();if(!e.repeat)press(key(e))}
-onkeyup=e=>releaseKey(key(e))
+e.preventDefault();if(!e.repeat)combatInput(key(e),'start')}
+onkeyup=e=>combatInput(key(e),'end')
 const zone=$('zone'),stick=$('stick'),knob=$('knob'),ult=$('ult'),lift=$('lift')
-let joy=null,jumped=false,baseX=0,baseY=0,radius=1
-function resetStick(){joy=null;keys.a=keys.d=false;jumped=false;knob.style.transform='';stick.style.left=stick.style.top=''}
+let joy=null,jumped=false,baseX=0,baseY=0,radius=1,stickDirection=0
+function stickIntent(next,phase='end'){
+ if(stickDirection===next)return
+ if(stickDirection)combatTrace?.input(stickDirection<0?'a':'d',phase,joy,stickDirection)
+ if(next)combatTrace?.input(next<0?'a':'d','start',joy,next)
+ stickDirection=next
+}
+function resetStick(phase='cancel'){
+ stickIntent(0,phase)
+ joy=null;keys.a=keys.d=false;jumped=false;knob.style.transform='';stick.style.left=stick.style.top=''
+}
 function steer(e){
 if(e.pointerId!==joy)return
 let x=e.clientX-baseX,y=e.clientY-baseY,r=radius,k=min(1,r/(Math.hypot(x,y)||1))
 knob.style.transform='translate('+x*k+'px,'+y*k+'px)'
 keys.a=x< -r*.13;keys.d=x>r*.13
+stickIntent(Number(keys.d)-Number(keys.a))
 if(!lab&&(keys.a||keys.d))chooseSide(keys.a?-1:1)
-if(y< -r*.88&&!jumped){press('w');keys.w=false;jumped=true}
+if(y< -r*.88&&!jumped){combatInput('w','start',joy);combatInput('w','end',joy);jumped=true}
 if(y> -r*.35)jumped=false
 }
 zone.onpointerdown=e=>{
@@ -1397,7 +1417,7 @@ if(Math.hypot(e.clientX-b.left-r,e.clientY-b.top-r)>r*1.1){
 stick.style.left=clamp(e.clientX-r,0,z.width-2*r)+'px';stick.style.top=clamp(e.clientY-z.top-r,0,z.height-2*r)+'px'}
 b=stick.getBoundingClientRect();baseX=b.left+b.width/2;baseY=b.top+b.height/2;radius=b.width*.31
 steer(e)}
-zone.onpointermove=steer;zone.onpointerup=zone.onpointercancel=zone.onlostpointercapture=e=>{if(joy===e.pointerId)resetStick()}
+zone.onpointermove=steer;zone.onpointerup=zone.onpointercancel=zone.onlostpointercapture=e=>{if(joy===e.pointerId)resetStick(e.type==='pointerup'?'end':'cancel')}
 const activeGestures=new Set()
 for(let el of pad.querySelectorAll('button')){
 let key=el.dataset.k,sx,sy,swiped,activePointer=null
@@ -1406,23 +1426,23 @@ function finishGesture(cancel=true){
  const owner=activePointer
  activePointer=null;activeGestures.delete(finishGesture)
  el.classList.remove('down')
- if(!swiped)releaseKey(key,cancel)
+ if(!swiped)combatInput(key,cancel?'cancel':'end',owner)
  if(surface.hasPointerCapture(owner))surface.releasePointerCapture(owner)
 }
 surface.onpointermove=e=>{
 if(activePointer!==e.pointerId||key!=='j'||swiped||!surface.hasPointerCapture(e.pointerId)&&e.target!==motor)return
 let x=e.clientX-sx,y=e.clientY-sy
 if(Math.hypot(x,y)<17)return
-swiped=true;releaseKey('j',true)
+swiped=true;combatInput('j','cancel',activePointer)
 let k=abs(x)>abs(y)?'i':y<0?'r':'s'
-queue=[];press(k);keys[k]=false
+queue=[];combatInput(k,'start',activePointer);combatInput(k,'end',activePointer)
 }
 surface.onpointerdown=e=>{
  if(activePointer!==null)return
  if(e.target!==motor){e.preventDefault();surface.setPointerCapture(e.pointerId)}
  activePointer=e.pointerId;sx=e.clientX;sy=e.clientY;swiped=false
  activeGestures.add(finishGesture)
- el.classList.add('down');press(key)
+ el.classList.add('down');combatInput(key,'start',activePointer)
  if(key==='j'&&!switchTap)buzz(1)
 }
 surface.onlostpointercapture=surface.onpointercancel=surface.onpointerup=e=>{
@@ -1601,6 +1621,7 @@ function crimson(){
  }
 }
 
+function playImpact(strength){buzz(strength);crack(strength)}
 function impact(x,y,l,dir=p.f,angle=0){
  if(lab?.fight)crack(l)
  if(lab)return
@@ -1608,7 +1629,8 @@ function impact(x,y,l,dir=p.f,angle=0){
  let strong=l>1
  if(kickAge>.05||l>=kickPower){
  kickAge=0;kickDir=dir;kickPower=l
- buzz(l);crack(l)
+ if(combatTrace)combatTrace.impactCue(x,y,l)
+ else playImpact(l)
  }
  rings.push({x,y,l,dir,angle,age:0})
  burst(x,y,gold,4*l);burst(x,y,red,2*l)
@@ -2155,6 +2177,7 @@ combatTime+=d
 while(combatTime>=1/120&&mode==='play'){
  combatTime-=1/120
  combatTick(1/120)
+ combatTrace?.finish()
 }
 }
 function combatTick(d){

@@ -364,6 +364,7 @@ function labImpact(a,part,attack,vx,vy,attacker=p){
  a.v+=lift
  a.stun=max(a.stun,.18+min(.46,impulse/1350))
  bodyReaction(a,part,push,impulse)
+ return impulse
 }
 function bodyReaction(a,part,push,impulse){
  let s=a.spring
@@ -461,7 +462,7 @@ function beginContact(kind,strength=0,attacker=p){
  let weight=move.weight+(kind==='send'?strength*.35:0)
  if(attacker===p&&!duel)weight*=1+night*.35
  if(attacker.weapon?.id===2)weight+=.16
- return {kind,weight,targets:new Set(),previous:new Map(),points:null}
+ return {kind,weight,targets:new Set(),previous:new Map(),points:null,attackId:combatTrace?.nextAttack()}
 }
 function sampleContact(attack,a,points,d,attacker=p){
  let zones=labZones(a),before=attack.previous.get(a)
@@ -474,6 +475,7 @@ function sampleContact(attack,a,points,d,attacker=p){
 }
 function applyContact(a,attack,contact){
  let {kind,strength,targets}=attack
+ if(targets.has(a))return
  let first=!attack.connected
  targets.add(a)
  if(defend(a,attack))return
@@ -485,7 +487,8 @@ function applyContact(a,attack,contact){
  if(first)rememberStrike(attack.style||(kind==='send'||kind==='counter'?kind:attack.pose))
  let launch=a.v,stun=a.stun
  a.dx=dx;a.v=v
- labImpact(a,contact.part,attack,contact.vx,contact.vy)
+ const impulse=labImpact(a,contact.part,attack,contact.vx,contact.vy)
+ combatTrace?.contact(attack.attackId,a,contact.part,contact.point,impulse)
  if(kind==='up'&&a.hp>0){
   a.launched=true
   a.v=clamp(a.v,660,900);p.v=a.v-25
@@ -526,11 +529,12 @@ function campaignContact(d){
 // The fire wheel is an area attack. Test its visible ellipse against each body.
 function spinContacts(candidates,damage){
  let victims=[]
- for(let a of candidates){
+ const attackId=combatTrace?.nextAttack()
+ for(let a of new Set(candidates)){
   if(a.hp<=0||!E.includes(a)||a.move==='burrow'&&a.wind>0)continue
   if(!a.head&&!a.beast)updateSkeleton(a,0)
   let center=F-p.y-58
-  let touched=labZones(a).some(([,start,end,r])=>{
+  let touched=labZones(a).find(([,start,end,r])=>{
    const scale=([x,y])=>[(x-p.x)/(148+r),(y-center)/(48+r)]
    return touches([0,0],scale(start),scale(end),1)
   })
@@ -540,6 +544,7 @@ function spinContacts(candidates,damage){
   let dir=Math.sign(a.x-p.x)||p.f
   let push=dir*impactSpeed(p,a,.19,dir*800+p.speed-a.dx,0)
   a.dx=push;bodyReaction(a,'body',push,abs(push))
+  combatTrace?.contact(attackId,a,touched[0],touched[1],abs(push))
  }
  return victims
 }

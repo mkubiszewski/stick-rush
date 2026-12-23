@@ -1,5 +1,30 @@
 // Only confirmed strikes teach the mirror. A retry restores the previous gate's repertoire.
 let repertoire=new Map(),rhythm,shot
+let combatTrace=null
+function createCombatTrace(){
+ const ids=new WeakMap()
+ let targetId=0,attackId=0,eventId=0,sequence=0,step=1
+ let intents=[],contacts=[],cues=[],latest=null
+ function input(action,phase,pointerId,direction=Number(!!keys.d)-Number(!!keys.a)){
+  intents.push(Object.freeze({seq:++sequence,source:pointerId===null?'keyboard':'touch',
+   pointerId,action,phase,direction,atMs:performance.now()}))
+ }
+ function contact(attack,target,zone,point,impulse){
+  if(!ids.has(target))ids.set(target,++targetId)
+  contacts.push(Object.freeze({tick:step,attackId:attack,targetId:ids.get(target),zone,
+   point:Object.freeze([...point]),impulse,material:'body'}))
+ }
+ function impactCue(horizontal,vertical,strength){
+  cues.push(Object.freeze({tick:step,eventId:++eventId,kind:'impact',strength,
+   worldPoint:Object.freeze([horizontal,vertical])}))
+ }
+ function finish(){
+  latest=Object.freeze({tick:step++,intents:Object.freeze(intents),contacts:Object.freeze(contacts),cues:Object.freeze(cues)})
+  intents=[];contacts=[];cues=[]
+  for(const cue of latest.cues)playImpact(cue.strength)
+ }
+ return {input,contact,impactCue,finish,nextAttack:()=>++attackId,read:()=>latest}
+}
 function resetCombat(){
  rhythm={last:-Infinity,moves:[],flow:0,cooldown:0}
  shot={anticipation:0,lead:0,duck:0,angle:0}
