@@ -2,6 +2,10 @@
 
 ## 2026-12-23 · A03 · próba na telefonie
 
+**Narzędzie QA DONE, A03 DO WERYFIKACJI na urządzeniu.** `feature/A03_device_check` → `feature/stick_rush_rotation`, `5084ad0`. W Safari otwórz [próbę](../tests/touch.html) przez HTTP z tej gałęzi, odblokuj obrót. Trzymaj prawą stronę drążka i ATAK do komunikatu, obróć, puść, stuknij ATAK. Powtórz chwyt do automatycznej pauzy, puść, wybierz WRÓĆ, stuknij ATAK. Zanotuj wynik, model i wersję iOS. Odśwież, zmień wibracje ikoną przed próbą i powtórz w przeciwnym kierunku. Test zatrzymuje symulację i bada kolejkę, nie siłę drgań ani płynność walki. Nie zastępuje próby w grze.
+
+**Dowód:** Chrome 158, CDP. Po obrocie `pointerup` mógł trafić poza ramkę, dlatego liczba palców pochodzi z `touchend`/`touchcancel`. Dwie iteracje: zwolnienie kontaktów i wykrycie braku nowego ciosu. `node tests/gestures.cjs` wykrywa wyłączoną obsługę obrotu i skasowany cios po wznowieniu, bez usterek kończy się A03 OK. Dodatkowo symulacja przełącznika z obiema wartościami haptyki (dotyk po współrzędnych, bo aktywny przełącznik zasłania przycisk). Na karcie i integracji port 8001 jak poprzednio, diff, składnia, gesty, HUD, Błysk, wybór, arena, audio 7, dymny i offline OK. Integracja: 120 rAF mediana/p95 16,7/16,8 ms. Bez zmian runtime, cache 23. Cofnięcie: `git revert 5084ad0` i G0. B01 czeka na próbę sprzętową.
+
 **Kontrakt:** `47b447b`, czysta baza po G0. Do 25 minut, maks. dwie poprawki, wspólny limit 5000 Copilot AI Credits bez odczytu. Przed: `tests/touch.html` 404, test CDP wymaga komputera. Po: w Safari bez konsoli sprawdź obrót i pauzę z ruchem oraz ładowaniem, następnie pojedynczy ATAK. Sam obrót bez gestu nie zalicza próby. Bez zmian aplikacji, zależności ani cache.
 
 ## 2026-12-23 · A03 · obrót podczas gestu
