@@ -2,6 +2,10 @@
 
 ## 2026-12-23 · B01 · pocisk i parada
 
+**Trzeci przyrost OK, B01 w toku.** `feature/B01_projectile_parry` → `feature/stick_rush_b01`, `b909aff`. Przed: kamień z 100 jednostek przy prędkości 630 dawał 91 HP albo po Błysku 100 HP i jedną blokadę, bez wpisu w śladzie. Po: jeden kontakt w kroku 15 albo jedna reakcja w kroku 1, bez dodatkowych obrażeń. `tests/trace.cjs`: 18 referencji, 108 porównań, 12 prób granicznych z podwójnym HUD i ponowieniem akcji. Na granicy 158 kamień poza oknem, przy 0,29 s jab w oknie. W testach przy 30/120 Hz wymuszono odpowiednio 0,01/0,99 zamiast losowań, przy 60 Hz normalne losowania. Wyniki identyczne w tych scenariuszach, bez wymiany generatora w grze.
+
+**Regresja karty i integracji:** składnia, diff, ślad, gesty, próba telefonu, HUD 120, Błysk, wybór 48, arena, audio 7, dymny i offline OK. Chrome 158 Linux, integracja 120 rAF mediana/p95 16,7/16,8 ms, ostrzeżenia bazowe. Aktualizacja lokalna 25→26 w jednym profilu, offline rekord 321. Emulacja 844×390 z działającym zegarem, po 48 krokach z efektami i bez rysowania efektów, audio i wibracji: 100 HP, jedna parada, zero kamieni, kadr `/tmp/b01-stone.png`. Pozostały inne reakcje specjalne i okna ataków. Cofnięcie: `git revert b909aff` i G0. Bez publikacji.
+
 **Kontrakt:** czyste `b291c33`, G0 i 72 porównania OK. Do 35 minut, dwie poprawki, wspólne 5000 Copilot AI Credits bez odczytu. W `?b01=1` wypuść kamień z obu stron przy wyłączonej ochronie startowej. Trafienie ma dać jeden kontakt i −9 HP, skuteczny Błysk jedną reakcję bez obrażeń, odczyt HUD ani pudło żadnego zdarzenia walki. Sprawdź ±1 krok wokół 158 jednostek i 0,29 s, porównaj z kampanią przy 30/60/120 Hz bez zmiany okien i kolejności rozliczania.
 
 ## 2026-12-23 · B01 · cios przeciwnika i lot
