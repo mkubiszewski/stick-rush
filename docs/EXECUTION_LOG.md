@@ -2,6 +2,8 @@
 
 ## 2026-12-23 · F05 · adaptacja w Fight Night
 
+**Integracja OK:** `7224133`, `feature/F05_adaptacja` → `feature/stick_rush_f05`. Powtórzono diff, składnię, F01–F05, ślad, gesty, HUD, błysk, ofertę, G0 offline 38, balans 6/6 i kombinacje ±B02. Bez zmian main i publikacji. Cofnięcie: `git revert 7224133` i G0.
+
 **Karta OK.** `node tests/adapt.cjs`: pięciu rywali × 30/60/120 Hz. Stara taktyka: 2/3, kolejny kop zablokowany. Wariant z prostym i zmianą po odczycie: 8/8, 2:0, pamięć między rundami. To nadal idealny automat, nie pomiar trudności dla ludzi. Seria J → K za 31, zwód dwoma palcami usuwa przygotowaną osłonę, trzy szybkie pudła zatrzymują atak na 0,92 s bez odebrania gardy. W próbie pudeł zwiększono odstęp 310 → 520, bo bokser faktycznie wchodził pod trzeci cios. Obejrzano sygnał i blok w ruchu w emulacji 667×375, nie na telefonie. Kontrola pojedynczego naliczania błędu, doprecyzowanie podpowiedzi i próby zwodu. F01–F05, ślad, gesty, HUD, błysk, oferta, G0 offline 38, balans 6/6 i kombinacje ±B02 OK.
 
 Kontrakt: czyste `5df3e0b`, diff, składnia, G0 offline 37, F04 i kombinacje ±B02 OK. Próba F04: parada/odskok i wysoki kop dały 40/40 kontr. Po dwóch takich samych kontrach rywal ma pokazać osłonę przed kolejnym ciosem, pamiętać ją przez rundy, ale nie przez rewanż. Zmiana ataku lub zwód otwiera drogę. Sprawdzić serię pięść → kop, koszt pustych zamachów, wszystkich rywali, dotyk i klawiaturę. Jeden przyrost, do dwóch korekt, limit sesji 5000 AI Credits (saldo niewidoczne). Bez kariery, zmian kampanii i publikacji.
