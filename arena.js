@@ -6,9 +6,12 @@ for(let select of $('labBar').querySelectorAll('select')){
  }
 }
 const sparPreview=new URLSearchParams(location.search).get('f01')==='1'
+const techPreview=new URLSearchParams(location.search).get('f02')==='1'
 if(sparPreview)labEntry.textContent='POJEDYNEK 2.0'
+if(techPreview)labEntry.textContent='POJEDYNEK 2.1 · TECHNIK'
 labEntry.onclick=()=>{
  if(sparPreview)$('labMode').value='spar'
+ if(techPreview)$('labMode').value='tech'
  openLab(true)
 }
 $('engine').onclick=()=>openLab(!lab.modern)
@@ -24,6 +27,7 @@ function labSoundState(){
  $('labSound').setAttribute('aria-pressed',String(!mute))
 }
 $('leaveLab').onclick=()=>{
+ if(lab.tech)$('loot').hidden=false
  if(lab.spar){$('labMode').value='practice';sparControls(false)}
  lab=null
  $('labBar').hidden=true
@@ -60,6 +64,7 @@ function sparReceive(rival,contact){
   if(clock<=lab.parryUntil){
    rival.wind=0;rival.stun=.56;rival.cd=.72
    lab.guardUntil=0;lab.last='';lab.exposed=clock+.56
+   if(lab.tech)lab.counterUntil=0
    announce('PARADA  ·  KONTRUJ!',.55)
    return
   }
@@ -75,28 +80,31 @@ function sparReceive(rival,contact){
 }
 function sparHit(rival,attack,contact){
  attack.targets.add(rival)
- const low=p.pose==='sweep',heavy=p.pose==='cross'||p.pose==='slam'
- const repeat=lab.last===p.pose&&clock<lab.readUntil
+ const low=p.pose==='sweep',heavy=p.pose==='cross'&&!attack.style||p.pose==='slam'||attack.style==='round'
+ const style=attack.style||p.pose
+ const repeat=lab.last===style&&clock<lab.readUntil&&(!lab.tech||clock>=lab.exposed)
+ if(lab.tech&&techDefence(rival,style,repeat))return
  lab.readUntil=clock+1.6
- const guarded=clock<lab.guardUntil&&clock>=lab.openUntil
+ const guarded=clock<lab.guardUntil&&clock>=lab.openUntil&&(!lab.tech||clock>=lab.exposed)
  if(repeat||guarded&&!low&&!heavy){
   p.dx=-p.f*90;rival.cd=0
   announce(repeat?'BLOK  ·  ZMIEŃ CIOS':'BLOK  ·  PODCIĘCIE LUB MOCNY')
   return
  }
  const punish=clock<lab.exposed
- const damage=({jab:9,upper:16,kick:18,sweep:12,cross:22,slam:24})[p.pose]+(punish?9:0)
- rival.wind=0;lab.exposed=0;lab.last=p.pose
+ const damage=(attack.damage||({jab:9,upper:16,kick:18,sweep:12,cross:22,slam:24})[p.pose])+(punish?9:0)
+ rival.wind=0;lab.exposed=0;lab.last=style
  lab.hits=clock<lab.linkUntil?lab.hits+1:1
  lab.linkUntil=clock+.53
  lab.guardUntil=heavy||low?0:clock+.72
  lab.openUntil=clock+(p.pose==='jab'?.34:0)
  attack.linked=true
  labImpact(rival,contact.part,attack,contact.vx,contact.vy)
- if(p.pose==='jab'){
+ if(p.pose==='jab'&&style==='jab'){
   rival.dx*=.24;rival.v*=.2;rival.stun=.17
  }
  if(low)rival.fall=.54
+ if(lab.tech)techImpact(rival,attack,contact)
  labDamage(rival,damage)
  impact(...contact.point,heavy?3:1)
  const result=punish?'KONTRA':guarded?'PRZEŁAMANIE':lab.hits>1?`${lab.hits} × SERIA`:'TRAFIENIE'
@@ -135,7 +143,7 @@ function sparHud(){
   const dir=actor===p?-1:1,start=center+dir*29
   line(g,ink,16,start,top,start+dir*W*.33,top)
   if(actor.hp)line(g,dir<0?'#55dbc1':red,10,start,top,start+dir*W*.33*actor.hp/actor.max,top)
-  label(`${dir<0?'TY':'RYWAL'}  ${actor.hp}`,start,top-17,18,'#291622',dir<0?'right':'left')
+  label(`${dir<0?'TY':lab.tech?'TECHNIK':'RYWAL'}  ${actor.hp}`,start,top-17,18,'#291622',dir<0?'right':'left')
  }
  label('VS',center,top+6,19,'#291622')
  if(lab.result||mode==='pause')label(lab.result||'PAUZA',center,F*.44,46,'#291622')
@@ -146,6 +154,7 @@ function sparHud(){
   line(g,rival.wind<.19?'#0b9480':red,5,rival.x-42,F-163,rival.x+42-84*rival.wind/rival.windMax,F-163)
  }
  if(alarm>0&&!lab.result&&mode==='play')label(notice,center,F*.46,22,'#79232b','center',W*.9)
+ if(lab.tech&&!lab.result)return techHud(rival)
  const hint=touch?'PIĘŚĆ:  ↑ wybicie   ↓ podcięcie   • przytrzymaj: mocny':'A D  RUCH     W  SKOK     J  PIĘŚĆ (TRZYMAJ: MOCNY)     K  KOP     R  WYBICIE     S  PODCIĘCIE     L  GARDA'
  const retry=touch?'DOTKNIJ „REWANŻ”':'REWANŻ  ·  ENTER'
  const guide=touch&&rival.wind>0?'GARDA na zielonym = parada':hint
@@ -175,10 +184,12 @@ function labOpponent(_,i){
  return a
 }
 function openLab(modern){
- const spar=$('labMode').value==='spar'
+ const tech=$('labMode').value==='tech'
+ const spar=tech||$('labMode').value==='spar'
+ if(lab?.tech)$('loot').hidden=false
  if(spar||lab?.spar)sparControls(spar)
  const count=spar?1:Number($('labCount').value)
- lab={spar,modern:spar||modern,attack:null,elapsed:0,count,fight:spar||$('labMode').value==='fight',result:''}
+ lab={spar,tech,modern:spar||modern,attack:null,elapsed:0,count,fight:spar||$('labMode').value==='fight',result:''}
  duel=false;resetArena();endSlow();wipe()
  resetDrive();spinVictims=[];walls=[1,1];chips=[];stones=[]
  slowReady=false;lock=null;ghosts=[];rings=[];fx=[];landDust=[];echoes14=[]
@@ -196,6 +207,7 @@ function openLab(modern){
  $('engine').textContent=modern?'FIZYKA: NOWA ⇄':'FIZYKA: STARA ⇄'
  $('labBar').hidden=false
  speaker.hidden=hapt.hidden=ult.hidden=$('extra').hidden=true
+ if(tech)setupTechnique()
  labSoundState()
  screen('play')
  for(let a of [p,...E])fighter(a,1,0)
@@ -214,6 +226,7 @@ function labScreen(m){
  motor.classList.remove('live')
 }
 function labKey(k){
+ if(lab.tech&&!lab.result&&techKey(k))return true
  if(lab.spar&&k==='f')return true
  if(lab.spar&&!lab.result&&k==='l'){
   if(!keys.l&&clock>=lab.ready&&canGuard()){
@@ -240,6 +253,7 @@ function labWind(a,d){
  strike(a,a.move==='sweep'?'sweep':'jab',.23)
  a.anim*=.63
  a.cd=.85+a.mass/140
+ if(lab.tech)techRecover(a)
  if(!lab.modern&&p.inv<=0&&abs(a.x-p.x)<116&&p.y<(a.move==='sweep'?38:90)){
   p.hp-=8;p.inv=.65;p.stun=.16;p.dx=a.f*335
   recoil(p,14)
@@ -259,6 +273,7 @@ function labPartner(a,d){
  if(a.stun>0||a.y>0||a.fall>0||abs(a.dx)>60)return
  a.f=Math.sign(p.x-a.x)||a.f
  const distance=abs(p.x-a.x)
+ if(lab.tech)return technician(a,d,distance)
  if(lab.spar)return sparPartner(a,d,distance)
  const rank=E.filter(b=>b!==a&&b.hp>0&&(b.x-p.x)*a.f<0&&abs(b.x-p.x)<distance).length
  let gap=distance-92-64*rank
@@ -333,6 +348,7 @@ function labInput(){
  while(queue.length&&queue[0].until<clock)queue.shift()
  if(!queue.length||p.dash>.2||p.stun>0)return
  let k=queue[0].k,dir=Number(!!keys.d)-Number(!!keys.a)
+ if(lab.tech)return techInput()
  if(lab.spar&&k!=='w'){
   if(p.anim<=0||lab.attack?.linked&&p.anim<.1)labStrike(queue.shift().k)
   return
@@ -371,6 +387,7 @@ function labStrike(k){
 function labMove(d){
  let dir=Number(!!keys.d)-Number(!!keys.a)
  if(p.stun>0){p.run=p.speed=0;return}
+ if(lab.tech&&techMotion(d))return
  if(p.dash>.2){
   let u=(.33-p.dash)/.13
   let target=labTarget(p.f),gap=(target.x-p.x)*p.f
@@ -503,6 +520,7 @@ function sweptContact(a,tip,oldTip,oldZones,d,attacker=p){
  }
 }
 function striking(attacker,vx,vy){
+ if(lab?.tech&&attacker===p&&lab.attack?.style==='high')return vy< -200&&vx*p.f>0
  if(attacker.pose==='slam')return vy>0
  if(attacker.pose==='upper'&&vy>=0)return false
  if(attacker.pose==='kick'&&abs(vy)>abs(vx))return false
@@ -585,6 +603,7 @@ function labStep(d){
   fighter(body,1,d)
  }
  if(attack)labContacts(attack,before,d)
+ if(lab.tech)techResolve(E[0])
  if(lab.fight)for(let a of live)foeContact(a,d)
  if(p.anim<=0||p.stun>0)lab.attack=null
  E=E.filter(a=>a.hp>0||a.dead>0)

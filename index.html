@@ -136,7 +136,7 @@ nav button[aria-pressed=false]::after{content:'';position:absolute;left:8px;top:
 <div id=labBar hidden>
 <button id=engine></button><button id=resetLab>RESET</button><button id=leaveLab>MENU</button>
 <select id=labCount aria-label="Liczba przeciwników"></select>
-<select id=labMode aria-label="Tryb areny"><option value="practice">Trening</option><option value="fight">Walka</option><option value="spar">Pojedynek 2.0</option></select>
+<select id=labMode aria-label="Tryb areny"><option value="practice">Trening</option><option value="fight">Walka</option><option value="spar">Pojedynek 2.0</option><option value="tech">2.1 · Technik</option></select>
 <select id=labMass aria-label="Masa przeciwników"><option value="mixed">Różne wagi</option><option value="light">Lekcy</option><option value="normal">Średni</option><option value="heavy">Ciężcy</option></select>
 <button id=labSound hidden aria-label="Dźwięk trafień">♪</button>
 </div>
@@ -1380,6 +1380,7 @@ keys[k]=true
 if(!lab&&(k==='a'||k==='d'))chooseSide(k==='a'?-1:1)
 if(k==='j'&&!storm&&(!duel||!['nova','clash','burst'].includes(phase))){
  p.input=attackInput()
+ if(lab?.tech)p.input.aim=techAim()
  heldTime=force=0;charging=true
 }
 if(k==='j'&&charging)return
@@ -2387,7 +2388,7 @@ const load=wind?ease(((a.windMax||.4)-a.wind)/.15)*(1-release):pose&&!instant&&!
 const followThru=ease((u-peak)/.24)*power,heavy=a.role==='brute'||a.role==='oni',runner=a.role==='runner'||a.role==='sweeper'
 if(wind){punch=true;kick=false}
 let sweep=pose==='sweep'||(wind||pose==='kick')&&a.move==='sweep',spin=pose==='spin',knee=pose==='knee',swing=pose==='swing'||wind&&a.weapon
-let gait=a.gait,breath=sin(t*4.4+a.type*1.4+(a.serial||0)),stride=sin(gait),direction=Math.sign(a.run*a.f)||1
+let gait=a.gait,breath=sin((lab?.tech?clock:t)*4.4+a.type*1.4+(a.serial||0)),stride=sin(gait),direction=Math.sign(a.run*a.f)||1
 let hx=-2+breath*1.3,hy=3+breath*1.5+run*(2+3.4*cos(gait*2))+(a.brace||0)
 let lean=.24+.035*breath+run*(direction>0?.46:-.34)+(runner?.2:0)+(heavy?.13:0)
 let rear=[11,-33],front=a.weapon?[43,-19]:[42,-42],backLeg=feet[0],leadLeg=feet[1]
@@ -2490,6 +2491,17 @@ if(hurt){
 }
 if(a.spared||a.offer>0){
  hx=-7;hy=24;lean=.2;rear=[-32,-55];front=[37,-55];backLeg=[-29,46];leadLeg=[33,47]
+}
+if(lab?.tech&&hero&&pose){
+ const style=lab.attack?.style
+ if(style==='hook')front=mix(front,[67,-56+24*followThru],power)
+ if(style==='high')leadLeg=mix(leadLeg,[80,-58],power)
+ if(style==='flying')leadLeg=mix(leadLeg,[106,24],power)
+ if(style==='round'){
+  lean+=.9*load-.25*power
+  rear=mix(rear,[46,-45],load)
+  leadLeg=mix(leadLeg,[-45+149*power,-9],ease(u/.18)*(1-ease((u-.53)/.38)))
+ }
 }
 let target=[hx,hy,lean,...rear,...front,...backLeg,...leadLeg]
 let damp=1-Math.exp(-dt*(power>.38||backlash>8?140:48))
@@ -2683,6 +2695,6 @@ if(mode!=='play'){g.fillStyle='#ffbe68b8';g.fillRect(0,0,W,H)}
 }}
 let last=performance.now()
 function frame(now){let d=min(.05,(now-last)/1000);last=now;deltaFrame=mode==='pause'?0:mode==='play'?d*worldSpeed:d;t+=deltaFrame;if(mode==='vow'&&!document.hidden&&(vowTime-=d)<=0)enterGate();if(mode==='play')while(d>0&&mode==='play'){tick(min(.009,d));d-=.009}draw();requestAnimationFrame(frame)}
-</script><script src="sound.js"></script><script src="scenery.js"></script><script src="arena.js"></script><script src="combat.js"></script><script src="SPOILERS.js"></script><script src="highlights.js"></script><script src="path.js"></script><script src="narrative.js"></script><script>
+</script><script src="sound.js"></script><script src="scenery.js"></script><script src="arena.js"></script><script src="technique.js"></script><script src="combat.js"></script><script src="SPOILERS.js"></script><script src="highlights.js"></script><script src="path.js"></script><script src="narrative.js"></script><script>
 if(new URLSearchParams(location.search).get('daily')===new Date().toISOString().slice(0,10))start(false,true)
 requestAnimationFrame(frame)</script></html>

@@ -1,5 +1,13 @@
 # Dziennik produkcji
 
+## 2026-12-23 · F02 + F03 · Technik
+
+**Karta OK.** `?f02=1` → Pojedynek 2.1 · Technik lub wybór w Arenie testowej. W stronę rywala + J/K/L: tylny prosty, wysokie kopnięcie, doskok. W tył: sierpowy, kopnięcie obrotowe, odskok. W locie kierunek + K daje kopnięcie z wyskoku. H w zwarciu obala, z kierunkiem rzuca. Neutralne J/K/L, R, S i przytrzymanie J jak w F01. Na dotyku drążek + przycisk, gesty pionowe na pięści. Technik reaguje na powtarzane pary, wycofuje się po trafieniu, przyspiesza po pudle i atakuje nisko przy gardzie.
+
+Korekta 1: wysoki kop nie przechodził poziomego filtra, a kop z wyskoku przelatywał nad rywalem. Korekta 2: test po przeniesieniu zawodników zachowywał stare pozycje stóp; ustawiono symetryczną bazę i krok oddechu z zegara symulacji. `node tests/technique.cjs`: obie strony, 30/60/120 Hz, bez dźwięku i drgań, zgodne wyniki. Chwyt 67/68 działa, 69 pudło. Obalenie 13, rzut 19, parada → sierpowy 26. Spam J przegrywa 0:64, J/S nadal wygrywa, ale z 52 HP (trzy odczyty pary). Powtórzona obserwacja w ruchu, w tym drążek i przyciski w emulacji 844×389 Chrome 158, nie sprzęt. G0, F01, ślad, gesty, HUD, błysk, oferta, balans 6/6, kombinacje ±B02 OK. Po aktywacji cache 35 zastąpił 34; offline, pauza i klasyczny trening OK.
+
+Kontrakt przed implementacją: czysty `a636099`, diff, składnia, G0 offline 34 i F01 OK po uruchomieniu lokalnego HTTP. Próba porażki: J/S co 24 kroki wygrywa 100:0, kierunek nie zmienia rodzaju ciosu, H nie działa. Osobny wariant na jednej arenie: kierunek przy naciśnięciu wybiera technikę, krok lub rzut. Jeden Technik reaguje na zakończone akcje i powtarzane pary, nie na kolejkę. Porównanie 30/60/120 Hz z obu stron, próba chwytu, pudła, kontry i dotyku. Jeden przyrost, maks. dwie korekty, bez zależności i publikacji. Limit sesji 5000 AI Credits, saldo niedostępne.
+
 ## 2026-12-23 · F01 · prototyp pojedynku
 
 **Integracja OK:** `95cba91`, `feature/F01_combat_lab` → `feature/stick_rush_f01`. Powtórzono diff, składnię, F01, ślad, gesty, HUD, błysk, ofertę, G0 z offline 34, balans 6/6 i kombinacje w obu wariantach. Po aktywacji workera pozostał tylko cache 34; pauza, powrót do treningu i starej fizyki OK. Lokalny fast-forward do main, bez publikacji. Wycofanie: `git revert 95cba91` i G0.
