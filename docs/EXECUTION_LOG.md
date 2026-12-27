@@ -358,6 +358,20 @@ Uruchomienie: `python3 -m http.server 8000 --bind 127.0.0.1`, kampania → pierw
 
 **Nie wykonano:** fizyczny telefon, Safari. Starsze tryby zachowały dawny wygląd.
 
+## 2026-12-27 · Szarfa, jeden silnik, angielski, iOS / praca solo
+
+**Baza → integracja:** `a7fbf1c` → `claude/awesome-dirac-7xaihy` → `main` (polecenie właściciela). Cache 62, protokół online `v6`.
+
+**Zmiana:** nowa mechanika szarfy; menu prowadzi do Kampanii i PvP; stary silnik i jego testy usunięte; pełna wersja angielska; aplikacja iOS; kamera nie chowa rywala za przyciskami ani pod kładką; na iOS muzyka słucha suwaka głośności.
+
+**Recenzja (osobny agent, sam kod):** potwierdzony i naprawiony darmowy kopniak po przerwanym locie; złapany nie zbiera już broni; licencja otwiera się w miejscu; legenda pada kompletna.
+
+**Własne błędy znalezione na zrzutach:** kamera karuzeli czytała nieistniejące pole; licznik wrogów wchodził pod pauzę; dwa różne napisy miały jedno tłumaczenie.
+
+**Testy:** pełna regresja zielona (`lang`, `brawl`, `scarf`, `road`, `saga`, `world`, `solo`, `brawl-web`, `brawl-touch`). `brawl-touch` bywał czerwony, bo mierzył Furię w trakcie drgnięcia; teraz czeka.
+
+**Nie wykonano:** fizyczny telefon, Safari, odsłuch, gracze spoza projektu. Stan i ocena: [STATE.md](STATE.md).
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola
