@@ -12,7 +12,7 @@ const SagaView=(()=>{
  function backdrop(ctx,w,h,c,s,ticks,tools){
   g=ctx;W=w;H=h;cam=c;t=ticks;kit=tools
   const k=Arenas.maps[s.map].sky,night=Saga.dark(s.world)&&['hill','town','snow','grove','harbor'].includes(k)
-  World.backdrop(g,W,H,cam,k,night,t,kit.dpr,calm,kit.tall)
+  World.backdrop(g,W,H,cam,k,night,t,kit.dpr,calm,kit.tall,Arenas.maps[s.map].w/2)
  }
  const landmarks={
   pit(){for(const x of [60,1330]){rect('#2a1518',x-13,430,26,170);rect('#c4302a',x-13,430,26,22);rect('#ffce8c',x+8,452,3,146)}for(const [y,c] of [[470,'#c4302a'],[512,'#e8d0a8'],[554,'#c4302a']]){kit.line('#1a0c10',9,60,y,700,y+7,1330,y);kit.line(c,5,60,y,700,y+6,1330,y);kit.line('#ffffff44',1.5,60,y-2,700,y+4,1330,y-2)}},
@@ -46,7 +46,7 @@ const SagaView=(()=>{
   if(q.k==='npc'){const [,c,hat]=SagaStory.people[q.look];return kit.person(x,y,c,hat,s.players[0].x>=x?1:-1,q.look==='miko'?.7:q.look==='kowal'?1.3:q.look==='kat'?1.25:1,q.id)}
   if(q.k==='lamp'){const on=w.lit.includes(w.at),p=World.look();if(on)World.soft(g,x,y-90,190,190,'#ffc46a',.5*World.flicker(x));World.stoneLamp(g,x,y+3,150,World.mix(p.soil[0],'#6a6a74',.45),p.light,on?'#ffd98a':'#5a6478');if(on&&!calm)for(let i=0;i<4;i++){const v=(t*.5+i*23)%92;World.soft(g,x+sin(t/20+i*2)*12,y-120-v,5,5,'#ffe9a0',1-v/92)}return}
   if(q.k==='shrine'){World.soft(g,x,y-34,110,110,'#8f9bff',.6);World.stoneLamp(g,x,y+2,84,'#56607a','#dfe5ff','#dfe5ff');for(let i=0;i<5;i++){const a=t/40+i*1.26;World.soft(g,x+cos(a)*34,y-46+sin(a*1.4)*20,8,8,'#dfe5ff',.8)}return}
-  if(q.k==='chest'){World.soft(g,x,y-20,80,66,'#ffd23f',.5*World.flicker(x));rect('#1a0f12',x-27,y-33,54,34);rect('#7a4a28',x-24,y-18,48,16);g.fillStyle='#96602f';g.beginPath();g.moveTo(x-24,y-19);g.quadraticCurveTo(x-24,y-34,x-12,y-34);g.lineTo(x+12,y-34);g.quadraticCurveTo(x+24,y-34,x+24,y-19);g.fill();for(const d of [-20,14])rect('#d9a13a',x+d,y-34,6,32);rect('#d9a13a',x-24,y-21,48,4);rect('#ffe9a0',x-5,y-24,10,11);kit.line('#ffe9c088',1.5,x-20,y-32,x+20,y-32);return}
+  if(q.k==='chest'){World.soft(g,x,y-20,80,66,'#ffd23f',.5*World.flicker(x));{const p=World.look(),c=World.mix('#3a241c',p.body,.45),e=World.mix(p.light,'#ffd98a',.5);poly(c,x-23,y+1,x-26,y-19,x+26,y-19,x+23,y+1);g.beginPath();g.moveTo(x-27,y-21);g.quadraticCurveTo(x-24,y-37,x,y-37);g.quadraticCurveTo(x+24,y-37,x+27,y-21);g.closePath();g.fill();g.strokeStyle=e;g.lineWidth=2;g.beginPath();g.moveTo(x-25,y-24);g.quadraticCurveTo(x-22,y-36,x,y-36);g.quadraticCurveTo(x+22,y-36,x+25,y-24);g.stroke();kit.line(e,2.6,x-25,y-20,x+25,y-20);World.soft(g,x,y-20,20,12,'#fff0b8',.9)};return}
   if(q.k==='cat'){const c='#f2a65a';g.fillStyle=c;g.beginPath();g.ellipse(x,y-11,16,11,0,0,PI*2);g.fill();disc(x+14,y-22,9,c);poly(c,x+7,y-27,x+9,y-38,x+15,y-30);poly(c,x+15,y-30,x+21,y-37,x+22,y-26);disc(x+17,y-23,1.8,ink);kit.line(c,5,x-14,y-10,x-26,y-18,x-24+sin(t/12)*5,y-32);return}
   if(q.k==='bell'){const d=t-(rung[q.n]??-99),a=d<70?sin(d/3)*.4*(1-d/70):0;rect('#6d4a38',x-26,y-96,6,96);rect('#6d4a38',x+20,y-96,6,96);rect('#c4102f',x-36,y-102,72,9);g.save();g.translate(x,y-94);g.rotate(a);poly(ink,-15,42,-10,6,10,6,15,42);poly('#d9b36a',-12,39,-8,8,8,8,12,39);disc(0,43,5,'#8a5a44');g.restore();if(d<40){g.globalAlpha=1-d/40;g.strokeStyle='#ffe9a0';g.lineWidth=3;g.beginPath();g.arc(x,y-66,20+d*2,0,PI*2);g.stroke();g.globalAlpha=1}return}
   if(q.k==='stone'){glow(x,y-34,80,'#9fd8b0',.35);poly('#4d5a5e',x-30,y,x-24,y-62,x-4,y-76,x+20,y-66,x+30,y);for(let j=0;j<4;j++)rect('#a8c4b4',x-15,y-54+j*11,24-j*3,3);return}
@@ -99,7 +99,9 @@ const SagaView=(()=>{
   g.globalAlpha=1
  }
  // Light, weather and the blurred foreground between the camera and the world.
- const lens=s=>World.front(g,cam,s.saga.on||!!s.scene)
+ // Nothing stands before the lens while anybody could be hit behind it.
+ const danger=s=>s.saga.on||!!s.scene||s.roster.length>1||s.players.some(p=>p.id>=4&&!p.dead&&abs(p.x-cam.x)<1100)
+ const lens=s=>World.front(g,cam,danger(s))
  // Marks over a foe that is about to strike, a cracked boss, someone hiding.
  function mind(p){
   const y=p.y-p.h-30
@@ -142,19 +144,21 @@ const SagaView=(()=>{
  }
 
  // ---- HUD in screen space
+ let told='',toldAt=0
  function hud(s,me,u,ui,colors){
   g=ui.g;W=ui.W;H=ui.H;t=ui.t;kit=ui
   const w=s.world,L=ui.label,bosses=s.players.filter(p=>p.boss&&!p.dead&&p.named)
   const quiet=['talk','menu'].includes(s.phase)
   if(!quiet)s.roster.forEach((r,i)=>{
-   const p=s.players.find(q=>q.id===r.id),bw=min(250*u,W*.36),x=i?W-14-bw:14,y=12,k=p&&!p.dead?max(0,p.hp/p.max):0,old=max(k,ui.lag[r.id]??1)
-   Look.bar(g,{x:i?x-6*u:x+6*u,y:y+3,w:bw,h:17*u,k,old,rage:p?p.rage/100:0,col:colors[i],flip:!!i,hot:k<.25&&t%20<10,pulse:t%14<7})
-   L(r.name+(p?.dead?' wraca za '+Math.ceil((p.back||600)/60):''),i?x+bw:x,y+48*u,15*u,colors[i],i?'right':'left')
+   const p=s.players.find(q=>q.id===r.id),bw=min(190*u,W*.3),x=i?W-14-bw:14,y=12,k=p&&!p.dead?max(0,p.hp/p.max):0,old=max(k,ui.lag[r.id]??1)
+   Look.bar(g,{x:i?x-6*u:x+6*u,y:y+3,w:bw,h:9*u,k,old,rage:p?p.rage/100:0,col:colors[i],flip:!!i,hot:k<.25&&t%20<10,pulse:t%14<7})
+   L(r.name+(p?.dead?' wraca za '+Math.ceil((p.back||600)/60):''),i?x+bw:x,y+34*u,12*u,colors[i],i?'right':'left')
   })
-  if(!quiet)L(`Poziom ${w.lvl}    ${w.coins} monet`,s.roster.length>1?14:14,12+72*u,15*u,'#ffd23f','left')
-  if(!bosses.length&&!s.saga.on&&s.phase==='fight')L('▸ '+SagaStory.goals(w)[0],14,12+94*u,14*u,cream,'left')
-  const j=!quiet&&s.phase==='fight'&&!s.saga.on&&SagaMore.job(w)
-  if(j&&!bosses.length)L('◆ '+j.name+': '+SagaData.places[j.at].name+(j.night?', nocą':''),14,12+114*u,13*u,'#8dff9a','left')
+  // The view belongs to the world: level, coins and the goal appear when they change and then step aside.
+  const j=!quiet&&s.phase==='fight'&&!s.saga.on&&SagaMore.job(w),goal=SagaStory.goals(w)[0],now=[w.lvl,w.coins,goal,w.at,j?.name].join()
+  if(now!==told){told=now;toldAt=t}
+  const a=quiet?0:max(0,min(1,(toldAt+520-t)/50))
+  if(a){g.globalAlpha=a;L(`Poziom ${w.lvl}    ${w.coins} monet`,14,12+54*u,12*u,'#ffd23f','left');if(!bosses.length&&!s.saga.on&&s.phase==='fight')L('▸ '+goal,14,12+74*u,13*u,cream,'left');if(j&&!bosses.length)L('◆ '+j.name+': '+SagaData.places[j.at].name+(j.night?', nocą':''),14,12+93*u,12*u,'#8dff9a','left');g.globalAlpha=1}
   bosses.slice(0,2).forEach((p,i)=>{
    const d=SagaData.foes[p.kind],bw=min(W*.5,620*u)/(bosses.length>1?1.15:1),x=W/2-bw/2,y=(ui.touch?26*u+(s.roster.length>1?64*u:8):H-46*u)+(ui.touch?i:-i)*42*u,k=max(0,p.hp/p.max)
    const bx=ui.touch&&s.roster.length<2?W*.62-bw/2+20:x
@@ -202,7 +206,7 @@ const SagaView=(()=>{
   if(here){const i=Saga.chapter(s).zones.findIndex((z,n)=>!w.f[w.at+'.'+n]);if(i>=0)x=Saga.chapter(s).zones[i].at+60}
   else x=route(w)?.x
   if(x===null||x===undefined||abs(x-p.x)<240)return
-  const right=x>p.x;L(right?'➜':'⬅',right?W-(kit.touch?W*.46:50):50,H*.48,50*u,'#ffd23f')
+  const d=x>p.x?1:-1,X=d>0?W-(kit.touch?W*.46:30):30,Y=H*.48,k=sin(t/14)*4*u;g.globalAlpha=.85;for(const [c,m] of [[ink,7],['#ffd98a',3]]){g.strokeStyle=c;g.lineWidth=m*u;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(X-d*7*u+d*k,Y-13*u);g.lineTo(X+d*4*u+d*k,Y);g.lineTo(X-d*7*u+d*k,Y+13*u);g.stroke()}g.globalAlpha=1
  }
  function event(s,e){
   if(e.t==='place'){const c=SagaData.places[e.k];card={t:c.name,s:!['hill','town','snow'].includes(c.sky)?'':Saga.dark(s.world)?'Noc':'Dzień',col:'#ffd23f',life:170,max:170,land:1}}

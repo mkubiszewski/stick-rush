@@ -332,6 +332,18 @@ Uruchomienie: `python3 -m http.server 8000 --bind 127.0.0.1`, kampania → pierw
 
 **Nie wykonano:** fizyczny telefon, Safari, pomiar płynności na prawdziwej karcie graficznej. Rozróba na mapach z przepaściami zachowała prostsze tła.
 
+## 2026-12-27 · Klimat świata / praca solo
+
+**Baza → integracja:** `433452a` → `claude/magical-hopper-g8316h` → `main` (polecenie właściciela). Cache 57. Tylko obraz i układ napisów, symulacja bez zmian.
+
+**Wzorce:** Ori (malowane warstwy, każda oświetlona osobno), Hollow Knight (spokojna paleta, mocny kontrast tylko tam, gdzie się gra), Planet of Lana (odsunięta kamera i skala). Przejęte zasady, nie grafika.
+
+**Zmiana:** w każdym miejscu jedna ogromna rzecz w tle; dalsze plany bledsze i bardziej miękkie, światło na krawędziach; ciemna ziemia z jasną górną krawędzią; kładki pasujące do miejsca; pnie i słupy przy obiektywie, które znikają, gdy w pobliżu jest wróg lub drugi gracz. Kamera w kampanii dalej od bohatera. Poziom, monety i cel pokazują się po zmianie i gasną; podpowiedź akcji jest nad głową bohatera.
+
+**Testy:** pełna regresja zielona. `solo.cjs` bywał czerwony także na `433452a`: programowe rysowanie gubiło klatki i rytm klawiszy. Szkoła w teście działa teraz w oknie 640×360, potem 4/4 zielone.
+
+**Nie wykonano:** fizyczny telefon, Safari, pomiar na prawdziwej karcie graficznej.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

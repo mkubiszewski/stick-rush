@@ -538,14 +538,14 @@ const BrawlView=(()=>{
   const v=s.saga.hunt===1?{...s.saga,on:true}:s.saga,all=s.players.filter(p=>s.roster[p.id]&&!p.dead),at=all.length?all:s.players.slice(0,1)
   if(!at.length)return
   const xs=at.map(p=>p.x),spread=max(...xs)-min(...xs),talk=['talk','menu'].includes(s.phase)
-  const boss=s.players.some(p=>p.boss&&!p.dead),z0=(talk?1.5:boss?1.16:1.32)*H/720,z=max(W/1500,min(z0,(W-sideways()*.55)/(spread+520)))
+  const boss=s.players.some(p=>p.boss&&!p.dead),z0=(talk?1.5:boss?1.12:v.on?1.3:thumb?1.16:1.04)*H/720,z=max(W/1500,min(z0,(W-sideways()*.55)/(spread+520)))
   let x=(max(...xs)+min(...xs))/2
   if(v.on&&!v.wall){const near=s.players.filter(p=>p.team===1&&!p.dead&&abs(p.x-x)<560).map(p=>p.x);if(near.length)x=x*.68+(max(...near)+min(...near))/2*.32}
   else if(!talk)x+=max(-150,min(150,(at[0].vx||0)*26))+(v.wall?120:0)
   if(talk&&v.who){const q=Saga.usable(s).find(o=>o.id===v.who);if(q&&abs(q.x-x)<300)x=(x+q.x)/2}
   const hw=W/z/2,side=sideways()*(talk?0:.4)/z,l=v.on?v.l-30:0,r=v.on?v.r+30:Arenas.maps[s.map].w
   x=r-l<hw*2?(l+r)/2+side:max(l+hw,min(r-hw+side*2,x+side))
-  const y0=max(...at.map(p=>min(640,p.y))),y=lift(y0,min(y0-(talk?70:130),600-H/z*.27),z)
+  const y0=max(...at.map(p=>min(640,p.y))),y=lift(y0,min(y0-(talk?70:130),600-H/z*(v.on||talk?.27:.29)),z)
   const k=snap?1:.075
   cam.x+=(x-cam.x)*k;cam.y+=(y-cam.y)*k*.8;cam.z+=(z-cam.z)*k*.7
  }
@@ -633,7 +633,7 @@ const BrawlView=(()=>{
   Impact.behind(g,s,rigs)
   for(const w of Brawl.saws(s))paintSaw(w)
   for(const it of s.items)paintItem(it)
-  if((s.saga||painted(map))&&!pair)for(const p of s.players)if(!p.dead&&!p.hide)World.stand(g,p.x,p.y,p.h)
+  if((s.saga||painted(map))&&!pair)for(const p of s.players)if(!p.dead&&!p.hide)World.stand(g,p.x,p.y,p.h,p.id<4)
   for(const r of drops)paintRig(r,null,s)
   for(const p of [...s.players].sort((a,b)=>(a.act?1:0)-(b.act?1:0)))if(!p.dead&&!p.hide){
    // While the world holds its breath, the one who got hit shudders.

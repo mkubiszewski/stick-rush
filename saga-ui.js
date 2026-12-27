@@ -39,6 +39,8 @@ const SagaUi=(()=>{
  function prompt(s,screen,me,coarse){
   const p=Brawl.get(s,me),q=!screen&&s.phase==='fight'&&p&&!p.dead&&Saga.atHand(s,p)
   const t=q?(q.label||words[q.k]):''
+  // The hint floats above the hero's head, so it never covers who you talk to.
+  if(t){const c=BrawlView.cam(),b=$('badge'),x=innerWidth/2+(p.x-c.x)*c.z,y=innerHeight/2+(p.y-p.h*1.35-c.y)*c.z;b.style.left=Math.round(Math.max(90,Math.min(innerWidth-90,x)))+'px';b.style.top=Math.round(Math.max(70,y))+'px'}
   if(t===badge)return
   badge=t;$('badge').hidden=!t;$('badge').textContent=t&&(coarse?t:'ATAK: '+t)
   const hit=document.querySelector('[data-b=HIT]')

@@ -4,15 +4,16 @@ const {chromium}=require('playwright'),root=path.join(__dirname,'..')
 const types={html:'text/html',css:'text/css',js:'text/javascript'}
 const server=http.createServer((q,r)=>{const f=q.url.split('?')[0];fs.readFile(path.join(root,f),(e,b)=>{r.writeHead(e?404:200,{'content-type':types[f.split('.').pop()]||'application/octet-stream'});r.end(b)})})
 const errors=[]
-async function open(browser,url,seed){
- const c=await browser.newContext({viewport:{width:1000,height:560},serviceWorkers:'block'})
+async function open(browser,url,seed,viewport={width:1000,height:560}){
+ const c=await browser.newContext({viewport,serviceWorkers:'block'})
  if(seed)await c.addInitScript(seed)
  const p=await c.newPage();p.setDefaultTimeout(9000);p.on('pageerror',e=>errors.push(e.stack));await p.goto(url);return p
 }
 // Waits with the game's own clock, so a slow machine does not change the rhythm.
 const till=(p,n)=>p.evaluate(n=>new Promise(ok=>{const end=s.tick+n,f=()=>s.tick>=end?ok():setTimeout(f,4);f()}),n)
 async function school(browser,url){
- const p=await open(browser,url+'?szkola'),tap=async(k,n=0)=>{await p.keyboard.press(k);if(n)await till(p,n)}
+ // A small window: without a graphics card a big one drops frames and the key rhythm with them.
+ const p=await open(browser,url+'?szkola',null,{width:640,height:360}),tap=async(k,n=0)=>{await p.keyboard.press(k);if(n)await till(p,n)}
  await p.waitForFunction(()=>s?.phase==='fight')
  const near=gap=>p.evaluate(gap=>{const [a,b]=s.players;for(const q of [a,b])Object.assign(q,{stun:0,down:0,act:null,inv:0,vx:0,vy:0,y:599,hp:q.max,str:'',held:-1,kd:0,grab:0});a.x=500;b.x=500+gap;a.f=1;b.f=-1},gap)
  const steps=[

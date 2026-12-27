@@ -1,5 +1,5 @@
 const prefix = `stick-rush:${self.registration.scope}:`
-const version = prefix + '56'
+const version = prefix + '57'
 const assets = [
   './', 'brawl.html', 'brawl-gear.js', 'brawl-maps.js', 'brawl.js', 'brawl-bot.js', 'brawl-pose.js', 'brawl-decor.js', 'brawl-impact.js', 'brawl-view.js', 'brawl-sound.js', 'brawl-net.js', 'brawl-input.js', 'brawl-solo.js', 'brawl-app.js', 'peerjs.min.js', 'privacy.html', 'icon-mask.png',
   'fonts/OFL.txt', 'look.js', 'look.css', 'front.css', 'brawl.css', 'fonts/dela.woff2', 'fonts/dela-ext.woff2', 'fonts/barlow-500.woff2', 'fonts/barlow-500-ext.woff2', 'fonts/barlow-700.woff2', 'fonts/barlow-700-ext.woff2',
