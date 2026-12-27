@@ -86,7 +86,7 @@ G.cards.forEach((c,i)=>{
   while(s.phase==='outro')wait(s,1)
   if(r===2)break
   assert.equal(s.phase,'cards');assert.deepEqual(s.picks.map(q=>q.id),[1])
-  wait(s,30);B.card(s,0,0);B.card(s,1,2)
+  wait(s,50);B.card(s,0,0);B.card(s,1,2)
   assert.equal(s.roster[1].cards.length,r+1);assert.equal(s.roster[0].cards.length,0)
   while(s.phase!=='fight')wait(s,1)
  }

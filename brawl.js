@@ -165,8 +165,8 @@ const Brawl=(()=>{
    const pad=s.pads[q.id],r=s.roster[q.id];q.age++
    if(pad.tap&LEFT)q.at=(q.at+2)%3
    if(pad.tap&RIGHT)q.at=(q.at+1)%3
-   if(q.age<25){pad.tap=0;continue}
-   if(pad.tap&(HIT|JUMP)||s.wait<=0||r.bot&&q.age>50+q.id*15)card(s,q.id,r.bot?rnd(s)*3|0:q.at)
+   if(q.age<45){pad.tap=0;continue}
+   if(pad.tap&(HIT|JUMP)||s.wait<=0||r.bot&&q.age>70+q.id*15)card(s,q.id,r.bot?rnd(s)*3|0:q.at)
    pad.tap=0
   }
   if(s.picks.every(q=>q.done>=0)&&s.wait>32)s.wait=32
@@ -174,7 +174,7 @@ const Brawl=(()=>{
  }
  function card(s,id,n){
   const q=s.phase==='cards'&&s.picks.find(k=>k.id===id)
-  if(!q||q.done>=0||q.age<25||q.offer[n]===undefined)return
+  if(!q||q.done>=0||q.age<45||q.offer[n]===undefined)return
   q.at=n;q.done=n
   s.roster[id].cards.push(q.offer[n])
   emit(s,'card',640,360,{a:id})

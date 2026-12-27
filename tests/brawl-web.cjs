@@ -70,7 +70,7 @@ async function main(){
  const clock=await solo.evaluate(()=>s.time);await solo.waitForTimeout(150);assert.equal(await solo.evaluate(()=>s.time),clock)
  await solo.click('#resume');await solo.waitForSelector('#pause',{state:'hidden'})
  await solo.evaluate(()=>{s.kind='ko';s.players[1].dead=true;s.freeze=0})
- await solo.waitForSelector('#cards:not([hidden])');await solo.waitForTimeout(600)
+ await solo.waitForSelector('#cards:not([hidden])');await solo.waitForTimeout(1000)
  await shot(solo,'cards');await solo.locator('.card').nth(1).click()
  await solo.waitForFunction(()=>s.round===2);assert.equal(await solo.evaluate(()=>s.roster[1].cards.length),1)
  await solo.evaluate(()=>{s.roster[0].wins=4;s.phase='fight';s.kind='ko';s.players[1].dead=true;s.freeze=0})
@@ -114,7 +114,7 @@ async function main(){
  await guest.waitForTimeout(400)
  // Round end and card picked by the guest.
  await host.evaluate(()=>{s.players[1].dead=true;s.freeze=0})
- await guest.waitForSelector('#cards:not([hidden])');await guest.waitForTimeout(900);await guest.locator('.card').first().click()
+ await guest.waitForSelector('#cards:not([hidden])');await guest.waitForTimeout(1200);await guest.locator('.card').first().click()
  await guest.waitForFunction(()=>s.round===2&&s.roster[1].cards.length===1)
  await shot(guest,'guest');await host.click('#menuBtn');await guest.waitForSelector('#pause:not([hidden])')
  await guest.click('#resume');await host.waitForSelector('#pause',{state:'hidden'})

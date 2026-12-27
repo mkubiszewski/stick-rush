@@ -136,6 +136,7 @@ function goHome(error=''){
 $('start').onclick=()=>{
  BrawlSound.unlock()
  s=Brawl.create({roster:seats.map(q=>({name:q.name,bot:q.dev.startsWith('bot'),level:+q.dev[3]||0})),mode,goal,seed:crypto.getRandomValues(new Uint32Array(1))[0]})
+ Pads.claim(seats.map(q=>q.dev))
  minds={};paused=false;counted=false;signature=''
  for(const q of seats){q.queue=[];q.now={b:0,a:null};q.ack=0;q.last=0}
  me=Math.max(0,seats.length===1||room?0:-1)
@@ -328,7 +329,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&s&&!paused
 function sync(){
  if(!s)return
  const page=paused?'pause':s.phase==='cards'&&s.picks.length?'cards':s.phase==='end'&&s.wait<30?'end':''
- const sig=[page,s.round,pauseText,...s.picks.map(q=>[q.at,q.done,q.age>24]),...s.ready].join()
+ const sig=[page,s.round,pauseText,...s.picks.map(q=>[q.at,q.done,q.age>44]),...s.ready].join()
  if(sig===signature)return
  signature=sig
  if(screen!==page)show(page)

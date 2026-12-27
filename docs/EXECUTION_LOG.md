@@ -1,5 +1,13 @@
 # Dziennik produkcji
 
+## 2026-12-27 · Rozróba i opóźnienie gościa
+
+**Zlecenie właściciela:** nowe PvP na wieczór, kombosy lepsze od spamu, naprawa mulenia u gościa, scalenie do `main`. Baza `d1cf42f`. [Plan](BRAWL_PLAN.md).
+
+**Pojedynek, gość:** własny ruch widoczny po 1 klatce zamiast mediany 14 klatek (227 ms) przy 80 ms w jedną stronę, wahaniach do 30 ms i 3% strat (`node tests/pvp-net.cjs`). **Rozróba:** `node tests/brawl.cjs` (reguły, 14 broni, 24 karty, całe mecze botów; w 150 klatkach spam 28, kombos 100 obrażeń), `node tests/brawl-web.cjs` (jeden ekran, online, powrót po zerwaniu; reakcja gościa 10–18 ms), także na prawdziwym PeerJS i WebRTC lokalnie. `ring.cjs`, `tests/arena.html`, start kampanii i offline OK. Cache 47→48.
+
+**Niesprawdzone:** fizyczne telefony, Safari, pady, publiczny serwer PeerJS i dwie różne sieci domowe, ocena brzmienia. Balans mierzyły boty, nie ludzie.
+
 ## 2026-12-27 · P05 · Kontra i rzut
 
 Baza `35901a3`. Po paradzie obrońca ma 40 kroków na J (kontra, 16 HP) lub K (rzut za plecy, 12 HP). Czas rundy i zagrożenia stoją podczas wyboru i wykonania. Dotychczasowy blok bez parady nie otwiera wyboru. Protokół v5, symulacja 60 Hz.

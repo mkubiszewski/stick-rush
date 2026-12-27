@@ -7,7 +7,7 @@ const Pads=(()=>{
  const all={KeyA:LEFT,KeyD:RIGHT,KeyS:DOWN,KeyW:JUMP,Space:JUMP,ArrowLeft:LEFT,ArrowRight:RIGHT,ArrowDown:DOWN,ArrowUp:JUMP,
   KeyJ:HIT,KeyK:HEAVY,KeyL:GUARD,ShiftLeft:GUARD,KeyE:THROW,KeyH:THROW,KeyT:TAUNT}
  const keys=new Set(),mouse={x:0,y:0,b:0,at:-9999},touch={b:0,held:new Map()}
- let playing=()=>false
+ let playing=()=>false,taken=[]
  const typing=e=>/^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName)
  addEventListener('keydown',e=>{
   if(typing(e)||e.ctrlKey||e.metaKey||e.altKey)return
@@ -68,7 +68,7 @@ const Pads=(()=>{
  }
  const round=a=>Math.round(a*100)/100
  function mine(aim){
-  const t=touchBits(),k=from(all)|mouse.b,g=pad(0)
+  const t=touchBits(),k=from(all)|mouse.b,g=taken.includes('pad0')?{b:0,a:null}:pad(0)
   const fresh=performance.now()-mouse.at<2500||mouse.b
   return {b:t|k|g.b,a:g.a??(fresh&&!t?round(aim(mouse)):null)}
  }
@@ -84,5 +84,5 @@ const Pads=(()=>{
   const i=dev==='me'?0:dev.startsWith('pad')?+dev[3]:-1
   navigator.getGamepads?.()[i]?.vibrationActuator?.playEffect?.('dual-rumble',{duration:90+power*110,strongMagnitude:power,weakMagnitude:power}).catch?.(()=>{})
  }
- return {read,clear,rumble,pads:()=>[...navigator.getGamepads?.()||[]].filter(Boolean),setPlaying:f=>{playing=f}}
+ return {claim:list=>{taken=list},read,clear,rumble,pads:()=>[...navigator.getGamepads?.()||[]].filter(Boolean),setPlaying:f=>{playing=f}}
 })()
