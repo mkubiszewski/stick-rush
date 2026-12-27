@@ -69,6 +69,8 @@ strong{font-size:30px;text-shadow:1px 2px #190f18}
 #pad [data-bit="64"]:not(.charged):not(.on){background:linear-gradient(to top,#92602c var(--charge,0%),#24172bea 0)}
 #pad button.charged{box-shadow:0 0 16px #ffbc4688}
 #pad button.air{border-color:#68e4ff;color:#aff2ff}
+#red{margin-bottom:10px}
+#red[aria-pressed=true]{background:#ae1939}
 </style>
 <canvas id="scene"></canvas>
 <section id="screen"><main>
@@ -92,8 +94,8 @@ strong{font-size:30px;text-shadow:1px 2px #190f18}
 </div><div id="special"><label id="dealer"></label><div class="row" id="rules"></div><p id="desc"></p></div></div>
 <button id="ready" class="primary"></button>
 </div>
-<div id="rest" hidden><h2>Pauza</h2><button class="primary" id="resume">Wracam do walki</button></div>
-<p id="tips"><b>Kierunek + blok</b> to unik przez rywala. Sam blok tuż przed ciosem daje paradę. Atak ×3 to seria. Mocny łamie blok. Naciśnij skok ponownie w powietrzu. Złoty Rush działa też z góry i ładuje się sam.</p>
+<div id="rest" hidden><h2>Pauza</h2><button id="red" aria-pressed="true">Krew</button> <button class="primary" id="resume">Wracam do walki</button></div>
+<p id="tips"><b>Kierunek + blok</b> to unik przez rywala. Sam blok tuż przed ciosem daje paradę. Atak ×3 to seria. Mocny wybija rywala. Z wyskoku zamienia się w Młot. Naciśnij skok ponownie w powietrzu. Złoty Rush działa też z góry i ładuje się sam.</p>
 <a href="./">← MENU GRY</a>
 </main></section>
 <button hidden id="skip">Powtórka ½× · Wróć ✕</button>

@@ -119,4 +119,33 @@ step(chain,[64,0],[64,0])
 assert.equal(chain.players[0].move,64)
 advance(chain,15)
 assert.equal(chain.players[1].hp,64)
+
+// Clean contacts leave a mark. Deflections and absorbed hits do not.
+const lift=start()
+step(lift,[0,0],[16,0]);advance(lift,30)
+assert.equal(lift.marks[0][5],'lift')
+assert.ok(lift.players[1].y>0)
+const slam=start()
+slam.players[1].x=640
+slam.players[1].hp=22
+step(slam,[0,0],[4,0]);advance(slam,12)
+step(slam,[0,0],[16,0]);advance(slam,12)
+assert.equal(slam.players[0].y,0)
+assert.equal(slam.players[1].hp,0)
+assert.deepEqual(slam.marks[0].slice(4),[3,'slam'])
+advance(slam,60)
+assert.equal(slam.winner,0)
+pick(slam,0,'ready');pick(slam,1,'ready')
+assert.equal(slam.marks.length,0)
+for(const delay of [0,14]){
+ const guard=start()
+ advance(guard,delay,[0,32])
+ step(guard,[0,32],[8,32]);advance(guard,12,[0,32])
+ assert.equal(guard.marks.length,0)
+ assert.equal(guard.players[1].hp,delay?98:100)
+}
+const trade=start()
+step(trade,[0,0],[8,8]);advance(trade,6)
+assert.equal(trade.marks.length,2)
+assert.deepEqual(trade.marks.map(x=>x[3]),[1,-1])
 console.log('PvP OK')

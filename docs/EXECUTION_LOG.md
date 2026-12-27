@@ -1,5 +1,11 @@
 # Dziennik produkcji
 
+## 2026-12-27 · P04 · Mocne trafienia PvP
+
+Baza `e0d75b0`. Mocny z ziemi wybija, z wysokości 45 jednostek zmienia się w Młot. Efekty krwi odtwarzane lokalnie z maksymalnie ośmiu śladów na rundę. Przełącznik w pauzie używa ustawienia rushRed z kampanii. Zachowane 60 Hz symulacji i 30 regularnych aktualizacji/s. Obaj gracze potrzebują v4.
+
+Chromium 844×390, dwie karty z testowym kanałem lokalnym. Pełna runda z przycisków od 100 do 0 HP, pauza, przełącznik krwi, wynik 1–0 po obu stronach, powtórka i czysta kolejna runda OK. Naprawiono ujemny indeks pierwszej klatki powtórki i rysowanie zawodnika po upadku. Test 720 klatek KO z efektami i bez, składnia, diff, tests/ring.cjs, 144 symulacje i tests/arena.html OK. Cache 46 i miks przeszły z próbką zastępczą zamiast MP3. Bez fizycznych urządzeń i publicznego WebRTC. Cofnięcie przez revert przyrostu.
+
 ## 2026-12-27 · P03 · Rush i drugi skok
 
 Baza `6b0bde5`. W P02 pierwsze U z pozycji startowej dawało 0 obrażeń przy pustym pasku i 26 przy pełnym. W P03 obie strony zaczynają z pełnym paskiem, który odzyskują po maksymalnie 10 sekundach aktywnej symulacji. Ruch pionowy obejmuje drugie wybicie, korektę w powietrzu i zejście Rushem. Zachowane 60 Hz symulacji i 30 regularnych aktualizacji/s. Obaj gracze potrzebują v3.
