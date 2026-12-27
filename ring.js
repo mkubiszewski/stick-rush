@@ -12,25 +12,33 @@ const Ring = (() => {
   ['Dachy','Wyższe skoki'],
   ['Kuźnia','Odbicia od ścian ranią']
  ]
+ const rules=[
+  ['Klasyk','Bez dodatków. Wygrywasz przez KO lub przewagę życia.'],
+  ['Bomba','Cios lub parada oddaje bombę rywalowi. Po 6 s wybuch zabiera 32 HP.'],
+  ['Pinball','Uderz kulę lub sparuj ją blokiem. Każde odbicie przyspiesza lot.'],
+  ['Za burtę','Wypchnij rywala poza żółtą linię. Samemu nie da się wypaść.']
+ ]
  function fighter(i,style){
   return {x:i?630:330,y:0,v:0,dx:0,f:i?-1:1,hp:100,bar:0,style,
-   stun:0,guard:0,cool:0,move:0,age:0,chain:0,link:0,queue:0,ttl:0,flash:0}
+   dash:0,reload:0,dir:0,hits:0,parries:0,passes:0,out:false,stun:0,guard:0,cool:0,move:0,age:0,chain:0,link:0,queue:0,ttl:0,flash:0}
  }
  function create(){
   return {phase:'pick',wins:[0,0],sets:[0,0],ready:[false,false],styles:[0,1],
-   stage:0,chooser:0,winner:-1,round:1,time:2700,wait:0,freeze:0,
+   rule:1,bomb:-1,fuse:0,orb:null,outro:0,stage:0,chooser:0,winner:-1,round:1,time:2700,wait:0,freeze:0,
    players:[fighter(0,0),fighter(1,1)],edge:52,serial:0,event:null}
  }
  function pick(s,i,kind,n){
   if(s.phase==='fight'||s.ready[i])return
   if(kind==='style'&&Number.isInteger(n)&&styles[n])s.styles[i]=n
   if(kind==='stage'&&s.chooser===i&&Number.isInteger(n)&&stages[n])s.stage=n
+  if(kind==='rule'&&s.chooser===i&&Number.isInteger(n)&&rules[n])s.rule=n
   if(kind!=='ready')return
   s.ready[i]=true
   if(!s.ready.every(Boolean))return
   if(s.phase==='end'){s.wins=[0,0];s.round=1}
   else if(s.phase==='break')s.round++
-  Object.assign(s,{phase:'fight',time:2700,wait:150,edge:52,freeze:0,event:null,
+  Object.assign(s,{phase:'fight',time:2700,wait:120,edge:52,freeze:0,event:null,outro:0,
+   bomb:-1,fuse:0,orb:s.rule===2?orb(75):null,
    players:s.styles.map((style,id)=>fighter(id,style))})
  }
  function attack(p){
@@ -47,8 +55,12 @@ const Ring = (() => {
   }
   if(p.ttl--<=0)p.queue=0
   p.running=false
-  if(p.stun||p.move)return
+  if(p.stun||p.move||p.dash)return
   const dir=Number(!!(bits&RIGHT))-Number(!!(bits&LEFT))
+  if(dir&&(tap&GUARD)&&!p.reload&&!p.y){
+   p.dir=dir;p.dash=10;p.reload=69;p.guard=p.queue=0;p.cool=19
+   return
+  }
   if((bits|tap)&GUARD&&!p.y&&!p.cool){
    if(++p.guard>=60){p.guard=0;p.cool=38}
    return
@@ -69,19 +81,22 @@ const Ring = (() => {
   p.age=0;p.running=false;p.used=false
  }
  function move(s,p,b,t){
-  for(const k of ['cool','stun','flash','link'])if(p[k])p[k]--
+  for(const k of ['cool','stun','flash','link','dash','reload'])if(p[k])p[k]--
   if(p.move&&++p.age>=attack(p)[2])p.move=0
   action(p,b,t)
+  if(p.dash)p.x+=p.dir*14
   if(p.move&&p.age<attack(p)[0])p.x+=p.f*(p.move===RUSH?17:p.style===2?3:1.4)
   p.x+=p.dx;p.dx*=.82
   p.y=Math.max(0,p.y+p.v);p.v=p.y?p.v-(s.stage===2?.55:.86):0
-  if(s.stage===3&&(p.x<s.edge||p.x>960-s.edge)&&Math.abs(p.dx)>6){
+  const thrown=p.x<s.edge&&p.dx< -1||p.x>960-s.edge&&p.dx>1
+  if(s.rule===3&&thrown&&p.stun){p.out=true;p.hp=0}
+  if(!p.out&&s.stage===3&&(p.x<s.edge||p.x>960-s.edge)&&Math.abs(p.dx)>6){
    p.dx*=-.75;p.hp=Math.max(0,p.hp-6);p.flash=10
   }
   p.x=Math.max(s.edge,Math.min(960-s.edge,p.x))
  }
  function contact(p,o){
-  if(!p.move||p.used)return
+  if(!p.move||p.used||o.dash>2||p.out||o.out)return
   const [wind,duration,,reach,dmg]=attack(p)
   if(p.age<wind||p.age>=wind+duration||Math.abs(p.y-o.y)>84)return
   const gap=(o.x-p.x)*p.f
@@ -91,22 +106,81 @@ const Ring = (() => {
   const block=o.guard&&p.move!==BREAK
   return {dmg:block?2:dmg,block,heavy:p.move!==JAB||p.chain===3,breaks:!!o.guard&&!block}
  }
- function hit(s,p,o,h){
+ function hit(s,p,o,h,trade){
   if(!h)return
   const target=h.parry?p:o
+  if(h.parry)o.parries++
+  else if(!h.block)p.hits++
+  if(s.rule===1&&!h.block&&!trade)passBomb(s,target)
   target.hp=Math.max(0,target.hp-h.dmg)
   target.dx=(h.parry?-1:1)*p.f*(h.heavy?17:h.block?5:7)
+  if(s.rule===3&&!h.block)target.dx*=1.6+(100-target.hp)/100
   target.flash=h.block?0:8
   if(!h.block){
    target.stun=h.parry?31:h.heavy?22:14
-   target.move=target.guard=target.link=0
+   target.move=target.guard=target.link=target.dash=0
   }
   if(!h.parry&&!h.block&&!h.heavy)p.link=35
   p.bar=Math.min(100,p.bar+(h.parry?0:h.block?4:14))
   o.bar=Math.min(100,o.bar+(h.parry?33:9))
   s.freeze=h.parry?7:h.heavy?6:3
-  const label=h.parry?'PARADA':h.block?'BLOK':h.breaks?'PRZEŁAMANIE':'−'+h.dmg
-  s.event={id:++s.serial,x:target.x,y:target.y,label,life:27}
+  const label=h.parry?'PARADA':h.block?'BLOK':h.breaks?'PRZEŁAMANIE':(p.move===JAB&&p.chain>1?p.chain+'×  ':'')+'−'+h.dmg
+  impact(s,target,label,h.heavy||h.parry)
+ }
+ function impact(s,target,label,big){
+  s.event={id:++s.serial,x:target.x,y:target.y,label,life:27,big}
+ }
+ function passBomb(s,target){
+  const next=s.players.indexOf(target)
+  if(next===s.bomb)return
+  if(s.bomb<0)s.fuse=360
+  else s.players[s.bomb].passes++
+  s.bomb=next
+ }
+ function tickBomb(s){
+  if(s.bomb<0||--s.fuse>0)return
+  const p=s.players[s.bomb]
+  p.hp=Math.max(0,p.hp-32);p.v=12;p.flash=14;p.stun=24
+  p.move=p.guard=p.dash=0;s.bomb=-1;s.freeze=8
+  impact(s,p,'BUM!  −32',true)
+ }
+ function orb(delay){
+  return {x:480,y:69,speed:0,bounces:0,delay,last:-1,idle:120}
+ }
+ function swat(p,b){
+  if(p.dash||Math.abs(p.y+70-b.y)>70)return false
+  const gap=(b.x-p.x)*p.f
+  if(p.guard&&p.guard<=10&&Math.abs(gap)<56)return true
+  const [wind,duration,,reach]=attack(p)
+  return p.move&&!p.used&&p.age>=wind&&p.age<wind+duration&&gap>=-15&&gap<reach+10
+ }
+ function tickOrb(s){
+  const b=s.orb
+  if(b.delay){b.delay--;return}
+  if(!b.speed&&!--b.idle)b.speed=s.round%2?6:-6
+  b.x+=b.speed
+  if(b.x<s.edge||b.x>960-s.edge){
+   b.x=Math.min(960-s.edge,Math.max(s.edge,b.x))
+   b.speed*=-1;b.last=-1
+  }
+  const returns=s.players.map((p,i)=>b.last!==i&&swat(p,b))
+  if(returns.every(Boolean)){s.orb=orb(25);return}
+  const i=returns.indexOf(true)
+  if(i>=0){
+   const p=s.players[i]
+   if(p.move)p.used=true
+   p.passes++;p.bar=Math.min(100,p.bar+18)
+   b.last=i;b.speed=p.f*Math.min(17,7+2*++b.bounces)
+   s.freeze=3;impact(s,b,'×'+b.bounces,false)
+   return
+  }
+  const victim=s.players.find((p,j)=>j!==b.last&&!p.dash&&Math.abs(p.x-b.x)<32&&p.y<80)
+  if(!victim||!b.speed)return
+  const damage=victim.guard?5:Math.min(32,12+4*b.bounces)
+  victim.hp=Math.max(0,victim.hp-damage);victim.dx=b.speed
+  victim.stun=16;victim.guard=victim.move=0;victim.flash=10
+  s.freeze=6;impact(s,victim,'−'+damage,true);s.orb=orb(100)
+
  }
  function finish(s,a,b){
   const w=a.hp===b.hp?-1:a.hp>b.hp?0:1
@@ -116,6 +190,10 @@ const Ring = (() => {
  }
  function step(s,held,taps){
   if(s.phase!=='fight')return
+  if(s.outro){
+   if(!--s.outro)finish(s,...s.players)
+   return
+  }
   if(s.wait){s.wait--;return}
   if(s.freeze){s.freeze--;return}
   if(s.event&&!--s.event.life)s.event=null
@@ -124,7 +202,7 @@ const Ring = (() => {
   const [a,b]=s.players
   s.players.forEach((p,i)=>move(s,p,held[i],taps[i]))
   const sign=a.x<=b.x?1:-1
-  if(Math.abs(a.y-b.y)<95&&Math.abs(a.x-b.x)<48){
+  if(!a.dash&&!b.dash&&Math.abs(a.y-b.y)<95&&Math.abs(a.x-b.x)<48){
    const mid=Math.min(936-s.edge,Math.max(s.edge+24,(a.x+b.x)/2))
    a.x=mid-sign*24;b.x=mid+sign*24
   }
@@ -132,9 +210,11 @@ const Ring = (() => {
   if(!b.move)b.f=-sign
   // Resolve both contacts from the same frame so trades work in either seat.
   const first=contact(a,b),second=contact(b,a)
-  hit(s,a,b,first);hit(s,b,a,second)
-  if(!s.time||!a.hp||!b.hp)finish(s,a,b)
+  hit(s,a,b,first,second);hit(s,b,a,second,first)
+  if(s.rule===1)tickBomb(s)
+  if(s.rule===2)tickOrb(s)
+  if(!s.time||!a.hp||!b.hp)s.outro=60
  }
- return {styles,stages,create,pick,step,attack}
+ return {styles,stages,rules,create,pick,step,attack}
 })()
 if(typeof module!=='undefined')module.exports=Ring
