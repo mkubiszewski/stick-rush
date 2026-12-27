@@ -59,7 +59,7 @@ async function main(){
  // ---- Same screen, both keyboards
  const solo=await open('Ala')
  await solo.click('#local');await solo.click('#start')
- await solo.evaluate(()=>{s.wait=1;s.twist='';s.drop=9999})
+ await solo.evaluate(()=>{s.wait=1;s.drop=9999})
  await solo.waitForFunction(()=>s.phase==='fight')
  const x0=await solo.evaluate(()=>s.players.map(p=>p.x))
  await solo.keyboard.down('KeyD');await solo.keyboard.down('ArrowLeft');await solo.waitForTimeout(250)
@@ -106,7 +106,7 @@ async function main(){
  // Guest hits the host.
  await host.evaluate(()=>{s.players[0].x=s.players[1].x-45})
  await guest.waitForTimeout(400);await guest.keyboard.press('KeyJ',{delay:40});await guest.waitForTimeout(500)
- ;[h,g]=await both();assert.ok(h[0][2]<150,'guest hit counts');assert.equal(h[0][2],g[0][2])
+ ;[h,g]=await both();assert.ok(h[0][2]<Math.round(300),'guest hit counts');assert.equal(h[0][2],g[0][2])
  // Dropped connection: pause, automatic return, same seat.
  await guest.evaluate(()=>BrawlNet.links()[0].drop())
  await host.waitForFunction(()=>paused)

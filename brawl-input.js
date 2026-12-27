@@ -1,53 +1,86 @@
 // Every device ends up as {b: bits, a: aim angle or null}.
 const Pads=(()=>{
- const {LEFT,RIGHT,UP,DOWN,JUMP,HIT,GUARD,THROW,TAUNT,HEAVY}=Brawl.bits
- const left={KeyA:LEFT,KeyD:RIGHT,KeyS:DOWN,KeyW:JUMP,Space:JUMP,KeyF:HIT,KeyG:HEAVY,KeyH:GUARD,KeyR:THROW,KeyT:TAUNT}
+ const {LEFT,RIGHT,UP,DOWN,JUMP,HIT,GUARD,THROW,TAUNT,HEAVY,FURY}=Brawl.bits
+ const left={KeyA:LEFT,KeyD:RIGHT,KeyS:DOWN,KeyW:JUMP,Space:JUMP,KeyF:HIT,KeyG:HEAVY,KeyH:GUARD,KeyR:THROW,KeyT:TAUNT,KeyV:FURY}
  const right={ArrowLeft:LEFT,ArrowRight:RIGHT,ArrowDown:DOWN,ArrowUp:JUMP,KeyK:HIT,KeyL:HEAVY,Semicolon:GUARD,KeyO:THROW,KeyI:TAUNT,
-  Numpad1:HIT,Numpad2:HEAVY,Numpad3:GUARD,Numpad5:THROW,Numpad0:TAUNT}
+  Numpad1:HIT,Numpad2:HEAVY,Numpad3:GUARD,Numpad5:THROW,Numpad0:TAUNT,Numpad4:FURY,KeyM:FURY}
  const all={KeyA:LEFT,KeyD:RIGHT,KeyS:DOWN,KeyW:JUMP,Space:JUMP,ArrowLeft:LEFT,ArrowRight:RIGHT,ArrowDown:DOWN,ArrowUp:JUMP,
-  KeyJ:HIT,KeyK:HEAVY,KeyL:GUARD,ShiftLeft:GUARD,KeyE:THROW,KeyH:THROW,KeyT:TAUNT}
- const keys=new Set(),mouse={x:0,y:0,b:0,at:-9999},touch={b:0,held:new Map()}
+  KeyJ:HIT,KeyK:HEAVY,KeyL:GUARD,ShiftLeft:GUARD,KeyE:THROW,KeyH:THROW,KeyT:TAUNT,KeyU:FURY}
+ // A tap shorter than one tick is remembered until the next tick reads it.
+ const recent=new Set(),keys=new Set(),mouse={x:0,y:0,b:0,recent:0,at:-9999},touch={b:0,recent:0,held:new Map()}
  let playing=()=>false,taken=[]
  const typing=e=>/^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName)
  addEventListener('keydown',e=>{
   if(typing(e)||e.ctrlKey||e.metaKey||e.altKey)return
   if(playing()&&(left[e.code]||right[e.code]||all[e.code]))e.preventDefault()
+  if(!e.repeat)recent.add(e.code)
   keys.add(e.code)
  })
  addEventListener('keyup',e=>keys.delete(e.code))
- addEventListener('blur',clear)
+ addEventListener('blur',()=>clear())
  addEventListener('pointermove',e=>{if(e.pointerType==='mouse')Object.assign(mouse,{x:e.clientX,y:e.clientY,at:performance.now()})})
- function clear(){keys.clear();mouse.b=0;touch.b=0;touch.held.clear();knob.hidden=true}
+ function flush(){recent.clear();mouse.recent=touch.recent=0}
+ function clear(){flush();keys.clear();mouse.b=0;touch.b=0;touch.held.clear();origin=null;stickBits=0;knob.hidden=true;for(const q of buttons)q.classList.remove('on')}
  const scene=document.getElementById('scene'),knob=document.getElementById('knob'),stick=document.getElementById('stick')
  scene.addEventListener('pointerdown',e=>{
   if(e.pointerType!=='mouse')return
-  mouse.b|=e.button===2?HEAVY:e.button===1?THROW:HIT;mouse.at=performance.now()
+  const bit=e.button===2?HEAVY:e.button===1?THROW:HIT
+  mouse.b|=bit;mouse.recent|=bit;mouse.at=performance.now()
  })
  addEventListener('pointerup',e=>{if(e.pointerType==='mouse')mouse.b&=~(e.button===2?HEAVY:e.button===1?THROW:HIT)})
  addEventListener('contextmenu',e=>{if(playing())e.preventDefault()})
- const from=(map,set=keys)=>{let b=0;for(const k of set)b|=map[k]||0;return b}
- // ---- Touch: a stick that appears under the thumb, and round buttons.
+ const from=map=>{let b=0;for(const set of [keys,recent])for(const k of set)b|=map[k]||0;return b}
+ // ---- Touch: a stick under the left thumb. On the right the nearest button answers, so a near miss still counts.
  let origin=null,stickBits=0
  stick.addEventListener('pointerdown',e=>{
   e.preventDefault();stick.setPointerCapture(e.pointerId)
-  origin={id:e.pointerId,x:e.clientX,y:e.clientY};knob.hidden=false
-  const r=stick.getBoundingClientRect();knob.style.left=e.clientX-r.left+'px';knob.style.top=e.clientY-r.top+'px';tilt(e)
+  origin={id:e.pointerId,x:e.clientX,y:e.clientY};knob.hidden=false;tilt(e)
  })
  stick.addEventListener('pointermove',tilt)
  function tilt(e){
   if(origin?.id!==e.pointerId)return
-  const dx=e.clientX-origin.x,dy=e.clientY-origin.y,d=Math.hypot(dx,dy),k=Math.min(1,46/(d||1))
-  knob.style.setProperty('--x',dx*k+'px');knob.style.setProperty('--y',dy*k+'px')
-  stickBits=d<13?0:(dx>10&&Math.abs(dx)>d*.36?RIGHT:dx<-10&&Math.abs(dx)>d*.36?LEFT:0)|(dy>d*.6&&d>24?DOWN:dy<-d*.6&&d>24?UP:0)
+  let dx=e.clientX-origin.x,dy=e.clientY-origin.y
+  const d=Math.hypot(dx,dy)
+  // The base follows a long drag, so turning back answers at once.
+  if(d>50){const k=1-50/d;origin.x+=dx*k;origin.y+=dy*k;dx-=dx*k;dy-=dy*k}
+  const r=stick.getBoundingClientRect()
+  knob.style.left=origin.x-r.left+'px';knob.style.top=origin.y-r.top+'px'
+  knob.style.setProperty('--x',dx+'px');knob.style.setProperty('--y',dy+'px')
+  const side=Math.abs(dx)>11&&Math.abs(dx)>Math.abs(dy)*.45,tall=Math.abs(dy)>24&&Math.abs(dy)>Math.abs(dx)*.8
+  stickBits=(side?dx>0?RIGHT:LEFT:0)|(tall?dy>0?DOWN:UP:0)
  }
  function release(e){if(origin?.id===e.pointerId){origin=null;stickBits=0;knob.hidden=true}}
  for(const t of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(t,release)
- for(const btn of document.querySelectorAll('#acts button')){
-  const bit=Brawl.bits[btn.dataset.b]
-  btn.addEventListener('pointerdown',e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);touch.held.set(e.pointerId,bit);btn.classList.add('on')})
-  for(const t of ['pointerup','pointercancel','lostpointercapture'])btn.addEventListener(t,e=>{touch.held.delete(e.pointerId);btn.classList.remove('on')})
+ const acts=document.getElementById('acts'),buttons=[...acts.querySelectorAll('button')]
+ function nearest(x,y){
+  let best=null,gap=80
+  for(const btn of buttons){
+   if(btn.hidden)continue
+   const r=btn.getBoundingClientRect(),d=Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2)-r.width/2
+   // Rare actions need a real hit. The four main ones attract the thumb.
+   if(d<gap&&(d<=4||!btn.dataset.rare)){best=btn;gap=d}
+  }
+  return best
  }
- const touchBits=()=>[...touch.held.values()].reduce((a,b)=>a|b,stickBits)
+ function hold(id,btn){
+  const old=touch.held.get(id)
+  if(old===btn)return
+  if(btn){
+   touch.held.set(id,btn);touch.recent|=Brawl.bits[btn.dataset.b]
+   navigator.vibrate?.(12)
+  }else touch.held.delete(id)
+  const down=[...touch.held.values()]
+  for(const q of buttons)q.classList.toggle('on',down.includes(q))
+ }
+ acts.addEventListener('pointerdown',e=>{e.preventDefault();acts.setPointerCapture(e.pointerId);hold(e.pointerId,nearest(e.clientX,e.clientY))})
+ acts.addEventListener('pointermove',e=>{
+  if(!touch.held.has(e.pointerId))return
+  // Rolling the thumb onto another button presses it without lifting.
+  const btn=nearest(e.clientX,e.clientY),r=btn?.getBoundingClientRect()
+  if(btn&&Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)<r.width*.42)hold(e.pointerId,btn)
+ })
+ for(const t of ['pointerup','pointercancel','lostpointercapture'])acts.addEventListener(t,e=>hold(e.pointerId,null))
+ const touchBits=()=>[...touch.held.values()].reduce((a,q)=>a|Brawl.bits[q.dataset.b],stickBits|touch.recent)
  // ---- Gamepad: standard layout, right stick aims.
  function pad(i){
   const p=navigator.getGamepads?.()[i]
@@ -61,14 +94,15 @@ const Pads=(()=>{
   if(on(0))b|=JUMP
   if(on(2)||on(7))b|=HIT
   if(on(3)||on(5))b|=HEAVY
-  if(on(1)||on(6)||on(4))b|=GUARD
+  if(on(1)||on(6))b|=GUARD
+  if(on(4))b|=FURY
   if(on(11)||on(10))b|=THROW
   if(on(8))b|=TAUNT
   return {b,a:Math.hypot(rx,ry)>.45?round(Math.atan2(ry,rx)):null}
  }
  const round=a=>Math.round(a*100)/100
  function mine(aim){
-  const t=touchBits(),k=from(all)|mouse.b,g=taken.includes('pad0')?{b:0,a:null}:pad(0)
+  const t=touchBits(),k=from(all)|mouse.b|mouse.recent,g=taken.includes('pad0')?{b:0,a:null}:pad(0)
   const fresh=performance.now()-mouse.at<2500||mouse.b
   return {b:t|k|g.b,a:g.a??(fresh&&!t?round(aim(mouse)):null)}
  }
@@ -84,5 +118,5 @@ const Pads=(()=>{
   const i=dev==='me'?0:dev.startsWith('pad')?+dev[3]:-1
   navigator.getGamepads?.()[i]?.vibrationActuator?.playEffect?.('dual-rumble',{duration:90+power*110,strongMagnitude:power,weakMagnitude:power}).catch?.(()=>{})
  }
- return {claim:list=>{taken=list},read,clear,rumble,pads:()=>[...navigator.getGamepads?.()||[]].filter(Boolean),setPlaying:f=>{playing=f}}
+ return {flush,claim:list=>{taken=list},read,clear,rumble,pads:()=>[...navigator.getGamepads?.()||[]].filter(Boolean),setPlaying:f=>{playing=f}}
 })()

@@ -51,7 +51,15 @@ const BrawlSound=(()=>{
   rocket:()=>wash(400,1500,.4,.6),grenade:()=>tone('sine',210,70,.16,.5),hole:()=>tone('sine',90,420,.35,.4),boomer:()=>wash(700,1500,.2,.4),chicken:()=>cluck(),gust:()=>wash(300,1900,.28,.9),frost:()=>tone('triangle',1500,900,.09,.2),flame:()=>wash(600,300,.09,.22)}
  function cluck(){tone('square',760,480,.07,.12);setTimeout(()=>ctx&&tone('square',900,380,.12,.13),85)}
  const play={
-  hit:e=>e.big?sample(1+e.id%2,.85+Math.min(.5,(e.c||0)*.05),.9):sample(0,.95+Math.min(.7,(e.c||0)*.07)+Math.random()*.08,.6),
+  hit(e){
+   const w=e.w||1
+   sample(w>1?w-1:0,[0,1.12,.92,.7][w]+Math.random()*.08,[0,.6,1,1][w])
+   // A low body under the slap of the recording.
+   tone('sine',[0,150,125,105][w],[0,60,38,28][w],[0,.09,.2,.38][w],[0,.45,.9,1.1][w])
+   wash([0,1700,1100,800][w],[0,500,180,90][w],[0,.05,.12,.24][w],[0,.3,.6,.9][w])
+  },
+  splat(){sample(2,.75,1);wash(900,60,.4,1.1,.5);tone('sine',95,26,.45,1)},shift(){wash(1500,50,.9,1.3,.4);tone('sine',80,22,.8,1)},bound(){tone('sine',120,34,.22,.9);wash(400,80,.18,.6)},
+  fall(){tone('sine',90,34,.14,.6);wash(260,80,.12,.4)},grip(){wash(700,300,.09,.5)},fury(){tone('sawtooth',90,560,.45,.3);wash(300,2600,.5,.6)},scene(){tone('sine',60,30,.6,.9)},time(){tone('square',330,330,.4,.14)},
   ko(){sample(2,.6,1);tone('sine',120,30,.6,.7)},boom(e){wash(500,45,e.r>100?.6:.25,1.1,.4);tone('sine',100,28,.45,.7)},
   finish(){tone('sawtooth',220,880,.3,.25);sample(2,.7,1)},parry(){tone('triangle',1300,2300,.18,.4)},block(){wash(1500,900,.08,.4)},
   crush(){wash(900,120,.3,.7)},freeze(){tone('triangle',2400,700,.3,.25)},revive(){tone('sine',330,990,.4,.3)},pick(){tone('triangle',520,1040,.1,.25)},

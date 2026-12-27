@@ -1,19 +1,34 @@
 // Data only: weapons, shots, melee moves, cards and round twists.
 const Gear=(()=>{
- // wind-up, last active frame, total, reach, half-arc, damage, knock-back, lift, stun
+ // wind-up, last active frame, total, reach, half-arc, damage, knock-back, lift, stun, hit stop, zone, juggle lift, effect
  const moves={
-  jab1:[3,6,13,62,1,6,3,1.5,13],
-  jab2:[3,6,14,64,1,6,3,1.5,13],
-  jab3:[7,11,31,72,1.1,9,10,5,20],
-  launch:[7,12,30,76,1.5,9,1.6,14.5,44],
-  sweep:[5,9,24,84,1.2,7,2.5,6,30],
-  air:[3,8,15,70,1.5,7,2.2,5.5,22],
-  slam:[1,60,60,0,0,14,5,11,30],
-  katana:[4,9,19,96,1.25,17,7,3,17],
-  hammer:[13,18,38,98,1.35,30,18,9,34]
+  jab1:[5,8,19,66,1,6,2.2,0,17,4,'head',6.4],
+  jab2:[5,8,21,70,1,7,2.4,0,19,4,'head',6.4],
+  hook:[9,12,34,74,1.1,12,9,4,30,9,'head',6,'kd'],
+  spin:[11,15,38,86,1.2,14,3.5,10.5,44,10,'head',8.5,'kd'],
+  body:[6,9,24,66,1.1,8,2,0,23,6,'gut',6.2],
+  knee:[8,12,29,62,1.2,12,2,0,34,9,'gut',7.5],
+  upper:[8,12,34,70,1.6,11,1.6,13,52,10,'head',9.5,'kd'],
+  axe:[14,18,42,84,1.3,17,3,5,34,12,'head',6,'bound'],
+  launch:[10,14,38,80,1.5,10,1.6,13.5,52,10,'head',9,'kd'],
+  sweep:[8,12,32,88,1.2,9,2.5,5,32,7,'leg',5,'kd'],
+  flash:[8,14,40,78,1.6,13,2,13,52,10,'head',10,'kd'],
+  drop:[8,16,44,82,1.1,16,13,5,34,13,'gut',5,'kd'],
+  back:[12,16,36,86,1.2,14,8,3,30,10,'head',7,'kd'],
+  air:[4,9,18,76,1.5,7,1.5,2,24,4,'head',6.6],
+  air2:[4,9,20,78,1.5,8,1.8,2,25,6,'gut',6.6],
+  slam:[1,60,60,0,0,14,5,11,32,11,'head',6,'bound'],
+  katana:[6,11,26,100,1.25,19,6,3,24,9,'gut',6],
+  hammer:[15,20,44,100,1.35,32,14,8,38,14,'head',6,'kd'],
+  grab:[4,8,24,0,0,0,0,0,0,0,'gut',0],
+  hold:[1,99,99,0,0,0,0,0,0,0,'gut',0],
+  fury:[10,26,54,0,0,0,0,0,0,0,'gut',0]
  }
+ // String so far + button = next move. J attack, K heavy, S after a sweep, B after a body blow.
+ const strings={J:'jab1',JJ:'jab2',JJJ:'hook',JJK:'spin',JK:'knee',JKJ:'upper',JKK:'axe',SK:'flash',SJ:'body',BJ:'hook',BK:'axe',AJ:'air2'}
+ const titles={hook:'Sierpowy',spin:'Obrotówka',knee:'Kolano',upper:'Podbródkowy',axe:'Topór',launch:'Wybicie',sweep:'Podcięcie',flash:'Salto',drop:'Dwie nogi',back:'Obrót z pięścią',slam:'Meteor',body:'Na wątrobę',katana:'Cięcie',hammer:'Młot',grab:'Rzut'}
  // Different families extend a chain, repeating one makes it weaker.
- const family={jab1:'jab',jab2:'jab',jab3:'jab'}
+ const family={jab1:'jab',jab2:'jab',air2:'air'}
  // speed, gravity, radius, life, damage, knock-back
  const shots={
   bullet:[23,0,4,70,13,5],
@@ -47,12 +62,12 @@ const Gear=(()=>{
   katana:{name:'Katana',move:'katana',ammo:9,deflect:true},
   hammer:{name:'Młot',move:'hammer',ammo:6}
  }
- const base=()=>({hp:150,size:1,speed:1,jumps:2,melee:1,kb:1,reach:1,leech:0,bounce:0,multi:0,dmg:1,big:1,ammo:1,rate:1,
+ const base=()=>({hp:300,size:1,speed:1,jumps:2,melee:1,kb:1,reach:1,leech:0,bounce:0,multi:0,dmg:1,big:1,ammo:1,rate:1,
   blast:0,home:0,thorn:0,revive:0,regen:0,armed:0,hen:0,glide:0,ram:0,chill:0,bang:0,slip:0})
  // name, text, icon, effect, true when it lands on every rival instead
  const cards=[
-  ['Twardziel','+55 życia, ale większy cel','🛡️',t=>{t.hp+=55;t.size*=1.12}],
-  ['Mikrus','Mały i szybki, −15 życia','🐭',t=>{t.size*=.76;t.speed*=1.1;t.hp-=15}],
+  ['Twardziel','+95 życia, ale większy cel','🛡️',t=>{t.hp+=95;t.size*=1.12}],
+  ['Mikrus','Mały i szybki, −25 życia','🐭',t=>{t.size*=.76;t.speed*=1.1;t.hp-=25}],
   ['Wampir','Leczysz się 30% zadanych obrażeń','🦇',t=>{t.leech+=.3}],
   ['Kangur','Dodatkowy skok w powietrzu','🦘',t=>{t.jumps++}],
   ['Sprinter','Biegasz o 22% szybciej','👟',t=>{t.speed*=1.22}],
@@ -101,6 +116,6 @@ const Gear=(()=>{
   t.size=Math.max(.5,Math.min(1.7,t.size));t.hp=Math.max(30,t.hp)
   return t
  }
- return {moves,family,shots,weapons,cards,twists,kinds,base,stats,names:Object.keys(weapons)}
+ return {moves,strings,titles,family,shots,weapons,cards,twists,kinds,base,stats,names:Object.keys(weapons)}
 })()
 if(typeof module!=='undefined')module.exports=Gear

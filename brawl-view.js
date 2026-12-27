@@ -15,9 +15,9 @@ const BrawlView=(()=>{
   thrown:['oberwał rzutem','złapał. Twarzą.'],grab:['wyrzucony za drzwi'],gust:['odfrunął'],rail:['zdjęty z daleka'],katana:['pokrojony'],hammer:['przybity'],boomer:['wróciło do niego'],
   other:['ma dość','idzie spać','leży i myśli','przegrał z bratem']
  }
- let c,g,W=0,H=0,dpr=1,cam={x:640,y:360,z:.7},shake=0,parts=[],texts=[],rigs=new Map(),drops=[],seen=0,feed=[],flash=0,round=-1,blood=true,calm=false,ticks=0
+ let c,g,W=0,H=0,dpr=1,cam={x:640,y:360,z:.7},shake=0,punch=0,kick=[0,0],lag={},thumb=0,wipe=0,wipeDir=1,ghost=null,parts=[],texts=[],rigs=new Map(),drops=[],seen=0,feed=[],flash=0,round=-1,blood=true,calm=false,ticks=0
 
- function init(canvas){c=canvas;g=c.getContext('2d');calm=matchMedia('(prefers-reduced-motion: reduce)').matches}
+ function init(canvas,thumbs){thumb=thumbs?1:0;c=canvas;g=c.getContext('2d');calm=matchMedia('(prefers-reduced-motion: reduce)').matches}
  function reset(){parts=[];texts=[];rigs.clear();drops=[];seen=0;feed=[];round=-1}
  const circle=(x,y,r,f)=>{g.fillStyle=f;g.beginPath();g.arc(x,y,max(0,r),0,PI*2);g.fill()}
  const line=(col,w,...p)=>{
@@ -45,22 +45,32 @@ const BrawlView=(()=>{
  function say(t,x,y,size,col,life=46){texts.push({t,x,y,size,col,life,max:life})}
  const handlers={
   hit(s,e){
-   const red=blood?'#c4102f':'#ffe08a',big=e.big
-   spark(e.x,e.y,big?18:7,red,big?9:5)
-   spark(e.x,e.y,4,cream,big?11:7,{g:0,life:9})
-   if(big)ring(e.x,e.y,46,cream,11)
-   if(e.n>=3)say('−'+e.n,e.x+random()*30-15,e.y-46,big?30:20,e.k==='head'?'#ffe14d':cream)
+   const red=blood?'#c4102f':'#ffe08a',w=e.w||1,d=e.d||1
+   for(let i=0;i<w*7;i++)parts.push({x:e.x,y:e.y,vx:d*(2+random()*5*w),vy:-random()*4*w,r:2+random()*2.6,col:i%3?red:cream,life:18+random()*16,g:.34})
+   burst(e.x-d*8,e.y,10+w*11,w>2?colors[e.b]||cream:cream)
+   if(w>1)ring(e.x,e.y,34+w*22,cream,10+w*2)
    if(e.k==='head')say('W ŁEB!',e.x,e.y-78,22,'#ffe14d')
-   if(e.c>=2){texts=texts.filter(q=>q.by!==e.b);say(e.c+' × KOMBO',e.x,e.y-112,17+min(17,e.c*2.4),e.b<4?colors[e.b]||cream:cream,46);texts.at(-1).by=e.b}
-   shake=max(shake,big?9:3)
+   if(e.n>=3&&!e.c)say('−'+e.n,e.x+random()*30-15,e.y-46,w>1?28:19,cream)
+   shake=max(shake,[0,2,7,13][w]);punch=max(punch,[0,.006,.028,.06][w])
+   kick[0]+=d*[0,2,8,16][w];kick[1]+=[0,0,2,5][w]
+   if(w>2)flash=4
   },
+  bound(s,e){dust(e.x,e.y,16);ring(e.x,e.y,80,cream,14);say('ODBICIE',e.x,e.y-70,22,'#ffd23f');shake=max(shake,9)},
+  fall(s,e){dust(e.x,e.y,10);shake=max(shake,4)},
+  splat(s,e){spark(e.x,e.y,22,'#cbb9a6',8,{sq:1});ring(e.x,e.y,100,cream,16);say(e.n>0?'O ŚCIANĘ!':'PRZEBITA!',e.x-e.d*70,e.y-70,30,'#ffd23f');shake=max(shake,13);kick[0]+=e.d*14;punch=.05},
+  shift(s,e){wipe=70;wipeDir=e.d;spark(e.x,e.y,60,'#cbb9a6',15,{sq:1});shake=20},
+  grip(s,e){ring(e.x,e.y,40,cream,9)},
+  fury(s,e){say('FURIA!',e.x,e.y-100,50,colors[e.a]||cream,60);ring(e.x,e.y,190,colors[e.a]||cream,26);flash=5;punch=.08},
+  scene(s,e){flash=6},
+  back(s,e){ring(e.x,e.y+60,80,'#fff7a8',22)},
+  time(s,e){say('CZAS!',640,300,80,cream,60)},
   ko(s,e){
    const rig=rigs.get(e.a)
    if(rig){rig.dead=1;rig.p.forEach(q=>{q.vx=e.vx*1.15+(random()-.5)*7;q.vy=e.vy-3+(random()-.5)*7});drops.push(rig);rigs.delete(e.a)}
    if(drops.length>9)drops.shift()
    spark(e.x,e.y,38,blood?'#c4102f':'#ffd23f',13)
    ring(e.x,e.y,150,cream,22)
-   shake=max(shake,17);flash=5
+   shake=max(shake,14);flash=6;punch=.09
    const list=deaths[e.k]||deaths.other
    feed.unshift({t:nameOf(s,e.a)+' '+list[e.id%list.length],col:e.a<4?colors[e.a]:'#c3cbb8',life:230})
    feed.length=min(feed.length,3)
@@ -94,10 +104,12 @@ const BrawlView=(()=>{
   kick(s,e){spark(e.x,e.y,5,'#fff',5)},
   crown(s,e){say('KORONA!',e.x,e.y-40,28,'#ffd23f')},
   pass(s,e){say('TRZYMAJ!',e.x,e.y-70,30,'#ff8a4a')},
-  go(){say('DO BOJU!',640,330,74,cream,40)},
+  go(){say('DO BOJU!',640,440,74,cream,40)},
   taunt(s,e){}
  }
  function dust(x,y,n){spark(x,y,n,'#e8d6c077',3,{g:-.02,life:17})}
+ // A jagged star drawn for a few frames sells the contact.
+ function burst(x,y,r,col){parts.push({x,y,vx:0,vy:0,star:r,rot:random()*PI,col,life:6,max:6})}
  function circleBurst(x,y,r){
   for(let i=0;i<r/7;i++){
    const a=random()*PI*2,d=random()*r*.7
@@ -108,51 +120,38 @@ const BrawlView=(()=>{
   for(const e of s.fx)if(e.id>seen){seen=e.id;handlers[e.t]?.(s,e);onEvent?.(e,s)}
  }
 
- // ---- Elastic body: every joint is a point pulled towards a pose, so hits bend it.
+ // ---- Bodies: keyframed while alive, loose points once knocked out.
  // 0 head 1 neck 2 hip 3 elbowA 4 handA 5 elbowB 6 handB 7 kneeA 8 footA 9 kneeB 10 footB
- const bones=[[0,1,15],[1,2,27],[1,3,15],[3,4,15],[1,5,15],[5,6,15],[2,7,17],[7,8,18],[2,9,17],[9,10,18]]
+ const bones=[[0,1,15],[1,2,27],[1,3,15],[3,4,14],[1,5,15],[5,6,14],[2,7,18],[7,8,18],[2,9,18],[9,10,18]]
  function rigFor(p){
   let r=rigs.get(p.id)
   if(r)return r
-  const pose=stance(p,0,{phase:0,recoil:0})
-  r={id:p.id,col:colorOf(p),k:p.h/66,phase:0,recoil:0,whoosh:0,scarf:Array.from({length:7},()=>({x:p.x,y:p.y-50})),p:pose.map(([x,y])=>({x,y,vx:0,vy:0}))}
+  r={id:p.id,col:colorOf(p),k:p.h/66,phase:0,recoil:0,roll:0,turn:0,land:0,air:0,cur:[...Poses.idle],trail:[],scarf:Array.from({length:7},()=>({x:p.x,y:p.y-50})),
+   p:Poses.joints(Poses.idle,p,0,0).map(([x,y])=>({x,y,vx:0,vy:0}))}
   rigs.set(p.id,r)
   return r
  }
- function stance(p,t,r){
-  const k=p.h/66,f=p.f,a=p.act,m=a&&Gear.moves[a.k],q=a?a.age:0
-  const run=p.ground>=0&&abs(p.vx)>.7,air=p.ground<0&&!p.wall
-  const lean=run?p.vx*1.1:air?p.vx*.7:0,bob=run?abs(sin(r.phase))*3:sin(t/22+p.id)*1.4,duck=p.guard?7:0
-  const hip=[0,-34+bob*.6+duck],neck=[lean,-61+bob+duck*1.4],head=[lean*1.25+f*1.5,-76+bob+duck*1.5]
-  const s1=sin(r.phase),s2=sin(r.phase+PI)
-  let feet=run?[[s1*19,-max(0,cos(r.phase))*13],[s2*19,-max(0,cos(r.phase+PI))*13]]:air?[[-11-p.vx*.8,-9-max(0,-p.vy)*.6],[10-p.vx*.6,-17+min(8,p.vy)*.6]]:[[-10,0],[11,0]]
-  if(p.wall)feet=[[p.wall*11,-20],[p.wall*10,-3]]
-  const aim=p.aim,ax=cos(aim),ay=sin(aim)
-  let front=[neck[0]+f*17,neck[1]+15-bob],back=[neck[0]-f*3,neck[1]+22]
-  if(run&&!p.gun){front=[neck[0]+s2*17,neck[1]+18];back=[neck[0]+s1*17,neck[1]+18]}
-  if(p.gun){front=[neck[0]+ax*(25-r.recoil),neck[1]+6+ay*(25-r.recoil)];back=[neck[0]+ax*13,neck[1]+11+ay*13]}
-  if(p.guard){front=[neck[0]+f*16,neck[1]-9];back=[neck[0]+f*19,neck[1]+5]}
-  if(m){
-   const go=q<m[0]?-q/m[0]*.7:max(0,1-max(0,q-m[1])/(m[2]-m[1]))
-   const reach=(m[3]*.62)*go
-   if(a.k==='launch'){front=[neck[0]+f*(12+16*go),neck[1]+26-58*go];neck[0]+=f*6}
-   else if(a.k==='sweep'){feet[1]=[f*(12+40*go),-3];hip[1]+=11;neck[0]-=f*13;neck[1]+=12;head[0]-=f*15;head[1]+=13}
-   else if(a.k==='slam'){feet=[[-5,-2],[7,1]];hip[1]-=3;front=[f*13,neck[1]-22];back=[-f*13,neck[1]-20]}
-   else if(a.k==='jab3'){feet[1]=[f*(10+44*go),-36+ay*20];neck[0]-=f*9*go;head[0]-=f*10*go}
-   else if(a.k==='air'){feet[1]=[ax*46*go+f*5,-34+ay*40*go];feet[0]=[-f*8,-18]}
-   else if(m[3]){
-    const swing=a.k==='katana'||a.k==='hammer'?a.ang+f*(q<m[0]?-1.9*q/m[0]:-1.9+3.2*min(1,(q-m[0])/(m[1]-m[0]+2))):a.ang
-    const len=a.k==='katana'||a.k==='hammer'?27:max(8,reach+6)
-    const hand=[neck[0]+cos(swing)*len,neck[1]+7+sin(swing)*len]
-    if(a.k==='jab2')back=hand
-    else front=hand
-    neck[0]+=f*6*go
-   }
-  }
-  if(p.dash){feet=[[-f*26,-13],[-f*20,-5]];neck[0]+=f*12;head[0]+=f*17}
-  const mid=(u,v,n)=>[(u[0]+v[0])/2+n*f,(u[1]+v[1])/2+4]
-  const pts=[head,neck,hip,mid(neck,front,-3),front,mid(neck,back,-5),back,mid(hip,feet[0],5),feet[0],mid(hip,feet[1],6),feet[1]]
-  return pts.map(([x,y])=>[p.x+x*k,p.y+y*k])
+ function animate(r,p,s,hold){
+  const m=p.act&&Gear.moves[p.act.k],by=p.held>=0?Brawl.get(s,p.held):null
+  const q=Poses.target(p,r,ticks,m,by)
+  if(p.ground<0)r.air++
+  else{if(r.air>9)r.land=8;r.air=0}
+  if(r.land&&!hold)r.land--
+  r.cur=Poses.mix(r.cur,q.pose,q.rate)
+  if(p.gun&&!p.act&&!p.stun&&!p.down&&p.held<0)aimArms(r,p)
+  if(q.roll===undefined||q.roll===null)r.roll=abs(r.roll)%360>4&&abs(r.roll)%360<356?r.roll*.55:0
+  else if(!hold||p.act)r.roll=q.roll
+  r.turn=q.turn||0
+  const pts=Poses.joints(r.cur,p,r.turn,r.roll)
+  r.p.forEach((o,i)=>{o.vx=pts[i][0]-o.x;o.vy=pts[i][1]-o.y;o.x=pts[i][0];o.y=pts[i][1]})
+  if(hold&&r.trail.length>2)return
+  const l=m&&Poses.limb[p.act.k]
+  if(l&&p.act.age>=m[0]-4&&p.act.age<=m[1]+2||r.trail.length&&p.act?.k==='slam'){const o=r.p[l];r.trail.push([o.x,o.y]);if(r.trail.length>7)r.trail.shift()}
+  else r.trail.shift()
+ }
+ function aimArms(r,p){
+  const a=atan2(cos(p.aim)*p.f,sin(p.aim))*180/PI
+  r.cur[3]=a-24+r.recoil*3;r.cur[4]=a+5+r.recoil*5;r.cur[5]=a-46;r.cur[6]=a+20
  }
  function bend(r,pose,pull,s){
   r.p.forEach((q,i)=>{
@@ -163,7 +162,7 @@ const BrawlView=(()=>{
    q.x+=q.vx;q.y+=q.vy
   })
   for(let n=0;n<4;n++)for(const [a,b,l] of bones){
-   const u=r.p[a],v=r.p[b],dx=v.x-u.x,dy=v.y-u.y,d=hypot(dx,dy)||1,m=l*r.k*(pose?1.25:1)
+   const u=r.p[a],v=r.p[b],dx=v.x-u.x,dy=v.y-u.y,d=hypot(dx,dy)||1,m=l*r.k*1
    if(pose&&d<m)continue
    const e=(d-m)/d*.5
    u.x+=dx*e;u.y+=dy*e;v.x-=dx*e;v.y-=dy*e
@@ -187,12 +186,23 @@ const BrawlView=(()=>{
   }
  }
  function paintRig(r,p,s){
-  const q=r.p.map(a=>[a.x,a.y]),k=r.k,hurt=p&&p.stun>8&&ticks%6<3,ice=p?.frozen
+  const q=r.p.map(a=>[a.x,a.y]),k=r.k,hurt=p&&s.freeze>2&&p.stun>5&&ticks%4<2,ice=p?.frozen
   const body=ice?'#9fe9ff':hurt?'#fff5df':ink
-  if(p?.inv>6){g.globalAlpha=.55+.35*sin(ticks/2)}
+  if(p?.inv>6&&!p.down&&!p.act){g.globalAlpha=.55+.35*sin(ticks/2)}
   const limb=(w,...n)=>line(body,w*k,...n.flatMap(i=>q[i]))
-  const halo=(w,...n)=>line(r.col,(w+4.5)*k,...n.flatMap(i=>q[i]))
-  for(const f of [halo,limb]){f(7,2,7,8);f(7,1,5,6);f(9.5,1,2);f(7,2,9,10);f(7,1,3,4)}
+  const halo=(w,...n)=>line(r.col,(w+4)*k,...n.flatMap(i=>q[i]))
+  const shine=(w,...n)=>line(ice?'#e6fbff':'#ffffff1f',w*k,...n.flatMap(i=>[q[i][0]-1.5*k,q[i][1]-2*k]))
+  ribbon(r)
+  for(const f of [halo,limb]){f(8,1,5,6);f(9,2,9);f(8,9,10);f(13,1,2);f(9.5,2,7);f(8,7,8);f(8,1,3,4)}
+  shine(4,1,2);shine(3,2,7,8);shine(2.5,1,3,4)
+  // Gloves, boots and belt give every blow a visible weight.
+  for(const i of [6,4]){circle(q[i][0],q[i][1],7.4*k,ink);circle(q[i][0],q[i][1],5.8*k,r.col)}
+  for(const [i,j] of [[9,10],[7,8]]){
+   const d=(p?.f||1)*k*cos((r.turn||0)*PI/180),lean=min(1,abs(q[j][0]-q[i][0])/(18*k)),ux=(q[j][0]-q[i][0])/(18*k),uy=(q[j][1]-q[i][1])/(18*k)
+   const tx=q[j][0]+(uy*d*8+ux*2),ty=q[j][1]-ux*d*8/k*k*(lean>.2?1:0)
+   line(ink,9*k,q[j][0],q[j][1]-2*k,tx,ty-2*k);line(r.col,5.6*k,q[j][0],q[j][1]-2*k,tx,ty-2*k)
+  }
+  line(cream,3.4*k,q[2][0]-6*k,q[2][1]-3*k,q[2][0]+6*k,q[2][1]-3*k)
   circle(q[0][0],q[0][1],14.5*k,r.col);circle(q[0][0],q[0][1],12*k,body)
   const f=p?p.f:1
   if(r.dead){line(cream,2*k,q[0][0]-5*k,q[0][1]-4*k,q[0][0]+4*k,q[0][1]+4*k);line(cream,2*k,q[0][0]+4*k,q[0][1]-4*k,q[0][0]-5*k,q[0][1]+4*k)}
@@ -203,20 +213,29 @@ const BrawlView=(()=>{
   g.globalAlpha=1
   if(p)overlays(p,r,s)
  }
+ // The path of a striking hand or foot, wide at the fresh end.
+ function ribbon(r){
+  const q=r.trail
+  if(!q||q.length<2||calm)return
+  for(let i=1;i<q.length;i++){
+   g.globalAlpha=.16+.6*i/q.length
+   line(i>q.length-3?'#fffbe8':r.col,(3+13*i/q.length)*r.k,...q[i-1],...q[i])
+  }
+  g.globalAlpha=1
+ }
  function overlays(p,r,s){
   if(p.guard){
    const a=p.f>0?0:PI
    g.strokeStyle=p.guard<=10?'#e2fdff':'#7bdcf7';g.lineWidth=p.guard<=10?7:4
    g.beginPath();g.arc(p.x,p.y-p.h*.55,42*r.k,a-1.15*min(1,p.stam/60),a+1.15*min(1,p.stam/60));g.stroke()
   }
-  const m=p.act&&Gear.moves[p.act.k]
-  if(m&&m[3]&&p.act.age>=m[0]&&p.act.age<=m[1]+3){
-   const up=p.act.k==='launch',ang=up?(p.f>0?-1:PI+1):p.act.k==='sweep'?(p.f>0?.35:PI-.35):p.act.ang
-   g.globalAlpha=.75;g.strokeStyle=cream;g.lineWidth=(p.gun?12:7)*r.k
-   g.beginPath();g.arc(p.x,p.y-p.h*.6,m[3]*.85*p.st.reach,ang-.75,ang+.75);g.stroke();g.globalAlpha=1
+  if(p.rage>=100&&p.held<0&&!p.dead){
+   if(ticks%3===0)parts.push({x:p.x+random()*40-20,y:p.y-random()*60,vx:0,vy:-2.4,r:3+random()*3,col:random()<.5?r.col:'#fff2a8',life:18,g:-.03})
+   if(p.act?.k==='fury'){g.globalAlpha=.35;circle(p.x,p.y-38,58+sin(ticks)*5,r.col);g.globalAlpha=1}
   }
+  if(p.act?.k==='fury'&&p.act.age<12)for(let i=0;i<8;i++){const a=i*PI/4+ticks/7;line('#fff2a8',4,p.x+cos(a)*50,p.y-36+sin(a)*50,p.x+cos(a)*85,p.y-36+sin(a)*85)}
   if(p.act?.k==='slam'&&p.vy>8)for(let i=-1;i<2;i++)line(r.col,5,p.x+i*13,p.y-50,p.x+i*13,p.y-125-i*i*14)
-  if((p.dash||p.chase>=0)&&!calm)for(let i=1;i<5;i++)line(r.col+'88',6,p.x-p.vx*i*.7,p.y-18-i*9,p.x-p.vx*(i*.7+1.6),p.y-18-i*9-p.vy*1.6)
+  if((p.dash||p.chase>=0)&&!calm)for(let i=1;i<5;i++)line(r.col+'88',6,p.x-p.vx*i*.7,p.y-18-i*9,p.x-p.vx*(i*.7+1.2),p.y-18-i*9-p.vy*1.2)
   if(p.burn&&ticks%2)parts.push({x:p.x+random()*24-12,y:p.y-random()*p.h,vx:0,vy:-2,r:5+random()*5,col:random()<.5?'#ff7a2e':'#ffd04a',life:12,g:-.04,puff:1})
   if(p.talk>0){
    const t=quotes[p.line%quotes.length]
@@ -353,6 +372,7 @@ const BrawlView=(()=>{
   }
  }
  function headBar(p,s,me){
+  if(s.scene||s.roster.length===2&&p.id<4&&!p.gun&&s.time>150)return
   if(p.hp>=p.max&&!p.gun&&s.time>150)return
   const w=p.boss?100:50,x=p.x-w/2,y=p.y-p.h-34
   g.fillStyle=ink+'cc';g.fillRect(x-2,y-2,w+4,9)
@@ -368,13 +388,23 @@ const BrawlView=(()=>{
   if(s.crown)pts.push([s.crown.x,s.crown.y])
   if(!pts.length)pts.push([640,360])
   const xs=pts.map(p=>max(0,min(1280,p[0]))),ys=pts.map(p=>max(40,min(700,p[1])))
-  const l=min(...xs)-210,r=max(...xs)+210,t=min(...ys)-170,b=max(...ys)+150
-  const wide=s.phase==='intro',z=wide?min(W/1300,H/740):max(min(W/1300,H/740),min(1.35*H/720,W/(r-l),H/(b-t)))
+  const l=min(...xs)-280,r=max(...xs)+280,t=min(...ys)-210,b=max(...ys)+150
+  const map=Arenas.maps[s.map],wide=s.phase==='intro'&&!map.arena,z=wide?min(W/1300,H/740):max(min(W/1300,H/740),min((map.arena?1.42:1.2)*H/720,W/(r-l),H/(b-t)))
+  if(s.scene)return closeUp(s)
   let x=wide?640:(l+r)/2,y=wide?355:(t+b)/2
   const hw=W/z/2,hh=H/z/2
-  x=hw>=650?640:max(hw-10,min(1290-hw,x));y=hh>=370?355:max(hh-20,min(745-hh,y))
-  const k=snap?1:.075
+  // On a phone the fight stays clear of the buttons on the right.
+  const side=thumb*W*.11/z
+  x=hw>=650?640+side:max(hw-10,min(1290+side*2-hw,x+side));y=hh>=370?355:max(hh-20,min(745-hh,y))
+  if(map.arena)y=max(y,600-H/z*.3-0)
+  const k=snap?1:.045
   cam.x+=(x-cam.x)*k;cam.y+=(y-cam.y)*k;cam.z+=(z-cam.z)*k
+ }
+ function closeUp(s){
+  const a=Brawl.get(s,s.scene.by),b=Brawl.get(s,s.scene.to)
+  if(!a||!b)return
+  const z=min(2.3*H/720,W/420)
+  cam.x+=((a.x+b.x)/2-cam.x)*.14;cam.y+=((a.y+b.y)/2-62-cam.y)*.14;cam.z+=(z-cam.z)*.1
  }
  function resize(){
   const d=min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight
@@ -386,29 +416,37 @@ const BrawlView=(()=>{
   resize();ticks++
   if(round!==s.round){round=s.round;rigs.clear();drops=[];parts=[];texts=[];cam.z=0}
   const world=Brawl.solids(s)
-  if(!s.freeze||s.phase!=='fight'){
-   const slow=s.phase==='outro'&&s.wait>62&&ticks%3
-   for(const p of s.players){
-    if(p.dead)continue
-    const r=rigFor(p)
-    if(p.ground>=0)r.phase+=p.vx*.041
-    if(r.recoil)r.recoil--
-    if(hypot(r.p[2].x-p.x,r.p[2].y-p.y)>210){rigs.delete(p.id);continue}
-    bend(r,stance(p,ticks,r),p.stun>4?.2:.62,world);trail(r)
-   }
-   if(!slow)for(const r of drops){bend(r,null,0,world);trail(r)}
-   for(const q of parts){q.life-=slow?.35:1;const k=slow?.35:1;q.x+=q.vx*k;q.y+=q.vy*k;q.vy+=(q.g||0)*k;q.vx*=.97}
-   parts=parts.filter(q=>q.life>0)
+  // Hit stop freezes the simulation, but the blow still reaches full extension.
+  const hold=s.freeze>0&&s.phase==='fight',slow=s.phase==='outro'&&s.wait>62&&ticks%3,k=hold?.3:slow?.35:1
+  for(const p of s.players){
+   if(p.dead)continue
+   const r=rigFor(p)
+   if(p.ground>=0&&!hold)r.phase+=p.vx*p.f*.052
+   if(r.recoil&&!hold)r.recoil--
+   if(hypot(r.p[2].x-p.x,r.p[2].y-p.y)>260){rigs.delete(p.id);continue}
+   animate(r,p,s,hold)
+   if(!hold)trail(r)
   }
+  if(!slow&&!hold)for(const r of drops){bend(r,null,0,world);trail(r)}
+  for(const q of parts){q.life-=q.star?1:k;q.x+=q.vx*k;q.y+=q.vy*k;q.vy+=(q.g||0)*k;q.vx*=1-.03*k}
+  parts=parts.filter(q=>q.life>0)
   for(const q of texts){q.life--;q.y-=.8}
   texts=texts.filter(q=>q.life>0)
   for(const q of feed)q.life--
   feed=feed.filter(q=>q.life>0)
-  shake*=.86;if(flash)flash--
+  shake*=.8;punch*=.86;kick[0]*=.78;kick[1]*=.78;if(flash)flash--
+  for(const r of s.roster){const p=s.players.find(q=>q.id===r.id),h=p&&!p.dead?p.hp/p.max:0,l=lag[r.id]??=1;lag[r.id]=h>l?h:s.freeze||p?.stun?l:l+(h-l)*.09}
+  if(wipe)wipe--
   follow(s,!cam.z)
  }
  function paintParts(){
   for(const q of parts){
+   if(q.star){
+    const k=q.life/q.max
+    g.save();g.translate(q.x,q.y);g.rotate(q.rot)
+    for(const [m,c] of [[1.25,q.col],[.8,'#fff']]){g.fillStyle=c;g.globalAlpha=k;g.beginPath();for(let i=0;i<16;i++){const l=q.star*m*(i%2?.36:i%4?.8:1.25)*(1.25-k*.45);g.lineTo(cos(i*PI/8)*l,sin(i*PI/8)*l)}g.fill()}
+    g.restore();continue
+   }
    if(q.ring){g.globalAlpha=q.life/q.max;g.strokeStyle=q.col;g.lineWidth=2+7*q.life/q.max;g.beginPath();g.arc(q.x,q.y,q.ring*(1-.8*q.life/q.max),0,PI*2);g.stroke();continue}
    g.globalAlpha=min(1,q.life/10)
    if(q.sq){g.fillStyle=q.col;g.fillRect(q.x-5,q.y-5,10,10)}
@@ -423,14 +461,21 @@ const BrawlView=(()=>{
   g.setTransform(dpr,0,0,dpr,0,0)
   if(s.twist==='flip'){g.translate(0,H);g.scale(1,-1)}
   backdrop(s,map)
-  const k=calm?0:shake,sx=(random()-.5)*k,sy=(random()-.5)*k
-  g.translate(W/2+sx,H/2+sy);g.scale(cam.z,cam.z);g.translate(-cam.x,-cam.y)
+  const k=calm?0:shake,sx=(random()-.5)*k+(calm?0:kick[0]),sy=(random()-.5)*k+(calm?0:kick[1]),zoom=cam.z*(1+(calm?0:punch))
+  g.translate(W/2+sx,H/2+sy);g.scale(zoom,zoom);g.translate(-cam.x,-cam.y)
   const flipped=s.twist==='flip'
+  if(map.arena)Decor.back(g,map,ticks,{line,circle,ink,cream})
   for(const q of Brawl.solids(s))paintSolid(q,s,map)
+  if(map.arena)cracks(s)
+  if(s.scene)spotlight(s)
   for(const w of Brawl.saws(s))paintSaw(w)
   for(const it of s.items)paintItem(it)
   for(const r of drops)paintRig(r,null,s)
-  for(const p of s.players)if(!p.dead)paintRig(rigFor(p),p,s)
+  for(const p of [...s.players].sort((a,b)=>(a.act?1:0)-(b.act?1:0)))if(!p.dead){
+   // While the world holds its breath, the one who got hit shudders.
+   const j=s.freeze>1&&(p.stun>5||p.held>=0)&&!calm?(ticks%2?1:-1)*min(5,s.freeze*.55):0
+   g.save();g.translate(j,0);shadow(p,s);paintRig(rigFor(p),p,s);g.restore()
+  }
   paintSpecial(s)
   for(const q of s.shots)paintShot(q)
   paintParts()
@@ -443,7 +488,42 @@ const BrawlView=(()=>{
   })
   g.setTransform(dpr,0,0,dpr,0,0)
   if(flash&&!calm){g.globalAlpha=flash*.06;g.fillStyle='#fff';g.fillRect(0,0,W,H);g.globalAlpha=1}
+  if(wipe)curtain(s)
   if(!quiet)hud(s,me)
+ }
+ function shadow(p,s){
+  if(!Arenas.maps[s.map].arena)return
+  const h=max(0,600-p.y),w=30*(1-min(.6,h/500))
+  g.fillStyle='#00000055';g.beginPath();g.ellipse(p.x,603,w,5,0,0,PI*2);g.fill()
+ }
+ function cracks(s){
+  for(const [i,x,d] of [[0,120,-1],[1,1160,1]]){
+   const n=2-(s.walls?.[i]??2)
+   if(n<=0)continue
+   for(let j=0;j<7;j++){const a=-1.3+j*.43;line(cream,3,x+d*3,540,x+d*(30+j%3*16),540+sin(a)*46,x+d*(62+j%2*26),540+sin(a)*(86+j*5))}
+  }
+ }
+ function spotlight(s){
+  g.fillStyle='#0a0412b8';g.fillRect(-900,-900,3200,2600)
+  const a=Brawl.get(s,s.scene.by)
+  if(!a||calm)return
+  g.save();g.translate(a.x,a.y-50)
+  for(let i=0;i<26;i++){g.rotate(.2417);const l=210+((ticks*31+i*97)%130);line(colorOf(a)+'66',5,l,0,l+260,0)}
+  g.restore()
+ }
+ function curtain(s){
+  // Slanted bars cover the moment when the next arena takes over.
+  const t=1-wipe/70,w=W*1.5,x=(t<.5?-1+t*2.4:(t-.5)*2.6+.2-.0)
+  const u=t<.42?min(1,t/.42):t<.58?1:max(0,1-(t-.58)/.42)
+  g.save();if(wipeDir<0){g.translate(W,0);g.scale(-1,1)}
+  for(const [col,e] of [['#ff5a3c',1.12],['#ffd23f',1.05],[ink,1]]){
+   const end=min(1,u*e)*w
+   g.fillStyle=col;g.beginPath()
+   if(t<.58){g.moveTo(-W*.3,0);g.lineTo(end-W*.05,0);g.lineTo(end-W*.3,H);g.lineTo(-W*.3,H)}
+   else{const st=(1-u)*w-(e-1)*W*(u<1?1:0);g.moveTo(st-W*.05,0);g.lineTo(W*1.4,0);g.lineTo(W*1.4,H);g.lineTo(st-W*.3,H)}
+   g.fill()
+  }
+  g.restore()
  }
  function upright(flip,x,y,f){
   if(!flip)return f()
@@ -465,26 +545,59 @@ const BrawlView=(()=>{
   g.drawImage(mask,cam.x-W/cam.z/2,cam.y-H/cam.z/2,W/cam.z,H/cam.z)
  }
  function hud(s,me){
-  const u=max(.62,min(1.15,min(W/1000,H/560))),n=s.roster.length,w=min(210*u,(W-120*u)/n)
-  s.roster.forEach((r,i)=>{
-   const p=s.players.find(q=>q.id===r.id),left=i<n/2,x=left?14+i*w:W-14-(n-i)*w,y=12
-   g.fillStyle=ink+'b8';g.fillRect(x,y,w-8,43*u);g.fillStyle=colors[i];g.fillRect(x,y,5,43*u)
-   g.save();g.beginPath();g.rect(x,y,w-10,43*u);g.clip()
-   label((i===me?'▸ ':'')+r.name,x+12,y+16*u,13*u,colors[i],'left',null)
-   const pips=s.mode==='coop'?'':'●'.repeat(min(r.wins,s.goal))+'○'.repeat(max(0,s.goal-r.wins))
-   label(pips,x+w-16,y+16*u,(s.goal>5?7:10)*u,cream,'right',null)
-   g.fillStyle='#ffffff22';g.fillRect(x+12,y+22*u,w-28,5*u)
-   g.fillStyle=colors[i];g.fillRect(x+12,y+22*u,(w-28)*(p&&!p.dead?max(0,p.hp/p.max):0),5*u)
-   g.font=`${11*u}px system-ui`;g.textAlign='left';g.fillStyle='#fff';g.fillText(r.cards.slice(-9).map(q=>Gear.cards[q].icon).join(''),x+11,y+39*u)
-   g.restore()
-  })
+  const u=max(.62,min(1.15,min(W/1000,H/560))),n=s.roster.length
+  if(n===2)s.roster.forEach((r,i)=>bigBar(s,r,i,me,u))
+  else s.roster.forEach((r,i)=>smallBar(s,r,i,me,u,n))
+  if(s.mode!=='coop')counters(s,u)
   const info=status(s)
-  label(info,W/2,30*u+(n>2&&W<760?48*u:0),19*u,s.flood?'#ffb45e':cream)
-  feed.forEach((q,i)=>{g.globalAlpha=min(1,q.life/30);label(q.t,W/2,(62+i*23+(n>2&&W<760?48:0))*u,16*u,q.col);g.globalAlpha=1})
+  label(info,W/2,34*u+(n>2&&W<760?48*u:0),(info.length<3?34:n===2&&info.length>12?12:19)*u,s.flood?'#ffb45e':cream)
+  feed.forEach((q,i)=>{g.globalAlpha=min(1,q.life/30);label(q.t,W/2,((n===2?92:66)+i*23+(n>2&&W<760?48:0))*u,16*u,q.col);g.globalAlpha=1})
   if(s.phase==='intro')title(s,u)
   if(s.phase==='outro'&&s.wait<96)result(s,u)
  }
+ function bigBar(s,r,i,me,u){
+  const p=s.players.find(q=>q.id===r.id),w=W/2-62*u-12,h=20*u,x=i?W/2+62*u:12,y=12,hp=p&&!p.dead?max(0,p.hp/p.max):0,old=lag[r.id]??1
+  const fill=(k,col,yy=y,hh=h)=>{g.fillStyle=col;g.fillRect(i?x:x+w*(1-k),yy,w*k,hh)}
+  g.fillStyle=ink;g.fillRect(x-3,y-3,w+6,h+6);fill(1,'#ffffff22');fill(max(hp,old),'#fff3d0');fill(hp,hp<.25&&ticks%20<10?'#ff2745':colors[i])
+  const f=p?p.rage/100:0;g.fillStyle=ink;g.fillRect(x-3,y+h+4,w+6,8*u)
+  fill(f,f>=1?(ticks%14<7?'#fff':'#ffd23f'):'#ff9b3d',y+h+5,6*u)
+  const side=i?'right':'left',e=i?W-12:12
+  label((i===me?'▸ ':'')+r.name,e,y+h+29*u,16*u,colors[i],side)
+  if(s.mode!=='coop'&&s.mode!=='lab')label('●'.repeat(min(r.wins,s.goal))+'○'.repeat(max(0,s.goal-r.wins)),i?W/2+66*u:W/2-66*u,y+h+28*u,(s.goal>5?9:13)*u,cream,i?'left':'right')
+  if(f>=1)label('FURIA GOTOWA',e,y+h+66*u,13*u,'#ffd23f',side)
+  g.font=`${14*u}px system-ui`;g.textAlign=side;g.fillStyle='#fff';g.fillText(r.cards.slice(-12).map(q=>Gear.cards[q].icon).join(''),e,y+h+48*u)
+ }
+ function smallBar(s,r,i,me,u,n){
+  const w=min(210*u,(W-120*u)/n),p=s.players.find(q=>q.id===r.id),left=i<n/2,x=left?14+i*w:W-14-(n-i)*w,y=12
+  g.fillStyle=ink+'b8';g.fillRect(x,y,w-8,47*u);g.fillStyle=colors[i];g.fillRect(x,y,5,47*u)
+  g.save();g.beginPath();g.rect(x,y,w-10,47*u);g.clip()
+  label((i===me?'▸ ':'')+r.name,x+12,y+16*u,13*u,colors[i],'left',null)
+  if(s.mode!=='coop')label('●'.repeat(min(r.wins,s.goal))+'○'.repeat(max(0,s.goal-r.wins)),x+w-16,y+16*u,(s.goal>5?7:10)*u,cream,'right',null)
+  g.fillStyle='#ffffff22';g.fillRect(x+12,y+22*u,w-28,6*u);g.fillStyle=colors[i];g.fillRect(x+12,y+22*u,(w-28)*(p&&!p.dead?max(0,p.hp/p.max):0),6*u)
+  g.fillStyle=p?.rage>=100?'#ffd23f':'#ff9b3d';g.fillRect(x+12,y+30*u,(w-28)*(p?p.rage/100:0),3*u)
+  g.font=`${11*u}px system-ui`;g.textAlign='left';g.fillStyle='#fff';g.fillText(r.cards.slice(-9).map(q=>Gear.cards[q].icon).join(''),x+11,y+44*u)
+  g.restore()
+ }
+ // Hits, damage and the name of the move stay readable at the side of the screen.
+ function counters(s,u){
+  const two=s.roster.length===2
+  for(const p of s.players){
+   const c=p.chain,m=p.act&&Gear.titles[p.act.k]
+   if(p.id>3||!two)continue
+   const left=p.id===0,x=left?22*u:W-22*u,y=H*.36,side=left?'left':'right'
+   if(m)names[p.id]={t:m,life:50}
+   if(names[p.id]?.life>0){names[p.id].life--;g.globalAlpha=min(1,names[p.id].life/14);label(names[p.id].t,x,y+62*u,19*u,'#fff',side);g.globalAlpha=1}
+   if(c.n>1&&c.ttl){
+    g.globalAlpha=min(1,c.ttl/18)
+    label(c.n+(c.n<5?' ciosy':' ciosów'),x,y,(34+min(16,c.n*1.6))*u,colors[p.id],side)
+    label(Math.round(c.dmg||0)+' obrażeń',x,y+27*u,19*u,cream,side);g.globalAlpha=1
+   }
+  }
+ }
+ const names={}
  function status(s){
+  if(s.mode==='lab')return 'TRENING'
+  if(Arenas.maps[s.map].arena&&s.kind==='ko'){const q=max(0,Math.ceil((Brawl.limit-s.time)/60));return String(q)}
   if(s.ball)return s.ball.score.join(' : ')+'   '+max(0,Math.ceil((4500-s.time)/60))
   if(s.crown)return s.roster.map(r=>((s.crown.time[r.id]||0)/60).toFixed(1)).join('  /  ')+'   do 10'
   if(s.kind==='wave')return 'FALA '+s.wave+'  ·  zostało '+(s.reserve+s.players.filter(p=>p.team&&!p.dead).length)
@@ -494,7 +607,7 @@ const BrawlView=(()=>{
  function title(s,u){
   const y=H*.36,k=Gear.kinds[s.kind],t=s.twist&&Gear.twists[s.twist]
   g.fillStyle=ink+'99';g.fillRect(0,y-74*u,W,(t?205:150)*u)
-  label((s.kind==='wave'?'FALA '+s.wave:'RUNDA '+s.round)+' · '+Arenas.maps[s.map].name.toUpperCase(),W/2,y-40*u,21*u,'#ffd691')
+  label((s.kind==='wave'?'FALA '+s.wave:s.mode==='lab'?'TRENING':'RUNDA '+s.round)+' · '+Arenas.maps[s.map].name.toUpperCase(),W/2,y-40*u,21*u,'#ffd691')
   label(k[0].toUpperCase(),W/2,y+15*u,52*u,cream);label(k[1],W/2,y+50*u,19*u,'#fff')
   if(t){
    const gift=s.gift?' · '+Gear.weapons[s.gift].name:''

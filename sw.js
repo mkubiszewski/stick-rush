@@ -1,7 +1,7 @@
 const prefix = `stick-rush:${self.registration.scope}:`
-const version = prefix + '48'
+const version = prefix + '49'
 const assets = [
-  './', 'brawl.html', 'brawl-gear.js', 'brawl-maps.js', 'brawl.js', 'brawl-bot.js', 'brawl-view.js', 'brawl-sound.js', 'brawl-net.js', 'brawl-input.js', 'brawl-app.js',
+  './', 'brawl.html', 'brawl-gear.js', 'brawl-maps.js', 'brawl.js', 'brawl-bot.js', 'brawl-pose.js', 'brawl-decor.js', 'brawl-view.js', 'brawl-sound.js', 'brawl-net.js', 'brawl-input.js', 'brawl-app.js',
   'pvp.html', 'ring.js', 'pvp.js', 'ring-view.js', 'arena.js', 'technique.js', 'scenery.js', 'sound.js', 'combat.js', 'path.js', 'highlights.js', 'SPOILERS.js', 'narrative.js', 'manifest.webmanifest',
   'fight.js', 'icon-192.png', 'icon-512.png', 'nightfall.mp3', 'hit1.wav', 'hit2.wav', 'hit3.wav'
 ].map(file => new URL(file, self.registration.scope).href)

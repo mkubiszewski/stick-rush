@@ -244,6 +244,16 @@ Chrome 158 z emulacją dotyku, aktywacja cache 22→23, offline rekord 321, dzia
 
 Uruchomienie: `python3 -m http.server 8000 --bind 127.0.0.1`, kampania → pierwsze starcie. Cofnięcie A02: `git revert 860b86f` na integracji i ponowne G0. Brak zmian poza integracją. Nie wykonano próby fizycznego dotyku, Safari ani pełnego pomiaru kontrastu; przed zamknięciem G1 sprawdzić na urządzeniu obie orientacje, wycięcia i kontrast. Następna niezależna karta: A03. Zużycie kredytów nieznane.
 
+## 2026-12-27 · Rozróba, druga wersja / praca solo
+
+**Baza → integracja:** `210a8ea` → `claude/magical-hopper-g8316h` → `main` (zgoda właściciela). Cache 49, pokoje online w wersji 2.
+
+**Cel:** wolniejsza walka z ciężarem ciosów, bezpieczne areny, sekwencje, czytelne sterowanie dotykiem. Zakres: [plan](BRAWL_PLAN.md).
+
+**Testy:** `brawl.cjs` (w tym 18 meczów botów), `brawl-web.cjs` z siecią symulowaną i z prawdziwym PeerJS, `pvp-net.cjs`, `ring.cjs`, `arena.html`, start offline i kampania: przechodzą. Przyciski: dotknięcie w obrębie każdego trafia we właściwy na trzech emulowanych telefonach. Naprawiono kolizję, która przenosiła postać z boku ściany na jej szczyt i zatrzymywała falę.
+
+**Nie wykonano:** fizyczny telefon, Safari, pad, publiczny serwer PeerJS, strojenie długości rund z ludźmi. Cofnięcie: `git revert` tego commita.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

@@ -8,9 +8,9 @@ const store={
 const colors=BrawlView.colors,TICK=1000/60
 const coarse=matchMedia('(pointer:coarse)').matches
 const devices={me:coarse?'Ten telefon':'Mysz + klawiatura lub pad',kb1:'Klawiatura: WASD + F G H R',kb2:'Klawiatura: strzałki + K L ; O',pad0:'Pad 1',pad1:'Pad 2',pad2:'Pad 3',pad3:'Pad 4',
- bot0:'Bot: spokojny',bot1:'Bot: normalny',bot2:'Bot: wredny'}
-const modes={mix:['Wszystko','Walka, a co trzecia runda to bomba, korona albo mecz piłki.'],ko:['Tylko walka','Same rundy na śmierć i życie.'],coop:['Razem na boty','Gracie w jednej drużynie. Co piąta fala to szef.']}
-let screen='home',s=null,me=0,role='',seats=[],mode=store.get('mode','mix'),goal=store.get('goal',5),paused=false,why='',minds={}
+ bot0:'Bot: spokojny',bot1:'Bot: normalny',bot2:'Bot: wredny',bot3:'Manekin (stoi)'}
+const modes={duel:['Bijatyka','Duże areny ze ścianami, kombosy i mało broni. Nie ma gdzie spaść.'],lab:['Trening','Bez końca i bez wyniku. Życie samo wraca, Furia szybko się ładuje.'],mix:['Miks','Broń i łagodne mapy. Co trzecia runda to bomba, korona albo mecz piłki.'],ko:['Szaleństwo','Trudne mapy, pułapki i dużo broni.'],coop:['Razem na boty','Gracie w jednej drużynie. Co piąta fala to szef.']}
+let screen='home',s=null,me=0,role='',seats=[],mode=store.get('style','duel'),goal=store.get('goal',5),paused=false,why='',minds={}
 let room='',lobby=null,signature='',counted=false,blood=true
 try{blood=localStorage.rushRed!=='off'}catch{}
 // Guest side
@@ -19,7 +19,7 @@ let key=BrawlNet.random(8),newest=0,seq=0,pending=[],shift=new Map(),rejoin=0,co
 let serial=0
 let demo=makeDemo(),demoMinds={}
 
-function makeDemo(){return Brawl.create({roster:[1,2,3].map(()=>({name:'',bot:true,level:2})),mode:'ko',goal:99,seed:Date.now()%1e9})}
+function makeDemo(){return Brawl.create({roster:[1,2,3].map(()=>({name:'',bot:true,level:2})),mode:'duel',goal:99,seed:Date.now()%1e9})}
 function clean(n){return String(n??'').replace(/\s+/g,' ').trim().slice(0,12)||'Gracz'}
 function note(t,ms=2600){$('note').textContent=t;$('note').hidden=!t;clearTimeout(note.t);if(t&&ms)note.t=setTimeout(()=>{$('note').hidden=true},ms)}
 function show(id){
@@ -73,10 +73,10 @@ function renderLobby(){
  $('addMan').disabled=$('addBot').disabled=seats.length>3
  const m=guest?lobby?.mode||'mix':mode
  $('modeText').textContent=modes[m][1]
- chips('modes',Object.entries(modes).map(([k,v])=>[k,v[0]]),mode,v=>{mode=v;store.set('mode',v)})
+ chips('modes',Object.entries(modes).map(([k,v])=>[k,v[0]]),mode,v=>{mode=v;store.set('style',v)})
  chips('goals',[[3,'3'],[5,'5'],[8,'8'],[12,'12']],goal,v=>{goal=v;store.set('goal',v)})
- $('goalBox').hidden=mode==='coop'
- $('start').disabled=mode!=='coop'&&seats.length<2
+ $('goalBox').hidden=mode==='coop'||mode==='lab'
+ $('start').disabled=!['coop','lab'].includes(mode)&&seats.length<2
  $('start').textContent=$('start').disabled?'Czekamy na drugiego gracza':'Start'
  if(guest)$('modeText').textContent='Gospodarz ustawia zasady i zaczyna.'
  if(!guest)for(const l of BrawlNet.links())tellLobby(l)
@@ -135,6 +135,7 @@ function goHome(error=''){
 // ---- Match on the host
 $('start').onclick=()=>{
  BrawlSound.unlock()
+ if(mode==='lab'&&seats.length<2)seats.push({name:'Manekin',dev:'bot3'})
  s=Brawl.create({roster:seats.map(q=>({name:q.name,bot:q.dev.startsWith('bot'),level:+q.dev[3]||0})),mode,goal,seed:crypto.getRandomValues(new Uint32Array(1))[0]})
  Pads.claim(seats.map(q=>q.dev))
  minds={};paused=false;counted=false;signature=''
@@ -147,7 +148,8 @@ $('start').onclick=()=>{
 function inputs(){
  const out={},cam=m=>aimAt(m,s,me<0?0:me)
  seats.forEach((q,i)=>{
-  if(q.dev.startsWith('bot')||q.gone)out[i]=Bot.think(s,i,minds[i]??={},q.gone?1:+q.dev[3])
+  if(q.dev==='bot3')out[i]={b:0,a:null}
+  else if(q.dev.startsWith('bot')||q.gone)out[i]=Bot.think(s,i,minds[i]??={},q.gone?1:+q.dev[3])
   else if(q.dev==='net')out[i]=nextNet(q)
   else out[i]=Pads.read(q.dev,cam)
  })
@@ -189,7 +191,7 @@ function takeInputs(q,list){
  for(const it of list){
   if(!Array.isArray(it)||!Number.isInteger(it[0])||it[0]<=q.last)continue
   q.last=it[0]
-  q.queue.push([it[0],it[1]&1023,Number.isFinite(it[2])?it[2]:null])
+  q.queue.push([it[0],it[1]&2047,Number.isFinite(it[2])?it[2]:null])
  }
  while(q.queue.length>40)q.queue.shift()
 }
@@ -296,6 +298,29 @@ function smooth(state){
 
 // ---- Screens that follow the match state
 let pauseText=''
+// Keys stay on screen until the first real fight has started; training keeps the moves in view.
+const legend={kb1:'WASD ruch · F atak · G mocny · H unik · R rzut',kb2:'Strzałki ruch · K atak · L mocny · ; unik · O rzut',me:'A D ruch · Spacja skok · J atak · K mocny · L unik · E rzut',pad:'A skok · X atak · Y mocny · B unik'}
+const drills=['A A A','A A M obrotówka','A M A podbródkowy','A M M topór','M wybicie → Unik → A → M meteor','Dół+M → M salto']
+function hints(){
+ const lab=s.mode==='lab',on=!screen&&(lab||!coarse&&s.round===1&&(s.phase==='intro'||s.time<420)),box=$('keys'),sig=on&&s.mode+s.round
+ box.hidden=!on
+ if(!on||hints.sig===sig)return
+ hints.sig=sig;box.className=lab?'tips':''
+ const rows=lab?drills.map(t=>[t]):role==='guest'?[[legend.me,me]]:seats.map((q,i)=>[legend[q.dev]||q.dev.startsWith('pad')&&legend.pad,i]).filter(r=>r[0])
+ box.replaceChildren(...rows.map(([t,i])=>{
+  const e=document.createElement('span'),b=document.createElement('b')
+  if(i>=0){b.style.setProperty('--c',colors[i]);b.textContent=s.roster[i].name+': ';e.append(b)}
+  e.append(t);return e
+ }))
+}
+const sizes=[['normalne',1],['duże',1.15],['małe',.85]]
+function resizeButtons(step=0){
+ const i=(store.get('size',0)+step)%sizes.length
+ store.set('size',i);$('acts').style.setProperty('--k',sizes[i][1]*Math.min(1,innerHeight/360));$('size').textContent='Przyciski: '+sizes[i][0];$('size').hidden=!coarse
+}
+$('size').onclick=()=>resizeButtons(1)
+addEventListener('resize',()=>resizeButtons())
+resizeButtons()
 function setPause(v,text=''){
  paused=v;pauseText=text;why='';snapshot();sync()
 }
@@ -328,7 +353,9 @@ function padPause(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&s&&!paused&&s.phase!=='end')askPause(true)})
 function sync(){
  if(!s)return
- const page=paused?'pause':s.phase==='cards'&&s.picks.length?'cards':s.phase==='end'&&s.wait<30?'end':''
+ hints()
+ $('furyBtn').hidden=!((Brawl.get(s,me<0?0:me)?.rage||0)>=100)
+ const page=paused?'pause':s.phase==='cards'&&s.picks.length?'cards':s.phase==='end'&&s.wait<=0?'end':''
  const sig=[page,s.round,pauseText,...s.picks.map(q=>[q.at,q.done,q.age>44]),...s.ready].join()
  if(sig===signature)return
  signature=sig
@@ -418,13 +445,17 @@ function labels(){
 $('sound').onclick=()=>{BrawlSound.toggle();labels()}
 $('blood').onclick=()=>{blood=!blood;try{localStorage.rushRed=blood?'on':'off'}catch{};labels()}
 const helpText=[
- ['Seria',['Atak ×3 bije. ','Różne ciosy',' pod rząd biją coraz mocniej, a powtarzanie jednego słabnie.']],
- ['Wybicie',['','Mocny',' wyrzuca rywala w górę. Potem ','Unik',' to pościg, a ','Mocny',' w powietrzu to Meteor. Czwarty różny cios to Finiszer.']],
- ['Obrona',['','Unik + kierunek',' to przewrót. Bez kierunku to blok, a tuż przed ciosem parada, która odbija też pociski.']],
- ['Rzut',['','Rzut',' ciska bronią. Z pustymi rękami łapie rywala, nawet gdy blokuje.']],
- ['Sam lub online',['','WASD',' ruch, ','J',' lub lewy przycisk atak, ','K',' lub prawy mocny, ','L',' unik, ','E',' rzut, ','T',' zaczepka.']],
+ ['Serie',['','A A A',' sierpowy. ','A A M',' obrotówka w górę. ','A M A',' kolano i podbródkowy w górę. ','A M M',' topór. (A = Atak, M = Mocny)']],
+ ['Pojedyncze',['','M',' wybicie. ','Dół + M',' podcięcie, potem ','M',' salto. ','Bieg + M',' dwie nogi. ','Tył + M',' obrót z pięścią. ','Dół + A',' wątroba.']],
+ ['W powietrzu',['Po wybiciu ','Unik',' to pościg, potem ','A A M','. Meteor odbija rywala od ziemi i można bić dalej.']],
+ ['Finiszer',['Pięć różnych ciosów w jednej serii. Powtarzanie tego samego słabnie.']],
+ ['Ściana',['Mocny cios wbija w ścianę. Drugi raz ją przebija i walczycie dalej na następnej arenie.']],
+ ['Furia',['Pełny żółty pasek: ','A + M',' naraz albo ','U',' / ','V',' / ','M',' na klawiaturze, ','LB',' na padzie.']],
+ ['Obrona',['','Unik',' bez kierunku to blok, tuż przed ciosem parada. Po upadku naciśnij kierunek lub skok, żeby szybciej wstać.']],
+ ['Rzut',['','Rzut',' łapie nawet blokującego. Z kierunkiem do tyłu przerzuca. Złapany ucieka tym samym przyciskiem.']],
+ ['Sam lub online',['','WASD',' ruch, ','J',' lub lewy przycisk atak, ','K',' lub prawy mocny, ','L',' unik, ','E',' rzut.']],
  ['Jedna klawiatura',['','WASD + F G H R',' oraz ','strzałki + K L ; O',': atak, mocny, unik, rzut. Drugi gracz może użyć ','1 2 3 5',' na bloku numerycznym.']],
- ['Pad',['','A',' skok, ','X',' atak, ','Y',' mocny, ','B',' unik, ','prawa gałka',' celuje, wciśnięta rzuca.']]
+ ['Pad',['','X',' atak, ','Y',' mocny, ','B',' unik, ','A',' skok, wciśnięta ','prawa gałka',' rzut.']]
 ]
 for(const id of ['help','help2'])$(id).replaceChildren(...helpText.map(([t,parts])=>{
  const p=document.createElement('p'),b=document.createElement('b')
@@ -446,6 +477,7 @@ function tick(){
   hostTick()
   if(count%(s.phase==='fight'&&!paused?2:6)===0)snapshot()
  }
+ Pads.flush()
  if(!paused)BrawlView.update(smooth(s))
 }
 function loop(now){
@@ -456,7 +488,7 @@ function loop(now){
  BrawlView.draw(smooth(s||demo),s?me:-1,!s)
  requestAnimationFrame(loop)
 }
-BrawlView.init($('scene'));Pads.setPlaying(()=>!!s&&screen==='')
+BrawlView.init($('scene'),coarse);Pads.setPlaying(()=>!!s&&screen==='')
 $('myName').value=store.get('name','')
 labels()
 const invited=location.hash.slice(1).toUpperCase()

@@ -3,6 +3,8 @@ const Arenas=(()=>{
  const S=0,O=1,B=2,J=3,I=4,C=5,X=6,L=7
  const row=(x,y,w,h,type,n,gap=0)=>Array.from({length:n},(_,i)=>[x+i*(w+gap),y,w,h,type])
  const stack=(x,y,cols,rows,size=44)=>Array.from({length:cols*rows},(_,i)=>[x+i%cols*size,y+(i/cols|0)*size,size,size,B])
+ const box=(...more)=>[[-400,600,2080,200,S],[-400,-3400,520,4000,S],[1160,-3400,520,4000,S],...more]
+ const ring=[[430,600],[850,600],[260,600],[1020,600]]
  const maps=[
   {name:'Port',theme:0,spawn:[[300,560],[980,560],[520,400],[760,400]],
    solids:[[170,580,940,150,S],[250,450,210,16,O],[820,450,210,16,O],[530,340,220,16,O]]},
@@ -17,7 +19,7 @@ const Arenas=(()=>{
    solids:[[80,580,1120,150,S],[340,430,220,16,O],[720,430,220,16,O],[560,300,160,16,O]],
    saws:[[640,580,48,380,0,280],[640,160,34,300,0,220]]},
   {name:'Magazyn',theme:4,spawn:[[180,600],[1100,600],[330,600],[950,600]],
-   solids:[[60,620,1160,110,S],[20,60,40,670,S],[1220,60,40,670,S],...stack(420,444,3,4),...stack(728,444,3,4),
+   solids:[[60,620,1160,110,S],[-460,-2900,520,3630,S],[1220,-2900,520,3630,S],...stack(420,444,3,4),...stack(728,444,3,4),
     [180,440,150,16,O],[950,440,150,16,O],[540,300,200,16,O]]},
   {name:'Windy',theme:1,spawn:[[180,470],[1100,470],[590,340],[690,340]],
    solids:[[90,490,180,24,S],[1010,490,180,24,S],[330,420,150,20,S,[0,150,260]],[800,420,150,20,S,[0,-150,260]],
@@ -47,9 +49,17 @@ const Arenas=(()=>{
   {name:'Bagno',theme:3,spawn:[[230,440],[1050,440],[530,360],[750,360]],
    solids:[[-200,690,1680,70,X],[130,460,200,20,S,[70,0,330]],[950,460,200,20,S,[-70,0,330]],[470,380,120,20,C],[690,380,120,20,C],[580,520,120,20,J],[560,230,160,16,O]]}
  ]
+ // Walled arenas: nothing to fall into, and a cracked wall leads to the next one.
+ const calm=[
+  {name:'Dojo',theme:0,decor:'dojo'},{name:'Klub walki',theme:4,decor:'ring'},{name:'Neonowy dach',theme:1,decor:'neon'},
+  {name:'Stara fabryka',theme:2,decor:'forge',more:[[540,430,200,16,O]]},{name:'Leśna świątynia',theme:3,decor:'shrine'},{name:'Nabrzeże',theme:0,decor:'dock',more:[[170,440,170,16,O],[940,440,170,16,O]]}
+ ]
+ for(const c of calm)maps.push({name:c.name,theme:c.theme,decor:c.decor,arena:true,spawn:ring,solids:box(...c.more||[])})
  const pitch={name:'Boisko',theme:3,pitch:true,spawn:[[330,580],[950,580],[200,580],[1080,580]],
   solids:[[-60,600,1400,130,S],[-60,-400,60,1100,S],[1280,-400,60,1100,S],[0,400,96,18,S],[1184,400,96,18,S],[420,440,130,16,O],[730,440,130,16,O]]}
  maps.push(pitch)
+ const hard=['Kuźnia','Windy','Kruszarnia','Jeże','Karuzela','Kosmos','Bagno','Prasa']
+ for(const m of maps)m.level=m.arena?0:hard.includes(m.name)?2:1
  return {maps,pitch:maps.length-1,types:{S,O,B,J,I,C,X,L}}
 })()
 if(typeof module!=='undefined')module.exports=Arenas

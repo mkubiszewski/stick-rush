@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict')
 const B=require('../brawl.js'),Bot=require('../brawl-bot.js'),A=require('../brawl-maps.js'),G=require('../brawl-gear.js')
-const {LEFT,RIGHT,DOWN,JUMP,HIT,HEAVY,GUARD,THROW}=B.bits
+const {LEFT,RIGHT,DOWN,JUMP,HIT,HEAVY,GUARD,THROW,FURY}=B.bits
 // Two players on flat ground, no drops, no cards.
 function duel(gap=50){
  const s=B.create({roster:[{name:'a'},{name:'b'}],mode:'ko',goal:3,seed:5})
@@ -11,7 +11,8 @@ function duel(gap=50){
 }
 const press=(s,b,b1=0)=>{B.step(s,{0:{b},1:{b:b1}});B.step(s,{0:{b:0},1:{b:b1}})}
 const wait=(s,n,b=0,b1=0)=>{while(n--)B.step(s,{0:{b},1:{b:b1}})}
-const lost=s=>150-s.players[1].hp
+const FULL=G.base().hp
+const lost=s=>FULL-s.players[1].hp
 
 // ---- Movement
 {
@@ -28,45 +29,69 @@ function mash(ticks){
  for(let t=0;t<ticks;t+=2){B.step(s,{0:{b:HIT|RIGHT}});B.step(s,{0:{b:RIGHT}})}
  return lost(s)
 }
+// Attack, Heavy, Attack, dodge into a chase, Attack in the air, Meteor: what the help screen teaches.
 function route(ticks){
- const s=duel(46),p=s.players[0],o=s.players[1]
- let finish=0,seen=0
+ const s=duel(46),p=s.players[0]
+ let finish=0,seen=0,moves=new Set()
  for(let t=0;t<ticks;t+=2){
-  const c=p.chain,done=c.fam
+  const k=p.act?.k,landed=p.act?.hit
   let b=0
-  if(!p.act||p.act.hit){
-   if(p.ground>=0&&!done.includes('jab'))b=HIT
-   else if(p.ground>=0&&!done.includes('launch'))b=HEAVY
-   else if(done.includes('launch')&&p.ground>=0&&p.chase<0)b=GUARD
-   else if(p.ground<0&&!done.includes('air'))b=HIT
-   else if(p.ground<0)b=HEAVY
-  }
+  if(!p.act&&p.ground>=0&&!p.chain.n)b=HIT
+  else if(k==='jab1'&&landed)b=HEAVY
+  else if(k==='knee'&&landed)b=HIT
+  else if(p.chain.fam.includes('upper')&&p.ground>=0&&p.chase<0&&(!p.act||landed))b=GUARD
+  else if(p.ground<0&&p.chase<0&&!p.act)b=HIT
+  else if(k==='air'&&landed)b=HEAVY
   press(s,b)
+  if(k)moves.add(k)
   for(const e of s.fx)if(e.id>seen){seen=e.id;if(e.t==='finish')finish++}
  }
- return {dmg:lost(s),finish,o}
+ return {dmg:lost(s),finish,moves:[...moves]}
 }
 const spam=mash(150),combo=route(150)
-console.log('150 klatek: spam',spam.toFixed(0),'· kombos',combo.dmg.toFixed(0),'· finiszery',combo.finish)
-assert.ok(combo.finish>=1,'four different moves end in a finisher')
+console.log('Droga:',combo.moves.join(' → '));console.log('150 klatek: spam',spam.toFixed(0),'· kombos',combo.dmg.toFixed(0),'· finiszery',combo.finish)
+assert.ok(combo.finish>=1,'five different moves end in a finisher')
 assert.ok(combo.dmg>spam*1.5,'variety beats mashing')
+// ---- Every written string comes out move by move.
+for(const [keys,want] of [['JJJ','jab1 jab2 hook'],['JJK','jab1 jab2 spin'],['JKJ','jab1 knee upper'],['JKK','jab1 knee axe'],['K','launch']]){
+ const s=duel(300),p=s.players[0],seen=[]
+ for(const c of keys){press(s,c==='J'?HIT:HEAVY);for(let i=0;i<60&&(!p.act||seen.at(-1)===p.act.k);i++)wait(s,1);seen.push(p.act?.k);wait(s,G.moves[p.act.k][1]-p.act.age)}
+ assert.equal(seen.join(' '),want)
+}
+// ---- Knock-down, throw, wall, fury, falling
+{
+ const s=duel(46);s.players[1].hp=FULL
+ press(s,HEAVY|DOWN);wait(s,70);assert.ok(s.players[1].down>0,'sweep floors the rival');wait(s,90);assert.equal(s.players[1].down,0)
+ const g=duel(46);press(g,THROW);wait(g,8);assert.equal(g.players[1].held,0);wait(g,50);assert.ok(lost(g)>20,'throw lands')
+ const e=duel(46);press(e,THROW);press(e,0,THROW);wait(e,40);assert.equal(lost(e),0,'throw can be escaped')
+ const f=duel(120);f.players[0].rage=100;press(f,FURY);for(let i=0;i<260;i++)wait(f,1)
+ assert.ok(lost(f)>70&&lost(f)<130,'fury '+lost(f));assert.ok(f.players[0].rage<100);assert.equal(f.scene,null)
+ const w=duel(46);w.map=A.maps.findIndex(m=>m.arena);w.blocks=[1,1,1];w.mode='duel'
+ for(let i=0;i<2;i++){
+  const o=w.players[1];Object.assign(o,{x:1090,y:560,vx:15,vy:-2,stun:40,splat:0,stick:0,ground:-1,inv:0});w.players[0].x=600;o.by=0
+  const from=w.map;wait(w,30)
+  if(i===0){assert.equal(w.walls[1],1);wait(w,120)}
+  else{assert.equal(w.phase,'shift');wait(w,60);assert.equal(w.phase,'fight');assert.notEqual(w.map,from);assert.ok(o.x>120&&o.x<1160)}
+ }
+ const v=duel(300);v.players[1].y=900;wait(v,1);assert.equal(v.phase,'fight');assert.ok(v.players[1].hp<FULL&&v.players[1].hp>FULL*.8,'a fall is a setback, not a loss')
+}
 
 // ---- Defence
 {
  const s=duel()
  B.step(s,{0:{b:HIT},1:{b:GUARD}});wait(s,12,0,GUARD)
  assert.equal(lost(s),0);assert.ok(s.players[0].stun>20,'parry stuns the attacker')
- const g=duel();wait(g,30,0,GUARD);B.step(g,{0:{b:THROW},1:{b:GUARD}})
+ const g=duel();wait(g,30,0,GUARD);B.step(g,{0:{b:THROW},1:{b:GUARD}});wait(g,45,0,GUARD)
  assert.ok(lost(g)>4,'grab beats block')
  const d=duel();d.shots.push({k:'bullet',x:560,y:540,vx:23,vy:0,r:4,owner:1,team:1,age:0,life:60,bounce:0,dmg:13,seen:[],open:0})
- wait(d,3);assert.ok(d.players[0].hp<150)
+ wait(d,3);assert.ok(d.players[0].hp<FULL)
 }
 // ---- Every weapon hurts or moves the rival and runs out.
 for(const k of G.names){
  const s=duel(k==='katana'||k==='hammer'?60:170),o=s.players[1]
  s.players[0].gun={k,n:3}
  let moved=0
- for(let t=0;t<500;t++){B.step(s,{0:{b:t%4<2?HIT:0},1:{b:0}});moved=Math.max(moved,Math.abs(o.x-770),150-o.hp)}
+ for(let t=0;t<500;t++){B.step(s,{0:{b:t%4<2?HIT:0},1:{b:0}});moved=Math.max(moved,Math.abs(o.x-770),FULL-o.hp)}
  assert.ok(moved>4,k+' does something')
  assert.notEqual(s.players[0].gun?.k==='boomer'?'':s.players[0].gun?.n,3,k+' uses ammo')
 }
@@ -126,15 +151,20 @@ A.maps.forEach(m=>m.spawn.forEach(([x,y])=>assert.ok(m.solids.some(q=>{
 let rounds=0
 for(let g=0;g<18;g++){
  const n=2+g%3,coop=g%6===5
- const s=B.create({roster:Array.from({length:n},(_,i)=>({name:'b'+i,bot:true})),mode:coop?'coop':'mix',goal:4,seed:g*977+3}),mem={}
+ const s=B.create({roster:Array.from({length:n},(_,i)=>({name:'b'+i,bot:true})),mode:coop?'coop':['duel','mix','ko'][g%3],goal:4,seed:g*977+3}),mem={}
  let t=0
  while(s.phase!=='end'&&s.round<60&&t++<200000){
   const inp={},before=s.phase
   for(const id in s.pads)inp[id]=Bot.think(s,+id,mem[id]??={},+id>9?0:g%3)
   B.step(s,inp)
-  if(before==='fight'&&s.phase==='outro'){rounds++;assert.ok(s.time<6000,'round ends '+s.kind)}
+  if(before==='fight'&&s.phase==='outro'){rounds++;assert.ok(s.time<6300,'round ends '+JSON.stringify([s.kind,s.wave,s.map,s.time,s.reserve,s.players.map(p=>[p.id,p.team,p.hp|0,p.max,p.x|0,p.y|0,p.act?.k])]))}
   for(const p of s.players)assert.ok(Number.isFinite(p.x+p.y+p.vx+p.vy+p.hp))
  }
- assert.ok(s.phase==='end'||s.round>=60,'match ends')
+ assert.ok(s.phase==='end'||s.round>=60,'match ends '+JSON.stringify([g,s.mode,s.phase,s.kind,s.round,s.wave,s.time,s.players.map(p=>[p.id,p.hp|0,p.x|0,p.y|0,p.dead])]))
+}
+{
+ // Rubbing against a wall must never carry a body to its top.
+ const s=duel(46);s.map=A.maps.findIndex(m=>m.arena);s.blocks=[1,1,1];s.phase='fight'
+ for(let i=0;i<900;i++){const p=s.players[0];if(i%60===0)p.x=170;B.step(s,{0:{b:LEFT|(i%14<3?JUMP:0)}});assert.ok(p.y>-300&&p.x>=100,'stays inside')}
 }
 console.log('Rozróba OK ·',rounds,'rund botów')

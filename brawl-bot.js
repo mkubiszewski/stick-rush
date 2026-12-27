@@ -2,7 +2,7 @@
 const Bot=(()=>{
  const brawl=typeof Brawl!=='undefined'?Brawl:require('./brawl.js')
  const gear=typeof Gear!=='undefined'?Gear:require('./brawl-gear.js')
- const {LEFT,RIGHT,DOWN,JUMP,HIT,GUARD,THROW,HEAVY}=brawl.bits
+ const {LEFT,RIGHT,DOWN,JUMP,HIT,GUARD,THROW,HEAVY,FURY}=brawl.bits
  const skill=[{wait:16,miss:.3,guard:.12,hit:.13},{wait:10,miss:.15,guard:.3,hit:.24},{wait:5,miss:.06,guard:.6,hit:.42}]
  const near=(list,p)=>list.slice().sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]
  function goal(s,p,m){
@@ -48,15 +48,19 @@ const Bot=(()=>{
  function fight(s,p,foe,m,k){
   const dx=foe.x-p.x,dy=foe.y-p.y,d=Math.hypot(dx,dy),g=p.gun&&gear.weapons[p.gun.k]
   const c=p.chain
+  if(p.rage>=100&&d<190&&!foe.guard&&!foe.down&&Math.random()<k.hit*.3)return FURY
   if(c.ttl&&foe.stun&&foe.ground<0&&d>70&&Math.random()<k.hit)return GUARD
   if(p.ground<0&&foe.ground<0&&d<95&&c.n>=2&&Math.random()<k.hit)return Math.random()<.4?HEAVY:HIT
   if(g?.shot)return d<(g.shot==='flame'?230:g.shot==='gust'?330:900)&&Math.random()>k.miss?HIT:0
   if(p.gun&&d>170&&d<420&&Math.random()<.01)return THROW
   if(d>(g?.move?105:82)||Math.abs(dy)>80)return 0
   if(foe.guard)return Math.random()<.3?THROW:0
-  if(p.act?.hit&&c.fam.length&&Math.random()<k.hit)return Math.random()<.65?HEAVY:HEAVY|DOWN
-  if(Math.random()>k.hit)return 0
-  return Math.random()<.84?HIT:HEAVY
+  if(p.str&&p.act&&Math.random()<k.hit)return Math.random()<.5?HEAVY:HIT
+  if(p.act?.hit&&Math.random()<k.hit)return Math.random()<.65?HEAVY:HEAVY|DOWN
+  if(foe.down)return 0
+  if(Math.random()>k.hit*.45)return 0
+  if(Math.random()<.06)return THROW
+  return Math.random()<.7?HIT:Math.random()<.6?HEAVY:HEAVY|DOWN
  }
  function threat(s,p){
   return s.shots.some(q=>q.team!==p.team&&Math.hypot(q.x-p.x,q.y-p.y+40)<130&&(p.x-q.x)*q.vx>0)
