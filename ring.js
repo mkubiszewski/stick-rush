@@ -25,7 +25,7 @@ const Ring = (() => {
  }
  function create(){
   return {phase:'pick',wins:[0,0],sets:[0,0],ready:[false,false],styles:[0,1],
-   marks:[],rule:1,bomb:-1,fuse:0,orb:null,outro:0,stage:0,chooser:0,winner:-1,round:1,time:2700,wait:0,freeze:0,
+   counter:null,marks:[],rule:1,bomb:-1,fuse:0,orb:null,outro:0,stage:0,chooser:0,winner:-1,round:1,time:2700,wait:0,freeze:0,
    players:[fighter(0,0),fighter(1,1)],edge:52,serial:0,event:null}
  }
  function pick(s,i,kind,n){
@@ -38,7 +38,7 @@ const Ring = (() => {
   if(!s.ready.every(Boolean))return
   if(s.phase==='end'){s.wins=[0,0];s.round=1}
   else if(s.phase==='break')s.round++
-  Object.assign(s,{phase:'fight',marks:[],time:2700,wait:120,edge:52,freeze:0,event:null,outro:0,
+  Object.assign(s,{phase:'fight',counter:null,marks:[],time:2700,wait:120,edge:52,freeze:0,event:null,outro:0,
    bomb:-1,fuse:0,orb:s.rule===2?orb(75):null,
    players:s.styles.map((style,id)=>fighter(id,style))})
  }
@@ -181,6 +181,10 @@ const Ring = (() => {
   s.freeze=h.parry?7:h.heavy?6:3
   const label=h.parry?'PARADA':h.block?'BLOK':h.breaks?'PRZEŁAMANIE':h.kind==='rush'?'RUSH −26':h.kind==='slam'?'MŁOT −22':h.kind==='lift'?'WYBICIE −20':(p.move===JAB&&p.chain>1?p.chain+'×  ':'')+'−'+h.dmg
   impact(s,target,label,h.heavy||h.parry)
+  if(h.parry){
+   s.counter={owner:s.players.indexOf(o),id:s.serial,left:40,action:0,dir:o.f}
+   s.freeze=0
+  }
  }
  function impact(s,target,label,big){
   s.event={id:++s.serial,x:target.x,y:target.y,label,life:27,big}
@@ -239,6 +243,49 @@ const Ring = (() => {
   s.freeze=6;impact(s,victim,'−'+damage,true);s.orb=orb(100)
 
  }
+ // One player gets a short response window. Stage hazards and the clock pause together.
+ function chooseCounter(s,c,tap){
+  if(!(tap&(JAB|BREAK))){
+   if(!--c.left){s.counter=null;s.event=null}
+   return
+  }
+  const p=s.players[c.owner],o=s.players[1-c.owner]
+  c.action=tap&BREAK?BREAK:JAB
+  c.left=c.action===BREAK?24:9
+  c.from=o.x;c.height=o.y;c.base=p.x
+  const side=c.action===BREAK?-c.dir:c.dir
+  // Leave enough room to swap places even when the defender is against a wall.
+  c.pivot=Math.max(s.edge+60,Math.min(900-s.edge,p.x))
+  c.to=Math.max(s.edge,Math.min(960-s.edge,c.pivot+side*94))
+  p.guard=p.queue=p.rushBuffer=p.jumpBuffer=0
+  o.dx=o.v=o.flash=o.launch=0
+  s.event=null
+ }
+ function runCounter(s,taps){
+  const c=s.counter,p=s.players[c.owner],o=s.players[1-c.owner]
+  if(!c.action)return chooseCounter(s,c,taps[c.owner])
+  const throwing=c.action===BREAK
+  c.left--
+  const t=1-c.left/(throwing?24:9)
+  if(throwing){
+   p.x=c.base+(c.pivot-c.base)*t
+   o.x=c.from+(c.to-c.from)*t
+   o.y=c.height*(1-t)+Math.sin(Math.PI*t)*142
+   if(t>=.5){p.f=-c.dir;o.f=c.dir}
+  }else{
+   p.x=c.base+c.dir*Math.max(0,Math.abs(c.from-c.base)-52)*t
+   o.y=c.height*(1-t)
+  }
+  if(c.left)return
+  const damage=throwing?12:16
+  p.hits++;p.cool=16;p.stun=8
+  o.hp=Math.max(0,o.hp-damage);o.stun=22;o.flash=8
+  o.dx=p.f*(throwing?14:10);o.y=o.jumps=0
+  mark(s,o,p.f,2,throwing?'throw':'counter')
+  impact(s,o,throwing?'RZUT −12':'KONTRA −16',true)
+  s.freeze=6;s.counter=null
+  if(!o.hp)s.outro=60
+ }
  function finish(s,a,b){
   const w=a.hp===b.hp?-1:a.hp>b.hp?0:1
   s.winner=w;s.chooser=w<0?1-s.chooser:1-w
@@ -252,6 +299,7 @@ const Ring = (() => {
    return
   }
   if(s.wait){s.wait--;return}
+  if(s.counter)return runCounter(s,taps)
   if(s.freeze){s.freeze--;return}
   if(s.event&&!--s.event.life)s.event=null
   s.time--
@@ -272,7 +320,8 @@ const Ring = (() => {
   hit(s,a,b,first,second);hit(s,b,a,second,first)
   if(s.rule===1)tickBomb(s)
   if(s.rule===2)tickOrb(s)
-  if(!s.time||!a.hp||!b.hp)s.outro=60
+  if(s.counter&&(s.serial!==s.counter.id||s.players[s.counter.owner].stun))s.counter=null
+  if(!s.time||!a.hp||!b.hp){s.counter=null;s.outro=60}
  }
  return {styles,stages,rules,create,pick,step,attack}
 })()

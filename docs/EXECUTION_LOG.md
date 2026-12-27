@@ -1,5 +1,11 @@
 # Dziennik produkcji
 
+## 2026-12-27 · P05 · Kontra i rzut
+
+Baza `35901a3`. Po paradzie obrońca ma 40 kroków na J (kontra, 16 HP) lub K (rzut za plecy, 12 HP). Czas rundy i zagrożenia stoją podczas wyboru i wykonania. Dotychczasowy blok bez parady nie otwiera wyboru. Protokół v5, symulacja 60 Hz.
+
+Chromium 844×390, dwie karty z testowym kanałem lokalnym. Z zadanej pozycji i parady gość wykonał rzut przyciskiem, obie karty potwierdziły 88 HP. Pauza, powtórka i następna runda OK. Testy ring.cjs obejmują obie strony, wygaśnięcie wyboru, bombę, KO, wyjście z narożnika i wyrzucenie rywala. Składnia, diff, 144 symulacje, arena.html OK. Cache 47 i miks z próbką zastępczą zamiast MP3 OK. Bez fizycznych urządzeń i publicznego WebRTC. Cofnięcie przez revert przyrostu.
+
 ## 2026-12-27 · P04 · Mocne trafienia PvP
 
 Baza `e0d75b0`. Mocny z ziemi wybija, z wysokości 45 jednostek zmienia się w Młot. Efekty krwi odtwarzane lokalnie z maksymalnie ośmiu śladów na rundę. Przełącznik w pauzie używa ustawienia rushRed z kampanii. Zachowane 60 Hz symulacji i 30 regularnych aktualizacji/s. Obaj gracze potrzebują v4.

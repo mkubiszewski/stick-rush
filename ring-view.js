@@ -3,6 +3,7 @@ const drawRing=(()=>{
  const meters=document.querySelectorAll('#meters>div'),clock=document.querySelector('strong')
  const badge=document.querySelector('#badge'),guard=document.querySelector('[data-bit="32"]')
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ const replyButtons=[document.querySelector('[data-bit="8"]'),document.querySelector('[data-bit="16"]')]
  const jump=document.querySelector('[data-bit="4"]')
  const rush=document.querySelector('[data-bit="64"]')
  const colors=['#ff5334','#4fe5f5']
@@ -91,11 +92,15 @@ const drawRing=(()=>{
    g.restore()
   }
  }
- function figure(p,id,time,end,blood,finish){
+ function figure(p,id,time,end,blood,finish,counter){
+  const responding=counter?.owner===id
+  const throwArc=counter?.action===16?1-counter.left/24:0
+  const grab=responding?Math.sin(throwArc*Math.PI):0
+  const riposte=responding&&counter.action===8?1-counter.left/9:0
   g.save()
   if(end&&!p.hp){
    const t=(60-end)/60,d=p.out?(p.x<480?-1:1):Math.sign(p.dx)||-p.f
-   const slam=finish==='slam',lifted=finish==='lift'||finish==='bomb'
+   const slam=finish==='slam'||finish==='throw',lifted=finish==='lift'||finish==='bomb'
    const flight=Math.min(1,t*(slam?3.2:1.45)),after=t-(slam?.3125:.69)
    const bounce=after>0&&after<.31?Math.sin(after*10)*(slam?34:12):0
    const x=p.out?p.x+d*t*230:Math.max(58,Math.min(902,p.x+d*flight*(slam?80:finish==='rush'?190:135)))
@@ -113,6 +118,11 @@ const drawRing=(()=>{
    g.translate(x,-lift-62+flight*45+(p.out?230*t*t:0))
    g.rotate(d*flight*(p.out?5:lifted?7.84:1.55))
    g.translate(-p.x,p.y+62)
+  }
+  if(!responding&&throwArc&&!reduced.matches){
+   g.translate(p.x,-p.y-64)
+   g.rotate(-counter.dir*throwArc*2*Math.PI)
+   g.translate(-p.x,p.y+64)
   }
   if(p.launch&&p.hp&&!reduced.matches){
    g.translate(p.x,-p.y-64)
@@ -146,13 +156,13 @@ const drawRing=(()=>{
   }
   const bob=Math.sin(time/140+id)*3,run=p.y?11:Math.sin(time/95)*(p.running?15:Math.min(13,Math.abs(p.dx)))
   const wind=Ring.attack(p)[0],q=p.age-wind
-  const stretch=p.move?Math.max(0,Math.min(1,(q+5)/5,(14-q)/9)):0
+  const stretch=riposte?riposte:p.move?Math.max(0,Math.min(1,(q+5)/5,(14-q)/9)):0
   const pull=p.move&&q<0?Math.sin(Math.PI*p.age/wind):0
-  const lean=p.stun?-24:p.guard?-6:6+stretch*20-pull*20
+  const lean=grab?grab*16:p.stun?-24:p.guard?-6:6+stretch*20-pull*20
   const y=-94+bob+(p.guard?10:pull*13)
   const kick=p.move===16||p.style===1&&p.move===8
   g.save();g.translate(p.x,0);g.scale(p.f,1)
-  if(p.hp&&!p.launch&&!p.dash){
+  if(p.hp&&!p.launch&&!p.dash&&(!throwArc||responding)){
    g.globalAlpha=.4;line('#ffad75',5,-38,3,38,3);g.globalAlpha=1
   }
   g.translate(0,-p.y)
@@ -166,7 +176,7 @@ const drawRing=(()=>{
   line(c,6,lean-9,y-23,lean+18,y-23)
   line(body,11,lean,y,lean-13,y+24,lean+9,y+6)
   const hand=p.guard?34:37+(kick?0:stretch*(Ring.attack(p)[3]-42))-pull*30
-  const high=p.guard?y-24:y+4
+  const high=p.guard?y-24:y+4-60*grab
   line(body,12,lean,y,(lean+hand)/2+6,y+21-21*stretch,hand,high)
   ball(c,hand,high,8);line(c,7,-5,-59,9,-59)
   if(blood&&p.hp<70){
@@ -197,7 +207,26 @@ const drawRing=(()=>{
    g.restore()
   }
  }
+ function counterPrompt(s,me){
+  const c=s.counter,p=s.players[c.owner]
+  const mine=c.owner===me
+  g.save()
+  g.strokeStyle=cream;g.lineWidth=5
+  g.beginPath();g.arc(p.x,-70,82,-Math.PI/2,Math.PI*(2*c.left/40-.5));g.stroke()
+  const w=384
+  rect(ink,center-w/2,-288,w,70)
+  rect('#ffe28a',center-w/2,-218,w*c.left/40,6)
+  text(mine?'PARADA!':'RYWAL PARUJE',center,-258,28,cream)
+  text(mine?'J   KONTRA     /     K   RZUT':'UWAŻAJ NA KONTRĘ',center,-230,21,'#ffffff')
+  g.restore()
+ }
  function hud(s,me){
+  const reply=s.counter?.owner===me&&!s.counter.action
+  replyButtons.forEach((b,i)=>{
+   const label=reply?(i?'RZUT':'KONTRA'):(i?'MOCNY':'ATAK')
+   if(b.firstChild.nodeValue!==label)b.firstChild.nodeValue=label
+   b.classList.toggle('reply',reply)
+  })
   clock.textContent=Math.ceil(s.time/60)
   s.players.forEach((p,i)=>{
    const m=meters[i],name=(me===i?'TY · ':'')+Ring.styles[p.style][0]+' '+('●'.repeat(s.wins[i])+'○'.repeat(3-s.wins[i]))
@@ -244,7 +273,7 @@ const drawRing=(()=>{
   g.setTransform(zoom,0,0,zoom,dx-(w-960*z)*r*zoom/2,base*(1-zoom))
   g.drawImage(back,0,0)
   g.setTransform(z*r*zoom,0,0,z*r*zoom,dx,base)
-  if(s.outro&&s.players.some(p=>!p.hp)){
+  if(s.counter||s.outro&&s.players.some(p=>!p.hp)){
    g.save()
    g.globalAlpha=.35
    rect(ink,-w/z,-f,w/z*3,h/z)
@@ -264,9 +293,10 @@ const drawRing=(()=>{
   traces(s,blood)
   const last=s.marks.at(-1)
   const style=last&&last[0]===s.time&&last[4]===3?last[5]:''
-  s.players.forEach((p,i)=>figure(p,i,now,reduced.matches?0:s.outro,blood,style))
+  s.players.forEach((p,i)=>figure(p,i,now,reduced.matches?0:s.outro,blood,style,s.counter))
   extras(s,now)
-  if(s.event&&!s.outro){
+  if(s.counter&&!s.counter.action)counterPrompt(s,me)
+  if(s.event&&!s.outro&&!s.counter){
    const {x,y,label,life}=s.event
    g.save();g.translate(x,-y-80)
    for(let i=0;i<10;i++){
@@ -281,7 +311,7 @@ const drawRing=(()=>{
     const size=reduced.matches?87:87+Math.max(0,s.outro-41)*4
     const scale=tag.length>7?size*.51:size
     text(tag,center+3,-220,scale,ink);text(tag,center,-227,scale,cream)
-    const title={slam:'MŁOT',rush:'RUSH',lift:'WYBICIE',bomb:'DETONACJA',orb:'RYKOSZET'}[style]
+    const title={throw:'RZUT',counter:'KONTRA',slam:'MŁOT',rush:'RUSH',lift:'WYBICIE',bomb:'DETONACJA',orb:'RYKOSZET'}[style]
     if(title){
      rect('#ac1033',center-109,-214,218,37)
      text(title,center,-187,26,'#fff2d6')
