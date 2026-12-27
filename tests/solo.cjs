@@ -1,0 +1,62 @@
+// The school with real keys, the tournament ladder, settings and a damaged save.
+const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path')
+const {chromium}=require('playwright'),root=path.join(__dirname,'..')
+const types={html:'text/html',js:'text/javascript'}
+const server=http.createServer((q,r)=>{const f=q.url.split('?')[0];fs.readFile(path.join(root,f),(e,b)=>{r.writeHead(e?404:200,{'content-type':types[f.split('.').pop()]||'application/octet-stream'});r.end(b)})})
+const errors=[]
+async function open(browser,url,seed){
+ const c=await browser.newContext({viewport:{width:1000,height:560},serviceWorkers:'block'})
+ if(seed)await c.addInitScript(seed)
+ const p=await c.newPage();p.setDefaultTimeout(9000);p.on('pageerror',e=>errors.push(e.stack));await p.goto(url);return p
+}
+// Waits with the game's own clock, so a slow machine does not change the rhythm.
+const till=(p,n)=>p.evaluate(n=>new Promise(ok=>{const end=s.tick+n,f=()=>s.tick>=end?ok():setTimeout(f,4);f()}),n)
+async function school(browser,url){
+ const p=await open(browser,url+'?szkola'),tap=async(k,n=0)=>{await p.keyboard.press(k);if(n)await till(p,n)}
+ await p.waitForFunction(()=>s?.phase==='fight')
+ const near=gap=>p.evaluate(gap=>{const [a,b]=s.players;for(const q of [a,b])Object.assign(q,{stun:0,down:0,act:null,inv:0,vx:0,vy:0,y:599,hp:q.max,str:'',held:-1,kd:0,grab:0});a.x=500;b.x=500+gap;a.f=1;b.f=-1},gap)
+ const steps=[
+  async()=>{await tap('KeyJ')},async()=>{await tap('KeyJ',12);await tap('KeyJ',12);await tap('KeyJ')},async()=>{await tap('KeyJ',12);await tap('KeyJ',12);await tap('KeyK')},
+  async()=>{await tap('KeyK')},async()=>{await tap('KeyK',26);await tap('KeyL',12);await tap('KeyJ',8);await tap('KeyJ')},async()=>{await tap('Space',12);await tap('KeyK')},
+  async()=>{await tap('KeyE')},
+  async()=>{await p.waitForFunction(()=>s.players[1].warn>0);await p.waitForFunction(()=>s.players[1].act?.k==='launch'&&s.players[1].act.age>=1&&s.players[1].act.age<7);await tap('KeyL')},async()=>{await tap('KeyU')}
+ ]
+ for(let i=0;i<steps.length;i++){
+  let ok=false
+  for(let n=0;n<6&&!ok;n++){await near(i===5?20:52);await steps[i]();ok=await p.waitForFunction(i=>Solo.at()>i||Solo.passed()||Solo.at()<0,i,{timeout:2600}).then(()=>true,()=>false)}
+  assert.ok(ok,'lesson '+(i+1));if(i<8)await p.waitForFunction(i=>Solo.at()>i,i)
+ }
+ await p.waitForSelector('#home:not([hidden])');assert.equal(await p.evaluate(()=>store.get('school',0)),1);await p.context().close()
+}
+async function tour(browser,url){
+ const p=await open(browser,url+'?turniej')
+ assert.equal(await p.locator('.rival:not([disabled])').count(),1)
+ await p.click('#tourWho');await p.click('.fighter:nth-child(2)');await p.click('.rival')
+ assert.deepEqual(await p.evaluate(()=>[s.roster[0].fighter,Arenas.maps[s.map].name,s.goal]),[1,'Dojo',2])
+ const end=who=>p.evaluate(w=>{s.phase='fight';s.kind='ko';s.roster[w].wins=1;s.players[1-w].dead=true;s.freeze=0},who)
+ await end(1);await p.waitForSelector('#end:not([hidden])');assert.ok(!await p.isVisible('#nextRival'));assert.equal((await p.evaluate(()=>store.get('tour',[]))).length,0)
+ await p.click('#again');await p.waitForFunction(()=>s.round===1);await end(0);await p.waitForSelector('#nextRival:not([hidden])')
+ assert.deepEqual(await p.evaluate(()=>store.get('tour',[])),[2])
+ await p.click('#nextRival');await p.waitForFunction(()=>s.roster[1].name==='Kaptur');await p.keyboard.press('KeyP');await p.click('#pause [data-go=settings]')
+ await p.fill('#volMusic','35');await p.click('#settingsBack');await p.waitForSelector('#pause:not([hidden])')
+ assert.equal(await p.evaluate(()=>store.get('volume').music),.35)
+ await p.click('#quit');await p.waitForSelector('#tour:not([hidden])');assert.equal(await p.locator('.rival:not([disabled])').count(),2)
+ await p.click('#tourBack');await p.click('#local');assert.equal(await p.evaluate(()=>[climb,mode].join()),'-1,duel');await p.context().close()
+}
+// A broken save falls back to the spare copy, and a broken pair to a new story. Nothing crashes.
+async function saves(browser,url){
+ const good={v:2,world:{at:'miasto',f:{prolog:1,koniec:'x'},coins:5,xp:1,lvl:4,hp:20,lit:[],clock:9,trips:2},cards:[[1]]}
+ for(const [bad,text] of [['{"world":{"at":"nigdzie"}}','Graj dalej'],['"x"','Graj dalej']]){
+  const p=await open(browser,url+'?swiat',`localStorage['brawl.world']=${JSON.stringify(bad)};localStorage['brawl.world.spare']=${JSON.stringify(JSON.stringify(good))}`)
+  assert.equal(await p.textContent('#solo'),text)
+  if(bad==='"x"'){await p.click('#plus');await p.click('#plus');await p.waitForFunction(()=>s?.world?.plus===1);assert.deepEqual(await p.evaluate(()=>[s.world.lvl,s.world.f.koniec??0,s.roster[0].cards.length]),[4,0,1])}
+  await p.context().close()
+ }
+ const p=await open(browser,url+'?swiat',`localStorage['brawl.world']='{{'`);assert.equal(await p.textContent('#solo'),'Zacznij historię');await p.click('#solo');await p.waitForFunction(()=>s?.saga);await p.context().close()
+}
+server.listen(0,'127.0.0.1',async()=>{
+ const url='http://127.0.0.1:'+server.address().port+'/brawl.html',browser=await chromium.launch()
+ try{await Promise.all([school(browser,url),tour(browser,url),saves(browser,url)]);assert.deepEqual(errors,[]);console.log('Solo OK · 9 lekcji, turniej, ustawienia, uszkodzony zapis')}
+ catch(e){console.error(e,errors);process.exitCode=1}
+ await browser.close();server.close()
+})

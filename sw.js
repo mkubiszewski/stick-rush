@@ -1,7 +1,7 @@
 const prefix = `stick-rush:${self.registration.scope}:`
-const version = prefix + '52'
+const version = prefix + '53'
 const assets = [
-  './', 'brawl.html', 'brawl-gear.js', 'brawl-maps.js', 'brawl.js', 'brawl-bot.js', 'brawl-pose.js', 'brawl-decor.js', 'brawl-impact.js', 'brawl-view.js', 'brawl-sound.js', 'brawl-net.js', 'brawl-input.js', 'brawl-app.js',
+  './', 'brawl.html', 'brawl-gear.js', 'brawl-maps.js', 'brawl.js', 'brawl-bot.js', 'brawl-pose.js', 'brawl-decor.js', 'brawl-impact.js', 'brawl-view.js', 'brawl-sound.js', 'brawl-net.js', 'brawl-input.js', 'brawl-solo.js', 'brawl-app.js', 'peerjs.min.js', 'privacy.html', 'icon-mask.png',
   'saga-story.js', 'saga-data.js', 'saga.js', 'saga-view.js', 'saga-music.js', 'saga-ui.js',
   'pvp.html', 'ring.js', 'pvp.js', 'ring-view.js', 'arena.js', 'technique.js', 'scenery.js', 'sound.js', 'combat.js', 'path.js', 'highlights.js', 'SPOILERS.js', 'narrative.js', 'manifest.webmanifest',
   'fight.js', 'icon-192.png', 'icon-512.png', 'nightfall.mp3', 'hit1.wav', 'hit2.wav', 'hit3.wav'

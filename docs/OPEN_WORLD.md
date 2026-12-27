@@ -13,4 +13,6 @@ Bez spoilerów. Treść scen jest tylko w `saga-story.js`.
 
 **Trudność:** każda porażka w tej samej walce lekko osłabia wrogów, do sześciu razy. Żaden boss nie blokuje robota testowego na poziomie łatwym.
 
+**Oceny:** `world.rank` trzyma najlepszą ocenę strefy (S, A, B, C) liczoną z otrzymanych obrażeń. Porażka po drodze ogranicza ją do B. **Nowa gra+:** `Saga.again` zostawia poziom, monety, życie i karty, a `world.plus` wzmacnia wrogów. **Zapis:** `Saga.sound` odrzuca uszkodzone dane, wtedy gra sięga po kopię `brawl.world.spare`.
+
 **Nowe miejsce:** wpis w `chapters`, przejście w obie strony, punkt w `spots` w `saga-ui.js`, tło w `far` i `near`. `tests/saga.cjs` sprawdza, czy drogi i sceny istnieją.

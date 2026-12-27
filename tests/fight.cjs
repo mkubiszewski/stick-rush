@@ -28,7 +28,7 @@ async function run(){
   }
   await page.evaluate(()=>draw())
   await snapshot('menu')
-  await page.tap('#fightEntry');await page.selectOption('#fightPick','wrestler');await next()
+  await page.tap('#more');await page.tap('#fightEntry');await page.selectOption('#fightPick','wrestler');await next()
   assert.match(await page.textContent('#fightTitle'),/ZAPAŚNIK/)
   await next()
   await page.evaluate(()=>{press('t');press('j');screen('pause');advance(3)})
@@ -42,6 +42,7 @@ async function run(){
   await next();await next()
   assert.equal(await page.evaluate(()=>lab.match.hits),0)
   await page.tap('#leaveLab');await page.evaluate(()=>draw())
+  if(!await page.isVisible('#fightEntry'))await page.tap('#more')
   await page.tap('#fightEntry');await page.tap('#fightTour')
   await snapshot('vs')
   for(const role of ['boxer','kicker','wrestler','berserker','tech']){
@@ -64,6 +65,7 @@ async function run(){
   await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
   await page.context().setOffline(true)
   await page.goto('http://127.0.0.1:8000/index.html')
+  if(!await page.isVisible('#fightEntry'))await page.tap('#more')
   await page.tap('#fightEntry');await page.tap('#fightTour');await next()
   assert.equal(await page.evaluate(()=>lab.match.order.length),5)
   assert.deepEqual(errors,[])

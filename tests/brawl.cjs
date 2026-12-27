@@ -64,6 +64,31 @@ for(const [keys,want] of [['JJJ','jab1 jab2 hook'],['JJK','jab1 jab2 spin'],['JK
  for(const lead of [JUMP,HIT]){const f=duel(150);f.players[0].rage=100;press(f,lead);wait(f,3);press(f,FURY);let seen=0;for(let i=0;i<120;i++){wait(f,1);seen|=!!f.scene}assert.ok(seen,'fury after '+lead)}
  const m=duel(900);m.players[0].rage=100;press(m,FURY);wait(m,90);assert.ok(m.players[0].rage>=60,'a miss is not a total loss')
 }
+// ---- Equal blows clash, unequal ones do not. Fury against fury becomes a pushing match.
+{
+ const g=duel(56);B.step(g,{0:{b:HEAVY},1:{b:HEAVY}});let n=0;for(let i=0;i<40;i++){wait(g,1);n+=g.fx.some(e=>e.t==='clash'&&e.at===g.tick)}
+ assert.equal(n,1,'one clash');assert.equal(lost(g),0);assert.ok(Math.abs(g.players[0].x-g.players[1].x)>90,'thrown apart')
+ const m=duel(56);B.step(m,{0:{b:HEAVY},1:{b:0}});wait(m,3);B.step(m,{0:{b:0},1:{b:HIT}});wait(m,30);assert.ok(!m.fx.some(e=>e.t==='clash'))
+ for(const fast of [0,1]){
+  const f=duel(200);f.players.forEach(p=>{p.rage=100});B.step(f,{0:{b:FURY},1:{b:FURY}});for(let i=0;i<60&&!f.scene;i++)wait(f,1)
+  assert.equal(f.scene?.tug,0,'struggle starts')
+  for(let i=0;i<260&&f.scene?.tug!==undefined;i++)B.step(f,{[fast]:{b:i%4<2?HIT:0},[1-fast]:{b:i%12<2?HIT:0}})
+  assert.equal(f.scene.by,fast,'faster thumbs win');wait(f,260);assert.ok(f.players[1-fast].hp<240&&f.players[fast].hp===FULL);assert.ok(f.players.every(p=>p.rage<100))
+ }
+}
+// ---- A tap of three frames parries through the whole window.
+{
+ const got=[]
+ for(let at=0;at<10;at++){const g=duel(52);let r='';for(let i=0;i<24;i++){B.step(g,{0:{b:i<1?HEAVY:0},1:{b:i>=at&&i<at+3?GUARD:0}});for(const e of g.fx)if(!r&&['parry','block','hit'].includes(e.t))r=e.t}got.push(r)}
+ assert.ok(got.filter(r=>r==='parry').length>=9,got.join())
+}
+// ---- Every fighter differs, the campaign ignores the choice, and a snapshot carries it.
+{
+ const r=G.fighters.map((_,i)=>JSON.stringify(G.stats([],[],i)));assert.equal(new Set(r).size,6);assert.equal(r[0],JSON.stringify(G.base()))
+ const s=B.create({roster:[{name:'a',fighter:2},{name:'b',fighter:99}],mode:'duel',arena:A.maps.findIndex(m=>m.name==='Dojo')})
+ assert.equal(A.maps[s.map].name,'Dojo');assert.equal(s.players[0].st.jumps,3);assert.equal(s.roster[1].fighter,0)
+ assert.equal(B.unpack(JSON.parse(B.pack(s))).players[0].st.jumps,3)
+}
 // ---- Knock-down, throw, wall, fury, falling
 {
  const s=duel(46);s.players[1].hp=FULL

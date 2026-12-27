@@ -38,7 +38,6 @@ function fakePeer(){
 async function realPeer(context){
  const {PeerServer}=require(path.join(real,'node_modules/peer'))
  PeerServer({port:9123,path:'/',host:'127.0.0.1'})
- await context.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({path:path.join(real,'node_modules/peerjs/dist/peerjs.min.js'),contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}}))
  await context.addInitScript(()=>{window.brawlPeer={host:'127.0.0.1',port:9123,path:'/',secure:false,config:{iceServers:[]}}})
 }
 async function main(){
@@ -83,7 +82,10 @@ async function main(){
  let guest=await open('Gość','#'+code)
  await guest.click('#join button')
  await guest.waitForSelector('#lobby:not([hidden])');await host.waitForFunction(()=>seats.length===2)
+ // The guest picks a fighter and both screens agree on it.
+ await guest.click('.look:not([disabled])');await guest.click('.fighter:nth-child(3)');await host.waitForFunction(()=>seats[1].fighter===2)
  await host.click('#start');await guest.waitForFunction(()=>s?.players.length===2)
+ assert.deepEqual(await guest.evaluate(()=>[s.roster[1].fighter,s.players[1].st.jumps]),[2,3])
  // Flat stage, so the measurement does not depend on the drawn map.
  await host.evaluate(()=>{s.map=0;s.blocks=Arenas.maps[0].solids.map((_,i)=>i?0:1);s.twist=s.gift='';s.kind='ko';s.drop=1e9;s.wait=1;s.players.forEach((p,i)=>Object.assign(p,{x:400+i*400,y:580,vx:0,vy:0}))})
  await guest.waitForFunction(()=>s.phase==='fight'&&s.map===0)

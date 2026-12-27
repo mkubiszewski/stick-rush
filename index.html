@@ -115,6 +115,7 @@ h1{font:italic 1000 min(15vw,23vh)/.79 'Arial Black',Arial,sans-serif;margin:0 0
 @media(max-height:500px){#menu:has(#info:not([hidden])) #logo{display:none}#info{line-height:1.16;font-size:11px}}
 nav button[aria-pressed=false]{position:relative;color:#d5bda5}
 nav button[aria-pressed=false]::after{content:'';position:absolute;left:8px;top:21px;width:28px;height:2px;background:currentColor;box-shadow:0 -2px #190f19;transform:rotate(-45deg)}
+.front #fightEntry,.front #legacy,.front #daily,.front #labEntry,.front #help{display:none}#menu.front button{min-height:44px!important}#solo{display:flex;gap:6px}#solo button{padding:9px 18px;background:#a92414;color:#fff4ce;letter-spacing:1px;margin-top:7px;clip-path:polygon(5% 0,100% 0,95% 100%,0 100%)}#more{background:none;color:#fff4ce;font-size:12px;letter-spacing:1px;padding:10px 4px;margin-top:6px;text-shadow:0 1px 3px #000}
 #versus,#fightEntry,#fightCard button{padding:10px 22px;background:#b92c17;color:#fff4ce;letter-spacing:1px;margin-top:7px;clip-path:polygon(5% 0,100% 0,95% 100%,0 100%)}
 #fightCard{width:min(94vw,520px);padding:clamp(12px,4vh,30px);border:0;border-top:5px solid #ed4224;background:#251823;color:#ffedce;text-align:center;touch-action:pan-y}
 #fightCard::backdrop{background:#190f18aa}
@@ -125,7 +126,7 @@ nav button[aria-pressed=false]::after{content:'';position:absolute;left:8px;top:
 #fightCard small{letter-spacing:2px;color:#ffad83}
 @media(max-height:370px){#menu:has(#fightEntry:not([hidden])) button{padding-block:5px;margin-top:3px}}
 </style>
-<canvas id=c></canvas><section id=menu><h1 id=logo>STICK<span>RUSH</span></h1><div id=info hidden></div><button id=go>OTWARTY ŚWIAT ▶</button><button id=versus style="background:#163b49">ROZRÓBA · PvP</button><button id=fightEntry>FIGHT NIGHT ▶</button><button id=legacy>POJEDYNEK</button><button id=daily>PRÓBA DNIA</button><button id=labEntry>ARENA TESTOWA</button><button id=help>STEROWANIE</button><button id=quit hidden>MENU</button><button id=redMode hidden>KREW</button></section>
+<canvas id=c></canvas><section id=menu><h1 id=logo>STICK<span>RUSH</span></h1><div id=info hidden></div><button id=go>KAMPANIA ▶</button><button id=versus style="background:#163b49">PvP</button><div id=solo><button id=tour>TURNIEJ</button><button id=school>SZKOŁA WALKI</button></div><button id=more>STARSZE TRYBY</button><button id=fightEntry>FIGHT NIGHT ▶</button><button id=legacy>POJEDYNEK</button><button id=daily>PRÓBA DNIA</button><button id=labEntry>ARENA TESTOWA</button><button id=help>STEROWANIE</button><button id=quit hidden>MENU</button><button id=redMode hidden>KREW</button></section>
 <section id=story hidden aria-live=polite><article id=book>
 <div id=folio></div><h2 id=chapter></h2><p id=passage></p><blockquote id=verse></blockquote>
 <div id=skills hidden></div><div id=paths><button id=pathA></button><button id=pathB></button></div><button hidden id=shareDay>WYŚLIJ WYZWANIE</button><div id=vowBar></div>
@@ -261,15 +262,21 @@ $('daily').hidden=m!=='menu'
 $('quit').hidden=lab||!['pause','lost'].includes(m)
 $('blink').classList.remove('parry');$('hold').classList.remove('offer')
 labEntry.hidden=m!=='menu'
-$('versus').hidden=$('fightEntry').hidden=m!=='menu'
+$('versus').hidden=$('fightEntry').hidden=$('solo').hidden=$('more').hidden=m!=='menu'
+menu.classList.toggle('front',m==='menu'&&!classic&&!older)
+$('more').textContent=older?'MNIEJ':'STARSZE TRYBY'
 if(lab)return labScreen(m)
 mode=m;$('redMode').hidden=m!=='pause';resetDrive();$('extra').hidden=duel||!!storm||m!=='play';$('legacy').hidden=!['menu','win','lost'].includes(m)||m!=='menu'&&duel&&!classic;$('legacy').textContent=m!=='menu'&&duel?'KAMPANIA':'POJEDYNEK';controls();if(m==="play")audio();menu.hidden=m==='play';pause.hidden=m!=='play';pad.hidden=!touch||m!=='play';info.hidden=m==='menu';help.hidden=m==='help';keys={};queue=[];resetStick()
 if(m==='play')measureHud()
 logo.innerHTML=({menu:'STICK<span>RUSH</span>',pause:'PAUZA',help:'RUCHY',win:'WYGRANA',lost:'K.O.'})[m]||''
 logo.style.fontSize=m==='menu'?'':'min(12vw,18vh)'
-go.textContent=m==='menu'?(classic?'KAMPANIA ▶':'OTWARTY ŚWIAT ▶'):m==='pause'?'WRÓĆ ▶':m==='help'?'OK':m==='lost'&&!duel?'SPRÓBUJ ZNOWU':'REWANŻ ▶'
+go.textContent=m==='menu'?'KAMPANIA ▶':m==='pause'?'WRÓĆ ▶':m==='help'?'OK':m==='lost'&&!duel?'SPRÓBUJ ZNOWU':'REWANŻ ▶'
 info.textContent=m==='help'?'Atak (J) • stuknij, przytrzymaj i puść dla odrzutu.\nK wybija → J ściga → K kończy Meteorem.\nPo kolanie trzymaj kierunek do rywala + K → Taran.\nPrzesuń palec z przycisku ATAK\n↑ Wybij (R)     ↔ Wir ognia (I)\n↓ Podcięcie lub Meteor w locie (S)\nZłoty » → Błysk (L). Poczekaj, by ocalić.\nChwyt (H) rozbraja. Atak (J) kontruje.\nRuch A D • Skok W • ULT U → 3 finisze\nJ Cięcie   K Meteor   L Taran\nStuknij wroga, by wybrać cel.\nE podnosi broń. Trzymaj H, wskaż kierunek\ni puść. Rzuć w skrzynię, szkło lub odbojnik.\nPrzy ścianie lub przeszkodzie → kierunek + Błysk,\npotem Atak, by kopnąć. Bossa najpierw ogłusz.':m==='pause'?(duel?'POJEDYNEK':(road===44?'ODBICIE':places[chapter()].toUpperCase()))+'     •     '+score+' PKT':'WYNIK  '+score+'   •   KOMBO ×'+best+'\nREKORD  '+record
 }
+let older=false
+$('more').onclick=()=>{older=!older;screen('menu')}
+$('tour').onclick=()=>location.assign('./brawl.html?turniej')
+$('school').onclick=()=>location.assign('./brawl.html?szkola')
 $('versus').onclick=()=>location.assign('./brawl.html')
 $('quit').onclick=()=>{panel.hidden=true;screen('menu')}
 $('daily').onclick=()=>start(false,true)
@@ -277,6 +284,7 @@ let back='menu'
 help.onclick=()=>{back=mode;screen('help')}
 // The first campaign gave way to the open world. ?klasyka=1 still starts it for the engine tests.
 const classic=new URLSearchParams(location.search).get('klasyka')==='1'
+menu.classList.toggle('front',!classic)
 go.onclick=()=>{if(mode==='menu'&&!classic)return location.assign('./brawl.html?swiat');if(mode==="menu"||mode==="lost"||mode==="win")sample(2);audio();if(mode==='help')screen(back);else if(mode==='pause')screen('play');else if(mode==='lost'&&!duel)retryGate();else start(mode!=="menu"&&duel)}
 pause.onclick=()=>screen(lab&&mode==='pause'?'play':'pause')
 onblur=()=>{if(mode==='play')screen('pause')}

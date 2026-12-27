@@ -26,11 +26,11 @@ const Brawl=(()=>{
  const twist=(s,name)=>s.twist===name
 
  // ---- Match flow
- function create({roster,mode='mix',goal=5,seed=1,world=null,grade='normal'}){
+ function create({roster,arena=-1,mode='mix',goal=5,seed=1,world=null,grade='normal'}){
   const s={v:1,seed:seed>>>0,tick:0,phase:'intro',wait:0,mode,goal,round:0,wave:0,map:-1,last:[],kind:'ko',special:'',twist:'',gift:'',
    time:0,blocks:[],players:[],pads:{},shots:[],items:[],fx:[],serial:0,freeze:0,flood:0,drop:0,ball:null,crown:null,bomb:null,
-   picks:[],won:[],reserve:0,next:10,ready:[],walls:[2,2],scene:null,shift:null,stay:0,grade,world:null,saga:null,talk:null,menu:null,ending:'',
-   roster:roster.map((r,id)=>({id,name:r.name,bot:!!r.bot,level:r.level??1,wins:0,cards:[...r.cards||[]],rage:0,
+   picks:[],won:[],reserve:0,next:10,ready:[],walls:[2,2],scene:null,shift:null,stay:0,only:arena,clash:-999,grade,world:null,saga:null,talk:null,menu:null,ending:'',
+   roster:roster.map((r,id)=>({id,name:r.name,bot:!!r.bot,level:r.level??1,fighter:gear.fighters[r.fighter]?r.fighter:0,wins:0,cards:[...r.cards||[]],rage:0,
     tally:{dmg:0,kills:0,falls:0,parry:0,combo:0,throws:0,shots:0,goals:0}}))}
   for(const r of s.roster)s.pads[r.id]={b:0,tap:0,a:null}
   if(saga(s)){s.world=world?JSON.parse(JSON.stringify(world)):rules.fresh()}
@@ -47,6 +47,7 @@ const Brawl=(()=>{
  function pickMap(s){
   if(s.kind==='ball')return arenas.pitch
   if(saga(s))return rules.map(s)
+  if(s.only>=0&&['duel','lab'].includes(s.mode))return s.only
   // Three rounds in one place, so there is time to learn it.
   if(s.stay>0&&s.last.length){s.stay--;return s.last.at(-1)}
   s.stay=s.mode==='coop'?1:2
@@ -70,7 +71,7 @@ const Brawl=(()=>{
   for(const p of s.players)if(s.roster[p.id])s.roster[p.id].rage=p.rage*.6
   s.kind=pickKind(s);s.map=pickMap(s);s.twist=pickTwist(s)
   s.gift=twist(s,'same')?choose(s,gear.names):''
-  Object.assign(s,{phase:'intro',wait:s.round===1?130:old===s.map?70:100,time:0,flood:0,freeze:0,drop:s.mode==='duel'?480:160,walls:[2,2],scene:null,shift:null,shots:[],items:[],picks:[],won:[],ready:[],
+  Object.assign(s,{phase:'intro',wait:s.round===1&&s.roster.length===2&&s.mode!=='coop'&&s.mode!=='lab'?170:s.round===1?130:old===s.map?70:100,time:0,flood:0,freeze:0,drop:s.mode==='duel'?480:160,walls:[2,2],scene:null,shift:null,shots:[],items:[],picks:[],won:[],ready:[],
    ball:null,crown:null,bomb:null,reserve:0,next:10})
   s.blocks=arenas.maps[s.map].solids.map(q=>q[4]===B?28:q[4]===C?38:1)
   s.players=s.roster.map((r,i)=>body(s,r,i))
@@ -92,7 +93,7 @@ const Brawl=(()=>{
  }
  function team(s,i){return s.kind==='wave'||saga(s)?0:s.kind==='ball'?i%2:i}
  function statsOf(s,r){
-  const st=gear.stats(r.cards,s.kind==='wave'||saga(s)?[]:s.roster.filter(o=>o.id!==r.id).flatMap(o=>o.cards))
+  const st=gear.stats(r.cards,s.kind==='wave'||saga(s)?[]:s.roster.filter(o=>o.id!==r.id).flatMap(o=>o.cards),saga(s)?0:r.fighter)
   if(saga(s))st.hp+=s.world.hp
   return st
  }
@@ -355,7 +356,9 @@ const Brawl=(()=>{
  }
  function shieldUp(s,p,b,tap,dir){
   if(!p.guard)p.stam=min(100,p.stam+.6)
-  if(!(b&GUARD)||p.act||p.stam<8||!p.guard&&!(tap&GUARD)&&dir){p.guard=0;return false}
+  // A quick tap keeps the whole parry window, nobody has to hold the button for it.
+  const on=b&GUARD||p.guard>0&&p.guard<p.st.parry
+  if(!on||p.act||p.stam<8||!p.guard&&!(tap&GUARD)&&dir){p.guard=0;return false}
   p.guard++;p.stam-=.9
   p.run=0
   if(p.ground>=0)p.vx*=.7
@@ -617,7 +620,7 @@ const Brawl=(()=>{
   if(a.age<32)return
   const dir=p.f*(a.back?-1:1)
   o.held=-1;p.act=null;p.cool=10;p.f=dir;p.stun=10
-  hurt(s,o,{by:p.id,dmg:24*p.st.melee,kx:dir*8*p.st.kb,ky:-5,stun:40,kind:'grab',x:p.x,big:1,pierce:true,stop:13,kd:1})
+  hurt(s,o,{by:p.id,dmg:24*p.st.melee*p.st.toss,kx:dir*8*p.st.kb,ky:-5,stun:40,kind:'grab',x:p.x,big:1,pierce:true,stop:13,kd:1})
   emit(s,'slam',o.x,p.y,{a:p.id})
  }
  const edges=s=>saga(s)?[s.saga.l+20,s.saga.r-20]:arenas.maps[s.map].arena?[136,1144]:[-200,1480]
@@ -708,12 +711,15 @@ const Brawl=(()=>{
  function charge(s,p,a,m){
   if(a.age>=8&&a.age<=m[1])p.vx=p.f*13
   if(a.age>=8&&a.age<=m[1])for(const o of foes(s,p)){
-   if(o.inv||o.held>=0||(o.x-p.x)*p.f<-10||abs(o.x-p.x)>64||abs(o.y-p.y)>110)continue
+   if(o.inv&&o.act?.k!=='fury'||o.held>=0||(o.x-p.x)*p.f<-10||abs(o.x-p.x)>64||abs(o.y-p.y)>110)continue
    if(o.guard&&(p.x-o.x)*o.f>=-8){
     hurt(s,o,{by:p.id,dmg:26,kx:p.f*10,ky:0,stun:0,kind:'fury',x:p.x,melee:true})
     p.act=null;p.vx=0;p.stun=12;return
    }
-   s.scene={by:p.id,to:o.id,age:0};p.vx=0
+   // Fury against fury: both push, and the faster thumbs take the scene.
+   const duel=o.rage>=100&&!o.stun&&o.furyBuf||o.act?.k==='fury'
+   s.scene={by:p.id,to:o.id,age:0,...duel?{tug:0}:{}};p.vx=0
+   if(duel)o.rage=o.furyBuf=0
    Object.assign(o,{act:null,dash:0,chase:-1,down:0,kd:0,f:-p.f})
    emit(s,'scene',o.x,chest(o),{a:p.id})
    return
@@ -725,9 +731,23 @@ const Brawl=(()=>{
  const beats=[[4,'jab1',4,0,'head'],[13,'jab2',4,0,'head'],[22,'body',5,0,'gut'],[33,'knee',6,0,'gut'],[46,'back',6,0,'head'],[60,'spin',6,18,'head'],
   ...Array.from({length:9},(_,i)=>[74+i*5,i%2?'jab2':'jab1',1,0,i%3?'head':'gut']),
   [128,'upper',8,95,'head'],[146,'air2',7,120,'gut'],[178,'slam',0,70,'head']]
+ function struggle(s,c,p,o){
+  place(s);c.age++
+  const push=q=>{const pad=s.pads[q.id],n=pad.tap&(HIT|HEAVY|FURY|JUMP)?1:0;pad.tap=0;return n}
+  c.tug+=push(p)-push(o)
+  const [l,r]=edges(s),mid=c.mid??=clamp((p.x+o.x)/2,l+60,r-60),lean=clamp(c.tug,-12,12)*2.5
+  for(const [q,d] of [[p,-p.f],[o,p.f]])Object.assign(q,{x:q.x+(mid+d*48+p.f*lean-q.x)*.3,vx:0,vy:0,f:-d,stun:0,act:{k:'fury',age:12,hits:[],hit:true,ang:0}})
+  if(c.age%9===0)emit(s,'grind',mid+p.f*lean,chest(p),{a:p.id,b:o.id})
+  if(c.age<130&&abs(c.tug)<12)return
+  const best=c.tug>0||!c.tug&&rnd(s)<.5?p:o,rest=best===p?o:p
+  p.act=o.act=null
+  s.scene={by:best.id,to:rest.id,age:0};s.freeze=12
+  emit(s,'scene',rest.x,chest(rest),{a:best.id})
+ }
  function cinema(s){
   const c=s.scene,p=get(s,c.by),o=get(s,c.to)
   if(!p||!o||p.dead||o.dead){s.scene=null;return}
+  if(c.tug!==undefined)return struggle(s,c,p,o)
   place(s);c.age++
   const i=beats.findLastIndex(q=>c.age>=q[0]-gear.moves[q[1]][0]),now=beats[max(0,i)],base=c.y??=p.y
   const [at,k,dmg,high,zone]=now
@@ -757,12 +777,24 @@ const Brawl=(()=>{
    if(a.hits.includes(o.id))continue
    const dx=o.x-x,dy=clamp(y,o.y-o.h,o.y)-y,d=hypot(dx,dy)
    if(d-o.w>reach||d>30&&abs(turn(ang,atan2(dy,dx)))>m[4])continue
+   if(collide(s,p,o,m))return
    a.hits.push(o.id)
    land(s,p,o,a,m,ang)
    if(p.act!==a)return
   }
   if(g?.deflect&&a.k==='katana')for(const q of s.shots)if(q.team!==p.team&&hypot(q.x-x,q.y-y)<reach+20)reflect(s,q,p)
   knockAbout(s,p,a,x+cos(ang)*reach*.65,y+sin(ang)*reach*.65,ang,m)
+ }
+ // Two blows of the same weight meet in the air: nobody gets hurt, both are thrown apart.
+ function collide(s,p,o,m){
+  const k=o.act&&gear.moves[o.act.k],big=m[5]>=9
+  if(!k?.[3]||o.act.hit||o.stun||o.poise>0||p.poise>0||(p.x-o.x)*o.f<=0||s.tick-s.clash<100)return false
+  if(o.act.age<k[0]-3||o.act.age>k[1]||k[5]>=9!==big)return false
+  s.clash=s.tick
+  for(const [q,d] of [[p,sign(p.x-o.x)||-p.f],[o,sign(o.x-p.x)||p.f]])Object.assign(q,{act:null,str:'',want:0,stun:big?14:7,vx:d*(big?11:6),rage:min(100,q.rage+(big?10:4))})
+  s.freeze=max(s.freeze,big?16:8)
+  emit(s,'clash',(p.x+o.x)/2,(chest(p)+chest(o))/2,{a:p.id,b:o.id,n:big?1:0})
+  return true
  }
  function knockAbout(s,p,a,x,y,ang,m){
   if(a.hits.includes('w'))return
@@ -855,7 +887,7 @@ const Brawl=(()=>{
   o.stun=max(o.stun,Math.round(stun))
   if(stun>=8){o.act=null;o.guard=0;o.dash=0;o.chase=-1;o.chain={n:0,fam:[],ttl:0,to:-1};o.frozen=h.melee?0:o.frozen}
   o.hp-=dmg;o.calm=0
-  o.rage=min(100,o.rage+dmg*.42)
+  o.rage=min(100,o.rage+dmg*.42*o.st.heat)
   credit(s,o,by,dmg)
   if(h.melee&&o.st.thorn&&by&&s.phase==='fight'){by.hp=max(1,by.hp-o.st.thorn);emit(s,'thorn',by.x,chest(by),{a:by.id})}
   emit(s,'hit',o.x,chest(o),{a:o.id,b:h.by,n:Math.round(dmg),k:h.kind,big:h.big?1:0,c:h.chain||0,d:sign(h.kx||1),w:h.stop>=12?3:h.stop>=8||h.big?2:1})
@@ -886,12 +918,12 @@ const Brawl=(()=>{
   o.by=by.id;o.byAt=s.time
   const r=s.roster[by.id]
   if(r)r.tally.dmg+=dmg
-  by.rage=min(100,by.rage+dmg*.3)
+  by.rage=min(100,by.rage+dmg*.3*by.st.heat)
   if(by.st.leech&&!by.dead)by.hp=min(by.max,by.hp+dmg*by.st.leech)
  }
  function shield(s,o,h,by){
-  if(o.guard<=10){
-   o.stam=100;o.inv=10;o.cool=0
+  if(o.guard<=o.st.parry){
+   o.stam=100;o.inv=10;o.cool=0;o.hp=min(o.max,o.hp+o.st.heal)
    if(s.roster[o.id])s.roster[o.id].tally.parry++
    emit(s,'parry',o.x+o.f*24,chest(o),{a:o.id})
    s.freeze=max(s.freeze,10)
@@ -1142,7 +1174,7 @@ const Brawl=(()=>{
  }
  function bite(s,q,o){
   const d=gear.shots[q.k],v=hypot(q.vx,q.vy)||1,head=q.y<o.y-o.h*.86&&['bullet','uzi','rail'].includes(q.k)
-  if(o.guard&&o.guard<=10&&(q.x-q.vx-o.x)*o.f>=-8){
+  if(o.guard&&o.guard<=o.st.parry&&(q.x-q.vx-o.x)*o.f>=-8){
    shield(s,o,{dmg:q.dmg,x:q.x},null)
    if(q.k==='flame')q.dead=true
    else reflect(s,q,o)

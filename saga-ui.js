@@ -47,7 +47,7 @@ const SagaUi=(()=>{
  function journal(s){
   const w=s.world,box=$('notes'),row=(t,x,done)=>{const p=document.createElement('p'),b=document.createElement('b');b.textContent=(done?'✓ ':'')+t+'. ';p.append(b,x);p.className=done?'done':'';return p}
   box.replaceChildren(row('Cel',SagaStory.goals(w)[0]),...SagaStory.side(w).map(q=>row(q.title,q.done?'Zrobione':q.text,q.done)),
-   ...SagaStory.traces(w).map((t,i)=>row('Trop '+(i+1),t)),row('Postać',`Poziom ${w.lvl}, doświadczenie ${w.xp}/${Saga.need(w.lvl)}, monety: ${w.coins}`))
+   ...SagaStory.traces(w).map((t,i)=>row('Trop '+(i+1),t)),row('Oceny walk',['S','A','B','C'].map(k=>k+': '+Object.values(w.rank||{}).filter(r=>r===k).length).join(' · ')),row('Postać',`Poziom ${w.lvl}, doświadczenie ${w.xp}/${Saga.need(w.lvl)}, monety: ${w.coins}`))
   chart($('chart'),w)
  }
  const spots={wzgorze:[250,205],miasto:[470,205],dachy:[470,85],krag:[470,325],ekspres:[690,85],huta:[690,205],przelecz:[250,85],twierdza:[250,325],szczyt:[60,325]}

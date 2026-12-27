@@ -3,7 +3,7 @@ const Bot=(()=>{
  const brawl=typeof Brawl!=='undefined'?Brawl:require('./brawl.js')
  const gear=typeof Gear!=='undefined'?Gear:require('./brawl-gear.js')
  const {LEFT,RIGHT,DOWN,JUMP,HIT,GUARD,THROW,HEAVY,FURY}=brawl.bits
- const skill=[{wait:16,miss:.3,guard:.12,hit:.13},{wait:10,miss:.15,guard:.3,hit:.24},{wait:5,miss:.06,guard:.6,hit:.42}]
+ const skill=[{wait:16,miss:.3,guard:.12,hit:.13},{wait:10,miss:.15,guard:.3,hit:.24},{wait:5,miss:.06,guard:.6,hit:.42},{wait:9,miss:1,guard:0,hit:0},{wait:3,miss:.03,guard:.78,hit:.6}]
  const near=(list,p)=>list.slice().sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]
  function goal(s,p,m){
   if(s.ball&&!s.ball.hold){
@@ -71,6 +71,8 @@ const Bot=(()=>{
   const p=brawl.get(s,id)
   if(!p||p.dead||s.phase!=='fight'&&s.phase!=='outro')return {b:0,a:null}
   const k=skill[level],world=brawl.solids(s)
+  // Pushing in a struggle: a quick human thumb manages six to eight presses a second.
+  if(s.scene?.tug!==undefined)return {b:s.scene.age%2&&Math.random()<.08+k.hit*.38?HIT:0,a:null}
   if(m.lean===undefined||Math.random()<.01)m.lean=Math.random()*2-1
   if(m.round!==s.round){m.round=s.round;m.t=0}
   if(--m.t<=0){m.t=k.wait*(.6+Math.random()*.8)|0;m.to=goal(s,p,m);m.block=threat(s,p)&&Math.random()<k.guard?12:0}

@@ -1,17 +1,18 @@
 // Small synthesised effects plus the existing recorded hits and music.
 const BrawlSound=(()=>{
- let ctx,out,noise,hits=[],music,on=true,last={}
+ let ctx,out,noise,hits=[],music,on=true,last={},vol={music:1,fx:1}
+ const base=()=>.3*vol.music,loud=()=>on?.8*vol.fx:0
  try{on=localStorage.brawlSound!=='off'}catch{}
  function unlock(){
   if(!ctx){
    try{ctx=new AudioContext()}catch{return}
    const limit=ctx.createDynamicsCompressor()
-   out=ctx.createGain();out.gain.value=on?.8:0;out.connect(limit).connect(ctx.destination)
+   out=ctx.createGain();out.gain.value=loud();out.connect(limit).connect(ctx.destination)
    noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate)
    const d=noise.getChannelData(0)
    for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1
    for(let i=1;i<4;i++)fetch('hit'+i+'.wav').then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).then(b=>{hits[i-1]=b}).catch(()=>{})
-   music=new Audio('nightfall.mp3');music.loop=true;music.volume=.3
+   music=new Audio('nightfall.mp3');music.loop=true;music.volume=base()
   }
   ctx.resume();tune(true)
  }
@@ -23,7 +24,7 @@ const BrawlSound=(()=>{
  function toggle(){
   on=!on
   try{localStorage.brawlSound=on?'on':'off'}catch{}
-  if(out)out.gain.value=on?.8:0
+  if(out)out.gain.value=loud()
   tune(on)
   return on
  }
@@ -56,7 +57,7 @@ const BrawlSound=(()=>{
   const now=ctx.currentTime
   if(now-boomAt<.25)return
   boomAt=now;wash(5200,1800,.05,.9,.5);tone('square',190,40,.09,.35)
-  if(music){music.volume=.06;setTimeout(()=>{music.volume=.3},300+power*160)}
+  if(music){music.volume=base()*.2;setTimeout(()=>{music.volume=base()},300+power*160)}
   setTimeout(()=>{if(on&&ctx){tone('sine',150,22,.45+power*.2,1.2);wash(240+power*60,35,.4+power*.25,1.2,.4)}},90+power*85)
  }
  const play={
@@ -74,6 +75,7 @@ const BrawlSound=(()=>{
   splat(){sample(2,.75,1);wash(900,60,.4,1.1,.5);tone('sine',95,26,.45,1)},shift(){wash(1500,50,.9,1.3,.4);tone('sine',80,22,.8,1)},bound(){tone('sine',120,34,.22,.9);wash(400,80,.18,.6)},
   fall(){tone('sine',90,34,.14,.6);wash(260,80,.12,.4)},grip(){wash(700,300,.09,.5)},fury(){tone('sawtooth',90,560,.45,.3);wash(300,2600,.5,.6)},scene(){tone('sine',60,30,.6,.9)},time(){tone('square',330,330,.4,.14)},
   ko(e){if(e.a<4)blast(2);sample(2,.6,1);tone('sine',120,30,.6,.7)},boom(e){wash(500,45,e.r>100?.6:.25,1.1,.4);tone('sine',100,28,.45,.7)},
+  clash(e){tone('triangle',e.n?1900:2600,e.n?500:1500,e.n?.5:.14,.5);wash(5200,900,e.n?.3:.09,.8,.6);if(e.n){blast(2);sample(2,.8,1)}},grind(){wash(1800,3200,.14,.4);tone('sawtooth',110,170,.16,.25)},
   finish(){blast(2);sample(2,.55,1)},parry(){tone('triangle',1300,2300,.18,.4)},block(){wash(1500,900,.08,.4)},
   crush(){wash(900,120,.3,.7)},freeze(){tone('triangle',2400,700,.3,.25)},revive(){tone('sine',330,990,.4,.3)},pick(){tone('triangle',520,1040,.1,.25)},
   empty(){tone('square',220,130,.08,.12)},jump(){wash(500,1100,.09,.15)},spring(){tone('sine',170,680,.25,.4)},dash(){wash(900,2600,.14,.35)},
@@ -88,5 +90,8 @@ const BrawlSound=(()=>{
   if(now-(last[e.t]||0)<.03)return
   last[e.t]=now;play[e.t]?.(e)
  }
- return {unlock,toggle,event,tune,isOn:()=>on}
+ function volume(v){Object.assign(vol,v);if(out)out.gain.value=loud();if(music)music.volume=base()}
+ // Phones suspend audio after a call or a trip to another app. The next touch brings it back.
+ const wake=()=>{if(!ctx){unlock();return true}if(ctx.state!=='running')ctx.resume();return false}
+ return {volume,wake,level:()=>on?vol.music:0,unlock,toggle,event,tune,isOn:()=>on}
 })()

@@ -65,7 +65,7 @@ const Pads=(()=>{
   if(old===btn)return
   if(btn){
    touch.held.set(id,btn);touch.recent|=Brawl.bits[btn.dataset.b]
-   navigator.vibrate?.(12)
+   buzz(12)
    if(btn.classList.contains('low')){btn.classList.remove('no');void btn.offsetWidth;btn.classList.add('no')}
   }else touch.held.delete(id)
   const down=[...touch.held.values()]
@@ -113,9 +113,11 @@ const Pads=(()=>{
   if(dev.startsWith('pad'))return pad(+dev[3])
   return {b:0,a:null}
  }
+ let buzzes=true
+ function buzz(ms){if(buzzes)navigator.vibrate?.(ms)}
  function rumble(dev,power){
   const i=dev==='me'?0:dev.startsWith('pad')?+dev[3]:-1
   navigator.getGamepads?.()[i]?.vibrationActuator?.playEffect?.('dual-rumble',{duration:90+power*110,strongMagnitude:power,weakMagnitude:power}).catch?.(()=>{})
  }
- return {flush,claim:list=>{taken=list},read,clear,rumble,pads:()=>[...navigator.getGamepads?.()||[]].filter(Boolean),setPlaying:f=>{playing=f}}
+ return {buzz,buzzing:()=>buzzes,setBuzz:v=>{buzzes=v},flush,claim:list=>{taken=list},read,clear,rumble,pads:()=>[...navigator.getGamepads?.()||[]].filter(Boolean),setPlaying:f=>{playing=f}}
 })()

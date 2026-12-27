@@ -1,6 +1,6 @@
 // Rooms over PeerJS. Carries strings only; the app decides what they mean.
 const BrawlNet=(()=>{
- const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',prefix='sr-brawl-v3-'
+ const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',prefix='sr-brawl-v4-'
  const random=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>alphabet[x%32]).join('')
  const valid=c=>c.length===6&&[...c].every(x=>alphabet.includes(x))
  let peer,epoch=0,links=[]
@@ -8,9 +8,8 @@ const BrawlNet=(()=>{
   if(window.Peer)return Promise.resolve()
   return new Promise((ok,fail)=>{
    const el=document.createElement('script')
-   el.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js'
-   el.integrity='sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu'
-   el.crossOrigin='anonymous';el.onload=ok;el.onerror=fail
+   el.src='peerjs.min.js'
+   el.onload=ok;el.onerror=fail
    document.head.append(el)
   })
  }

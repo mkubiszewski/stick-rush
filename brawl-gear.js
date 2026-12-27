@@ -64,7 +64,16 @@ const Gear=(()=>{
   hammer:{name:'Młot',move:'hammer',ammo:6}
  }
  const base=()=>({hp:300,size:1,speed:1,jumps:2,melee:1,kb:1,reach:1,leech:0,bounce:0,multi:0,dmg:1,big:1,ammo:1,rate:1,
-  blast:0,home:0,thorn:0,revive:0,regen:0,armed:0,hen:0,glide:0,ram:0,chill:0,bang:0,slip:0})
+  blast:0,home:0,thorn:0,revive:0,regen:0,armed:0,hen:0,glide:0,ram:0,chill:0,bang:0,slip:0,toss:1,heat:1,parry:10,heal:0})
+ // Six ways to fight. Each has one clear strength and one price, the moves stay the same for everyone.
+ const fighters=[
+  ['Szarfa','Równy we wszystkim. Dobry na start.','',()=>{}],
+  ['Byk','Ciężki, więc trudno go odrzucić. Rzuty bolą półtora raza mocniej. Wolny.','horns',t=>{t.hp-=12;t.size*=1.1;t.speed*=.86;t.toss=1.5;t.melee*=.97}],
+  ['Lis','Najszybsze nogi i trzeci skok. Lekki, więc daleko odlatuje.','ninja',t=>{t.speed*=1.16;t.size*=.94;t.jumps++}],
+  ['Żuraw','Sięga dalej niż inni. Ciosy trochę lżejsze.','straw',t=>{t.reach*=1.16;t.melee*=.98}],
+  ['Iskra','Furia ładuje się o połowę szybciej. Kruchy.','plume',t=>{t.heat=1.5;t.hp-=14}],
+  ['Mur','Łatwiejsza parada, która dodatkowo leczy. Wolniejszy.','helm',t=>{t.parry=15;t.heal=16;t.speed*=.94}]
+ ].map(([name,text,hat,apply])=>({name,text,hat,apply}))
  // name, text, icon, effect, true when it lands on every rival instead
  const cards=[
   ['Twardziel','+95 życia, ale większy cel','🛡️',t=>{t.hp+=95;t.size*=1.12}],
@@ -110,13 +119,13 @@ const Gear=(()=>{
   crown:['Korona','Utrzymaj koronę łącznie przez 10 sekund'],
   wave:['Fala','Pokonajcie wszystkie boty']
  }
- function stats(own,rivals){
-  const t=base()
+ function stats(own,rivals,fighter=0){
+  const t=base();(fighters[fighter]||fighters[0]).apply(t)
   for(const n of own)if(!cards[n].curse)cards[n].apply(t)
   for(const n of rivals)if(cards[n].curse)cards[n].apply(t)
   t.size=Math.max(.5,Math.min(1.7,t.size));t.hp=Math.max(30,t.hp)
   return t
  }
- return {moves,strings,titles,family,shots,weapons,cards,twists,kinds,base,stats,names:Object.keys(weapons)}
+ return {moves,strings,titles,family,shots,weapons,cards,twists,kinds,base,stats,fighters,names:Object.keys(weapons)}
 })()
 if(typeof module!=='undefined')module.exports=Gear

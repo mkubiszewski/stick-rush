@@ -282,6 +282,20 @@ Uruchomienie: `python3 -m http.server 8000 --bind 127.0.0.1`, kampania → pierw
 
 **Testy:** nowy `brawl-touch.cjs` (4 emulowane ekrany × 3 rozmiary × 6 przycisków), pozostałe bez regresji. **Nie wykonano:** fizyczny telefon.
 
+## 2026-12-27 · Jakość jak do sklepu / praca solo
+
+**Baza → integracja:** `1dc3d9a` → `claude/magical-hopper-g8316h` → `main` (polecenie właściciela). Cache 53. Pokoje online `v4`, starsza wersja nie połączy się z nową.
+
+**PvP i walka:** sześciu wojowników (boty: 45–60% wygranych każdy), wybór areny, plansza VS, piłka meczowa, starcia ciosów, siłowanie na Furię, bot „mistrz”, turniej z gwiazdkami, szkoła walki.
+
+**Znalezione przez testy i naprawione:** stuknięcie Uniku dawało 3 klatki parady zamiast 10; dwie Furie przelatywały przez siebie.
+
+**Kampania:** oceny walk, Nowa gra+, procent ukończenia, wskazówka po porażce, sprawdzany zapis z kopią.
+
+**Oprawa:** krótsze menu, ustawienia z osobną głośnością, prywatność i pomoc, nowa ikona, PeerJS w plikach gry zamiast z CDN (ta sama suma kontrolna).
+
+**Nie wykonano:** fizyczny telefon, Safari, odsłuch, aplikacja natywna, tłumaczenie na angielski. Pochodzenie próbek `hit1–3.wav` wymaga potwierdzenia przed sklepem.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

@@ -1,6 +1,6 @@
 // A small live score: drums, bass and a plucked line, thicker in a fight and heavier against a boss.
 const SagaMusic=(()=>{
- let ctx,out,noise,at=0,step=0,level=0,want=0,playing=false
+ let ctx,out,noise,at=0,step=0,level=0,want=0,playing=false,loud=-1
  const roots={wzgorze:50,pozar:46,miasto:48,dachy:45,krag:43,ekspres:41,huta:40,przelecz:52,twierdza:38,szczyt:38}
  const scale=[0,2,3,7,8,12,14,15],turns=[0,0,-4,-2]
  const hz=n=>440*2**((n-69)/12)
@@ -38,8 +38,10 @@ const SagaMusic=(()=>{
  function tick(s,on){
   if(on&&!ctx&&!start())return
   if(!ctx)return
-  if(on!==playing){playing=on;out.gain.setTargetAtTime(on?.5:0,ctx.currentTime,.2);BrawlSound.tune(false)}
+  if(on!==playing){playing=on;out.gain.setTargetAtTime(on?.5*BrawlSound.level():0,ctx.currentTime,.2);BrawlSound.tune(false)}
   if(!on)return
+  if(loud!==BrawlSound.level()){loud=BrawlSound.level();out.gain.setTargetAtTime(.5*loud,ctx.currentTime,.1)}
+  if(ctx.state!=='running')ctx.resume()
   want=s.players.some(p=>p.boss&&!p.dead&&s.phase!=='menu')||s.saga.wall?2:s.saga.on?1:0
   const len=60/(level>1?142:level?122:88)/4
   if(at<ctx.currentTime-.2)at=ctx.currentTime+.05

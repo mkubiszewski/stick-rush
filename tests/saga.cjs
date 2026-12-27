@@ -42,6 +42,14 @@ function rules(){
  s=at('twierdza',2500,{'twierdza.0':1,'twierdza.1':1,kat:'dar',sokol:'dar',masz:'dar',kowal:'dar'})
  for(let i=0;i<400&&s.players[0].x<2950;i++)B.step(s,{0:{b:B.bits.RIGHT|(s.players[0].wall===1&&i%12<3?B.bits.JUMP:0)}})
  assert.ok(s.players[0].x>=2950)
+ // A clean win earns S, a defeat on the way at most B. A second journey keeps the hero. Broken saves are refused.
+ for(const [hurt,tries,rank] of [[0,0,'S'],[80,0,'A'],[0,2,'B'],[900,0,'C']]){
+  s=at('miasto',100,{prolog:1});s.world.at='pozar';Object.assign(s.saga,{on:true,zone:0,wave:1,pause:2,hurt});s.world.tries=tries;for(const p of s.players)if(p.team)p.dead=true
+  for(let i=0;i<4&&!s.world.rank['pozar.0'];i++)B.step(s,{});assert.equal(s.world.rank['pozar.0'],rank)
+ }
+ const next=G.again({...s.world,lvl:7,hp:40});assert.equal([next.lvl,next.hp,next.plus,Object.keys(next.f).length,next.at].join(),'7,40,1,2,pozar')
+ const save={world:next,cards:[[0,2]]};assert.ok(G.sound(save))
+ for(const bad of [null,'x',{},{...save,cards:[[999]]},{...save,world:{...next,at:'nigdzie'}},{...save,world:{...next,coins:null}}])assert.ok(!G.sound(bad))
  console.log('Zasady świata OK')
 }
 function walk(){
@@ -54,7 +62,7 @@ function walk(){
  let X=0
  function hop(at,goal,w){const from={[at]:null},q=[at];while(q.length){const a=q.shift();if(a===goal)break;for(const e of ways(a,w).sort((x,y)=>a===at?Math.abs(x.x-X)-Math.abs(y.x-X):0))if(!(e.to in from)){from[e.to]=[a,e];q.push(e.to)}}
   let c=goal,e=null;while(from[c]){e=from[c][1];c=from[c][0]}return e}
- const s=B.create({roster:Array.from({length:n},(_,i)=>({name:'b'+i,bot:true})),mode:'saga',seed,grade}),mem={}
+ const s=B.create({roster:Array.from({length:n},(_,i)=>({name:'b'+i,bot:true})),mode:'saga',seed,grade,world:process.argv[6]?Saga.again({...Saga.fresh(),lvl:7,hp:60,coins:200}):null}),mem={}
  s.robot=robot;const fl={};let t=0,at='',mx=0,log=[]
  // errands before the finale
  const errands=[['miasto','miko1',1960,w=>!w.f.mikostart],['krag','krag',760,w=>!w.f.medal],['miasto','hana',980,w=>!w.f.kotstart],['miasto','miko',1960,w=>w.f.medal!==2]]

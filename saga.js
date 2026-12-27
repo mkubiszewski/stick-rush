@@ -10,7 +10,7 @@ const Saga=(()=>{
  let kit
  const chapter=s=>data.places[s.world.at]
  const zone=s=>chapter(s).zones[s.saga.zone]
- const power=s=>1+.09*['kat','sokol','masz','kowal','wrona'].filter(k=>s.world.f[k]).length
+ const power=s=>1+.09*['kat','sokol','masz','kowal','wrona'].filter(k=>s.world.f[k]).length+.3*(s.world.plus||0)
  const heroes=s=>s.players.filter(p=>s.roster[p.id])
  const alive=s=>heroes(s).filter(p=>!p.dead)
  const rivals=s=>s.players.filter(p=>p.team===1&&!p.dead)
@@ -18,11 +18,17 @@ const Saga=(()=>{
  const factor=s=>data.grades[s.grade]||data.grades.normal
 
  // ---- Places. s.world is what gets saved, s.saga only lives as long as the visit.
- const fresh=()=>({at:'pozar',f:{},coins:0,xp:0,lvl:1,hp:0,lit:[],clock:0,trips:0})
+ const fresh=()=>({at:'pozar',f:{},coins:0,xp:0,lvl:1,hp:0,lit:[],clock:0,trips:0,rank:{},plus:0})
+ // A second journey keeps the hero and wakes the world up stronger.
+ const again=w=>({...fresh(),coins:w.coins,xp:w.xp,lvl:w.lvl,hp:w.hp,plus:(w.plus||0)+1,f:{charms:w.f.charms||0,bought:w.f.bought||0}})
+ // Anything a broken or foreign save could contain is refused here, before it reaches the game.
+ const num=v=>Number.isFinite(v)&&v>=0
+ const sound=k=>!!(k&&k.world&&data.places[k.world.at]&&k.world.f&&typeof k.world.f==='object'&&['coins','xp','lvl','hp','clock','trips'].every(n=>num(k.world[n]))&&Array.isArray(k.world.lit)&&Array.isArray(k.cards)&&k.cards.every(c=>Array.isArray(c)&&c.every(n=>gear.cards[n])))
+ const progress=w=>{const all=Object.entries(data.places).flatMap(([k,c])=>[...c.zones.map((_,i)=>k+'.'+i),...(c.things||[]).filter(t=>['shrine','chest'].includes(t.k)).map(t=>t.id)]);return Math.round(100*all.filter(k=>w.f[k]).length/all.length)}
  function begin(s){
   const c=chapter(s),w=s.world
   s.saga={zone:0,wave:-1,on:false,l:0,r:c.w,haz:[],food:[],tip:'',tipAt:0,wall:null,time:0,told:'',entry:s.players[0].x,npc:-1}
-  s.talk=s.menu=null
+  s.talk=s.menu=null;w.rank??={}
   for(const kind of c.allies?.(w)||[])recruit(s,kind,s.players[0].x-40-kit.rnd(s)*80,400)
   if(!w.f.prolog)return
   // Cleared ground does not stay empty: small patrols walk it, more of them at night.
@@ -183,7 +189,7 @@ const Saga=(()=>{
   if(z.tip)hint(s,z.tip)
   if(z.chase)g.wall={x:z.l-420,v:z.chase*(s.grade==='easy'?.8:s.grade==='hard'?1.12:1)}
   const id=s.world.at+'.'+i,told=g.told===id
-  g.told=id
+  g.told=id;g.hurt=0
   if(z.boss){call(s,z,0);if(!told)speak(s,peaceful(s)?'c4peace':z.boss)}
   else if(z.say&&!told)speak(s,z.say)
  }
@@ -197,12 +203,21 @@ const Saga=(()=>{
    recruit(s,kind,at,(floorAt(s,at)??600)-(boss?0:380))
   })
  }
+ // How cleanly a fight was won. A defeat on the way caps it at B.
+ const prizes={S:30,A:15,B:5,C:0}
+ function grade(s,falls){
+  const k=(s.saga.hurt||0)/heroes(s).reduce((a,p)=>a+p.max,0)
+  return falls?k<.7?'B':'C':k<=.12?'S':k<=.38?'A':k<=.75?'B':'C'
+ }
  function cleared(s,z){
   const g=s.saga
-  s.world.f[s.world.at+'.'+g.zone]=1;s.world.tries=0
+  const falls=s.world.tries||0,id=s.world.at+'.'+g.zone,rank=grade(s,falls)
+  s.world.f[id]=1;s.world.tries=0
+  if(!s.world.rank[id]||'SABC'.indexOf(rank)<'SABC'.indexOf(s.world.rank[id]))s.world.rank[id]=rank
+  s.world.coins+=prizes[rank]
   Object.assign(g,{on:false,wall:null,haz:[],l:0,r:chapter(s).w,told:''})
   for(const p of alive(s)){p.hp=min(p.max,p.hp+p.max*.25);s.world.x=g.entry=p.x}
-  kit.emit(s,'clear',(z.l+z.r)/2,300)
+  kit.emit(s,'clear',(z.l+z.r)/2,300,{k:rank,n:prizes[rank]})
   const key=z.after||z.prize
   if(key)speak(s,key)
   save(s)
@@ -605,9 +620,9 @@ const Saga=(()=>{
   if(boss)for(const p of rivals(s))kit.perish(s,p,'other')
   flow(s)
  }
- function wound(){}
+ function wound(s,o,dmg){if(s.roster[o.id]&&s.saga)s.saga.hurt=(s.saga.hurt||0)+dmg}
  function phase(s){if(s.phase==='talk')talk(s);else if(s.phase==='menu')menu(s);else if(s.phase==='lost')lost(s)}
  brawl.plug(k=>{kit=k;return {begin,open,before,after,phase,resume,wound,fresh,map:s=>data.spots[s.world.at],bad:['Klątwa mydła','Głębokie kieszenie','Zbrojownia','Szybki palec','Rykoszet','Dwa w cenie jednego','Gruby kaliber','Wybuchowy charakter','Samonaprowadzanie','Kurnik','Pożegnalny prezent']}})
- return {chapter,zone,def,floorAt,data,story,fresh,atHand,usable,choose,next,dark,need,travel}
+ return {again,sound,progress,chapter,zone,def,floorAt,data,story,fresh,atHand,usable,choose,next,dark,need,travel}
 })()
 if(typeof module!=='undefined')module.exports=Saga

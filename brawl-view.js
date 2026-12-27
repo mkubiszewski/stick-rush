@@ -79,6 +79,12 @@ const BrawlView=(()=>{
   grip(s,e){ring(e.x,e.y,40,cream,9)},
   fury(s,e){say('FURIA!',e.x,e.y-100,50,colors[e.a]||cream,60);ring(e.x,e.y,190,colors[e.a]||cream,26);flash=5;punch=.08},
   scene(s,e){flash=6},
+  clash(s,e){
+   say(e.n?'STARCIE!':'BRZDĘK',e.x,e.y-70,e.n?48:24,'#fff',e.n?50:30);spark(e.x,e.y,e.n?34:12,'#ffe9a0',e.n?15:9,{g:.05});burst(e.x,e.y,e.n?74:34,'#ffd23f');ring(e.x,e.y,e.n?170:60,cream,e.n?22:12)
+   shake=max(shake,e.n?17:5);punch=max(punch,e.n?.06:.01)
+   if(e.n)heavy(s,{...e,d:1},2,'#ffd23f')
+  },
+  grind(s,e){spark(e.x,e.y,9,colors[e.id%2?e.a:e.b]||cream,12,{g:0,life:16});ring(e.x,e.y,120,cream,12);shake=max(shake,7)},
   back(s,e){ring(e.x,e.y+60,80,'#fff7a8',22)},
   time(s,e){say('CZAS!',640,300,80,cream,60)},
   ko(s,e){
@@ -142,10 +148,13 @@ const BrawlView=(()=>{
  // ---- Bodies: keyframed while alive, loose points once knocked out.
  // 0 head 1 neck 2 hip 3 elbowA 4 handA 5 elbowB 6 handB 7 kneeA 8 footA 9 kneeB 10 footB
  const bones=[[0,1,15],[1,2,27],[1,3,15],[3,4,14],[1,5,15],[5,6,14],[2,7,18],[7,8,18],[2,9,18],[9,10,18]]
+ // A fighter's headgear follows the player into every mode except the campaign.
+ let looks=[]
+ const hatOf=p=>p.kind?SagaData.foes[p.kind].hat:looks[p.id]||''
  function rigFor(p){
   let r=rigs.get(p.id)
   if(r)return r
-  r={id:p.id,boss:p.boss,col:colorOf(p),hat:p.kind&&SagaData.foes[p.kind].hat,arms:p.kind&&SagaData.foes[p.kind].arms,k:p.h/66,phase:0,recoil:0,roll:0,turn:0,land:0,air:0,cur:[...Poses.idle],trail:[],scarf:Array.from({length:7},()=>({x:p.x,y:p.y-50})),
+  r={id:p.id,boss:p.boss,col:colorOf(p),hat:hatOf(p),arms:p.kind&&SagaData.foes[p.kind].arms,k:p.h/66,phase:0,recoil:0,roll:0,turn:0,land:0,air:0,cur:[...Poses.idle],trail:[],scarf:Array.from({length:7},()=>({x:p.x,y:p.y-50})),
    p:Poses.joints(Poses.idle,p,0,0).map(([x,y])=>({x,y,vx:0,vy:0}))}
   rigs.set(p.id,r)
   return r
@@ -226,7 +235,7 @@ const BrawlView=(()=>{
   const f=p?p.f:1
   if(r.dead){line(cream,2*k,q[0][0]-5*k,q[0][1]-4*k,q[0][0]+4*k,q[0][1]+4*k);line(cream,2*k,q[0][0]+4*k,q[0][1]-4*k,q[0][0]-5*k,q[0][1]+4*k)}
   else{line(r.col,5*k,q[0][0]-10*k*f,q[0][1]-3*k,q[0][0]+11*k*f,q[0][1]-3*k);circle(q[0][0]+7*k*f,q[0][1]-3*k,2.4*k,'#fff')}
-  if(r.hat)SagaView.hat(r.hat,q[0][0],q[0][1],f,k,r.col)
+  if(r.hat)SagaView.hat(r.hat,q[0][0],q[0][1],f,k,r.col,g)
   g.strokeStyle=r.col;g.lineCap='round'
   r.scarf.forEach((a,i)=>{if(i)line(r.col,(8-i)*k,r.scarf[i-1].x,r.scarf[i-1].y,a.x,a.y)})
   if(r.arms&&p&&!p.act?.fake)paintGun(r.arms,r.p[4].x,r.p[4].y,atan2(r.p[4].y-r.p[3].y,r.p[4].x-r.p[3].x)-.5*f,k)
@@ -257,7 +266,7 @@ const BrawlView=(()=>{
   if(p.npc)return
   if(p.guard){
    const a=p.f>0?0:PI
-   g.strokeStyle=p.guard<=10?'#e2fdff':'#7bdcf7';g.lineWidth=p.guard<=10?7:4
+   g.strokeStyle=p.guard<=p.st.parry?'#e2fdff':'#7bdcf7';g.lineWidth=p.guard<=p.st.parry?7:4
    g.beginPath();g.arc(p.x,p.y-p.h*.55,42*r.k,a-1.15*min(1,p.stam/60),a+1.15*min(1,p.stam/60));g.stroke()
   }
   if(p.rage>=100&&p.held<0&&!p.dead){
@@ -462,7 +471,8 @@ const BrawlView=(()=>{
   const a=Brawl.get(s,s.scene.by),b=Brawl.get(s,s.scene.to)
   if(!a||!b)return
   const z=min(2.3*H/720,W/420)
-  cam.x+=((a.x+b.x)/2-cam.x)*.14;cam.y+=((a.y+b.y)/2-62-cam.y)*.14;cam.z+=(z-cam.z)*.1
+  const dx=sideways()*.42/z,dy=thumb&&keep.tall?keep.h*.45/z:0
+  cam.x+=((a.x+b.x)/2+dx-cam.x)*.14;cam.y+=((a.y+b.y)/2-62+dy-cam.y)*.14;cam.z+=(z-cam.z)*.1
  }
  function resize(){
   const d=min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight
@@ -471,7 +481,7 @@ const BrawlView=(()=>{
   cam.z=0
  }
  function update(s){
-  resize();ticks++
+  resize();ticks++;looks=s.saga?[]:s.roster.map(r=>Gear.fighters[r.fighter||0].hat)
   if(round!==s.round){round=s.round;rigs.clear();drops=[];parts=[];texts=[];cam.z=0}
   const world=Brawl.solids(s)
   // Hit stop freezes the simulation, but the blow still reaches full extension.
@@ -553,7 +563,7 @@ const BrawlView=(()=>{
   Impact.over(g)
   if(s.flood)lavaPool(-300,Brawl.lava(s),1900,900)
   if(s.twist==='dark')darkness(s)
-  for(const p of s.players)if(!p.dead&&!p.hide)upright(flipped,p.x,p.y-p.h-34,()=>{headBar(p,s,me);if(p.kind)SagaView.mind(p)})
+  for(const p of s.players)if(!p.dead&&!p.hide)upright(flipped,p.x,p.y-p.h-34,()=>{headBar(p,s,me);if(p.kind)SagaView.mind(p);else if(p.warn>0)label('!',p.x,p.y-p.h-30,46,'#ffd23f')})
   for(const q of texts)upright(flipped,q.x,q.y,()=>{
    g.globalAlpha=min(1,q.life/12)
    label(q.t,q.x,q.y,q.size*(1+max(0,q.life-q.max+7)*.07),q.col);g.globalAlpha=1
@@ -627,7 +637,8 @@ const BrawlView=(()=>{
   const info=status(s)
   label(info,W/2,34*u+(n>2&&W<760?48*u:0),(info.length<3?34:n===2&&info.length>12?12:19)*u,s.flood?'#ffb45e':cream)
   feed.forEach((q,i)=>{g.globalAlpha=min(1,q.life/30);label(q.t,W/2,((n===2?92:66)+i*23+(n>2&&W<760?48:0))*u,16*u,q.col);g.globalAlpha=1})
-  if(s.phase==='intro')title(s,u)
+  if(s.phase==='intro')(s.round===1&&n===2&&!['lab','coop'].includes(s.mode)?versus:title)(s,u)
+  if(s.scene?.tug!==undefined)tug(s,me,u)
   if(s.phase==='outro'&&s.wait<96)result(s,u)
  }
  function bigBar(s,r,i,me,u){
@@ -679,9 +690,37 @@ const BrawlView=(()=>{
   if(s.flood)return 'LAWA ROŚNIE!'
   return s.twist?Gear.twists[s.twist][0].toUpperCase():''
  }
+ // Two slanted cards slide in before the first round, so everyone sees who fights whom.
+ const faces={}
+ function face(i,hat){
+  const k=i+hat
+  if(!faces[k]){const e=faces[k]=document.createElement('canvas');e.width=e.height=150;SagaView.portrait(e,colors[i],hat)}
+  return faces[k]
+ }
+ function versus(s,u){
+  const t=min(1,(170-s.wait)/16),out=max(0,1-s.wait/12),slide=(1-t)**3+out*out,h=min(H*.5,250*u),y=(H-h)/2,skew=h*.22
+  s.roster.forEach((r,i)=>{
+   const d=i?1:-1,off=d*slide*W*.6,a=W/2+d*3,b=i?W+skew:-skew,f=Gear.fighters[r.fighter||0],size=h*.62,x=i?W*.75:W*.25
+   g.save();g.translate(off,0)
+   g.fillStyle=ink;g.beginPath();g.moveTo(a+skew/2,y-7);g.lineTo(b,y-7);g.lineTo(b,y+h+7);g.lineTo(a-skew/2,y+h+7);g.fill()
+   const q=g.createLinearGradient(a,0,i?W:0,0);q.addColorStop(0,colors[i]);q.addColorStop(1,ink);g.fillStyle=q;g.beginPath();g.moveTo(a+skew/2-d*0,y);g.lineTo(b,y);g.lineTo(b,y+h);g.lineTo(a-skew/2,y+h);g.fill()
+   g.save();if(i){g.translate(x*2,0);g.scale(-1,1)}g.drawImage(face(i,f.hat),x-size/2,y+h*.04,size,size);g.restore()
+   label(r.name.toUpperCase(),x,y+h*.8,min(36*u,W*.4/max(4,r.name.length)*1.5),cream);label(f.name,x,y+h*.93,18*u,'#ffd691')
+   g.restore()
+  })
+  g.globalAlpha=1-out;label('VS',W/2,H/2+24*u,(74+60*(1-t))*u,'#ffd23f');label(Arenas.maps[s.map].name+(s.mode==='mix'||s.mode==='ko'?'':' · do '+s.goal+' wygranych'),W/2,y+h+34*u,18*u,cream);g.globalAlpha=1
+ }
+ function tug(s,me,u){
+  const c=s.scene,a=c.by===0?1:-1,k=max(-1,min(1,c.tug/12))*a,w=min(W*.62,560*u),x=W/2-w/2,y=H*.2,mid=x+w*(.5+k*.5)
+  g.fillStyle=ink;g.fillRect(x-5,y-5,w+10,26*u+10);g.fillStyle=colors[min(c.by,c.to)]||cream;g.fillRect(x,y,mid-x,26*u);g.fillStyle=colors[max(c.by,c.to)]||cream;g.fillRect(mid,y,x+w-mid,26*u)
+  g.fillStyle='#fff';g.fillRect(mid-3,y-8,6,26*u+16)
+  label('WCISKAJ ATAK!',W/2,y+66*u,(38+(ticks%8<4?5:0))*u,'#ffd23f')
+ }
  function title(s,u){
   const y=H*.36,k=Gear.kinds[s.kind],t=s.twist&&Gear.twists[s.twist]
   g.fillStyle=ink+'99';g.fillRect(0,y-74*u,W,(t?205:150)*u)
+  const near=s.mode==='coop'||s.mode==='lab'?[]:s.roster.filter(r=>r.wins===s.goal-1)
+  if(near.length)label(near.length>1?'DECYDUJĄCA RUNDA':near[0].name.toUpperCase()+': PIŁKA MECZOWA',W/2,y-90*u,26*u,near.length>1?'#ffd23f':colors[near[0].id])
   label((s.kind==='wave'?'FALA '+s.wave:s.mode==='lab'?'TRENING':'RUNDA '+s.round)+' · '+Arenas.maps[s.map].name.toUpperCase(),W/2,y-40*u,21*u,'#ffd691')
   label(k[0].toUpperCase(),W/2,y+15*u,52*u,cream);label(k[1],W/2,y+50*u,19*u,'#fff')
   if(t){
@@ -694,6 +733,10 @@ const BrawlView=(()=>{
   const names=s.won.map(id=>s.roster[id].name).join(' + ')
   label(s.won.length?names.toUpperCase():'REMIS!',W/2,H*.36,64*u,s.won.length?colors[s.won[0]]:cream)
   if(s.won.length)label(s.won.length>1?'wygrywają rundę':'wygrywa rundę',W/2,H*.36+38*u,25*u,cream)
+  const p=s.won.length===1&&s.kind==='ko'&&s.players.find(q=>q.id===s.won[0])
+  if(!p||p.dead)return
+  const k=p.hp/p.max,t=k>=.995?'PERFEKCYJNIE!':k<.12?'O WŁOS!':''
+  if(t)label(t,W/2,H*.36+84*u,34*u,'#ffd23f')
  }
  return {init,reset,consume,update,draw,colors,setBlood:v=>{blood=v},setButtons:v=>{keep=v},setCalm,isCalm:()=>calm,cam:()=>cam}
 })()

@@ -53,7 +53,9 @@ Furia działa też po wciśnięciu Ataku i Mocnego naraz. Sekwencje są opisane 
 
 Na telefonie rzut działa z bliska, a duży przeciwnik zamiast lecieć traci pancerz. Przycisk **Furia** wypełnia się wraz z paskiem i działa, gdy jest pełny. Gdy furia spudłuje, większość paska wraca.
 
-Testy: `node tests/brawl.cjs`, `node tests/brawl-touch.cjs` (dotyk) i `NODE_PATH=$(npm root -g) node tests/brawl-web.cjs` (wymaga Playwright). [Plan trybu](docs/BRAWL_PLAN.md). Klasyczny pojedynek online jest nadal dostępny z ekranu Rozróby.
+**Wojownicy:** sześciu do wyboru w PvP i turnieju, każdy z jedną mocną stroną i jedną ceną (`Gear.fighters`). **Starcie:** dwa ciosy tej samej wagi odrzucają obu graczy. **Furia na Furię:** kto szybciej wciska, ten wygrywa scenę. **Turniej:** ośmiu rywali i trzy gwiazdki za każdego. **Szkoła walki:** dziewięć lekcji, które sprawdzają wykonanie ruchu (`brawl-solo.js`).
+
+Testy: `node tests/solo.cjs` (szkoła, turniej, zapis), `node tests/brawl.cjs`, `node tests/brawl-touch.cjs` (dotyk) i `NODE_PATH=$(npm root -g) node tests/brawl-web.cjs` (wymaga Playwright). [Plan trybu](docs/BRAWL_PLAN.md). Klasyczny pojedynek online jest nadal dostępny z ekranu Rozróby.
 
 ## Poprzednia kampania
 

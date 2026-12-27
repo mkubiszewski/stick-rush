@@ -137,7 +137,8 @@ const SagaView=(()=>{
  }
 
  // ---- Headgear and people
- function hat(k,x,y,f,s,c){
+ function hat(k,x,y,f,s,c,on=g){
+  g=on
   const p=(...a)=>poly(...a.map((v,i)=>i?(i%2?x+v*f*s:y+v*s):v))
   if(k==='mask')p(ink,-13,0,13,0,9,12,-9,12)
   else if(k==='hood'){p(c,-17,8,-15,-14,0,-23,14,-13,12,-6,-9,-6)}
@@ -193,7 +194,7 @@ const SagaView=(()=>{
    if(card.life<=0)card=null
   }
   if(s.phase==='intro'){rect(ink,0,0,W,H);L('CZERWONA SZARFA',W/2,H*.46,min(72*u,W*.085),'#ff5a3c');L(s.world.f.prolog?SagaData.places[w.at].name:'Noc, która zmieniła wszystko',W/2,H*.46+44*u,21*u,cream)}
-  if(s.phase==='lost'){rect('#12060ecc',0,0,W,H);L('WSTAŃ',W/2,H*.47,80*u,'#ff5a3c');L('Jeszcze nie skończyłeś.',W/2,H*.47+42*u,20*u,cream)}
+  if(s.phase==='lost'){rect('#12060ecc',0,0,W,H);L('WSTAŃ',W/2,H*.47,80*u,'#ff5a3c');L('To jeszcze nie koniec.',W/2,H*.47+42*u,20*u,cream);const z=Saga.zone(s);if(g0.on)L(SagaStory.tips[z.boss?'boss':z.tip]||SagaStory.tips.base,W/2,H*.47+92*u,17*u,'#ffd23f')}
   if(['talk','menu'].includes(s.phase)){rect(ink,0,0,W,H*.055);rect(ink,0,H*.945,W,H*.055)}
  }
  // Next road towards the goal, found over exits and open doors.
@@ -218,7 +219,7 @@ const SagaView=(()=>{
  function event(s,e){
   if(e.t==='place'){const c=SagaData.places[e.k];card={t:c.name,s:!['hill','town','snow'].includes(c.sky)?'':Saga.dark(s.world)?'Noc':'Dzień',col:'#ffd23f',life:130,max:130}}
   if(e.t==='name'){const d=SagaData.foes[e.k];card={t:d.title,s:d.sub,col:d.col,life:150,max:150}}
-  if(e.t==='clear')card={t:'Droga wolna',s:'Zdrowie częściowo wraca',col:'#8dff9a',life:80,max:80}
+  if(e.t==='clear')card={t:'Ocena '+e.k,s:({S:'Bez zadrapania',A:'Świetna walka',B:'Droga wolna',C:'Ledwo, ale droga wolna'})[e.k]+(e.n?` · +${e.n} monet`:''),col:({S:'#ffd23f',A:'#8dff9a',B:'#8fd6ff',C:'#e9d9cf'})[e.k],life:100,max:100}
  }
  return {backdrop,behind,front,mind,hat,portrait,hud,event,setCalm:v=>{calm=v},clear:()=>{card=null}}
 })()
