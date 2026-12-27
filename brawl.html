@@ -92,6 +92,11 @@ width:calc(var(--d)*var(--k)*1px);height:calc(var(--d)*var(--k)*1px);background:
 .rival{padding:9px 6px;text-align:center;background:#2c1f38;border:3px solid transparent;display:flex;flex-direction:column;align-items:center;gap:1px}.rival.next{border-color:#ffd23f}.rival:disabled{opacity:.45;cursor:default}
 .rival canvas{width:58px;height:58px}.rival b{font-size:15px}.rival i{font:600 12px/1.25 system-ui;color:#e9d9cf}.rival u{text-decoration:none;color:#ffd23f;letter-spacing:2px;font-size:15px}
 .slide{display:flex;align-items:center;gap:16px;min-height:44px}.slide input{flex:1;padding:0;background:none;border:0;accent-color:#ffd23f;min-height:44px}
+.bar{display:flex;align-items:center;gap:10px;margin:8px 0}.bar b{white-space:nowrap;color:#ffd23f}.bar i{flex:1;height:14px;background:#ffffff1c;border-radius:7px;overflow:hidden}.bar u{display:block;height:100%;width:0;background:#ffd23f;border-radius:7px;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.task{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;background:#2c1f38;border-radius:10px;padding:8px 12px;margin:6px 0}.task i{grid-column:1/-1;height:6px;background:#ffffff1c;border-radius:3px;overflow:hidden}.task u{display:block;height:100%;background:#8dff9a}.task button{padding:6px 10px;font-size:13px;min-height:44px;width:auto}
+#wear .row{flex-wrap:wrap;gap:6px}#wear button{flex:0 1 auto;width:auto;padding:8px 12px;font-size:14px}#wear button:disabled{opacity:.45}#wear small{display:block;font:600 11px system-ui}
+#feud{font:italic 900 24px system-ui;color:#ffd23f;margin:6px 0}#gain{background:#2c1f38;border-radius:12px;padding:10px 14px;margin:8px 0}#gain p{margin:4px 0}#gain .new{color:#8dff9a;font-weight:800}
+#film{position:fixed;left:0;right:0;top:0;padding:14px;text-align:center;background:#170f21d9;color:#ffd23f;font:italic 900 24px system-ui;letter-spacing:3px}#film small{display:block;font:600 13px system-ui;letter-spacing:0;color:#e9d9cf}#film[hidden]{display:none}
 details{margin:8px 0}summary{cursor:pointer;padding:10px 0;color:#ffd691;font-weight:800}
 #lesson{position:fixed;left:50%;top:64px;transform:translateX(-50%);width:min(88vw,430px);background:#170f21ee;border-radius:12px;padding:10px 92px 10px 14px;border-left:6px solid #ffd23f}
 #lesson[hidden]{display:none}#lesson b{display:block;font:italic 900 19px system-ui}#lesson kbd{font-size:14px;padding:2px 8px}#lesson p{margin:4px 0 0;font-size:13px;color:#e9d9cf}#lesson small{color:#ffd691}
@@ -135,6 +140,7 @@ details{margin:8px 0}summary{cursor:pointer;padding:10px 0;color:#ffd691;font-we
 <div class="row"><input id="myName" aria-label="Twoje imię" placeholder="Twoje imię" maxlength="12" autocomplete="off"><button id="online">Utwórz pokój online</button></div>
 <form class="row" id="join"><input id="code" aria-label="Kod pokoju" placeholder="Kod pokoju" maxlength="6" autocapitalize="characters" autocomplete="off" required><button>Dołącz do pokoju</button></form>
 <p id="error" role="status"></p>
+<button id="roadBtn" class="wide"></button>
 <h3>Sam</h3>
 <div class="row"><button id="tourBtn">Turniej</button><button id="schoolBtn">Szkoła walki</button></div>
 <div class="row"><button id="openWorld">Kampania</button><button data-go="settings">Ustawienia</button><button data-menu>Menu</button></div>
@@ -144,6 +150,12 @@ details{margin:8px 0}summary{cursor:pointer;padding:10px 0;color:#ffd691;font-we
 
 <section class="over" id="tour" hidden><main><h2>Turniej</h2><p id="tourText"></p><div id="ladder"></div>
 <div class="row"><button id="tourWho"></button><button id="tourBack">Wróć</button></div></main></section>
+
+<section class="over" id="road" hidden><main><h2>Twoja droga</h2><div class="bar"><b id="roadLvl"></b><i><u id="roadFill"></u></i></div><p id="roadNext"></p>
+<h3>Zadania</h3><p class="small">Bez terminów. Każde daje 50 punktów, potem przychodzi następne.</p><div id="tasks"></div>
+<div id="wear"></div>
+<h3>Bilans z rywalami</h3><div id="feuds"></div>
+<div class="row"><button id="roadBack">Wróć</button></div></main></section>
 
 <section class="over" id="settings" hidden><main><h2>Ustawienia</h2>
 <label class="slide">Muzyka <input type="range" id="volMusic" min="0" max="100" step="5"></label>
@@ -170,14 +182,16 @@ details{margin:8px 0}summary{cursor:pointer;padding:10px 0;color:#ffd691;font-we
 
 <section class="over" id="cards" hidden><main><h2 id="cardsTitle">Karta na zemstę</h2><div id="picks"></div><p id="cardsHint"></p></main></section>
 
-<section class="over" id="end" hidden><main><h2 id="endTitle"></h2><p id="endText"></p><div class="awards" id="awards"></div><p id="evening"></p>
+<section class="over" id="end" hidden><main><h2 id="endTitle"></h2><p id="endText"></p><p id="feud" hidden></p><div class="awards" id="awards"></div><div id="gain" hidden></div><p id="evening"></p>
+<div id="askBox2" hidden><p id="askWho"></p><div class="row" id="askMaps"></div></div>
 <button class="main" id="nextRival" hidden style="margin-bottom:7px;background:#ffd23f">Następny rywal</button><button class="main" id="again">Rewanż</button><div class="row"><button id="toLobby">Zmień ustawienia</button></div></main></section>
 
 <section class="over" id="pause" hidden><main><h2>Pauza</h2><p id="pauseText"></p><button class="main" id="resume">Gramy dalej</button>
 <div class="row"><button data-go="settings">Ustawienia</button><button id="quit">Zakończ mecz</button></div><div id="journal" hidden><canvas id="chart" width="1040" height="420"></canvas><div class="help" id="notes"></div></div><div class="help" id="help2"></div></main></section>
 <div id="keys" hidden></div>
 <div id="lesson" hidden role="status"><small></small><b></b><kbd></kbd><p></p><button>Pomiń</button></div>
+<div id="film" hidden>POWTÓRKA <small>dotknij, żeby pominąć</small></div>
 <div id="note" role="status" hidden></div>
-<script src="brawl-gear.js"></script><script src="brawl-maps.js"></script><script src="brawl.js"></script><script src="saga-story.js"></script><script src="saga-data.js"></script><script src="saga.js"></script><script src="brawl-bot.js"></script>
-<script src="brawl-pose.js"></script><script src="brawl-decor.js"></script><script src="saga-view.js"></script><script src="brawl-impact.js"></script><script src="brawl-view.js"></script><script src="brawl-sound.js"></script><script src="saga-music.js"></script><script src="saga-ui.js"></script><script src="brawl-net.js"></script><script src="brawl-input.js"></script><script src="brawl-solo.js"></script><script src="brawl-app.js"></script>
+<script src="brawl-road.js"></script><script src="brawl-gear.js"></script><script src="brawl-maps.js"></script><script src="brawl.js"></script><script src="saga-story.js"></script><script src="saga-data.js"></script><script src="saga-more.js"></script><script src="saga.js"></script><script src="brawl-bot.js"></script>
+<script src="brawl-pose.js"></script><script src="brawl-decor.js"></script><script src="saga-view.js"></script><script src="brawl-impact.js"></script><script src="brawl-view.js"></script><script src="brawl-sound.js"></script><script src="saga-music.js"></script><script src="saga-ui.js"></script><script src="brawl-net.js"></script><script src="brawl-input.js"></script><script src="brawl-solo.js"></script><script src="brawl-replay.js"></script><script src="brawl-app.js"></script>
 </html>

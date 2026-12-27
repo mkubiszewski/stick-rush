@@ -120,6 +120,18 @@ async function main(){
  await guest.waitForFunction(()=>s.round===2&&s.roster[1].cards.length===1)
  await shot(guest,'guest');await host.click('#menuBtn');await guest.waitForSelector('#pause:not([hidden])')
  await guest.click('#resume');await host.waitForSelector('#pause',{state:'hidden'})
+ // End of a match: replay on both screens, points and tasks for both, one shared record, the loser names the next arena.
+ await host.evaluate(()=>{s.roster[0].wins=4;s.roster[1].wins=0;s.phase='fight';s.freeze=0;s.players.forEach(p=>{p.dead=false;p.hp=p.max})})
+ await guest.waitForTimeout(1300);await host.evaluate(()=>{s.players[1].dead=true;s.players[1].hp=0})
+ await Promise.all([host,guest].map(p=>p.waitForSelector('#film:not([hidden])',{timeout:15000})));await shot(guest,'replay')
+ await guest.waitForTimeout(800);await guest.mouse.click(400,300);await guest.waitForSelector('#end:not([hidden])',{timeout:3000})
+ await host.waitForSelector('#end:not([hidden])',{timeout:15000})
+ // Both pages share one browser store here, so the second one adds to the record of the first.
+ for(const p of [host,guest]){assert.match(await p.textContent('#feud'),/Host [12] : 0 Gość/);assert.match(await p.textContent('#gain'),/punktów/);assert.equal(await p.evaluate(()=>JSON.parse(localStorage['brawl.road']).matches)>0,true)}
+ assert.equal(await host.locator('#askMaps button').count(),0)
+ await guest.waitForTimeout(1100);await shot(guest,'gain');await guest.locator('#askMaps button').nth(4).click();await host.waitForFunction(()=>s.ask>=0)
+ const place=await host.evaluate(()=>s.ask);await host.click('#again');if(await guest.locator('#again').isVisible())await guest.click('#again')
+ await guest.waitForFunction(n=>s.phase!=='end'&&s.round===1&&s.map===n,place);await guest.waitForTimeout(500);await shot(guest,'record')
  await host.close();await guest.close()
  // ---- Open world for two over the net, then the save picked up alone.
  const lead=await context.newPage(),mate=await context.newPage()

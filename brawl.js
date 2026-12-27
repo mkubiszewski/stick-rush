@@ -29,8 +29,8 @@ const Brawl=(()=>{
  function create({roster,arena=-1,mode='mix',goal=5,seed=1,world=null,grade='normal'}){
   const s={v:1,seed:seed>>>0,tick:0,phase:'intro',wait:0,mode,goal,round:0,wave:0,map:-1,last:[],kind:'ko',special:'',twist:'',gift:'',
    time:0,blocks:[],players:[],pads:{},shots:[],items:[],fx:[],serial:0,freeze:0,flood:0,drop:0,ball:null,crown:null,bomb:null,
-   picks:[],won:[],reserve:0,next:10,ready:[],walls:[2,2],scene:null,shift:null,stay:0,only:arena,clash:-999,grade,world:null,saga:null,talk:null,menu:null,ending:'',
-   roster:roster.map((r,id)=>({id,name:r.name,bot:!!r.bot,level:r.level??1,fighter:gear.fighters[r.fighter]?r.fighter:0,wins:0,cards:[...r.cards||[]],rage:0,
+   picks:[],won:[],reserve:0,next:10,ready:[],walls:[2,2],scene:null,shift:null,stay:0,only:arena,ask:-1,clash:-999,grade,world:null,saga:null,talk:null,menu:null,ending:'',
+   roster:roster.map((r,id)=>({id,name:r.name,bot:!!r.bot,level:r.level??1,fighter:gear.fighters[r.fighter]?r.fighter:0,wear:r.wear||[0,0,0],wins:0,cards:[...r.cards||[]],rage:0,
     tally:{dmg:0,kills:0,falls:0,parry:0,combo:0,throws:0,shots:0,goals:0}}))}
   for(const r of s.roster)s.pads[r.id]={b:0,tap:0,a:null}
   if(saga(s)){s.world=world?JSON.parse(JSON.stringify(world)):rules.fresh()}
@@ -48,6 +48,8 @@ const Brawl=(()=>{
   if(s.kind==='ball')return arenas.pitch
   if(saga(s))return rules.map(s)
   if(s.only>=0&&['duel','lab'].includes(s.mode))return s.only
+  // The loser of the last match may have asked for a place.
+  if(s.ask>=0){const map=s.ask;s.ask=-1;s.stay=2;s.last.push(map);return map}
   // Three rounds in one place, so there is time to learn it.
   if(s.stay>0&&s.last.length){s.stay--;return s.last.at(-1)}
   s.stay=s.mode==='coop'?1:2
@@ -94,7 +96,7 @@ const Brawl=(()=>{
  function team(s,i){return s.kind==='wave'||saga(s)?0:s.kind==='ball'?i%2:i}
  function statsOf(s,r){
   const st=gear.stats(r.cards,s.kind==='wave'||saga(s)?[]:s.roster.filter(o=>o.id!==r.id).flatMap(o=>o.cards),saga(s)?0:r.fighter)
-  if(saga(s))st.hp+=s.world.hp
+  if(saga(s)){st.hp+=s.world.hp;rules.wear(s,st)}
   return st
  }
  // Snapshot for the network: short numbers, and nothing the guest can derive itself.
@@ -219,6 +221,11 @@ const Brawl=(()=>{
  function rematch(s){
   if(s.wait>0){s.wait--;for(const id in s.pads)s.pads[id].tap=0;return}
   for(const r of s.roster)if(r.bot||s.pads[r.id].tap&(HIT|JUMP))again(s,r.id)
+ }
+ // The one who lost the match names the arena of the next one.
+ function place0(s,id,n){
+  const map=arenas.maps[n],low=min(...s.roster.map(r=>r.wins))
+  if(s.phase==='end'&&s.mode==='duel'&&s.only<0&&map?.arena&&s.roster[id]?.wins===low)s.ask=s.ask===n?-1:n
  }
  function again(s,id){
   if(s.phase!=='end'||s.wait>0||!s.roster[id])return
@@ -1353,6 +1360,6 @@ const Brawl=(()=>{
   else if(!bots.length&&s.reserve<=0)win(s,alive.map(p=>p.id))
  }
  function plug(make){rules=make({offer,statsOf,finale,blocksOf:s=>arenas.maps[s.map].solids.map(q=>q[4]===B?28:q[4]===C?38:1),rnd,emit,person,body,begin,shoot,hurt,perish,win,shatter,boom,kindAt:i=>world.find(q=>q.i===i)?.t})}
- return {plug,bits,limit,create,step,pack,unpack,card,again,solids,saws,lava,chest,get,deal}
+ return {plug,bits,limit,create,step,pack,unpack,card,again,ask:place0,solids,saws,lava,chest,get,deal}
 })()
 if(typeof module!=='undefined')module.exports=Brawl

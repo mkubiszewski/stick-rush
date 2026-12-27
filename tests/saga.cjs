@@ -5,7 +5,7 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
 if(process.argv[2])walk()
 else{rules();both()}
 function both(){
- for(const a of [['1','1','1'],['2','8','0','easy']])spawn(process.execPath,[__filename,...a],{stdio:'inherit'}).on('exit',c=>{if(c)process.exitCode=1})
+ for(const a of [['1','1','1'],['2','8','0','easy'],['1','5','2','easy','','all']])spawn(process.execPath,[__filename,...a],{stdio:'inherit'}).on('exit',c=>{if(c)process.exitCode=1})
 }
 function rules(){
  const B=require('../brawl.js'),G=require('../saga.js'),D=G.data,L=G.story.lines
@@ -16,7 +16,7 @@ function rules(){
   for(const z of c.zones)for(const k of [z.boss,z.half,z.last,z.after,z.say,z.prize])assert.ok(!k||L[k],id+' '+k)
  }
  for(const list of Object.values(L))for(const l of list){
-  assert.ok(l[0]==='ask'||G.story.people[l[0]]||['set','coins','xp','hp','heal','pay','shop','do','go','end'].includes(l[0]),l[0])
+  assert.ok(l[0]==='ask'||G.story.people[l[0]]||['set','coins','xp','hp','heal','pay','shop','do','go','end','relic','take','stamp'].includes(l[0]),l[0])
   if(l[0]==='ask')for(const o of l.slice(1))assert.ok(L[o[1]],o[1])
  }
  const at=(place,x,f={},more={})=>{
@@ -42,6 +42,30 @@ function rules(){
  s=at('twierdza',2500,{'twierdza.0':1,'twierdza.1':1,kat:'dar',sokol:'dar',masz:'dar',kowal:'dar'})
  for(let i=0;i<400&&s.players[0].x<2950;i++)B.step(s,{0:{b:B.bits.RIGHT|(s.players[0].wall===1&&i%12<3?B.bits.JUMP:0)}})
  assert.ok(s.players[0].x>=2950)
+ // The board gives a job, the foe waits in its place, the fight is fenced in and pays once.
+ const M=G.more;for(const j of M.jobs){assert.ok(L['j_'+j.id]&&L['j_'+j.id+'2']&&D.places[j.at],j.id);assert.ok(!j.relic||M.relics[j.relic]);for(const k of j.kinds)assert.ok(D.foes[k].boss)}
+ for(const [k] of M.road)assert.ok(L[k],k)
+ for(const [k,b] of Object.entries(M.barks)){assert.ok(D.foes[k].ally&&M.mates[k]&&b['']);for(const p in b)assert.ok(!p||D.places[p],p)}
+ for(const l of Object.values(L).flat())if(l[0]==='relic')assert.ok(M.relics[l[1]],l[1])
+ s=at('miasto',560,{raidAt:99});tap(s,B.bits.HIT);assert.equal(s.menu.k,'board');G.choose(s,0);assert.equal(s.world.job,'grab')
+ s=at('wzgorze',1700,{},{job:'grab',coins:5});assert.ok(s.players.some(p=>p.job));s.players[0].x=2100;for(let i=0;i<5;i++)B.step(s,{});assert.equal(s.saga.hunt,1);assert.equal(s.talk.key,'j_grab')
+ s.talk=null;s.phase='fight';for(const p of s.players)if(p.job){p.dead=true;p.hp=0}
+ for(let i=0;i<5;i++)B.step(s,{});assert.deepEqual([s.world.job,s.world.f['job.grab'],s.world.coins,s.saga.hunt],['',1,65,0])
+ // Defeat brings the wanted foe back whole.
+ s=at('wzgorze',1700,{},{job:'grab'});s.players[0].x=2100;for(let i=0;i<5;i++)B.step(s,{});s.talk=null;s.phase='fight';s.players.find(p=>p.job).hp=9
+ Object.assign(s.players[0],{hp:0,dead:true});for(let i=0;i<200&&!(s.phase==='fight'&&!s.players[0].dead);i++)B.step(s,{});assert.equal(s.players.filter(p=>p.job).length,1);assert.ok(s.players.find(p=>p.job).hp>200)
+ // Two relics at once, the third pushes out the oldest. A companion joins at the lamp and is not found in the ring.
+ s=at('wzgorze',1250,{kat:'dar'},{relics:['pazur','kiel','owijki'],worn:['pazur','kiel']});assert.equal(s.players[0].st.jumps,3);tap(s,B.bits.HIT)
+ const pick=t=>{for(let i=0;i<14;i++)B.step(s,{});const n=s.menu.items.findIndex(q=>q[0].includes(t));assert.ok(n>=0,t);G.choose(s,n)}
+ pick('Relikwie');pick('Owijki');assert.deepEqual(s.world.worn,['kiel','owijki']);assert.equal(s.players[0].st.jumps,2);pick('Gotowe')
+ tap(s,B.bits.HIT);pick('Towarzysz');pick('Kat');assert.ok(s.players.some(p=>p.kind==='katA'&&p.team===0));G.travel(s,'krag',300);assert.ok(!s.players.some(p=>p.kind==='katA'))
+ // Three bells, one right order.
+ for(const [order,ok] of [[[1,2,3],undefined],[[3,1,2],1]]){
+  s=at('las',2300);for(const n of order){const q=D.places.las.things.find(t=>t.n===n);Object.assign(s.players[0],{x:q.x,y:q.y,vy:0,inv:0});for(let i=0;i<4;i++)B.step(s,{});tap(s,B.bits.HIT,4)}
+  assert.equal(s.world.f.dzwonki,ok,order.join())
+ }
+ // The new way out exists only for those who learned enough.
+ for(const [f,n] of [[{},2],[{prawda:1,medal:3},3]]){s=at('szczyt',300,f);s.talk={key:'c6end',i:0,age:20};s.phase='talk';G.next(s,true);assert.equal(s.menu.items.length,n);assert.ok(s.menu.items.every(q=>q.length===2))}
  // A clean win earns S, a defeat on the way at most B. A second journey keeps the hero. Broken saves are refused.
  for(const [hurt,tries,rank] of [[0,0,'S'],[80,0,'A'],[0,2,'B'],[900,0,'C']]){
   s=at('miasto',100,{prolog:1});s.world.at='pozar';Object.assign(s.saga,{on:true,zone:0,wave:1,pause:2,hurt});s.world.tries=tries;for(const p of s.players)if(p.team)p.dead=true
@@ -65,16 +89,20 @@ function walk(){
  const s=B.create({roster:Array.from({length:n},(_,i)=>({name:'b'+i,bot:true})),mode:'saga',seed,grade,world:process.argv[6]?Saga.again({...Saga.fresh(),lvl:7,hp:60,coins:200}):null}),mem={}
  s.robot=robot;const fl={};let t=0,at='',mx=0,log=[]
  // errands before the finale
- const errands=[['miasto','miko1',1960,w=>!w.f.mikostart],['krag','krag',760,w=>!w.f.medal],['miasto','hana',980,w=>!w.f.kotstart],['miasto','miko',1960,w=>w.f.medal!==2]]
+ const errands=[['miasto','miko1',1960,w=>!w.f.mikostart],['krag','krag',760,w=>!w.f.medal],['miasto','hana',980,w=>!w.f.kotstart],['miasto','miko',1960,w=>!(w.f.medal>1)]]
+ const all=process.argv[7]==='all'
+ if(all)errands.push(['las','',0,w=>!w.f['las.2']],['port','',0,w=>!w.f['port.2']],['miasto','miko',1960,w=>w.f.prawda&&w.f.medal===2],['miasto','board',560,w=>!w.job&&Saga.more.board(w)[0]?.id!=='bez'&&Saga.more.board(w).length>0])
  while(s.phase!=='end'&&Date.now()-T<100000&&t<60*60*70){t++
   const w=s.world;fl[w.at]=w.falls||0;s.robot=s.saga.who==='hana'?0:robot;const lead=s.players.find(o=>!o.dead&&s.roster[o.id])
   if(w.at!==at){at=w.at;log.push(at+'@'+(t/60|0))}
   let tap=0
   if(lead&&s.phase==='fight'){
-   const er=w.f.prolog&&errands.find(e=>e[3](w)),goal=er?er[0]:Saga.story.goals(w)[1]
+   if(all&&w.f.prolog&&!w.job&&w.f['las.2']&&w.f['port.2']){const j=Saga.more.board(w)[0];if(j&&j.id!=='bez'&&w.at==='miasto'&&s.phase==='fight'&&!s.saga.on){w.job=j.id;if(j.at==='miasto')Saga.travel(s,'miasto',700)}}
+   const j=all&&Saga.more.job(w);if(j?.night&&!Saga.dark(w))w.clock=9000
+   const er=w.f.prolog&&(errands.find(e=>e[3](w))||j&&[j.at,'job',j.x]),goal=er?er[0]:Saga.story.goals(w)[1]
    const z=D.places[at].zones.findIndex((z,i)=>!w.f[at+'.'+i])
    if(s.saga.on)s.aim=lead.x+300
-   else if(goal===at)s.aim=er?er[2]:D.places[at].zones[z]?Math.max(lead.x+(lead.x<D.places[at].zones[z].at?300:-300),0):lead.x
+   else if(goal===at)s.aim=er?.[2]?er[2]:D.places[at].zones[z]?Math.max(lead.x+(lead.x<D.places[at].zones[z].at?300:-300),0):lead.x
    else{X=lead.x;const e=hop(at,goal,w);s.aim=e?e.x:lead.x;if(e?.door&&Saga.atHand(s,lead)?.id===e.id)tap=32}
    if(er&&goal===at&&Saga.atHand(s,lead)?.k==='npc'&&at!=='krag')tap=32
   }
@@ -90,5 +118,6 @@ function walk(){
   if(t%97===0){const a=B.pack(s);mx=Math.max(mx,a.length);const u=B.unpack(JSON.parse(a)),r=(k,v)=>typeof v==='number'?Math.round(v*1000)/1000:v
   u.players.forEach((q,i)=>{const p=s.players[i];for(const k of new Set([...Object.keys(p),...Object.keys(q)])){const x=JSON.stringify(p[k],r),y=JSON.stringify(q[k],r);if(x!==y&&s.phase!=='cards'){throw Error('snapshot differs: '+[p.kind,k,x,y])}}})}}
  assert.equal(s.phase,'end');assert.ok(s.ending);assert.ok(mx<12000,'snapshot '+mx)
- console.log(`Przejście OK: gracze ${n}, ziarno ${seed}, ${grade}, ${(t/3600).toFixed(1)} min gry, porażki ${s.world.falls||0}, migawka do ${mx} B`)
+ if(all)assert.ok(s.world.f['las.2']&&s.world.f['port.2']&&s.world.f['job.grab'])
+ console.log(`Przejście OK${all?' (cały świat, zlecenia '+Object.keys(s.world.f).filter(k=>k.startsWith('job.')).length+', koniec '+s.ending+')':''}: gracze ${n}, ziarno ${seed}, ${grade}, ${(t/3600).toFixed(1)} min gry, porażki ${s.world.falls||0}, migawka do ${mx} B`)
 }

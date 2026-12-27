@@ -15,7 +15,7 @@ const BrawlView=(()=>{
   thrown:['oberwał rzutem','złapał. Twarzą.'],grab:['wyrzucony za drzwi'],gust:['odfrunął'],rail:['zdjęty z daleka'],katana:['pokrojony'],hammer:['przybity'],boomer:['wróciło do niego'],
   other:['ma dość','idzie spać','leży i myśli','przegrał z bratem']
  }
- let c,g,W=0,H=0,dpr=1,cam={x:640,y:360,z:.7},shake=0,punch=0,kick=[0,0],lag={},thumb=0,wipe=0,wipeDir=1,ghost=null,parts=[],texts=[],rigs=new Map(),drops=[],seen=0,feed=[],flash=0,round=-1,blood=true,calm=false,ticks=0
+ let c,g,W=0,H=0,dpr=1,cam={x:640,y:360,z:.7},shake=0,punch=0,kick=[0,0],lag={},thumb=0,wipe=0,wipeDir=1,ghost=null,parts=[],texts=[],rigs=new Map(),record='',wears=[],drops=[],seen=0,feed=[],flash=0,round=-1,blood=true,calm=false,ticks=0
 
  function init(canvas,thumbs){thumb=thumbs?1:0;c=canvas;g=c.getContext('2d');calm=matchMedia('(prefers-reduced-motion: reduce)').matches;setCalm(calm)}
  function reset(){parts=[];texts=[];rigs.clear();drops=[];seen=0;feed=[];round=-1;SagaView.clear();Impact.clear()}
@@ -60,6 +60,8 @@ const BrawlView=(()=>{
   coin(s,e){if(e.n)say('+'+e.n+' ◉',e.x,e.y-20,20,'#ffd23f',50)},
   eat(s,e){say('ZDROWIE',e.x,e.y,20,'#8dff9a',46);spark(e.x,e.y,12,'#8dff9a',5,{g:-.05})},
   grow(s,e){say('+'+e.n+' ŻYCIA NA STAŁE',e.x,e.y,22,'#8dff9a',80);ring(e.x,e.y+40,90,'#8dff9a',22)},
+  relic:SagaView.event,done:SagaView.event,bell:SagaView.event,
+  bark(s,e){const [k,at]=e.k.split('|'),t=SagaMore.barks[k][at][e.n],p=Brawl.get(s,e.a);say(t,p?p.x:e.x,p?p.y-p.h-30:e.y,18,SagaData.foes[k].col,210)},
   place:SagaView.event,name:SagaView.event,clear:SagaView.event,
   hit(s,e){
    const red=blood?'#c4102f':'#ffe08a',w=e.w||1,d=e.d||1
@@ -92,6 +94,7 @@ const BrawlView=(()=>{
    const rig=rigs.get(e.a)
    if(rig){rig.dead=1;rig.p.forEach(q=>{q.vx=e.vx*1.15+(random()-.5)*7;q.vy=e.vy-3+(random()-.5)*7});drops.push(rig);rigs.delete(e.a)}
    if(drops.length>7)drops.shift()
+   if(e.b>=0&&e.b<4&&e.b!==e.a)flourish(wears[e.b]?.[1]||0,e.x,e.y)
    spark(e.x,e.y,38,blood?'#c4102f':'#ffd23f',13)
    ring(e.x,e.y,150,cream,22)
    shake=max(shake,14);punch=.05
@@ -140,6 +143,23 @@ const BrawlView=(()=>{
   const n=(4+w*5)*(d*p.f<0?-1:1),low=e.k==='gut'||p.zone==='gut'?-1:1
   ;[0,.7*low,1.7*low,-1.5,-2.2,-1.2,-2,low<0?.5:-.4,-.7,.5,-.6].forEach((v,i)=>r.vel[i]+=v*n)
   r.bounce+=w*.028
+ }
+ // Knock-out looks from the warrior's road. Pictures only.
+ function flourish(k,x,y){
+  const many=(n,f)=>{for(let i=0;i<(calm?n/3:n);i++)parts.push({x,y,vx:(random()-.5)*15,vy:-random()*13-2,r:3+random()*3,life:50+random()*30,g:.3,...f(i)})}
+  if(k===1)many(26,()=>({col:'#ffd23f',r:5}))
+  if(k===2)many(60,i=>({col:['#ff5a3c','#43dcf0','#ffd23f','#b48cff','#8dff9a'][i%5],sq:1,g:.16}))
+  if(k===3)many(34,()=>({col:'#f4f6ff',g:.05,vy:-random()*6,flat:1,life:80}))
+  if(k===4)for(let i=0;i<7;i++)burst(x+(random()-.5)*190,y+(random()-.5)*150,16+random()*26,'#ffd23f')
+  if(k===4)for(let i=0;i<30;i++)parts.push({x,y,vx:cos(i*PI/5)*(i<10?4:i<20?7:10),vy:sin(i*PI/5)*(i<10?4:i<20?7:10),r:i<10?6:4,col:i%2?'#fff8d8':'#ffd23f',life:44,g:0})
+  if(k===5)many(20,()=>({col:'#cfe6ffaa',puff:1,r:12+random()*14,g:-.09,vx:(random()-.5)*4,vy:-random()*4}))
+  if(k===6)for(let j=0;j<3;j++){const u=x+(j-1)*120,v=y-90-j%2*60,c=['#ff5a3c','#ffd23f','#43dcf0'][j];ring(u,v,90,c,26);for(let i=0;i<18;i++)parts.push({x:u,y:v,vx:cos(i*PI/9)*7,vy:sin(i*PI/9)*7,r:3,col:c,life:34,g:.1})}
+ }
+ // Two colours of the trail behind a fist: the wide edge and the hot core.
+ const trails=[null,['#ff6a24','#ffe07a'],['#7fd8ff','#f2fdff'],['#ff9ccf','#ffe3f2'],['#8f7bff','#f4f0ff'],['#e0a800','#fff3b8'],0,['#2a1840','#b48cff']]
+ function dye(r){
+  const k=r.id<4?wears[r.id]?.[0]||0:0
+  return k===6?[`hsl(${ticks*9%360} 95% 62%)`,'#ffffff']:trails[k]||[r.col,'#fffbe8']
  }
  function dust(x,y,n){spark(x,y,n,'#e8d6c077',3,{g:-.02,life:17})}
  // A jagged star drawn for a few frames sells the contact.
@@ -311,7 +331,9 @@ const BrawlView=(()=>{
   const q=r.trail
   if(!q||q.length<2||calm)return
   const n=q.length-1,edge=(i,w)=>{const u=i/n,e=w*u;return [q[i][0]+(q[i][2]-q[i][0])*e,q[i][1]+(q[i][3]-q[i][1])*e]}
-  for(const [w,from,a,col] of [[1,0,.34,r.col],[.62,.25,.55,r.col],[.34,.5,.9,'#fffbe8']]){
+  const [edge0,core]=dye(r)
+  if(!calm&&edge0!==r.col&&ticks%2){const q0=q[n];parts.push({x:q0[0],y:q0[1],vx:(random()-.5)*2,vy:-random()*2,r:2+random()*3,col:edge0,life:16,g:-.02})}
+  for(const [w,from,a,col] of [[1,0,.34,edge0],[.62,.25,.55,edge0],[.34,.5,.9,core]]){
    const s=from*n|0
    g.globalAlpha=a;g.fillStyle=col;g.beginPath();g.moveTo(q[s][0],q[s][1])
    for(let i=s+1;i<=n;i++)g.lineTo(q[i][0],q[i][1])
@@ -319,7 +341,7 @@ const BrawlView=(()=>{
    g.fill()
   }
   // A straight punch sweeps no area, so its path gets a core that swells toward the fist.
-  for(let i=n>>1;i<n;i++){g.globalAlpha=.7*i/n;line('#fffbe8',12*r.k*(i/n)**2,q[i][0],q[i][1],q[i+1][0],q[i+1][1])}
+  for(let i=n>>1;i<n;i++){g.globalAlpha=.7*i/n;line(core,12*r.k*(i/n)**2,q[i][0],q[i][1],q[i+1][0],q[i+1][1])}
   g.globalAlpha=1
  }
  // Townsfolk share the fighters' body and simply breathe.
@@ -522,7 +544,7 @@ const BrawlView=(()=>{
  // The open world: look ahead of the walk, stay inside a locked fight.
  function roam(s,snap){
   if(s.scene)return closeUp(s)
-  const v=s.saga,all=s.players.filter(p=>s.roster[p.id]&&!p.dead),at=all.length?all:s.players.slice(0,1)
+  const v=s.saga.hunt===1?{...s.saga,on:true}:s.saga,all=s.players.filter(p=>s.roster[p.id]&&!p.dead),at=all.length?all:s.players.slice(0,1)
   if(!at.length)return
   const xs=at.map(p=>p.x),spread=max(...xs)-min(...xs),talk=['talk','menu'].includes(s.phase)
   const boss=s.players.some(p=>p.boss&&!p.dead),z0=(talk?1.5:boss?1.16:1.32)*H/720,z=max(W/1500,min(z0,(W-sideways()*.55)/(spread+520)))
@@ -550,7 +572,7 @@ const BrawlView=(()=>{
   cam.z=0
  }
  function update(s){
-  resize();ticks++;looks=s.saga?[]:s.roster.map(r=>Gear.fighters[r.fighter||0].hat)
+  resize();ticks++;looks=s.saga?[]:s.roster.map(r=>Gear.fighters[r.fighter||0].hat);wears=s.roster.map(r=>r.wear||[0,0,0])
   if(round!==s.round){round=s.round;rigs.clear();drops=[];parts=[];texts=[];cam.z=0}
   const world=Brawl.solids(s)
   // Hit stop freezes the simulation, but the blow still reaches full extension.
@@ -567,7 +589,7 @@ const BrawlView=(()=>{
   if(!slow&&!hold)for(const r of drops){bend(r,null,0,world);trail(r)}
   for(const q of parts){q.life-=q.star?1:k;q.x+=q.vx*k;q.y+=q.vy*k;q.vy+=(q.g||0)*k;q.vx*=1-.03*k}
   parts=parts.filter(q=>q.life>0)
-  for(const q of texts){q.life--;q.y-=.8}
+  for(const q of texts){q.life--;q.y-=q.max>200?.12:.8}
   texts=texts.filter(q=>q.life>0)
   for(const q of feed)q.life--
   feed=feed.filter(q=>q.life>0)
@@ -774,10 +796,10 @@ const BrawlView=(()=>{
    g.fillStyle=ink;g.beginPath();g.moveTo(a+skew/2,y-7);g.lineTo(b,y-7);g.lineTo(b,y+h+7);g.lineTo(a-skew/2,y+h+7);g.fill()
    const q=g.createLinearGradient(a,0,i?W:0,0);q.addColorStop(0,colors[i]);q.addColorStop(1,ink);g.fillStyle=q;g.beginPath();g.moveTo(a+skew/2-d*0,y);g.lineTo(b,y);g.lineTo(b,y+h);g.lineTo(a-skew/2,y+h);g.fill()
    g.save();if(i){g.translate(x*2,0);g.scale(-1,1)}g.drawImage(face(i,f.hat),x-size/2,y+h*.04,size,size);g.restore()
-   label(r.name.toUpperCase(),x,y+h*.8,min(36*u,W*.4/max(4,r.name.length)*1.5),cream);label(f.name,x,y+h*.93,18*u,'#ffd691')
+   label(r.name.toUpperCase(),x,y+h*.8,min(36*u,W*.4/max(4,r.name.length)*1.5),cream);const title=Road.looks[2][r.wear?.[2]||0];label(f.name+(r.wear?.[2]?' · '+title[0]:''),x,y+h*.93,min(18,W*.4/u/14)*u,'#ffd691')
    g.restore()
   })
-  g.globalAlpha=1-out;label('VS',W/2,H/2+24*u,(74+60*(1-t))*u,'#ffd23f');label(Arenas.maps[s.map].name+(s.mode==='mix'||s.mode==='ko'?'':' · do '+s.goal+' wygranych'),W/2,y+h+34*u,18*u,cream);g.globalAlpha=1
+  g.globalAlpha=1-out;label('VS',W/2,H/2+24*u,(74+60*(1-t))*u,'#ffd23f');label(Arenas.maps[s.map].name+(s.mode==='mix'||s.mode==='ko'?'':' · do '+s.goal+' wygranych'),W/2,y+h+34*u,18*u,cream);if(record)label(record,W/2,y-20*u,21*u,'#ffd23f');g.globalAlpha=1
  }
  function tug(s,me,u){
   const c=s.scene,a=c.by===0?1:-1,k=max(-1,min(1,c.tug/12))*a,w=min(W*.62,560*u),x=W/2-w/2,y=H*.2,mid=x+w*(.5+k*.5)
@@ -807,5 +829,5 @@ const BrawlView=(()=>{
   const k=p.hp/p.max,t=k>=.995?'PERFEKCYJNIE!':k<.12?'O WŁOS!':''
   if(t)label(t,W/2,H*.36+84*u,34*u,'#ffd23f')
  }
- return {init,reset,consume,update,draw,colors,setBlood:v=>{blood=v},setButtons:v=>{keep=v},setCalm,isCalm:()=>calm,cam:()=>cam}
+ return {setRecord:t=>{record=t},init,reset,consume,update,draw,colors,setBlood:v=>{blood=v},setButtons:v=>{keep=v},setCalm,isCalm:()=>calm,cam:()=>cam}
 })()

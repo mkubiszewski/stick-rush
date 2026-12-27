@@ -12,7 +12,7 @@ const SagaUi=(()=>{
  function sync(s,screen,me,coarse){
   const line=s.talk&&SagaStory.lines[s.talk.key][s.talk.i],m=s.menu
   const on=!screen&&(s.phase==='talk'&&!!line||s.phase==='menu'&&!!m)
-  const now=[on,s.phase==='intro',s.talk?.key,s.talk?.i,m?.k,m?.at,m?.poor,m?.items.length].join()
+  const now=[on,s.phase==='intro',s.talk?.key,s.talk?.i,m?.k,m?.at,m?.poor,m?.items.map(q=>q[0]).join('|')].join()
   if(now!==sig){sig=now;paint(s,on,line,m,coarse)}
   prompt(s,screen,me,coarse)
  }
@@ -28,14 +28,14 @@ const SagaUi=(()=>{
    if(who)SagaView.portrait($('face'),line[0]==='ja'?BrawlView.colors[0]:col,hat)
   }
   if(m){
-   $('askTitle').textContent=m.k==='lamp'?'Latarnia. Dokąd?':m.k==='shop'?(m.poor?'Za mało monet':'Handlarz')+' · masz '+s.world.coins:'Co robisz?'
+   $('askTitle').textContent=m.k==='lamp'?'Latarnia. Dokąd?':m.k==='board'?m.note||'Tablica zleceń':m.k==='relics'?'Relikwie. Nosisz dwie':m.k==='mates'?'Kto idzie z tobą?':m.k==='shop'?(m.poor?'Za mało monet':'Handlarz')+' · masz '+s.world.coins:'Co robisz?'
    $('asks').replaceChildren(...m.items.map((it,i)=>{
     const b=document.createElement('button');b.textContent=it[0];b.classList.toggle('on',i===m.at);b.onclick=()=>answer(i);return b
    }))
    $('asks').children[m.at]?.scrollIntoView({block:'nearest'})
   }
  }
- const words={npc:'Rozmawiaj',shrine:'Przeczytaj',chest:'Otwórz',cat:'Zawołaj',site:'Obejrzyj',lamp:'Odpocznij'}
+ const words={npc:'Rozmawiaj',shrine:'Przeczytaj',chest:'Otwórz',cat:'Zawołaj',site:'Obejrzyj',lamp:'Odpocznij',stone:'Przeczytaj',bell:'Zadzwoń',beacon:'Zapal',board:'Czytaj'}
  function prompt(s,screen,me,coarse){
   const p=Brawl.get(s,me),q=!screen&&s.phase==='fight'&&p&&!p.dead&&Saga.atHand(s,p)
   const t=q?(q.label||words[q.k]):''
@@ -47,11 +47,11 @@ const SagaUi=(()=>{
  function journal(s){
   const w=s.world,box=$('notes'),row=(t,x,done)=>{const p=document.createElement('p'),b=document.createElement('b');b.textContent=(done?'✓ ':'')+t+'. ';p.append(b,x);p.className=done?'done':'';return p}
   box.replaceChildren(row('Cel',SagaStory.goals(w)[0]),...SagaStory.side(w).map(q=>row(q.title,q.done?'Zrobione':q.text,q.done)),
-   ...SagaStory.traces(w).map((t,i)=>row('Trop '+(i+1),t)),row('Oceny walk',['S','A','B','C'].map(k=>k+': '+Object.values(w.rank||{}).filter(r=>r===k).length).join(' · ')),row('Postać',`Poziom ${w.lvl}, doświadczenie ${w.xp}/${Saga.need(w.lvl)}, monety: ${w.coins}`))
+   ...SagaStory.traces(w).map((t,i)=>row('Trop '+(i+1),t)),row('Relikwie',w.relics?.length?w.relics.map(r=>(w.worn.includes(r)?'✓ ':'')+SagaMore.relics[r][0]).join(', ')+` (${w.relics.length} z ${Object.keys(SagaMore.relics).length})`:'Jeszcze żadnej. Szukaj u ludzi i na tablicy zleceń'),row('Zakończenia',(w.ends?.length||0)+' z '+Object.keys(SagaStory.endings).length),row('Oceny walk',['S','A','B','C'].map(k=>k+': '+Object.values(w.rank||{}).filter(r=>r===k).length).join(' · ')),row('Postać',`Poziom ${w.lvl}, doświadczenie ${w.xp}/${Saga.need(w.lvl)}, monety: ${w.coins}`))
   chart($('chart'),w)
  }
- const spots={wzgorze:[250,205],miasto:[470,205],dachy:[470,85],krag:[470,325],ekspres:[690,85],huta:[690,205],przelecz:[250,85],twierdza:[250,325],szczyt:[60,325]}
- const roads=[['wzgorze','miasto'],['miasto','dachy'],['miasto','krag'],['miasto','ekspres'],['miasto','huta'],['wzgorze','przelecz'],['przelecz','twierdza'],['twierdza','szczyt']]
+ const spots={wzgorze:[250,205],miasto:[470,205],dachy:[470,85],krag:[470,325],ekspres:[690,85],huta:[690,205],przelecz:[250,85],twierdza:[250,325],szczyt:[60,325],las:[-15,205],port:[690,325]}
+ const roads=[['wzgorze','miasto'],['miasto','dachy'],['miasto','krag'],['miasto','ekspres'],['miasto','huta'],['wzgorze','przelecz'],['przelecz','twierdza'],['twierdza','szczyt'],['wzgorze','las'],['miasto','port']]
  function chart(c,w){
   const g=c.getContext('2d'),aim=SagaStory.goals(w)[1],known=k=>k===w.at||w.f['seen.'+k]||w.lit.includes(k)||['wzgorze','miasto'].includes(k)
   g.clearRect(0,0,c.width,c.height);g.save();g.translate(120,0);g.lineCap='round'

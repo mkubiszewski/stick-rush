@@ -1,7 +1,7 @@
 // A small live score: drums, bass and a plucked line, thicker in a fight and heavier against a boss.
 const SagaMusic=(()=>{
  let ctx,out,noise,at=0,step=0,level=0,want=0,playing=false,loud=-1
- const roots={wzgorze:50,pozar:46,miasto:48,dachy:45,krag:43,ekspres:41,huta:40,przelecz:52,twierdza:38,szczyt:38}
+ const roots={wzgorze:50,pozar:46,miasto:48,dachy:45,krag:43,ekspres:41,huta:40,przelecz:52,twierdza:38,szczyt:38,las:53,port:42}
  const scale=[0,2,3,7,8,12,14,15],turns=[0,0,-4,-2]
  const hz=n=>440*2**((n-69)/12)
  function start(){
