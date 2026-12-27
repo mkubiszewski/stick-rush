@@ -1,0 +1,71 @@
+// Page elements of the open world: dialogue, choices, the prompt, journal and map.
+const SagaUi=(()=>{
+ const $=id=>document.getElementById(id)
+ let answer=()=>{},sig='',badge=''
+ function init(f){
+  answer=f
+  $('talkbox').onclick=()=>answer(-2)
+  $('scenebox').onclick=e=>{if(e.target===$('scenebox')&&!$('talkbox').hidden)answer(-2)}
+  $('skip').onclick=()=>answer(-3)
+ }
+ function reset(){sig='';badge='';$('badge').hidden=true}
+ function sync(s,screen,me,coarse){
+  const line=s.talk&&SagaStory.lines[s.talk.key][s.talk.i],m=s.menu
+  const on=!screen&&(s.phase==='talk'&&!!line||s.phase==='menu'&&!!m)
+  const now=[on,s.phase==='intro',s.talk?.key,s.talk?.i,m?.k,m?.at,m?.poor,m?.items.length].join()
+  if(now!==sig){sig=now;paint(s,on,line,m,coarse)}
+  prompt(s,screen,me,coarse)
+ }
+ function paint(s,on,line,m,coarse){
+  $('scenebox').hidden=!on
+  if(coarse)$('touch').hidden=on||s.phase==='intro'||$('menuBtn').hidden
+  if(!on)return
+  $('talkbox').hidden=!line;$('askbox').hidden=!m;$('skip').hidden=!line
+  if(line){
+   const names=s.roster.map(r=>r.name),[who,col,hat]=SagaStory.people[line[0]]
+   $('talkbox').className=who?'':'tell';$('talkbox').style.setProperty('--c',col)
+   $('who').textContent=SagaStory.tell(who,names);$('said').textContent=SagaStory.tell(line[1],names)
+   if(who)SagaView.portrait($('face'),line[0]==='ja'?BrawlView.colors[0]:col,hat)
+  }
+  if(m){
+   $('askTitle').textContent=m.k==='lamp'?'Latarnia. Dokąd?':m.k==='shop'?(m.poor?'Za mało monet':'Handlarz')+' · masz '+s.world.coins:'Co robisz?'
+   $('asks').replaceChildren(...m.items.map((it,i)=>{
+    const b=document.createElement('button');b.textContent=it[0];b.classList.toggle('on',i===m.at);b.onclick=()=>answer(i);return b
+   }))
+   $('asks').children[m.at]?.scrollIntoView({block:'nearest'})
+  }
+ }
+ const words={npc:'Rozmawiaj',shrine:'Przeczytaj',chest:'Otwórz',cat:'Zawołaj',site:'Obejrzyj',lamp:'Odpocznij'}
+ function prompt(s,screen,me,coarse){
+  const p=Brawl.get(s,me),q=!screen&&s.phase==='fight'&&p&&!p.dead&&Saga.atHand(s,p)
+  const t=q?(q.label||words[q.k]):''
+  if(t===badge)return
+  badge=t;$('badge').hidden=!t;$('badge').textContent=t&&(coarse?t:'ATAK: '+t)
+  const hit=document.querySelector('[data-b=HIT]')
+  hit.textContent=t&&coarse?'UŻYJ':'ATAK';hit.style.setProperty('--c',t?'#e0a800':'#d8402c')
+ }
+ function journal(s){
+  const w=s.world,box=$('notes'),row=(t,x,done)=>{const p=document.createElement('p'),b=document.createElement('b');b.textContent=(done?'✓ ':'')+t+'. ';p.append(b,x);p.className=done?'done':'';return p}
+  box.replaceChildren(row('Cel',SagaStory.goals(w)[0]),...SagaStory.side(w).map(q=>row(q.title,q.done?'Zrobione':q.text,q.done)),
+   ...SagaStory.traces(w).map((t,i)=>row('Trop '+(i+1),t)),row('Postać',`Poziom ${w.lvl}, doświadczenie ${w.xp}/${Saga.need(w.lvl)}, monety: ${w.coins}`))
+  chart($('chart'),w)
+ }
+ const spots={wzgorze:[250,205],miasto:[470,205],dachy:[470,85],krag:[470,325],ekspres:[690,85],huta:[690,205],przelecz:[250,85],twierdza:[250,325],szczyt:[60,325]}
+ const roads=[['wzgorze','miasto'],['miasto','dachy'],['miasto','krag'],['miasto','ekspres'],['miasto','huta'],['wzgorze','przelecz'],['przelecz','twierdza'],['twierdza','szczyt']]
+ function chart(c,w){
+  const g=c.getContext('2d'),aim=SagaStory.goals(w)[1],known=k=>k===w.at||w.f['seen.'+k]||w.lit.includes(k)||['wzgorze','miasto'].includes(k)
+  g.clearRect(0,0,c.width,c.height);g.save();g.translate(120,0);g.lineCap='round'
+  for(const [a,b] of roads){g.strokeStyle=known(a)&&known(b)?'#fff0c4':'#5b4668';g.lineWidth=5;g.setLineDash(known(b)?[]:[4,14]);g.beginPath()
+   if(a==='przelecz'){g.moveTo(...spots[a]);g.bezierCurveTo(90,85,90,325,...spots[b])}else{g.moveTo(...spots[a]);g.lineTo(...spots[b])}g.stroke()}
+  g.setLineDash([])
+  for(const [k,[x,y]] of Object.entries(spots)){
+   const here=k===w.at,on=known(k)
+   g.fillStyle=here?'#ff5a3c':on?'#ffd23f':'#5b4668';g.beginPath();g.arc(x,y,here?22:16,0,7);g.fill()
+   if(k===aim){g.strokeStyle='#fff';g.lineWidth=4;g.beginPath();g.arc(x,y,31,0,7);g.stroke()}
+   g.fillStyle='#fff0c4';g.font='800 24px system-ui';g.textAlign='center';g.fillText(on||k===aim?SagaData.places[k].name:'?',x,y+(y>300?62:-34))
+   if(w.lit.includes(k)){g.font='22px system-ui';g.fillText('🏮',x+34,y+8)}
+  }
+  g.restore()
+ }
+ return {init,reset,sync,journal}
+})()

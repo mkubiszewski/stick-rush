@@ -1,0 +1,84 @@
+// Robots walk the whole open world, talk to people and reach an ending. Keys only, no story text.
+// node tests/saga.cjs            rules, then two walks side by side
+// node tests/saga.cjs 2 3 0 hard one walk: players, seed, answer to every choice, difficulty
+const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
+if(process.argv[2])walk()
+else{rules();both()}
+function both(){
+ for(const a of [['1','1','1'],['2','8','0','easy']])spawn(process.execPath,[__filename,...a],{stdio:'inherit'}).on('exit',c=>{if(c)process.exitCode=1})
+}
+function rules(){
+ const B=require('../brawl.js'),G=require('../saga.js'),D=G.data,L=G.story.lines
+ // Every road leads somewhere, every scene and choice exists.
+ for(const [id,c] of Object.entries(D.places)){
+  assert.ok(D.spots[id]>0)
+  for(const e of [...c.exits,...(c.things||[]).filter(q=>q.k==='door')])assert.ok(D.places[e.to]&&e.tx>=0&&e.tx<=D.places[e.to].w,id+' '+e.to)
+  for(const z of c.zones)for(const k of [z.boss,z.half,z.last,z.after,z.say,z.prize])assert.ok(!k||L[k],id+' '+k)
+ }
+ for(const list of Object.values(L))for(const l of list){
+  assert.ok(l[0]==='ask'||G.story.people[l[0]]||['set','coins','xp','hp','heal','pay','shop','do','go','end'].includes(l[0]),l[0])
+  if(l[0]==='ask')for(const o of l.slice(1))assert.ok(L[o[1]],o[1])
+ }
+ const at=(place,x,f={},more={})=>{
+  const s=B.create({roster:[{name:'a'}],mode:'saga',seed:3,world:{...G.fresh(),at:place,x,f:{prolog:1,'seen.pozar':1,['seen.'+place]:1,...f},...more}})
+  s.wait=1;for(let i=0;i<70;i++)B.step(s,{0:{b:0}})
+  return s
+ }
+ const tap=(s,b,n=40)=>{B.step(s,{0:{b}});for(let i=0;i<n;i++)B.step(s,{0:{b:0}})}
+ // Signpost at the edge, and a gate which stays shut without the clues.
+ let s=at('wzgorze',2840);for(let i=0;i<40;i++)B.step(s,{0:{b:B.bits.RIGHT}});assert.equal(s.world.at,'miasto')
+ s=at('przelecz',6200,{'przelecz.0':1,'przelecz.1':1,'przelecz.2':1});for(let i=0;i<60;i++)B.step(s,{0:{b:B.bits.RIGHT}});assert.equal(s.world.at,'przelecz');assert.equal(s.talk.key,'zamknieta')
+ // The lamp heals, remembers itself and opens the travel list.
+ s=at('wzgorze',1250,{},{lit:['miasto']});s.players[0].hp=50;tap(s,B.bits.HIT)
+ assert.equal(s.phase,'menu');assert.equal(s.players[0].hp,s.players[0].max);assert.ok(s.world.lit.includes('wzgorze'))
+ G.choose(s,1);assert.equal(s.world.at,'miasto')
+ // Buying needs money.
+ s=at('miasto',2750,{raidAt:99});tap(s,B.bits.HIT);while(s.phase==='talk')tap(s,B.bits.HIT,12)
+ assert.equal(s.menu.k,'shop');G.choose(s,2);assert.equal(s.world.hp,0);s.world.coins=60;for(let i=0;i<20;i++)B.step(s,{0:{b:0}});G.choose(s,2);assert.equal(s.world.hp,20);assert.equal(s.world.coins,10)
+ // A save survives a round trip through text.
+ const w=JSON.parse(JSON.stringify(s.world)),again=B.create({roster:[{name:'a'}],mode:'saga',seed:1,world:w})
+ assert.equal(again.world.at,'miasto');assert.equal(again.players[0].max,s.players[0].max)
+ // Companions never block the way.
+ s=at('twierdza',2500,{'twierdza.0':1,'twierdza.1':1,kat:'dar',sokol:'dar',masz:'dar',kowal:'dar'})
+ for(let i=0;i<400&&s.players[0].x<2950;i++)B.step(s,{0:{b:B.bits.RIGHT|(s.players[0].wall===1&&i%12<3?B.bits.JUMP:0)}})
+ assert.ok(s.players[0].x>=2950)
+ console.log('Zasady świata OK')
+}
+function walk(){
+ const R='../',B=require(R+'brawl.js'),Saga=require(R+'saga.js'),Bot=require(R+'brawl-bot.js'),D=Saga.data
+ const n=+process.argv[2]||1,seed=+process.argv[3]||1,robot=+process.argv[4]||0,grade=process.argv[5]||'normal',T=Date.now()
+ const ways=(at,w)=>{const c=D.places[at];return c.exits.filter(e=>!e.need||e.need(w)).map(e=>({to:e.to,x:e.x?e.x-20:20})).concat((c.things||[]).filter(q=>q.k==='door'&&(!q.when||q.when(w))).map(q=>({to:q.to,x:q.x,door:1,id:q.id})))}
+ let D0=seed;const dice=()=>(D0=D0*16807%2147483647)/2147483647
+ let X=0
+ function hop(at,goal,w){const from={[at]:null},q=[at];while(q.length){const a=q.shift();if(a===goal)break;for(const e of ways(a,w).sort((x,y)=>a===at?Math.abs(x.x-X)-Math.abs(y.x-X):0))if(!(e.to in from)){from[e.to]=[a,e];q.push(e.to)}}
+  let c=goal,e=null;while(from[c]){e=from[c][1];c=from[c][0]}return e}
+ const s=B.create({roster:Array.from({length:n},(_,i)=>({name:'b'+i,bot:true})),mode:'saga',seed,grade}),mem={}
+ s.robot=robot;const fl={};let t=0,at='',mx=0,log=[]
+ // errands before the finale
+ const errands=[['miasto','miko1',1960,w=>!w.f.mikostart],['krag','krag',760,w=>!w.f.medal],['miasto','hana',980,w=>!w.f.kotstart],['miasto','miko',1960,w=>w.f.medal!==2]]
+ while(s.phase!=='end'&&Date.now()-T<100000&&t<60*60*70){t++
+  const w=s.world;fl[w.at]=w.falls||0;s.robot=s.saga.who==='hana'?0:robot;const lead=s.players.find(o=>!o.dead&&s.roster[o.id])
+  if(w.at!==at){at=w.at;log.push(at+'@'+(t/60|0))}
+  let tap=0
+  if(lead&&s.phase==='fight'){
+   const er=w.f.prolog&&errands.find(e=>e[3](w)),goal=er?er[0]:Saga.story.goals(w)[1]
+   const z=D.places[at].zones.findIndex((z,i)=>!w.f[at+'.'+i])
+   if(s.saga.on)s.aim=lead.x+300
+   else if(goal===at)s.aim=er?er[2]:D.places[at].zones[z]?Math.max(lead.x+(lead.x<D.places[at].zones[z].at?300:-300),0):lead.x
+   else{X=lead.x;const e=hop(at,goal,w);s.aim=e?e.x:lead.x;if(e?.door&&Saga.atHand(s,lead)?.id===e.id)tap=32}
+   if(er&&goal===at&&Saga.atHand(s,lead)?.k==='npc'&&at!=='krag')tap=32
+  }
+  const i={};for(let k=0;k<n;k++){i[k]=Bot.think(s,k,mem[k]??={},2);const p=B.get(s,k);if(p&&s.saga.haz.some(h=>h.dmg&&h.age>h.warn-14&&Math.abs(h.x-p.x)<90)&&dice()<.5)i[k].b|=16
+   const near=s.players.some(o=>o.team===1&&!o.dead&&Math.abs(o.x-p?.x)<260&&Math.abs(o.y-p.y)<120)
+   if(p&&!s.saga.on&&!near&&s.phase==='fight'&&(!lead||k===lead.id||Math.abs(lead.x-p.x)>90)){const to=k===lead?.id?s.aim:lead.x,d=Math.sign(to-p.x),m2=mem['w'+k]??={},ahead=Saga.floorAt(s,p.x+d*34);let b=Math.abs(to-p.x)<14?0:d>0?2:1
+    const lava=x=>B.solids(s).some(q=>q.t===7&&x>q.x&&x<q.x+q.w)&&!B.solids(s).some(q=>q.t===0&&x>q.x&&x<q.x+q.w&&q.y>=p.y-30)
+    if(!m2.c&&(p.ground>=0&&(d&&p.wall===d||ahead===null||lava(p.x+d*34)||s.blocks.length&&B.solids(s).some(q=>q.t===2&&Math.abs(q.x+22-p.x-d*60)<40&&q.y<p.y-4&&q.y>p.y-130))||p.ground<0&&p.vy>1&&(Saga.floorAt(s,p.x)===null||lava(p.x)))){b|=16;m2.c=6}else if(m2.c>3){m2.c--;b|=16}else if(m2.c)m2.c--
+    i[k]={b,a:null}}
+   if(tap&&lead&&k===lead.id&&t%6===0)i[k].b=32;else if(tap)i[k].b&=~32}
+  B.step(s,i)
+  for(const p of s.players)if(!Number.isFinite(p.x+p.y+p.vx+p.vy+p.hp))throw Error('NaN '+JSON.stringify(p))
+  if(t%97===0){const a=B.pack(s);mx=Math.max(mx,a.length);const u=B.unpack(JSON.parse(a)),r=(k,v)=>typeof v==='number'?Math.round(v*1000)/1000:v
+  u.players.forEach((q,i)=>{const p=s.players[i];for(const k of new Set([...Object.keys(p),...Object.keys(q)])){const x=JSON.stringify(p[k],r),y=JSON.stringify(q[k],r);if(x!==y&&s.phase!=='cards'){throw Error('snapshot differs: '+[p.kind,k,x,y])}}})}}
+ assert.equal(s.phase,'end');assert.ok(s.ending);assert.ok(mx<12000,'snapshot '+mx)
+ console.log(`Przejście OK: gracze ${n}, ziarno ${seed}, ${grade}, ${(t/3600).toFixed(1)} min gry, porażki ${s.world.falls||0}, migawka do ${mx} B`)
+}

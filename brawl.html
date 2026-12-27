@@ -58,6 +58,16 @@ width:calc(var(--d)*var(--k)*1px);height:calc(var(--d)*var(--k)*1px);background:
 #keys{position:fixed;left:0;right:0;bottom:14px;display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;pointer-events:none;font-size:14px;padding:0 10px}
 #keys[hidden]{display:none}#keys span{background:#170f21d9;border-radius:7px;padding:6px 10px}#keys b{color:var(--c,#ffd23f)}
 #keys.tips{top:104px;bottom:auto;right:auto;flex-direction:column;align-items:flex-start;gap:4px;font-size:13px}#keys.tips span{padding:3px 9px}
+#scenebox{position:fixed;inset:0;z-index:2;background:linear-gradient(#170f2100 45%,#170f21d9);touch-action:manipulation}
+#talkbox{position:absolute;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(94vw,820px);min-height:118px;display:flex;gap:16px;align-items:center;background:#170f21f0;border-radius:12px;padding:12px 44px 12px 16px;border-top:4px solid var(--c)}
+#face,#chart{position:static;inset:auto;height:auto}#face{width:96px;height:96px;flex:none;border-radius:10px;background:#2c1f38}#talkbox b{color:var(--c);font:italic 900 19px system-ui}#talkbox p{margin:3px 0 0;font-size:clamp(16px,2.3vw,21px);line-height:1.35}
+#talkbox.tell #face{display:none}#talkbox.tell p{font-style:italic;color:#e9d9cf}#talkbox i{position:absolute;right:16px;bottom:12px;color:var(--c);font-style:normal;animation:nudge 1s infinite}@keyframes nudge{50%{transform:translateX(5px)}}
+#askbox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,470px);max-height:92vh;overflow:auto;background:#170f21f2;border-radius:12px;padding:16px}#askbox h3{margin:0 0 10px;font-size:19px}#asks{display:grid;gap:8px}#asks button.on{background:#ffd23f}
+#skip{position:absolute;right:max(12px,env(safe-area-inset-right));top:12px;background:#170f21c9;font-size:13px}
+#badge{position:fixed;left:50%;bottom:22%;transform:translateX(-50%);background:#ffd23f;color:#170f21;font-weight:900;border-radius:20px;padding:8px 18px;pointer-events:none;white-space:nowrap}
+#journal canvas{width:100%;max-width:620px;display:block;border-radius:10px;background:#0f0916}#journal p.done{opacity:.55}
+@media(max-height:480px){#talkbox{min-height:88px}#face{width:70px;height:70px}}
+@media(prefers-reduced-motion:reduce){#talkbox i{animation:none}}
 #menuBtn{position:fixed;left:calc(50% - 22px);top:58px;width:44px;opacity:.7;padding:0}
 #note{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#170f21e8;border-radius:8px;padding:10px 18px;text-align:center;pointer-events:none;max-width:92vw}
 #turn{display:none;color:#ffd23f}
@@ -77,11 +87,27 @@ width:calc(var(--d)*var(--k)*1px);height:calc(var(--d)*var(--k)*1px);background:
 </div></div>
 <button id="menuBtn" aria-label="Pauza" hidden>Ⅱ</button>
 
+<div id="scenebox" hidden><div id="talkbox" hidden><canvas id="face" width="150" height="150"></canvas><div><b id="who"></b><p id="said"></p></div><i>▶</i></div>
+<div id="askbox" hidden><h3 id="askTitle"></h3><div id="asks"></div></div><button id="skip">Pomiń scenę</button></div>
+<div id="badge" hidden></div>
+
+<section class="over" id="world" hidden><main>
+<h1>Czerwona <span>szarfa</span></h1>
+<p>Spłonęło dojo. Drzwi były zamknięte od środka. Otwarty świat, własna kolejność, wybory z konsekwencjami.</p>
+<p id="resumeText"></p>
+<button class="main" id="solo">Zacznij historię</button>
+<div class="row"><button id="duo">We dwóch na jednym ekranie</button><button id="duoNet">Z bratem online</button></div>
+<h3>Trudność</h3><div class="row" id="grades"></div>
+<div class="row"><button id="wipe" hidden>Zacznij od nowa</button><button id="toHome">Rozróba i inne tryby</button></div>
+<p><a href="./">Menu gry</a></p>
+</main></section>
+
 <section class="over" id="home"><main>
 <h1>Roz<span>róba</span></h1>
 <p>Sekwencje, rzuty i przebijanie ścian. Przegrany rundy dostaje kartę na zemstę.</p>
 <p id="turn">Obróć telefon poziomo. Będzie wygodniej.</p>
 <div class="row"><input id="myName" aria-label="Twoje imię" placeholder="Twoje imię" maxlength="12" autocomplete="off"></div>
+<button class="main" id="openWorld" style="margin-bottom:7px;background:#ffd23f">Otwarty świat: Czerwona szarfa</button>
 <button class="main" id="local">Gramy na jednym ekranie</button>
 <div class="row"><button id="online">Utwórz pokój online</button></div>
 <form class="row" id="join"><input id="code" aria-label="Kod pokoju" placeholder="Kod pokoju" maxlength="6" autocapitalize="characters" autocomplete="off" required><button>Dołącz</button></form>
@@ -108,9 +134,9 @@ width:calc(var(--d)*var(--k)*1px);height:calc(var(--d)*var(--k)*1px);background:
 <button class="main" id="again">Rewanż</button><div class="row"><button id="toLobby">Zmień ustawienia</button></div></main></section>
 
 <section class="over" id="pause" hidden><main><h2>Pauza</h2><p id="pauseText"></p><button class="main" id="resume">Gramy dalej</button>
-<div class="row"><button id="sound"></button><button id="blood"></button><button id="size">Przyciski</button><button id="quit">Zakończ mecz</button></div><div class="help" id="help2"></div></main></section>
+<div class="row"><button id="sound"></button><button id="blood"></button><button id="size">Przyciski</button><button id="quit">Zakończ mecz</button></div><div id="journal" hidden><canvas id="chart" width="1040" height="420"></canvas><div class="help" id="notes"></div></div><div class="help" id="help2"></div></main></section>
 <div id="keys" hidden></div>
 <div id="note" role="status" hidden></div>
-<script src="brawl-gear.js"></script><script src="brawl-maps.js"></script><script src="brawl.js"></script><script src="brawl-bot.js"></script>
-<script src="brawl-pose.js"></script><script src="brawl-decor.js"></script><script src="brawl-view.js"></script><script src="brawl-sound.js"></script><script src="brawl-net.js"></script><script src="brawl-input.js"></script><script src="brawl-app.js"></script>
+<script src="brawl-gear.js"></script><script src="brawl-maps.js"></script><script src="brawl.js"></script><script src="saga-story.js"></script><script src="saga-data.js"></script><script src="saga.js"></script><script src="brawl-bot.js"></script>
+<script src="brawl-pose.js"></script><script src="brawl-decor.js"></script><script src="saga-view.js"></script><script src="brawl-view.js"></script><script src="brawl-sound.js"></script><script src="saga-music.js"></script><script src="saga-ui.js"></script><script src="brawl-net.js"></script><script src="brawl-input.js"></script><script src="brawl-app.js"></script>
 </html>

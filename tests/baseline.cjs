@@ -53,7 +53,7 @@ async function smoke(page) {
   await page.waitForFunction(() => mode === 'lost')
   await enter(page)
   for (const [button,condition] of [['legacy','duel'],['labEntry','!!lab'],['daily','!!pathRun.daily']]) {
-    await page.goto('/')
+    await page.goto('/?klasyka=1')
     await page.tap('#'+button)
     await page.waitForFunction(condition)
   }
@@ -86,7 +86,7 @@ async function run() {
     page.on('response',response => { if (response.status()>=400) errors.push(response.url()) })
     page.on('console',message => { if (message.type()==='error') console.warn(message.text()) })
     await gates(page)
-    await page.goto('/')
+    await page.goto('/?klasyka=1')
     await enter(page)
     await sample(page)
     await smoke(page)

@@ -4,7 +4,7 @@
 
 Po pierwszym pobraniu gra działa offline. Na Androidzie w Chrome wybierz **⋮ → Dodaj do ekranu głównego → Zainstaluj**, a na iPhonie w Safari **Udostępnij → Do ekranu początkowego**.
 
-Bijatyka 2D na telefon i komputer. Budzisz się w mieście, którego nie pamiętasz. Ktoś wie, jak cię stąd wyprowadzić. Osobny tryb Pojedynek pozwala od razu walczyć z Vesperem.
+Bijatyka 2D na telefon i komputer z otwartym światem dla jednej lub dwóch osób. Osobny tryb Pojedynek pozwala od razu walczyć z Vesperem.
 
 ## Uruchomienie lokalne
 
@@ -15,6 +15,18 @@ python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
 Otwórz [localhost:8000](http://127.0.0.1:8000/). Gra nie wymaga instalowania paczek ani kompilacji. Publikuj przez HTTPS wszystkie pliki gry z katalogu głównego, w tym manifest, ikony i `sw.js`. Przy zmianie zasobów zwiększ numer `version` w `sw.js`, żeby odświeżyć kopię offline.
+
+## Otwarty świat · Czerwona szarfa
+
+W menu wybierz **Otwarty świat**. Można grać samemu, we dwóch na jednym ekranie albo online. Po prologu dziewięć miejsc zwiedza się w dowolnej kolejności, z wyjątkiem finału.
+
+- **Atak** (na telefonie **Użyj**) rozmawia, otwiera drzwi i skrzynie, gdy nikt nie walczy obok. Drogowskazy na skraju mapy prowadzą dalej.
+- Latarnia leczy, zmienia porę dnia i pozwala podróżować do innych zapalonych latarni.
+- Pauza pokazuje mapę, cel, zadania poboczne i zebrane tropy.
+- Doświadczenie daje umiejętności na stałe, monety idą na sklep i odbudowę dojo. Decyzje zmieniają późniejsze walki i jedno z czterech zakończeń.
+- Zapis powstaje sam, w tej przeglądarce. Online świat zapisuje się u osoby, która stworzyła pokój.
+
+Testy: `node tests/saga.cjs`. [Budowa](docs/OPEN_WORLD.md). `saga-story.js` zawiera całą fabułę.
 
 ## Rozróba · PvP
 
@@ -39,7 +51,9 @@ Furia działa też po wciśnięciu Ataku i Mocnego naraz. Sekwencje są opisane 
 
 Testy: `node tests/brawl.cjs` i `NODE_PATH=$(npm root -g) node tests/brawl-web.cjs` (wymaga Playwright). [Plan trybu](docs/BRAWL_PLAN.md). Klasyczny pojedynek online jest nadal dostępny z ekranu Rozróby.
 
-## Kampania
+## Poprzednia kampania
+
+Zastąpił ją otwarty świat i nie ma jej już w menu. Silnik nadal napędza Pojedynek, Fight Night i Próbę dnia, a testy uruchamiają go przez `/?klasyka=1`.
 
 Naciśnij **Ruszaj**. Decyzje podejmujesz podczas starcia. Gdy zobaczysz złoty znak », naciśnij **Błysk** (L). Poczekaj na opuszczenie gardy albo użyj **Chwytu** (H), żeby rozbroić przeciwnika. Atak (J) pozwala skontrować. Boss wymaga kilku parad. Możesz również przechwycić kamień przed trafieniem.
 

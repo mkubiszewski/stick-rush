@@ -9,7 +9,7 @@ const colors=BrawlView.colors,TICK=1000/60
 const coarse=matchMedia('(pointer:coarse)').matches
 const devices={me:coarse?'Ten telefon':'Mysz + klawiatura lub pad',kb1:'Klawiatura: WASD + F G H R',kb2:'Klawiatura: strzałki + K L ; O',pad0:'Pad 1',pad1:'Pad 2',pad2:'Pad 3',pad3:'Pad 4',
  bot0:'Bot: spokojny',bot1:'Bot: normalny',bot2:'Bot: wredny',bot3:'Manekin (stoi)'}
-const modes={duel:['Bijatyka','Duże areny ze ścianami, kombosy i mało broni. Nie ma gdzie spaść.'],lab:['Trening','Bez końca i bez wyniku. Życie samo wraca, Furia szybko się ładuje.'],mix:['Miks','Broń i łagodne mapy. Co trzecia runda to bomba, korona albo mecz piłki.'],ko:['Szaleństwo','Trudne mapy, pułapki i dużo broni.'],coop:['Razem na boty','Gracie w jednej drużynie. Co piąta fala to szef.']}
+const modes={duel:['Bijatyka','Duże areny ze ścianami, kombosy i mało broni. Nie ma gdzie spaść.'],lab:['Trening','Bez końca i bez wyniku. Życie samo wraca, Furia szybko się ładuje.'],mix:['Miks','Broń i łagodne mapy. Co trzecia runda to bomba, korona albo mecz piłki.'],ko:['Szaleństwo','Trudne mapy, pułapki i dużo broni.'],saga:['Świat','Otwarty świat z fabułą.'],coop:['Razem na boty','Gracie w jednej drużynie. Co piąta fala to szef.']}
 let screen='home',s=null,me=0,role='',seats=[],mode=store.get('style','duel'),goal=store.get('goal',5),paused=false,why='',minds={}
 let room='',lobby=null,signature='',counted=false,blood=true
 try{blood=localStorage.rushRed!=='off'}catch{}
@@ -24,22 +24,26 @@ function clean(n){return String(n??'').replace(/\s+/g,' ').trim().slice(0,12)||'
 function note(t,ms=2600){$('note').textContent=t;$('note').hidden=!t;clearTimeout(note.t);if(t&&ms)note.t=setTimeout(()=>{$('note').hidden=true},ms)}
 function show(id){
  screen=id
- for(const n of ['home','lobby','cards','end','pause'])$(n).hidden=n!==id
+ for(const n of ['world','home','lobby','cards','end','pause'])$(n).hidden=n!==id
  $('menuBtn').hidden=!!id
  $('touch').hidden=!!id||!coarse
+ $('scenebox').hidden=true;SagaUi.reset()
  if(id)Pads.clear()
 }
 
 // ---- Lobby
 const human=q=>!q.dev.startsWith('bot')&&q.dev!=='net'
-function openLobby(online){
+function openLobby(online,story){
+ mode=story?'saga':mode==='saga'?store.get('style','duel'):mode
  BrawlSound.unlock()
  const name=clean($('myName').value||store.get('name','')||'Brat 1')
  store.set('name',name)
  role='host';me=0;s=null;paused=false
  seats=online||coarse?[{name,dev:'me'}]:[{name,dev:'kb1'},{name:store.get('second','Brat 2'),dev:'kb2'}]
- if(coarse&&!online)seats.push({name:'Robot',dev:'bot1'})
- adoptPads()
+ if(story==='solo')seats=[{name,dev:'me'}]
+ if(coarse&&!online&&!story)seats.push({name:'Robot',dev:'bot1'})
+ if(story!=='solo')adoptPads()
+ if(story==='solo')return begin()
  show('lobby')
  if(online)openRoom()
  renderLobby()
@@ -73,10 +77,13 @@ function renderLobby(){
  $('addMan').disabled=$('addBot').disabled=seats.length>3
  const m=guest?lobby?.mode||'mix':mode
  $('modeText').textContent=modes[m][1]
- chips('modes',Object.entries(modes).map(([k,v])=>[k,v[0]]),mode,v=>{mode=v;store.set('style',v)})
+ chips('modes',Object.entries(modes).filter(m=>m[0]!=='saga').map(([k,v])=>[k,v[0]]),mode,v=>{mode=v;store.set('style',v)})
  chips('goals',[[3,'3'],[5,'5'],[8,'8'],[12,'12']],goal,v=>{goal=v;store.set('goal',v)})
  $('goalBox').hidden=mode==='coop'||mode==='lab'
- $('start').disabled=!['coop','lab'].includes(mode)&&seats.length<2
+ $('options').hidden=guest||mode==='saga';$('help').hidden=mode==='saga'
+ if(mode==='saga'&&seats.length>2&&!guest)seats.length=2
+ $('addMan').disabled=$('addBot').disabled=seats.length>(mode==='saga'?1:3)
+ $('start').disabled=!['coop','lab','saga'].includes(mode)&&seats.length<2
  $('start').textContent=$('start').disabled?'Czekamy na drugiego gracza':'Start'
  if(guest)$('modeText').textContent='Gospodarz ustawia zasady i zaczyna.'
  if(!guest)for(const l of BrawlNet.links())tellLobby(l)
@@ -127,16 +134,19 @@ $('copy').onclick=async()=>{
 }
 $('share').onclick=()=>navigator.share({title:'Rozróba',url:link()}).catch(()=>{})
 function goHome(error=''){
+ const tale=mode==='saga'
  BrawlNet.close();room='';role='';s=null;lobby=null;paused=false;rejoin=0;seats=[]
- signature='';BrawlView.reset();demo=makeDemo();demoMinds={};BrawlSound.tune(false)
- $('error').textContent=error;note('');show('home')
+ signature='';BrawlView.reset();demo=makeDemo();demoMinds={};BrawlSound.tune(false);SagaMusic.stop()
+ $('error').textContent=error;note('');if(tale&&!error)openWorld();else show('home')
 }
 
 // ---- Match on the host
-$('start').onclick=()=>{
+$('start').onclick=begin
+function begin(){
  BrawlSound.unlock()
  if(mode==='lab'&&seats.length<2)seats.push({name:'Manekin',dev:'bot3'})
- s=Brawl.create({roster:seats.map(q=>({name:q.name,bot:q.dev.startsWith('bot'),level:+q.dev[3]||0})),mode,goal,seed:crypto.getRandomValues(new Uint32Array(1))[0]})
+ const kept=mode==='saga'?store.get('world',null):null
+ s=Brawl.create({world:kept?.world,grade:store.get('grade','normal'),roster:seats.map((q,i)=>({name:q.name,cards:kept?.cards?.[i]||kept?.cards?.[0],bot:q.dev.startsWith('bot'),level:+q.dev[3]||0})),mode,goal,seed:crypto.getRandomValues(new Uint32Array(1))[0]})
  Pads.claim(seats.map(q=>q.dev))
  minds={};paused=false;counted=false;signature=''
  for(const q of seats){q.queue=[];q.now={b:0,a:null};q.ack=0;q.last=0}
@@ -148,12 +158,13 @@ $('start').onclick=()=>{
 function inputs(){
  const out={},cam=m=>aimAt(m,s,me<0?0:me)
  seats.forEach((q,i)=>{
-  if(q.dev==='bot3')out[i]={b:0,a:null}
+  if(s.phase==='menu'&&q.dev.startsWith('bot'))out[i]={b:0,a:null}
+  else if(q.dev==='bot3')out[i]={b:0,a:null}
   else if(q.dev.startsWith('bot')||q.gone)out[i]=Bot.think(s,i,minds[i]??={},q.gone?1:+q.dev[3])
   else if(q.dev==='net')out[i]=nextNet(q)
   else out[i]=Pads.read(q.dev,cam)
  })
- for(const p of s.players)if(p.id>9)out[p.id]=Bot.think(s,p.id,minds[p.id]??={},s.wave>11?2:s.wave>4?1:0)
+ if(s.mode!=='saga')for(const p of s.players)if(p.id>9)out[p.id]=Bot.think(s,p.id,minds[p.id]??={},s.wave>11?2:s.wave>4?1:0)
  return out
 }
 function aimAt(m,state,id){
@@ -184,6 +195,7 @@ function guestSays(l,m){
  const i=seats.indexOf(q)
  if(m.k==='i'&&Array.isArray(m.l)&&s)takeInputs(q,m.l)
  else if(m.k==='card'&&s&&m.r===s.round)Brawl.card(s,i,m.n)
+ else if(m.k==='saga'&&s?.saga)answer(m.n)
  else if(m.k==='again'&&s)Brawl.again(s,i)
  else if(m.k==='pause'&&s)setPause(!!m.v,m.v?q.name+' zatrzymuje grę':'')
 }
@@ -199,7 +211,7 @@ function welcome(l,m){
  let q=seats.find(x=>x.key===m.key)
  if(!q&&s)q=seats.find(x=>x.gone)
  if(!q){
-  if(s||seats.length>3){l.send({k:'full'});return}
+  if(s||seats.length>(mode==='saga'?1:3)){l.send({k:'full'});return}
   q={dev:'net'};seats.push(q)
  }
  if(q.link&&q.link!==l)q.link.drop()
@@ -279,6 +291,7 @@ function accept(m){
 }
 // Stops short of deciding a round. Only the host does that.
 function predict(input){
+ s.echo=1
  if(s.phase==='fight')Brawl.step(s,{[me]:input})
 }
 function guestTick(){
@@ -302,7 +315,7 @@ let pauseText=''
 const legend={kb1:'WASD ruch · F atak · G mocny · H unik · R rzut',kb2:'Strzałki ruch · K atak · L mocny · ; unik · O rzut',me:'A D ruch · Spacja skok · J atak · K mocny · L unik · E rzut',pad:'A skok · X atak · Y mocny · B unik'}
 const drills=['A A A','A A M obrotówka','A M A podbródkowy','A M M topór','M wybicie → Unik → A → M meteor','Dół+M → M salto']
 function hints(){
- const lab=s.mode==='lab',on=!screen&&(lab||!coarse&&s.round===1&&(s.phase==='intro'||s.time<420)),box=$('keys'),sig=on&&s.mode+s.round
+ const lab=s.mode==='lab',on=!screen&&(lab||!coarse&&s.round===1&&s.phase!=='talk'&&(s.phase==='intro'||s.time<(s.saga?900:420))),box=$('keys'),sig=on&&s.mode+s.round
  box.hidden=!on
  if(!on||hints.sig===sig)return
  hints.sig=sig;box.className=lab?'tips':''
@@ -321,6 +334,13 @@ function resizeButtons(step=0){
 $('size').onclick=()=>resizeButtons(1)
 addEventListener('resize',()=>resizeButtons())
 resizeButtons()
+// Story answers from a click: -2 turns the page, -3 skips the scene, anything else picks a line of the menu.
+function answer(n){
+ if(role==='guest')return BrawlNet.links()[0]?.send({k:'saga',n})
+ if(n===-2||n===-3)Saga.next(s,n===-3)
+ else if(Number.isInteger(n))Saga.choose(s,n)
+}
+function keep(){if(role==='host'&&s?.saga)store.set('world',{world:s.world,cards:s.roster.map(r=>r.cards)})}
 function setPause(v,text=''){
  paused=v;pauseText=text;why='';snapshot();sync()
 }
@@ -338,6 +358,9 @@ $('again').onclick=()=>{
  seats.forEach((q,i)=>{if(human(q)||q.gone)Brawl.again(s,i)})
 }
 function backToLobby(){
+ // Alone in the open world there is no lobby to go back to.
+ if(mode==='saga'&&seats.length<2){keep();return goHome()}
+ if(mode==='saga')keep()
  s=null;paused=false;signature='';BrawlView.reset()
  seats=seats.filter(q=>!q.gone);tellAll();show('lobby');renderLobby()
 }
@@ -353,7 +376,7 @@ function padPause(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&s&&!paused&&s.phase!=='end')askPause(true)})
 function sync(){
  if(!s)return
- hints()
+ hints();if(s.saga)SagaUi.sync(s,screen,role==='guest'?me:0,coarse)
  $('furyBtn').hidden=!((Brawl.get(s,me<0?0:me)?.rage||0)>=100)
  const page=paused?'pause':s.phase==='cards'&&s.picks.length?'cards':s.phase==='end'&&s.wait<=0?'end':''
  const sig=[page,s.round,pauseText,...s.picks.map(q=>[q.at,q.done,q.age>44]),...s.ready].join()
@@ -362,12 +385,14 @@ function sync(){
  if(screen!==page)show(page)
  if(page==='cards')renderCards()
  if(page==='end')renderEnd()
- if(page==='pause'){$('pauseText').textContent=pauseText;$('quit').textContent=role==='guest'?'Wyjdź z pokoju':'Zakończ mecz'}
+ if(page==='pause'){
+  $('journal').hidden=!s.saga;if(s.saga)SagaUi.journal(s)
+  $('pauseText').textContent=pauseText;$('quit').textContent=role==='guest'?'Wyjdź z pokoju':mode==='saga'?'Zapisz i wyjdź':'Zakończ mecz'}
  if(s.phase==='intro'&&s.round===1)counted=false
 }
 const mine=id=>role==='guest'?id===me:human(seats[id])
 function renderCards(){
- $('cardsTitle').textContent=s.mode==='coop'?'Nagroda za falę':'Karta na zemstę'
+ $('cardsTitle').textContent=s.mode==='saga'?'Nowa umiejętność':s.mode==='coop'?'Nagroda za falę':'Karta na zemstę'
  $('picks').replaceChildren(...s.picks.map(q=>{
   const box=document.createElement('div'),h=document.createElement('h3'),grid=document.createElement('div')
   box.className='pick';box.style.setProperty('--c',colors[q.id]);grid.className='cards'
@@ -377,7 +402,7 @@ function renderCards(){
   return box
  }))
  const own=s.picks.some(q=>mine(q.id)&&q.done<0)
- $('cardsHint').textContent=own?'Lewo / prawo i ATAK. Możesz też kliknąć. Karta zostaje do końca meczu.':s.picks.every(q=>q.done>=0)?'Zaraz gramy…':'Wygrany patrzy i się boi.'
+ $('cardsHint').textContent=own?'Lewo / prawo i ATAK. Możesz też kliknąć. '+(s.mode==='saga'?'Karta zostaje na zawsze.':'Karta zostaje do końca meczu.'):s.picks.every(q=>q.done>=0)?'Zaraz gramy…':'Wygrany patrzy i się boi.'
 }
 function cardButton(q,n,i){
  const b=document.createElement('button'),c=Gear.cards[n]
@@ -411,8 +436,12 @@ function countEvening(champ){
  return Object.entries(ev.wins).sort((a,b)=>b[1]-a[1]).map(([n,v])=>n+': '+v).join('  ·  ')
 }
 function renderEnd(){
- const coop=s.mode==='coop',champ=coop?null:[...s.roster].sort((a,b)=>b.wins-a.wins)[0]
- if(coop){
+ const coop=s.mode==='coop',champ=coop?null:[...s.roster].sort((a,b)=>b.wins-a.wins)[0],tale=s.ending&&SagaStory.endings[s.ending]
+ $('again').hidden=!!tale
+ if(tale){
+  $('endTitle').textContent=tale[0];$('endText').textContent=tale[1]
+  $('evening').textContent=`Zakończenie jedno z ${Object.keys(SagaStory.endings).length}. Świat został zapisany, możesz do niego wrócić.`
+ }else if(coop){
   const best=store.get('wave',0),now=s.wave
   if(now>best)store.set('wave',now)
   $('endTitle').textContent='Padliście na fali '+now
@@ -430,9 +459,11 @@ function renderEnd(){
  }))
  const ready=role==='guest'?s.ready.includes(me):seats.every((q,i)=>!human(q)||s.ready.includes(i))
  $('again').textContent=ready?'Czekamy na drugiego…':'Rewanż';$('again').disabled=ready
- $('toLobby').textContent=role==='guest'?'Wyjdź z pokoju':'Zmień ustawienia'
+ $('toLobby').textContent=role==='guest'?'Wyjdź z pokoju':tale?'Do menu':'Zmień ustawienia'
 }
 function heard(e){
+ if(e.t==='save')return keep()
+ if(e.t==='card'&&s?.saga)setTimeout(keep,900)
  BrawlSound.event(e)
  if(e.t!=='hit'&&e.t!=='ko')return
  if(role==='guest'){if(e.a===me){Pads.rumble('me',e.t==='ko'?1:.5);navigator.vibrate?.(e.t==='ko'?60:e.big?30:10)}}
@@ -472,6 +503,7 @@ function tick(){
   Brawl.step(demo,Object.fromEntries(Object.keys(demo.pads).map(id=>[id,Bot.think(demo,+id,demoMinds[id]??={},2)])))
   BrawlView.consume(demo);BrawlView.update(demo);return
  }
+ if(s.saga)SagaMusic.tick(s,BrawlSound.isOn()&&!paused)
  if(role==='guest')guestTick()
  else{
   hostTick()
@@ -488,9 +520,26 @@ function loop(now){
  BrawlView.draw(smooth(s||demo),s?me:-1,!s)
  requestAnimationFrame(loop)
 }
-BrawlView.init($('scene'),coarse);Pads.setPlaying(()=>!!s&&screen==='')
+SagaUi.init(answer);BrawlView.init($('scene'),coarse);Pads.setPlaying(()=>!!s&&screen==='')
 $('myName').value=store.get('name','')
 labels()
+function openWorld(){
+ const k=store.get('world',null)
+ $('resumeText').textContent=k?`${SagaData.places[k.world.at].name} · poziom ${k.world.lvl} · monety: ${k.world.coins}`:'Nowa historia zaczyna się w płonącym dojo.'
+ $('solo').textContent=k?'Graj dalej':'Zacznij historię';$('wipe').hidden=!k
+ $('grades').replaceChildren(...Object.entries(SagaData.grades).map(([v,g])=>{const b=document.createElement('button');b.textContent=g[0];b.classList.toggle('on',v===store.get('grade','normal'));b.onclick=()=>{store.set('grade',v);openWorld()};return b}))
+ show('world')
+}
+$('solo').onclick=()=>openLobby(false,'solo')
+$('duo').onclick=()=>openLobby(false,'duo')
+$('duoNet').onclick=()=>openLobby(true,'net')
+$('openWorld').onclick=openWorld
+$('toHome').onclick=()=>show('home')
+$('wipe').onclick=()=>{
+ if($('wipe').dataset.sure){store.set('world',null);delete $('wipe').dataset.sure;$('wipe').textContent='Zacznij od nowa';return openWorld()}
+ $('wipe').dataset.sure=1;$('wipe').textContent='Na pewno? Skasuje zapis'
+}
+if(location.search==='?swiat')openWorld()
 const invited=location.hash.slice(1).toUpperCase()
 if(BrawlNet.valid(invited)){$('code').value=invited;history.replaceState(null,'',location.pathname);$('error').textContent='Masz zaproszenie. Wpisz imię i kliknij „Dołącz”.'}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})
