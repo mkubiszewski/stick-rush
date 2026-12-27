@@ -3,9 +3,13 @@ const $=id=>document.getElementById(id)
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const valid=c=>c.length===8&&[...c].every(x=>alphabet.includes(x))
 const room=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>alphabet[n%32]).join('')
-const prefix='sr-duel-v5-'
+const prefix='sr-duel-v6-'
 let s=Ring.create(),me=0,peer,conn,epoch=0,deadline,lastSeen,online=false
 let held=[0,0],taps=[0,0],paused=[false,false],prev='',sound=true
+// Host: queued guest ticks. Guest: own ticks the host has not confirmed yet, as [number, held, taps].
+const AHEAD=30
+let mask=0,tap=0,log=[],seq=0,queue=[],seen=0,ack=0,todo=[],order=0,done=0
+let shot=0,burst=0,fact={},drift=[[0,0],[0,0]]
 const keys=new Map(),buttons=[...document.querySelectorAll('[data-bit]')]
 const hits=[1,2,3].map(i=>new Audio('hit'+i+'.wav'))
 let audio
@@ -39,7 +43,8 @@ function panel(id){
 let clip=[],sampleAt=0,replayAt=null
 function record(now){
  if(!online||s.phase!=='fight'||s.wait||paused.some(Boolean)||now<sampleAt)return
- sampleAt=now+45
+ // 20 samples per second on average, also when fed by 30 Hz snapshots.
+ sampleAt=Math.max(sampleAt,now-25)+50
  clip.push({now,state:JSON.parse(JSON.stringify(s))})
  if(clip.length>61)clip.shift()
 }
@@ -53,7 +58,7 @@ $('review').onclick=()=>{
 }
 $('skip').onclick=()=>{closeClip();panel('pick')}
 function render(now){
- if(replayAt===null)return drawRing(s,now,me,blood)
+ if(replayAt===null)return drawRing(shown(),now,me,blood)
  const t=Math.max(0,now-replayAt)/2
  const frame=clip[Math.floor(t/50)]
  if(!frame){$('skip').click();return drawRing(s,now,me,blood)}
@@ -61,7 +66,9 @@ function render(now){
 }
 function reset(error=''){
  closeClip();clip=[]
- epoch++;clearTimeout(deadline);online=false;lastHit=0;mask=0
+ epoch++;clearTimeout(deadline);online=false;lastHit=0
+ mask=tap=seq=seen=ack=order=done=shot=burst=0
+ log=[];queue=[];todo=[];fact={};drift=[[0,0],[0,0]]
  $('copy').textContent='Kopiuj link'
  conn?.close();peer?.destroy();peer=conn=null
  s=Ring.create();keys.clear();held=[0,0];taps=[0,0];paused=[false,false];prev=''
@@ -82,8 +89,77 @@ function library(){
 function send(msg){
  if(conn?.open)conn.send(msg)
 }
+const jammed=()=>conn?.dataChannel?.bufferedAmount>24000
+const live=()=>s.phase==='fight'&&!paused.some(Boolean)
 function snapshot(){
- if(!me&&online&&!(conn.dataChannel?.bufferedAmount>24000))send({s,paused})
+ if(!me&&online&&!jammed())send({shot:++shot,s,paused,held,taps,ack,done})
+}
+// Outside a fight nothing else repeats the state, so send a few spare copies.
+function announce(){burst=4;snapshot()}
+function halt(){
+ held=[0,0];taps=[0,0];queue=[];ack=seen
+}
+function feed(i,bits,fresh){
+ held[i]=bits;taps[i]|=fresh
+}
+function advance(){
+ const frozen=s.freeze,countdown=s.wait
+ Ring.step(s,held,taps)
+ if(!frozen&&(!countdown||countdown>8))taps=[0,0]
+}
+// Packets overlap and may arrive in any order. Each tick is accepted once.
+function take(list){
+ for(const e of list){
+  if(!Array.isArray(e)||!Number.isInteger(e[0])||e[0]<=seen)continue
+  seen=e[0]
+  if(live())queue.push([seen,e[1]&127,e[2]&127])
+  else ack=seen
+ }
+}
+function pull(){
+ let e
+ // Catch up when late ticks pile up, but a tap always keeps its own tick.
+ do{
+  e=queue.shift()
+  if(!e)return
+  ack=e[0];feed(1,e[1],e[2])
+ }while(!e[2]&&queue.length>3)
+}
+function obey(list){
+ for(const e of list){
+  if(!Array.isArray(e)||e[0]!==done+1)continue
+  done=e[0];command(1,{kind:e[1],n:e[2]})
+ }
+}
+function receive(msg){
+ if(!(msg.shot>shot))return
+ if(!Array.isArray(msg.paused)||msg.s.players?.length!==2)return reset(failure)
+ const old=s.phase==='fight'?shown().players:null
+ shot=msg.shot;s=msg.s;paused=msg.paused;held=msg.held;taps=msg.taps
+ todo=todo.filter(e=>e[0]>msg.done)
+ fact={event:s.event,outro:s.outro,marks:[...s.marks]}
+ record(performance.now())
+ log=live()&&!s.outro?log.filter(e=>e[0]>msg.ack):[]
+ log.slice(0,AHEAD).forEach(predict)
+ drift=s.players.map((p,i)=>offset(old?.[i],p))
+ ui()
+}
+// The end of a round always comes from the host.
+function predict([,bits,fresh]){
+ if(s.outro)return
+ feed(1,bits,fresh);advance()
+}
+function offset(old,p){
+ // A rival who turns around is off by twice the distance run during a round trip.
+ if(!old||Math.hypot(old.x-p.x,old.y-p.y)>320)return [0,0]
+ return [old.x-p.x,old.y-p.y]
+}
+function shown(){
+ if(!me)return s
+ const early=s.outro&&!fact.outro
+ const players=s.players.map((p,i)=>({...p,x:p.x+drift[i][0],y:Math.max(0,p.y+drift[i][1]),
+  hp:early?Math.max(1,p.hp):p.hp}))
+ return early?{...s,players,outro:0,marks:fact.marks}:{...s,players}
 }
 function attach(c,id){
  if(conn||epoch!==id){c.close();return}
@@ -92,16 +168,18 @@ function attach(c,id){
  c.on('open',()=>{
   if(epoch!==id)return
   clearTimeout(deadline);online=true;lastSeen=performance.now()
-  if(!me){ui();snapshot()}else send({ping:true})
+  if(!me){ui();announce()}else send({ping:true})
  })
  c.on('data',msg=>{
   if(epoch!==id||!online||!msg)return
   lastSeen=performance.now()
-  if(me&&msg.s){
-   if(!Array.isArray(msg.paused)||msg.s.players?.length!==2)return reset(failure)
-   s=msg.s;paused=msg.paused;ui()
-  }else if(!me&&msg.ping)snapshot()
-  else if(!me)command(1,msg)
+  if(me){
+   if(msg.s)receive(msg)
+   return
+  }
+  if(Array.isArray(msg.input))take(msg.input)
+  if(Array.isArray(msg.todo))obey(msg.todo)
+  if(msg.ping)snapshot()
  })
  const lost=()=>{if(epoch===id)reset('Rozłączono. Utwórz nowy pokój, żeby zagrać ponownie.')}
  c.on('close',lost);c.on('error',lost)
@@ -128,7 +206,7 @@ async function connect(guest,code){
   peer.on('open',()=>{
    if(id!==epoch||conn)return
    clearTimeout(deadline)
-   if(guest)return attach(peer.connect(prefix+code,{reliable:true,serialization:'json',metadata:{game:prefix}}),id)
+   if(guest)return attach(peer.connect(prefix+code,{reliable:false,serialization:'json',metadata:{game:prefix}}),id)
    $('status').textContent='Kod · '+code
    $('invite').hidden=false
    $('link').value=location.href.split('#')[0]+'#'+code
@@ -157,22 +235,18 @@ if(valid(invite)){
 }
 function command(i,msg){
  const {kind,n}=msg
- if(kind==='input'){
-  if(s.phase==='fight'&&!s.outro&&!paused.some(Boolean)&&Number.isInteger(n)){
-   taps[i]|=(n&127)&~held[i];held[i]=n&127
-  }
-  return
- }
  if(kind==='pause'&&s.phase==='fight'){
-  paused[i]=!!n;held=[0,0];taps=[0,0]
- }else if(['ready','style','stage','rule'].includes(kind))Ring.pick(s,i,kind,n)
- else return
- ui();snapshot()
+  paused[i]=!!n;halt()
+ }else if(['ready','style','stage','rule'].includes(kind)){
+  if(s.phase!=='fight')halt()
+  Ring.pick(s,i,kind,n)
+ }else return
+ ui();announce()
 }
 function act(kind,n){
  if(!online)return
- if(me)send({kind,n})
- else command(0,{kind,n})
+ if(!me)return command(0,{kind,n})
+ todo.push([++order,kind,n]);send({todo})
 }
 function choices(id,items,kind){
  items.forEach(([name],n)=>{
@@ -194,7 +268,7 @@ function ui(){
  if(!page&&s.wait){clip=[];sampleAt=0}
  if(page!=='pick')closeClip()
  if(replayAt===null)panel(page)
- keys.clear();sync()
+ keys.clear();sync();tap=0
  $('tag').textContent='Grasz jako '+color(me)+'  /  Mecze '+s.sets[me]+' – '+s.sets[1-me]
  $('resume').disabled=!paused[me]
  $('resume').textContent=paused[me]?'Wracam do walki':'Czekasz na rywala…'
@@ -222,10 +296,9 @@ function ui(){
  $('ready').disabled=lock
  $('ready').textContent=lock?'Czekasz na rywala…':end?'Rewanż':'Gotowy · do 3 zwycięstw'
 }
-let mask=0
 function sync(){
  const n=[...keys.values()].reduce((a,b)=>a|b,0)
- if(mask!==n){mask=n;act('input',n)}
+ tap|=n&~mask;mask=n
  for(const btn of buttons)btn.classList.toggle('on',!!(n&btn.dataset.bit))
 }
 for(const btn of buttons){
@@ -252,29 +325,49 @@ setInterval(()=>{
   return
  }
  if(performance.now()-lastSeen>18000)return reset(failure)
- send({ping:true})
+ send({ping:true,todo})
  if(!me&&(s.phase!=='fight'||paused.some(Boolean)))snapshot()
 },1500)
 let last=performance.now(),acc=0,frame=0,lastHit=0
+function hostTick(){
+ frame++
+ if(!live()){
+  if(burst&&frame%6===0){burst--;snapshot()}
+  return
+ }
+ feed(0,mask,tap);tap=0
+ pull();advance()
+ if(s.phase!=='fight'){halt();ui();announce()}
+ else if(frame%2===0)snapshot()
+}
+function guestTick(){
+ for(const d of drift)d.forEach((n,i)=>{d[i]=Math.abs(n)<.5?0:n*.82})
+ if(++frame%15===0&&todo.length)send({todo})
+ if(!live()||fact.outro)return
+ const input=[++seq,mask,tap]
+ tap=0;log.push(input)
+ if(log.length>120)log.shift()
+ if(!jammed())send({input:log.slice(-15)})
+ if(log.length<=AHEAD)predict(input)
+}
 function loop(now){
  acc+=Math.min(85,now-last);last=now
  while(acc>=1000/60){
   acc-=1000/60
-  if(me||!online||s.phase!=='fight'||paused.some(Boolean))continue
-  const frozen=s.freeze,countdown=s.wait
-  Ring.step(s,held,taps)
-  if(!frozen&&(!countdown||countdown>8))taps=[0,0]
-  if(s.phase!=='fight'){ui();snapshot()}
-  else if(++frame%2===0)snapshot()
+  if(online)me?guestTick():hostTick()
  }
- if(s.event&&lastHit!==s.event.id){
-  lastHit=s.event.id
-  if(sound){
-   const h=hits[s.event.big?2:lastHit%2];h.playbackRate=s.outro?.68:s.event.big?.84:1;h.currentTime=0;h.play().catch(()=>{})
-  }
-  navigator.vibrate?.(s.outro?[45,32,55]:s.event.big?36:12)
- }
- record(now);render(now)
+ cue(me?fact:s)
+ if(!me)record(now)
+ render(now)
  requestAnimationFrame(loop)
+}
+// Sound and vibration follow confirmed events, once per id.
+function cue({event,outro}){
+ if(!event||event.id<=lastHit)return
+ lastHit=event.id
+ if(sound){
+  const h=hits[event.big?2:lastHit%2];h.playbackRate=outro?.68:event.big?.84:1;h.currentTime=0;h.play().catch(()=>{})
+ }
+ navigator.vibrate?.(outro?[45,32,55]:event.big?36:12)
 }
 requestAnimationFrame(loop)
