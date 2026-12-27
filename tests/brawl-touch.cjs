@@ -15,6 +15,7 @@ async function phone(browser,name,url){
   window.stand=gap=>s.players.forEach((q,i)=>Object.assign(q,{x:560+i*gap,y:580,vx:0,vy:0,f:i?-1:1,inv:0,hp:300,dead:false}))})
  for(let size=0;size<3;size++){
   // Freeze the clock of the fight: only the wiring from finger to bits is measured here.
+  await p.waitForTimeout(160) // the buttons ease into a new size
   const list=await p.evaluate(()=>{window.seen=0;const hold=Pads.read;if(!window.spied){window.spied=1;Pads.read=(...a)=>{const v=hold(...a);window.seen|=v.b;return v}}
    return [...document.querySelectorAll('#acts button')].map(q=>{const r=q.getBoundingClientRect();return [q.dataset.b,r.left,r.top,r.width]})})
   for(const [k,x,y,d] of list){
