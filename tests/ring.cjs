@@ -148,4 +148,45 @@ const trade=start()
 step(trade,[0,0],[8,8]);advance(trade,6)
 assert.equal(trade.marks.length,2)
 assert.deepEqual(trade.marks.map(x=>x[3]),[1,-1])
+
+function parry(id,rule=0){
+ const duel=start(rule)
+ const bits=id?[8,32]:[32,8]
+ step(duel,bits,bits)
+ advance(duel,6,id?[0,32]:[32,0])
+ assert.equal(duel.counter.owner,id)
+ return duel
+}
+for(const id of [0,1]){
+ const toss=parry(id,1),clock=toss.time,fuse=toss.fuse
+ step(toss,[0,0],id?[16,0]:[0,16])
+ assert.equal(toss.counter.action,0)
+ step(toss,[0,0],id?[0,16]:[16,0])
+ advance(toss,12)
+ assert.ok(toss.players[1-id].y>120)
+ advance(toss,12)
+ assert.equal(toss.time,clock)
+ assert.equal(toss.fuse,fuse)
+ assert.equal(toss.counter,null)
+ assert.equal(toss.players[1-id].hp,88)
+ assert.ok(toss.players[0].x>toss.players[1].x)
+ assert.equal(toss.bomb,1-id)
+ const punch=parry(id)
+ step(punch,[0,0],id?[0,8]:[8,0]);advance(punch,9)
+ assert.equal(punch.players[1-id].hp,84)
+ assert.ok(punch.players[0].x<punch.players[1].x)
+}
+const expire=parry(1)
+advance(expire,40)
+assert.equal(expire.counter,null)
+assert.equal(expire.players[0].hp,100)
+const rescue=parry(0,3)
+rescue.players[0].x=52;rescue.players[1].x=112
+step(rescue,[0,0],[16,0]);advance(rescue,95)
+assert.equal(rescue.players[1].out,true)
+assert.equal(rescue.winner,0)
+const knockout=parry(1)
+knockout.players[0].hp=16
+step(knockout,[0,0],[0,8]);advance(knockout,69)
+assert.equal(knockout.winner,1)
 console.log('PvP OK')

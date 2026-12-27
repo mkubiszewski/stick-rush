@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id)
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const valid=c=>c.length===8&&[...c].every(x=>alphabet.includes(x))
 const room=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>alphabet[n%32]).join('')
-const prefix='sr-duel-v4-'
+const prefix='sr-duel-v5-'
 let s=Ring.create(),me=0,peer,conn,epoch=0,deadline,lastSeen,online=false
 let held=[0,0],taps=[0,0],paused=[false,false],prev='',sound=true
 const keys=new Map(),buttons=[...document.querySelectorAll('[data-bit]')]
