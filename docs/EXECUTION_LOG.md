@@ -1,5 +1,11 @@
 # Dziennik produkcji
 
+## 2026-12-27 · P02 · Warianty PvP
+
+Baza `be1cfd5`. Oprócz areny przegrany wybiera zasadę. Pierwsza runda domyślnie z bombą. Oba urządzenia muszą używać wersji protokołu v2. Unik przez rywala, animowane KO, lokalna powtórka do 61 próbek. Symulacja 60 Hz i wysyłka do 30 regularnych stanów/s jak w P01. Cofnięcie przez revert przyrostu.
+
+Chromium, lokalna sygnalizacja i kanał testowy w dwóch kartach. Wybór zasad, trafienie, pauza, trzy skrócone rundy, powtórka, rewanż i rozłączenie OK. Sprawdzono kadrowanie 390×844, 844×390 i 667×375. Składnia, diff, tests/ring.cjs, 144 symulacje kombinacji stylów, aren i zasad oraz tests/arena.html OK. Cache 44 i test miksu z lokalną próbką w miejscu MP3 OK. Brak testu internetowego i fizycznych telefonów.
+
 ## 2026-12-27 · P01 · PvP
 
 Baza `0fac201`. Osobne wejście z menu, zaproszenie linkiem lub kodem. PeerJS Cloud za zgodą użytkownika, biblioteka 1.5.5 z kontrolą integralności ładowana przy łączeniu. Gospodarz symuluje 60 Hz, do 30 regularnych aktualizacji/s. Bez zmian zapisu kampanii. Cofnięcie przez revert przyrostu.

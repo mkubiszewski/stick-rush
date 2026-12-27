@@ -40,13 +40,38 @@ strong{font-size:30px;text-shadow:1px 2px #190f18}
 #pause{pointer-events:auto;font-size:12px;padding:5px 10px}
 @media(max-width:600px){#pad>div{display:grid;grid-template-columns:repeat(2,18vw)}#pad button{width:18vw;height:9vh}#pad button[data-bit="4"]{grid-row:1;grid-column:span 2;justify-self:center}#pad em{display:none}#meters{font-size:11px}}
 @media(max-height:500px){main{padding:0}h1{font-size:38px}h2{font-size:25px}p{margin:5px 0;font-size:13px}button,input,.row>*{padding:8px}#screen{padding-block:7px}#meters i{margin:2px 0;height:8px}#meters i+i{height:3px}}
+#badge{display:table;margin:4px auto;padding:3px 9px;border-radius:4px;background:#1a1025df;font-size:12px;color:#ffe1a0}
+#badge.live{background:#ffcb54;color:#27162b}
+#draft p{font-size:13px;margin:4px 0 11px}
+#draft button{font-size:14px}
+#draft button.on:disabled{opacity:.95}
+#pad button.cool{border-color:#be4055}
+#pad button.cool em{color:#ff887a}
+@media(min-width:630px){
+ #screen:has(#pick:not([hidden])) main{width:min(100%,760px)}
+ #draft{display:grid;grid-template-columns:1fr 1.15fr;column-gap:18px}
+ #special{grid-column:span 2}
+}
+@media(max-height:500px){
+ #draft .row{margin:3px 0}
+ #draft p{margin:2px 0 5px}
+ #draft button{padding:7px 3px;font-size:13px}
+ #pick #score{font-size:12px}
+ #screen:has(#pick:not([hidden])) #tips{display:none}
+ #badge{position:absolute;left:0;top:100%;margin-top:-17px;font-size:11px}
+}
+@media(max-width:405px){#draft button{font-size:12px;padding:12px 3px}}
+#summary{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#summary h2{margin-bottom:5px}
+#review,#skip{font-size:13px;color:#ffdd94;white-space:nowrap;padding:9px}
+#skip{position:fixed;left:50%;bottom:9%;transform:translateX(-50%)}
 </style>
 <canvas id="scene"></canvas>
 <section id="screen"><main>
 <small id="tag">Stick Rush / Pojedynek online</small>
 <div id="home">
 <h1>Brat <span>na brata</span></h1>
-<p>Do trzech wygranych rund. Przegrany wybiera następną arenę. Po rewanżu zostaje wynik meczów.</p>
+<p>Oddaj bombę w ostatniej sekundzie albo wykop brata za burtę. Gracie do trzech wygranych rund. Przegrany ustala zasady następnej.</p>
 <button class="primary" id="host">Utwórz pokój</button>
 <form id="join" class="row"><input id="code" aria-label="Kod pokoju" placeholder="Kod pokoju" maxlength="8" autocapitalize="characters" autocomplete="off" required><button>Dołącz</button></form>
 <p id="error" role="status"></p>
@@ -57,21 +82,23 @@ strong{font-size:30px;text-shadow:1px 2px #190f18}
 <p>Zostaw pokój otwarty. Jeśli wysyłasz link z telefonu, wróć tu po wysłaniu.</p></div>
 <button id="cancel">Wróć</button></div>
 <div id="pick" hidden>
-<h2 id="result"></h2><p id="score"></p>
-<label>Twój styl</label><div class="row" id="styles"></div><p id="skill"></p>
-<label id="who"></label><div class="row" id="stages"></div><p id="rule"></p>
+<div id="summary"><h2 id="result"></h2><button id="review">▶ Powtórka ½×</button></div><p id="score"></p>
+<div id="draft"><div><label>Twój styl</label><div class="row" id="styles"></div><p id="skill"></p>
+</div><div><label id="who"></label><div class="row" id="stages"></div><p id="rule"></p>
+</div><div id="special"><label id="dealer"></label><div class="row" id="rules"></div><p id="desc"></p></div></div>
 <button id="ready" class="primary"></button>
 </div>
 <div id="rest" hidden><h2>Pauza</h2><button class="primary" id="resume">Wracam do walki</button></div>
-<p id="tips">Atak ×3 daje serię. Blok tuż przed ciosem otwiera kontrę. Mocny cios łamie trzymany blok. Przy pełnym złotym pasku odpal Rush.</p>
+<p id="tips"><b>Kierunek + blok</b> to unik przez rywala. Sam blok tuż przed ciosem daje paradę. Atak ×3 to seria. Mocny łamie blok. Złoty pasek ładuje Rush.</p>
 <a href="./">← MENU GRY</a>
 </main></section>
+<button hidden id="skip">Powtórka ½× · Wróć ✕</button>
 <div id="hud" hidden>
 <div id="meters"><div><div></div><i><span></span></i><i><span></span></i></div><strong></strong><div><div></div><i><span></span></i><i><span></span></i></div></div>
-<button id="pause">Ⅱ Pauza</button>
+<button id="pause">Ⅱ Pauza</button><div id="badge"></div>
 </div>
 <div id="pad" hidden>
-<div><button data-bit="1">◀<em>A</em></button><button data-bit="2">▶<em>D</em></button><button data-bit="4">▲<em>W</em></button></div>
+<div><button data-bit="1">◀︎<em>A</em></button><button data-bit="2">▶︎<em>D</em></button><button data-bit="4">▲<em>W</em></button></div>
 <div><button data-bit="32">BLOK<em>L</em></button><button data-bit="64">RUSH<em>U</em></button><button data-bit="16">MOCNY<em>K</em></button><button data-bit="8">ATAK<em>J</em></button></div>
 </div>
 <script src="ring.js"></script><script src="ring-view.js"></script><script src="pvp.js"></script>

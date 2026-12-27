@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id)
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const valid=c=>c.length===8&&[...c].every(x=>alphabet.includes(x))
 const room=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>alphabet[n%32]).join('')
-const prefix='sr-duel-v1-'
+const prefix='sr-duel-v2-'
 let s=Ring.create(),me=0,peer,conn,epoch=0,deadline,lastSeen,online=false
 let held=[0,0],taps=[0,0],paused=[false,false],prev='',sound=true
 const keys=new Map(),buttons=[...document.querySelectorAll('[data-bit]')]
@@ -24,7 +24,32 @@ function panel(id){
  $('hud').hidden=$('pad').hidden=!!id
  $('tips').hidden=id==='lobby'
 }
+// Local, bounded replay. Never sends video or modifies the host simulation.
+let clip=[],sampleAt=0,replayAt=null
+function record(now){
+ if(!online||s.phase!=='fight'||s.wait||paused.some(Boolean)||now<sampleAt)return
+ sampleAt=now+45
+ clip.push({now,state:JSON.parse(JSON.stringify(s))})
+ if(clip.length>61)clip.shift()
+}
+function closeClip(){
+ replayAt=null;$('skip').hidden=true
+}
+$('review').onclick=()=>{
+ if(!clip.length||s.ready[me])return
+ replayAt=performance.now()
+ panel('');$('hud').hidden=$('pad').hidden=true;$('skip').hidden=false
+}
+$('skip').onclick=()=>{closeClip();panel('pick')}
+function render(now){
+ if(replayAt===null)return drawRing(s,now,me)
+ const t=(now-replayAt)/2
+ const frame=clip[Math.floor(t/50)]
+ if(!frame){$('skip').click();return drawRing(s,now,me)}
+ drawRing(frame.state,frame.now,me)
+}
 function reset(error=''){
+ closeClip();clip=[]
  epoch++;clearTimeout(deadline);online=false;lastHit=0;mask=0
  $('copy').textContent='Kopiuj link'
  conn?.close();peer?.destroy();peer=conn=null
@@ -122,14 +147,14 @@ if(valid(invite)){
 function command(i,msg){
  const {kind,n}=msg
  if(kind==='input'){
-  if(s.phase==='fight'&&!paused.some(Boolean)&&Number.isInteger(n)){
+  if(s.phase==='fight'&&!s.outro&&!paused.some(Boolean)&&Number.isInteger(n)){
    taps[i]|=(n&127)&~held[i];held[i]=n&127
   }
   return
  }
  if(kind==='pause'&&s.phase==='fight'){
   paused[i]=!!n;held=[0,0];taps=[0,0]
- }else if(['ready','style','stage'].includes(kind))Ring.pick(s,i,kind,n)
+ }else if(['ready','style','stage','rule'].includes(kind))Ring.pick(s,i,kind,n)
  else return
  ui();snapshot()
 }
@@ -144,6 +169,7 @@ function choices(id,items,kind){
   btn.textContent=name;btn.onclick=()=>act(kind,n);$(id).append(btn)
  })
 }
+choices('rules',Ring.rules,'rule')
 choices('styles',Ring.styles,'style');choices('stages',Ring.stages,'stage')
 $('ready').onclick=()=>{unlock();act('ready')}
 $('pause').onclick=()=>act('pause',1)
@@ -151,22 +177,33 @@ $('resume').onclick=()=>{unlock();act('pause',0)}
 const color=i=>i?'Błękit':'Czerwień'
 function ui(){
  const page=paused.some(Boolean)?'rest':s.phase==='fight'?'':'pick'
- const sig=[page,s.phase,s.round,...s.styles,...s.ready,s.stage,...paused].join('/')
+ const sig=[page,s.phase,s.round,...s.styles,...s.ready,s.stage,s.rule,...paused].join('/')
  if(prev===sig)return
- prev=sig;panel(page);keys.clear();sync()
+ prev=sig
+ if(!page&&s.wait){clip=[];sampleAt=0}
+ if(page!=='pick')closeClip()
+ if(replayAt===null)panel(page)
+ keys.clear();sync()
  $('tag').textContent='Grasz jako '+color(me)+'  /  Mecze '+s.sets[me]+' – '+s.sets[1-me]
  $('resume').disabled=!paused[me]
  $('resume').textContent=paused[me]?'Wracam do walki':'Czekasz na rywala…'
  if(page!=='pick')return
  const end=s.phase==='end',mine=s.chooser===me,lock=s.ready[me]
+ $('review').hidden=lock||clip.length<3
  const won=s.winner===me
  $('result').textContent=s.phase==='pick'?'Wybierz zawodnika':s.winner<0?'Remis':
   (won?'Wygrywasz ':'Przegrywasz ')+(end?'mecz':'rundę')
  $('score').textContent='Rundy '+s.wins[me]+' – '+s.wins[1-me]+'  ·  Rywal '+(s.ready[1-me]?'gotowy':'wybiera styl')
+ if(s.round&&s.phase!=='pick'){
+  const [a,b]=[s.players[me],s.players[1-me]]
+  $('score').textContent+='  ·  Ciosy '+a.hits+' / '+b.hits+'  ·  Parady '+a.parries+' / '+b.parries
+ }
+ $('dealer').textContent=mine?'Ty ustalasz zasady':'Rywal ustala zasady'
+ $('desc').textContent=Ring.rules[s.rule][1]
  $('who').textContent=mine?'Wybierasz arenę':'Arenę wybiera rywal'
- for(const [id,value] of [['styles',s.styles[me]],['stages',s.stage]]){
+ for(const [id,value] of [['styles',s.styles[me]],['stages',s.stage],['rules',s.rule]]){
   Array.from($(id).children).forEach((btn,i)=>{
-   btn.classList.toggle('on',i===value);btn.disabled=lock||(id==='stages'&&!mine)
+   btn.classList.toggle('on',i===value);btn.disabled=lock||(id!=='styles'&&!mine)
   })
  }
  $('skill').textContent=Ring.styles[s.styles[me]][1]
@@ -222,11 +259,11 @@ function loop(now){
  if(s.event&&lastHit!==s.event.id){
   lastHit=s.event.id
   if(sound){
-   const h=hits[lastHit%3];h.currentTime=0;h.play().catch(()=>{})
+   const h=hits[s.event.big?2:lastHit%2];h.currentTime=0;h.play().catch(()=>{})
   }
-  navigator.vibrate?.(16)
+  navigator.vibrate?.(s.event.big?36:12)
  }
- drawRing(s,now,me)
+ record(now);render(now)
  requestAnimationFrame(loop)
 }
 requestAnimationFrame(loop)
