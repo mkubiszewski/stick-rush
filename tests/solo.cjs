@@ -5,7 +5,7 @@ const types={html:'text/html',css:'text/css',js:'text/javascript'}
 const server=http.createServer((q,r)=>{const f=q.url.split('?')[0];fs.readFile(path.join(root,f),(e,b)=>{r.writeHead(e?404:200,{'content-type':types[f.split('.').pop()]||'application/octet-stream'});r.end(b)})})
 const errors=[]
 async function open(browser,url,seed,viewport={width:1000,height:560}){
- const c=await browser.newContext({viewport,serviceWorkers:'block'})
+ const c=await browser.newContext({locale:'pl-PL',viewport,serviceWorkers:'block'})
  if(seed)await c.addInitScript(seed)
  const p=await c.newPage();p.setDefaultTimeout(9000);p.on('pageerror',e=>errors.push(e.stack));await p.goto(url);return p
 }

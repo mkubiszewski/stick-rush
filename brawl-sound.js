@@ -1,6 +1,6 @@
 // Small synthesised effects plus the existing recorded hits and music.
 const BrawlSound=(()=>{
- let ctx,out,noise,hits=[],music,on=true,last={},vol={music:1,fx:1}
+ let ctx,out,noise,hits=[],music,tape,wanted=false,on=true,last={},vol={music:1,fx:1}
  const base=()=>.3*vol.music,loud=()=>on?.8*vol.fx:0
  try{on=localStorage.brawlSound!=='off'}catch{}
  function unlock(){
@@ -12,13 +12,21 @@ const BrawlSound=(()=>{
    const d=noise.getChannelData(0)
    for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1
    for(let i=1;i<4;i++)fetch('hit'+i+'.wav').then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).then(b=>{hits[i-1]=b}).catch(()=>{})
-   music=new Audio('nightfall.mp3');music.loop=true;music.volume=base()
+   band()
   }
   ctx.resume();tune(true)
  }
+ // iOS ignores the volume of an audio element, so the music gets its own gain. The app serves files itself and hands over the whole track.
+ function band(){
+  music=new Audio();music.loop=true;tape=ctx.createGain();tape.gain.value=base()
+  ctx.createMediaElementSource(music).connect(tape).connect(ctx.destination)
+  if(!window.stickHome)music.src='nightfall.mp3'
+  else fetch('nightfall.mp3').then(r=>r.blob()).then(b=>{music.src=URL.createObjectURL(b);tune(wanted)}).catch(()=>{})
+ }
  function tune(play){
+  wanted=play
   if(!music)return
-  if(play&&on)music.play().catch(()=>{})
+  if(play&&on&&music.src)music.play().catch(()=>{})
   else music.pause()
  }
  function toggle(){
@@ -57,7 +65,7 @@ const BrawlSound=(()=>{
   const now=ctx.currentTime
   if(now-boomAt<.25)return
   boomAt=now;wash(5200,1800,.05,.9,.5);tone('square',190,40,.09,.35)
-  if(music){music.volume=base()*.2;setTimeout(()=>{music.volume=base()},300+power*160)}
+  if(music){tape.gain.value=base()*.2;setTimeout(()=>{tape.gain.value=base()},300+power*160)}
   setTimeout(()=>{if(on&&ctx){tone('sine',150,22,.45+power*.2,1.2);wash(240+power*60,35,.4+power*.25,1.2,.4)}},90+power*85)
  }
  const play={
@@ -94,7 +102,7 @@ const BrawlSound=(()=>{
   if(now-(last[e.t]||0)<.03)return
   last[e.t]=now;play[e.t]?.(e)
  }
- function volume(v){Object.assign(vol,v);if(out)out.gain.value=loud();if(music)music.volume=base()}
+ function volume(v){Object.assign(vol,v);if(out)out.gain.value=loud();if(music)tape.gain.value=base()}
  // Phones suspend audio after a call or a trip to another app. The next touch brings it back.
  const wake=()=>{if(!ctx){unlock();return true}if(ctx.state!=='running')ctx.resume();return false}
  return {volume,wake,level:()=>on?vol.music:0,unlock,toggle,event,tune,isOn:()=>on}

@@ -1,7 +1,7 @@
 const prefix = `stick-rush:${self.registration.scope}:`
-const version = prefix + '59'
+const version = prefix + '60'
 const assets = [
-  './', 'brawl.html', 'brawl-gear.js', 'brawl-maps.js', 'brawl.js', 'brawl-bot.js', 'brawl-pose.js', 'brawl-decor.js', 'brawl-impact.js', 'brawl-view.js', 'brawl-sound.js', 'brawl-net.js', 'brawl-input.js', 'brawl-solo.js', 'brawl-app.js', 'peerjs.min.js', 'privacy.html', 'icon-mask.png',
+  './', 'brawl.html', 'lang.js', 'lang-en.js', 'brawl-gear.js', 'brawl-maps.js', 'brawl.js', 'brawl-bot.js', 'brawl-pose.js', 'brawl-decor.js', 'brawl-impact.js', 'brawl-view.js', 'brawl-sound.js', 'brawl-net.js', 'brawl-input.js', 'brawl-solo.js', 'brawl-app.js', 'peerjs.min.js', 'privacy.html', 'icon-mask.png',
   'fonts/OFL.txt', 'look.js', 'look.css', 'brawl.css', 'fonts/marcellus.woff2', 'fonts/marcellus-ext.woff2', 'fonts/barlow-500.woff2', 'fonts/barlow-500-ext.woff2', 'fonts/barlow-700.woff2', 'fonts/barlow-700-ext.woff2',
   'saga-story.js', 'saga-data.js', 'saga-more.js', 'brawl-road.js', 'brawl-replay.js', 'saga.js', 'figure.js', 'saga-paint.js', 'saga-life.js', 'title.js', 'saga-view.js', 'saga-music.js', 'saga-ui.js',
   'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'nightfall.mp3', 'hit1.wav', 'hit2.wav', 'hit3.wav'

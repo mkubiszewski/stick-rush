@@ -4,7 +4,7 @@ const {chromium,devices}=require('playwright'),root=path.join(__dirname,'..'),sh
 const types={html:'text/html',css:'text/css',js:'text/javascript'}
 const server=http.createServer((q,r)=>fs.readFile(path.join(root,q.url.split('?')[0]),(e,b)=>{r.writeHead(e?404:200,{'content-type':types[q.url.split('?')[0].split('.').pop()]||'application/octet-stream'});r.end(b)}))
 async function phone(browser,name,url){
- const c=await browser.newContext({...devices[name],serviceWorkers:'block'}),p=await c.newPage(),errors=[]
+ const c=await browser.newContext({locale:'pl-PL',...devices[name],serviceWorkers:'block'}),p=await c.newPage(),errors=[]
  p.on('pageerror',e=>errors.push(e.message))
  await p.goto(url)
  // Always the same flat arena, a random ledge would decide whether the fury connects.

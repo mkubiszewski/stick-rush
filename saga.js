@@ -287,7 +287,9 @@ const Saga=(()=>{
   if(z.boss){call(s,z,0);if(!told)speak(s,peaceful(s)?'c4peace':z.boss)}
   else if(z.say&&!told)speak(s,z.say)
  }
- function hint(s,key){s.saga.tip=key;s.saga.tipAt=s.saga.time+420}
+ function hint(s,key){s.saga.tip=key;s.saga.tipAt=s.saga.time+(learnt[key]?1500:420)}
+ // These two tips wait until the player has actually done it.
+ const learnt={silk:'snag',whirl:'fling'}
  function call(s,z,n){
   const g=s.saga
   g.wave=n
@@ -699,6 +701,7 @@ const Saga=(()=>{
  // ---- Crates, food and the edges of the locked screen
  function pantry(s){
   const g=s.saga
+  if(learnt[g.tip]&&s.fx.some(e=>e.t===learnt[g.tip]&&e.at===s.tick))g.tipAt=Math.min(g.tipAt,g.time+30)
   for(const e of s.fx)if(e.t==='crack'&&e.at===s.tick)kit.rnd(s)<.62?g.food.push({x:e.x,y:e.y,vy:-6,age:0}):s.items.push({x:e.x,y:e.y,vx:0,vy:-6,k:gear.names[kit.rnd(s)*gear.names.length|0],n:0,age:0,wait:20})
   for(const f of g.food){
    f.age++

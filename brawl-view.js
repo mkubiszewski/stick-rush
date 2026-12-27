@@ -27,6 +27,7 @@ const BrawlView=(()=>{
   g.stroke()
  }
  function label(t,x,y,size,col,align='center',edge=ink){
+  t=Lang.t(t)
   g.font=Look.font(size);g.textAlign=align;g.lineJoin='round'
   if(edge){g.strokeStyle=edge.length===7?edge+'b0':edge;g.lineWidth=max(2.5,size*.13);g.strokeText(t,x,y)}
   if(size>=22){g.strokeStyle=col;g.lineWidth=size*.018;g.strokeText(t,x,y)}
@@ -553,7 +554,9 @@ const BrawlView=(()=>{
  const lift=(floor,y,z)=>thumb&&keep.tall?floor-(H/2-keep.h-70)/z:y
  function follow(s,snap){
   if(s.saga)return roam(s,snap)
-  const pts=s.players.filter(p=>!p.dead).map(p=>[p.x,p.y-40])
+  // Whoever is swung overhead must not drag the camera round with them.
+  const swung=new Set(s.players.filter(p=>p.move==='whirl'&&p.tie>=0).map(p=>p.tie))
+  const pts=s.players.filter(p=>!p.dead&&!swung.has(p.id)).map(p=>[p.x,p.y-40])
   if(s.ball)pts.push([s.ball.x,s.ball.y])
   if(s.crown)pts.push([s.crown.x,s.crown.y])
   if(!pts.length)pts.push([640,360])
@@ -571,18 +574,20 @@ const BrawlView=(()=>{
   const k=snap?1:.045
   cam.x+=(x-cam.x)*k;cam.y+=(y-cam.y)*k;cam.z+=(z-cam.z)*k
  }
+ const mid=a=>(max(...a)+min(...a))/2
  // The open world: look ahead of the walk, stay inside a locked fight.
  function roam(s,snap){
   if(s.scene)return closeUp(s)
   const v=s.saga.hunt===1?{...s.saga,on:true}:s.saga,all=s.players.filter(p=>s.roster[p.id]&&!p.dead),at=all.length?all:s.players.slice(0,1)
   if(!at.length)return
   const xs=at.map(p=>p.x),spread=max(...xs)-min(...xs),talk=['talk','menu'].includes(s.phase)
-  const boss=s.players.some(p=>p.boss&&!p.dead),z0=(talk?1.5:boss?1.26:v.on?1.6:thumb?1.16:1.04)*H/720,z=max(W/1500,min(z0,(W-sideways()*.55)/(spread+520)))
+  const boss=s.players.some(p=>p.boss&&!p.dead),z0=(talk?1.5:boss?1.26:v.on?1.6:thumb?1.16:1.04)*H/720,open=W-sideways(),near=v.on&&!v.wall?s.players.filter(p=>p.team===1&&!p.dead).map(p=>p.x).sort((a,b)=>abs(a-mid(xs))-abs(b-mid(xs)))[0]:undefined
+  const reach=near===undefined?0:max(near,...xs)-min(near,...xs),z=max(W/1500,min(z0,(W-sideways()*.55)/(spread+520),open/(min(reach,560)+230)))
   let x=(max(...xs)+min(...xs))/2
-  if(v.on&&!v.wall){const near=s.players.filter(p=>p.team===1&&!p.dead&&abs(p.x-x)<560).map(p=>p.x);if(near.length)x=x*.68+(max(...near)+min(...near))/2*.32}
+  if(near!==undefined&&reach<700)x=mid([near,...xs])
   else if(!talk)x+=max(-150,min(150,(at[0].vx||0)*26))+(v.wall?120:0)
   if(talk&&v.who){const q=Saga.usable(s).find(o=>o.id===v.who);if(q&&abs(q.x-x)<300)x=(x+q.x)/2}
-  const hw=W/z/2,side=sideways()*(talk?0:.4)/z,l=v.on?v.l-30:0,r=v.on?v.r+30:Arenas.maps[s.map].w
+  const hw=W/z/2,side=sideways()*(talk?0:v.on?.5:.4)/z,l=v.on?v.l-30:0,r=v.on?v.r+30:Arenas.maps[s.map].w
   x=r-l<hw*2?(l+r)/2+side:max(l+hw,min(r-hw+side*2,x+side))
   const y0=max(...at.map(p=>min(640,p.y))),y=lift(y0,min(y0-(talk?70:130),600-H/z*(v.on||talk?.27:.29)),z)
   const k=snap?1:.075
@@ -805,7 +810,7 @@ const BrawlView=(()=>{
    if(names[p.id]?.life>0){names[p.id].life--;g.globalAlpha=min(1,names[p.id].life/14);label(names[p.id].t,x,y+56*u,17*u,Look.gold,side);g.globalAlpha=1}
    if(c.n>1&&c.ttl){
     g.globalAlpha=min(1,c.ttl/18)
-    const z=(44+min(18,c.n*1.8))*u,word=c.n<5?'ciosy':'ciosów',big=left?c.n:word;g.font=Look.font(left?z:20*u);const wide=g.measureText(big).width+8*u
+    const z=(44+min(18,c.n*1.8))*u,word=Lang.t(c.n<5?'ciosy':'ciosów'),big=left?c.n:word;g.font=Look.font(left?z:20*u);const wide=g.measureText(big).width+8*u
     label(c.n,left?x:x-wide,y,z,cream,side);label(word,left?x+wide:x,y,20*u,colors[p.id],side)
     Look.rule(g,x-60*u,y+9*u,120*u,1.5,colors[p.id]);label(Math.round(c.dmg||0)+' obrażeń',x,y+30*u,16*u,cream,side);g.globalAlpha=1
    }

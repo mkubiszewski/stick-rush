@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),root=path.join(__dirname,'..')
 const types={html:'text/html',css:'text/css',js:'text/javascript'},errors=[]
 const server=http.createServer((q,r)=>{const f=q.url.split('?')[0];fs.readFile(path.join(root,f),(e,b)=>{r.writeHead(e?404:200,{'content-type':types[f.split('.').pop()]||'application/octet-stream'});r.end(b)})})
 async function paint(browser,url,width,height){
- const c=await browser.newContext({viewport:{width,height},hasTouch:true,serviceWorkers:'block'}),p=await c.newPage();p.on('pageerror',e=>errors.push(e.stack));await p.goto(url)
+ const c=await browser.newContext({locale:'pl-PL',viewport:{width,height},hasTouch:true,serviceWorkers:'block'}),p=await c.newPage();p.on('pageerror',e=>errors.push(e.stack));await p.goto(url)
  const seen=await p.evaluate(()=>{
   const cv=document.createElement('canvas');cv.width=innerWidth;cv.height=innerHeight;const g=cv.getContext('2d',{willReadFrequently:true}),out=[]
   Object.values(SagaData.places).forEach(ch=>{for(const night of [false,true]){

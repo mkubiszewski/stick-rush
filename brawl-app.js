@@ -274,7 +274,7 @@ $('addBot').onclick=()=>{seats.push({name:['Robot','Puszka','Blaszak'][seats.len
 $('local').onclick=()=>openLobby(false)
 $('online').onclick=()=>openLobby(true)
 $('leave').onclick=()=>goHome()
-function link(){return location.href.split('#')[0]+'#'+room}
+function link(){return (window.stickHome||location.href.split('#')[0])+'#'+room}
 $('copy').onclick=async()=>{
  try{await navigator.clipboard.writeText(link());note('Skopiowano link')}catch{note(link(),9000)}
 }
@@ -662,6 +662,7 @@ for(const b of document.querySelectorAll('[data-go=settings]'))b.onclick=()=>{se
 $('settingsBack').onclick=()=>{signature='';show(settingsFrom)}
 for(const b of document.querySelectorAll('[data-menu]'))b.onclick=()=>show('front')
 for(const t of ['pointerdown','keydown'])addEventListener(t,()=>{if(BrawlSound.wake()&&s?.saga)BrawlSound.tune(false)})
+$('lang').textContent=Lang.now==='pl'?'English':'Polski';$('lang').onclick=()=>Lang.choose(Lang.now==='pl'?'en':'pl')
 $('sound').onclick=()=>{BrawlSound.toggle();labels()}
 $('calm').onclick=()=>{BrawlView.setCalm(!BrawlView.isCalm());store.set('calm',BrawlView.isCalm());labels()}
 $('blood').onclick=()=>{blood=!blood;try{localStorage.rushRed=blood?'on':'off'}catch{};labels()}
@@ -671,7 +672,7 @@ const helpText=[
  ['W powietrzu',['Po wybiciu ','Unik',' to pościg, potem ','A A M','. Meteor odbija rywala od ziemi i można bić dalej.']],
  ['Finiszer',['Pięć różnych ciosów w jednej serii. Powtarzanie tego samego słabnie.']],
  ['Ściana',['Mocny cios wbija w ścianę. Drugi raz ją przebija i walczycie dalej na następnej arenie.']],
- ['Furia',['Pełny żółty pasek: ','A + M',' naraz albo ','U',' / ','V',' / ','M',' na klawiaturze, ','LB',' na padzie.']],
+ ['Furia',['Pełny żółty pasek: ','A + M',' naraz albo ','U / V / M',' na klawiaturze, ','LB',' na padzie.']],
  ['Obrona',['','Unik',' bez kierunku to blok, tuż przed ciosem parada. Po upadku naciśnij kierunek lub skok, żeby szybciej wstać.']],
  ['Szarfa',['','Stuknij',', żeby przyciągnąć rywala. ','Kierunek na rywala',': lecisz do niego z kopniakiem. ','Przytrzymaj',': kręcisz nim nad głową, puść w dobrej chwili. W skoku i w górę łapie ściany i półki.']],
  ['Rzut',['Szarfa z bliska chwyta rękami, nawet blokującego. Z kierunkiem do tyłu przerzuca. Złapany ucieka przyciskiem ','Szarfa',', a parada odbija ją do właściciela.']],
@@ -719,7 +720,7 @@ function loop(now){
  requestAnimationFrame(loop)
 }
 for(const b of document.querySelectorAll('[data-b]'))b.innerHTML=Look.sign(b.dataset.b,b.textContent)
-Look.ready();frontLabel()
+Lang.watch();Look.ready();frontLabel()
 SagaUi.init(answer);BrawlView.init($('scene'),coarse)
 if(store.get('calm',null)!==null)BrawlView.setCalm(store.get('calm',false));Pads.setPlaying(()=>!!s&&screen==='')
 $('myName').value=store.get('name','')

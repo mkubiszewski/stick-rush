@@ -1,0 +1,20 @@
+// Every line of the story, every move, card, map, task and lesson has its English version, and names survive the trip.
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path')
+const box={location:{search:'?lang=en'},navigator:{language:'en'},URLSearchParams};vm.createContext(box)
+const root=path.join(__dirname,'..'),load=(...f)=>vm.runInContext(f.map(n=>fs.readFileSync(path.join(root,n),'utf8')).join('\n')+';globalThis.Lang=Lang',box)
+load('lang.js','lang-en.js')
+const L=box.Lang,G=require('../saga.js'),texts=new Set(),both=t=>[0,1].map(i=>t.replace(/\[([^|\]]*)\|([^\]]*)\]/g,(_,a,b)=>i?b:a))
+const add=t=>typeof t==='string'&&both(t).forEach(x=>texts.add(x))
+for(const list of Object.values(G.story.lines))for(const l of list)l[0]==='ask'?l.slice(1).forEach(o=>add(o[0])):G.story.people[l[0]]&&add(l[1])
+for(const p of Object.values(G.story.people))if(!p[0].startsWith('{'))add(p[0])
+for(const t of Object.values(G.story.tips))add(t)
+for(const p of Object.values(G.data.places)){add(p.name);for(const e of p.exits)add(e.label)}
+for(const f of Object.values(G.data.foes)){add(f.title);add(f.sub)}
+const src=n=>fs.readFileSync(path.join(root,n),'utf8')
+for(const n of ['brawl-gear.js','brawl-maps.js','brawl-road.js','brawl-solo.js','saga-more.js'])for(const m of src(n).replace(/^\s*\/\/.*$/gm,'').matchAll(/'((?:[^'\\\n]|\\.)*)'/g))if(/[ąćęłńóśźż]/i.test(m[1]))add(m[1])
+for(const m of src('index.html').matchAll(/>([^<>]+)</g))if(/[ąćęłńóśźż]/i.test(m[1]))add(m[1].trim())
+const same=new Set(['Hana','Miko','Dojo','Meteor','Uzi','Katana','Sprinter','Turbo','Sensei',''])
+const bad=[...texts].filter(t=>{const q=L.t(t);return q===t&&!same.has(t)||/[ąćęłńśźż]/i.test(q)})
+assert.deepEqual(bad.filter(t=>!/^[, ]|\.$|^ | $/.test(t)||t.length>40),[])
+for(const [pl,en] of [['Poziom 7','Level 7'],['RUNDA 2 · KUŹNIA','ROUND 2 · FORGE'],['3 z 8','3 of 8'],['Zosia wygrywa mecz!','Zosia wins the match!'],['Medal z Kręgu.','Medal from the Ring.'],['Zbierz tropy 1/3: dachy, huta','Gather clues 1/3: rooftops, steelworks'],['Zosia poleciał po chleb','Zosia popped out for bread']])assert.equal(L.t(pl),en)
+console.log('lang ok',texts.size)

@@ -46,7 +46,7 @@ async function main(){
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok))
  const url='http://127.0.0.1:'+server.address().port+'/index.html',errors=[]
  const browser=await chromium.launch(real?{args:['--disable-features=WebRtcHideLocalIpsWithMdns']}:{})
- const context=await browser.newContext({viewport:{width:900,height:500}})
+ const context=await browser.newContext({locale:'pl-PL',viewport:{width:900,height:500}})
  if(real)await realPeer(context)
  else await context.addInitScript(fakePeer)
  // Both pages must keep running although only one can be in front.

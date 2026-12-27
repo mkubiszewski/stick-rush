@@ -15,7 +15,7 @@ const SagaUi=(()=>{
   const now=[on,s.phase==='intro',s.talk?.key,s.talk?.i,m?.k,m?.at,m?.poor,m?.items.map(q=>q[0]).join('|')].join()
   if(now!==sig){sig=now;paint(s,on,line,m,coarse)}
   prompt(s,screen,me,coarse)
-  document.querySelector('[data-b=THROW]').classList.toggle('hint',!screen&&s.phase==='fight'&&['silk','whirl','shield'].includes(s.saga.tip)&&s.saga.time<s.saga.tipAt)
+  document.querySelector('[data-b=THROW]').classList.toggle('hint',!screen&&s.phase==='fight'&&['silk','whirl','shield'].includes(s.saga.tip)&&(s.saga.tip!=='silk'||s.players.some(p=>p.team===1&&!p.dead&&Math.abs(p.x-s.players[0].x)<330))&&s.saga.time<s.saga.tipAt)
  }
  function paint(s,on,line,m,coarse){
   $('scenebox').hidden=!on
@@ -65,7 +65,7 @@ const SagaUi=(()=>{
    const here=k===w.at,on=known(k)
    Look.place(g,k,x,y,on,here)
    if(k===aim){g.strokeStyle=Look.red;g.lineWidth=4;g.beginPath();g.ellipse(x,y-2,54,48,0,0,7);g.stroke()}
-   g.fillStyle=here?Look.gold:Look.paper;g.font='400 24px '+Look.big;g.textAlign='center';g.fillText(on||k===aim?SagaData.places[k].name:'?',x,y+66)
+   g.fillStyle=here?Look.gold:Look.paper;g.font='400 24px '+Look.big;g.textAlign='center';g.fillText(on||k===aim?Lang.t(SagaData.places[k].name):'?',x,y+66)
    if(w.lit.includes(k)){g.fillStyle='#ffc46a';g.shadowColor='#ff9a3a';g.shadowBlur=16;g.beginPath();g.ellipse(x+36,y-30,6,8,0,0,7);g.fill();g.shadowBlur=0}
   }
   g.restore()

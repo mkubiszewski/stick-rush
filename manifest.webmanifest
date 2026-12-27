@@ -2,8 +2,8 @@
   "id": "./",
   "name": "Stick Rush",
   "short_name": "Stick Rush",
-  "description": "Zarzuć szarfę, zakręć rywalem nad głową i puść. Kampania i PvP.",
-  "lang": "pl",
+  "description": "Throw your scarf, whirl your rival overhead and let go. Campaign and PvP.",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -17,8 +17,8 @@
     { "src": "./icon-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Kampania", "url": "./?swiat" },
+    { "name": "Campaign", "url": "./?swiat" },
     { "name": "PvP", "url": "./?pvp" },
-    { "name": "Turniej", "url": "./?turniej" }
+    { "name": "Tournament", "url": "./?turniej" }
   ]
 }
