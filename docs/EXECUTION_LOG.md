@@ -1,5 +1,11 @@
 # Dziennik produkcji
 
+## 2026-12-27 · P01 · PvP
+
+Baza `0fac201`. Osobne wejście z menu, zaproszenie linkiem lub kodem. PeerJS Cloud za zgodą użytkownika, biblioteka 1.5.5 z kontrolą integralności ładowana przy łączeniu. Gospodarz symuluje 60 Hz, do 30 regularnych aktualizacji/s. Bez zmian zapisu kampanii. Cofnięcie przez revert przyrostu.
+
+Chromium, dwie karty z testową sygnalizacją i kanałem lokalnym zamiast RTCDataChannel — zaproszenie, wybór, cios, pauza, trzy skrócone rundy, rewanż, rozłączenie OK. Natywny WebRTC w środowisku testowym wymienił SDP bez kandydatów ICE. Do potwierdzenia przez internet i na telefonach. `node tests/ring.cjs`, składnia, diff i tests/arena.html OK. Cache 43 oraz siedem pomiarów miksu OK z próbką testową zamiast niedostępnego lokalnie MP3. Pliki audio bez zmian.
+
 ## 2026-12-23 · M04 · przejścia w serii
 
 **Integracja OK:** `980ed41`, `feature/M04_serie` → `feature/stick_rush_m04` na bazie M03. Powtórzono diff, składnię, ruch, F01–F05, ślad (180 porównań), gesty, HUD (120 scen), błysk, ofertę, G0 offline 42, balans 6/6 i kombinacje ±B02. Cofnięcie M04: `git revert 980ed41` i G0.
