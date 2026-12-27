@@ -42,7 +42,7 @@ const SagaUi=(()=>{
   if(t===badge)return
   badge=t;$('badge').hidden=!t;$('badge').textContent=t&&(coarse?t:'ATAK: '+t)
   const hit=document.querySelector('[data-b=HIT]')
-  hit.textContent=t&&coarse?'UŻYJ':'ATAK';hit.style.setProperty('--c',t?'#e0a800':'#d8402c')
+  hit.querySelector('span').textContent=t&&coarse?'UŻYJ':'ATAK';hit.style.setProperty('--c',t?'#c98a12':'#cf2b1b')
  }
  function journal(s){
   const w=s.world,box=$('notes'),row=(t,x,done)=>{const p=document.createElement('p'),b=document.createElement('b');b.textContent=(done?'✓ ':'')+t+'. ';p.append(b,x);p.className=done?'done':'';return p}
@@ -54,16 +54,16 @@ const SagaUi=(()=>{
  const roads=[['wzgorze','miasto'],['miasto','dachy'],['miasto','krag'],['miasto','ekspres'],['miasto','huta'],['wzgorze','przelecz'],['przelecz','twierdza'],['twierdza','szczyt'],['wzgorze','las'],['miasto','port']]
  function chart(c,w){
   const g=c.getContext('2d'),aim=SagaStory.goals(w)[1],known=k=>k===w.at||w.f['seen.'+k]||w.lit.includes(k)||['wzgorze','miasto'].includes(k)
-  g.clearRect(0,0,c.width,c.height);g.save();g.translate(120,0);g.lineCap='round'
-  for(const [a,b] of roads){g.strokeStyle=known(a)&&known(b)?'#fff0c4':'#5b4668';g.lineWidth=5;g.setLineDash(known(b)?[]:[4,14]);g.beginPath()
+  g.clearRect(0,0,c.width,c.height);Look.land(g,c.width,c.height);g.save();g.translate(120,0);g.lineCap='round'
+  for(const [a,b] of roads){g.strokeStyle=known(a)&&known(b)?Look.ink:'#17110f66';g.lineWidth=6;g.setLineDash(known(b)?[22,9]:[3,15]);g.beginPath()
    if(a==='przelecz'){g.moveTo(...spots[a]);g.bezierCurveTo(90,85,90,325,...spots[b])}else{g.moveTo(...spots[a]);g.lineTo(...spots[b])}g.stroke()}
   g.setLineDash([])
   for(const [k,[x,y]] of Object.entries(spots)){
    const here=k===w.at,on=known(k)
-   g.fillStyle=here?'#ff5a3c':on?'#ffd23f':'#5b4668';g.beginPath();g.arc(x,y,here?22:16,0,7);g.fill()
-   if(k===aim){g.strokeStyle='#fff';g.lineWidth=4;g.beginPath();g.arc(x,y,31,0,7);g.stroke()}
-   g.fillStyle='#fff0c4';g.font='800 24px system-ui';g.textAlign='center';g.fillText(on||k===aim?SagaData.places[k].name:'?',x,y+(y>300?62:-34))
-   if(w.lit.includes(k)){g.font='22px system-ui';g.fillText('🏮',x+34,y+8)}
+   Look.place(g,k,x,y,on,here)
+   if(k===aim){g.strokeStyle=Look.red;g.lineWidth=5;g.beginPath();g.ellipse(x,y,48,40,-.2,.5,6.5);g.stroke()}
+   g.fillStyle=here?Look.red:Look.ink;g.font='400 21px '+Look.big;g.textAlign='center';g.fillText(on||k===aim?SagaData.places[k].name:'?',x,y+58)
+   if(w.lit.includes(k)){g.fillStyle=Look.red;g.beginPath();g.ellipse(x+40,y-12,8,11,0,0,7);g.fill();g.fillStyle=Look.ink;g.fillRect(x+34,y-25,12,4);g.fillRect(x+34,y-3,12,4)}
   }
   g.restore()
  }

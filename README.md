@@ -18,12 +18,13 @@ Otwórz [localhost:8000](http://127.0.0.1:8000/). Gra nie wymaga instalowania pa
 
 ## Otwarty świat · Czerwona szarfa
 
-W menu wybierz **Otwarty świat**. Można grać samemu, we dwóch na jednym ekranie albo online. Po prologu dziewięć miejsc zwiedza się w dowolnej kolejności, z wyjątkiem finału.
+W menu wybierz **Otwarty świat**. Można grać samemu, we dwóch na jednym ekranie albo online. Po prologu jedenaście miejsc zwiedza się w dowolnej kolejności, z wyjątkiem finału.
 
 - **Atak** (na telefonie **Użyj**) rozmawia, otwiera drzwi i skrzynie, gdy nikt nie walczy obok. Drogowskazy na skraju mapy prowadzą dalej.
 - Latarnia leczy, zmienia porę dnia i pozwala podróżować do innych zapalonych latarni.
 - Pauza pokazuje mapę, cel, zadania poboczne i zebrane tropy.
-- Doświadczenie daje umiejętności na stałe, monety idą na sklep i odbudowę dojo. Decyzje zmieniają późniejsze walki i jedno z czterech zakończeń.
+- Doświadczenie daje umiejętności na stałe, monety idą na sklep i odbudowę dojo. Decyzje zmieniają późniejsze walki i jedno z pięciu zakończeń. Odkryte zakończenia i relikwie zostają w Nowej grze+.
+- Tablica w Dolnym Mieście daje zlecenia na konkretnych przeciwników. Przy latarni wybierasz dwie relikwie i towarzysza.
 - Zapis powstaje sam, w tej przeglądarce. Online świat zapisuje się u osoby, która stworzyła pokój.
 
 Testy: `node tests/saga.cjs`. [Budowa](docs/OPEN_WORLD.md). `saga-story.js` zawiera całą fabułę.
@@ -55,7 +56,11 @@ Na telefonie rzut działa z bliska, a duży przeciwnik zamiast lecieć traci pan
 
 **Wojownicy:** sześciu do wyboru w PvP i turnieju, każdy z jedną mocną stroną i jedną ceną (`Gear.fighters`). **Starcie:** dwa ciosy tej samej wagi odrzucają obu graczy. **Furia na Furię:** kto szybciej wciska, ten wygrywa scenę. **Turniej:** ośmiu rywali i trzy gwiazdki za każdego. **Szkoła walki:** dziewięć lekcji, które sprawdzają wykonanie ruchu (`brawl-solo.js`).
 
-Testy: `node tests/solo.cjs` (szkoła, turniej, zapis), `node tests/brawl.cjs`, `node tests/brawl-touch.cjs` (dotyk) i `NODE_PATH=$(npm root -g) node tests/brawl-web.cjs` (wymaga Playwright). [Plan trybu](docs/BRAWL_PLAN.md). Klasyczny pojedynek online jest nadal dostępny z ekranu Rozróby.
+**Twoja droga:** poziomy, zadania bez terminów i wyglądy (smuga, efekt nokautu, tytuł). Niczego nie dają w walce. Bilans z każdym rywalem zostaje na obu urządzeniach, przegrany wybiera arenę rewanżu, a ostatni cios meczu wraca w powtórce (`brawl-road.js`, `brawl-replay.js`).
+
+**Wygląd:** papier, tusz i pieczęcie rysuje `look.js`, style są w `look.css`, `brawl.css` i `front.css`. Kroje pisma leżą w `fonts/` na licencji OFL.
+
+Testy: `node tests/road.cjs` (poziomy, bilans), `node tests/solo.cjs` (szkoła, turniej, zapis), `node tests/brawl.cjs`, `node tests/brawl-touch.cjs` (dotyk) i `NODE_PATH=$(npm root -g) node tests/brawl-web.cjs` (wymaga Playwright). [Plan trybu](docs/BRAWL_PLAN.md). Klasyczny pojedynek online jest nadal dostępny z ekranu Rozróby.
 
 ## Poprzednia kampania
 

@@ -29,7 +29,7 @@ const Decor=(()=>{
    for(let i=0;i<9;i++){const h=170+(i*83)%190;box('#120e2b',130+i*118,600-h,104,h);for(let a=0;a<4;a++)for(let b=0;b<(h/34|0);b++)if((i*7+a*3+b*5)%4)box((i+a+b)%3?'#ffd27a88':'#43dcf088',142+i*118+a*23,612-h+b*32,12,16)}
    const on=t%190>7
    box(ink,470,250,340,92);g.strokeStyle=on?'#ff4fa3':'#6a2c50';g.lineWidth=6;g.strokeRect(478,258,324,76)
-   g.font='italic 900 46px system-ui';g.textAlign='center';g.fillStyle=on?'#ffd1ea':'#7a4560';g.fillText('STICK RUSH',640,313)
+   g.font=Look.font(46);g.textAlign='center';g.fillStyle=on?'#ffd1ea':'#7a4560';g.fillText('STICK RUSH',640,313)
    box('#0d0a20',120,560,1040,40);for(let i=0;i<34;i++){const x=120+(i*61+t*2)%1040,y=(i*97+t*11)%600;line('#a9c8ff55',2,x,y,x-4,y+18)}
   },
   forge(){

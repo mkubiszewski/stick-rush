@@ -1,0 +1,9 @@
+/* The painted look, shared by the front page and the fights. Textures come from look.js, fonts are served from here. */
+@font-face{font-family:"Dela Gothic One";src:url(fonts/dela.woff2) format("woff2");font-display:swap;unicode-range:U+0000-00FF,U+2013-2026,U+20AC}
+@font-face{font-family:"Dela Gothic One";src:url(fonts/dela-ext.woff2) format("woff2");font-display:swap;unicode-range:U+0100-02FF,U+1E00-1EFF}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url(fonts/barlow-500.woff2) format("woff2");font-display:swap;unicode-range:U+0000-00FF,U+2013-2026,U+20AC}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url(fonts/barlow-500-ext.woff2) format("woff2");font-display:swap;unicode-range:U+0100-02FF,U+1E00-1EFF}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url(fonts/barlow-700.woff2) format("woff2");font-display:swap;unicode-range:U+0000-00FF,U+2013-2026,U+20AC}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url(fonts/barlow-700-ext.woff2) format("woff2");font-display:swap;unicode-range:U+0100-02FF,U+1E00-1EFF}
+/* Both fonts: SIL Open Font License 1.1, full text in fonts/OFL.txt */
+:root{--ink:#17110f;--paper:#ecdcb9;--red:#cf2b1b;--gold:#e3a92e;--soft:#6a5140;--big:"Dela Gothic One",Impact,sans-serif;--text:"Barlow Condensed","Arial Narrow",sans-serif}

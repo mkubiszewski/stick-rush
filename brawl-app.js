@@ -18,9 +18,14 @@ try{blood=localStorage.rushRed!=='off'}catch{}
 let key=BrawlNet.random(8),newest=0,seq=0,pending=[],shift=new Map(),rejoin=0,code=''
 // Host side
 let serial=0
-let demo=makeDemo(),demoMinds={}
+// The title picture stands in for the fight until one begins.
+const poster=$('poster'),brushy=poster.getContext('2d')
+function paint(){
+ const w=innerWidth,h=innerHeight,k=Math.min(2,devicePixelRatio||1),W=Math.round(w*k)
+ if(poster.width!==W||poster.height!==Math.round(h*k)){poster.width=W;poster.height=Math.round(h*k)}
+ brushy.setTransform(k,0,0,k,0,0);Look.poster(brushy,w,h,count,screen==='world'||mode==='saga',BrawlView.isCalm(),k)
+}
 
-function makeDemo(){return Brawl.create({roster:[1,2,3].map(()=>({name:'',bot:true,level:2})),mode:'duel',goal:99,seed:Date.now()%1e9})}
 function clean(n){return String(n??'').replace(/\s+/g,' ').trim().slice(0,12)||'Gracz'}
 function note(t,ms=2600){$('note').textContent=t;$('note').hidden=!t;clearTimeout(note.t);if(t&&ms)note.t=setTimeout(()=>{$('note').hidden=true},ms)}
 // ---- The road: one profile for the owner of this device, one for whoever sits next to them.
@@ -117,10 +122,15 @@ function openRoad(){
  $('feuds').replaceChildren(...book.length?book.slice(-6).map(q=>{const names=Object.entries(q.won).sort((a,b)=>b[1]-a[1]);return el('p',names.map(([n,v])=>n.toLocaleUpperCase('pl')+' '+v).join(' : ')+(q.best>1?' · najdłuższa seria: '+q.best:''))}):[el('p','Pierwszy mecz z bratem zacznie waszą historię.')])
  show('road')
 }
-const roadLabel=()=>{$('roadBtn').textContent=`Twoja droga · poziom ${roads[0].lvl} · zadania i wygląd`}
-$('roadBtn').onclick=openRoad;$('roadBack').onclick=()=>{roadLabel();show('home')};roadLabel()
+const roadLabel=()=>{
+ const won=store.get('tour',[]),n=won.filter(Boolean).length
+ $('roadNote').textContent='poziom '+roads[0].lvl
+ $('tourNote').textContent=n?`${n} z ${Solo.rivals.length} pokonanych`:Solo.rivals.length+' rywali'
+ $('schoolNote').textContent=store.get('school',0)?'ukończona':'zacznij tu'
+}
+$('roadBtn').onclick=openRoad;$('roadBack').onclick=()=>show('home')
 function show(id){
- screen=id
+ screen=id;if(id==='home')roadLabel()
  for(const n of ['world','home','lobby','cards','end','pause','pick','tour','settings','road'])$(n).hidden=n!==id
  $('menuBtn').hidden=!!id
  $('touch').hidden=!!id||!coarse
@@ -268,7 +278,7 @@ function goHome(error=''){
  const tale=mode==='saga'
  climb=-1;Solo.stop()
  BrawlNet.close();room='';role='';s=null;lobby=null;paused=false;rejoin=0;seats=[]
- signature='';BrawlView.reset();demo=makeDemo();demoMinds={};BrawlSound.tune(false);SagaMusic.stop()
+ signature='';BrawlView.reset();BrawlSound.tune(false);SagaMusic.stop()
  $('error').textContent=error;note('');if(tale&&!error)openWorld();else show('home')
 }
 
@@ -670,13 +680,12 @@ for(const id of ['help','help2'])$(id).replaceChildren(...helpText.map(([t,parts
 }))
 
 // ---- Loop
-let last=performance.now(),acc=0,count=0,filmed=false
+let last=performance.now(),acc=0,count=0,filmed=false,painted=-1
 for(const t of ['pointerdown','keydown'])addEventListener(t,()=>{if(Replay.skip())signature=''},true)
 function tick(){
  count++
  if(!s){
-  Brawl.step(demo,Object.fromEntries(Object.keys(demo.pads).map(id=>[id,Bot.think(demo,+id,demoMinds[id]??={},2)])))
-  BrawlView.consume(demo);BrawlView.update(demo);return
+  return
  }
  if(s.saga)SagaMusic.tick(s,BrawlSound.isOn()&&!paused)
  if(role==='guest')guestTick()
@@ -699,9 +708,11 @@ function loop(now){
  while(acc>=TICK){acc-=TICK;tick()}
  sync()
  const film=s&&Replay.on()&&Replay.state();if(film)$('menuBtn').hidden=true;$('film').hidden=!film
- BrawlView.draw(film||smooth(s||demo),s?me:-1,!s||!!film)
+ poster.hidden=!!s;if(s)BrawlView.draw(film||smooth(s),me,!!film);else if(count>>1!==painted){painted=count>>1;paint()}
  requestAnimationFrame(loop)
 }
+for(const b of document.querySelectorAll('[data-b]'))b.innerHTML=Look.sign(b.dataset.b,b.textContent)
+Look.ready()
 SagaUi.init(answer);BrawlView.init($('scene'),coarse)
 if(store.get('calm',null)!==null)BrawlView.setCalm(store.get('calm',false));Pads.setPlaying(()=>!!s&&screen==='')
 $('myName').value=store.get('name','')
@@ -722,7 +733,7 @@ $('toHome').onclick=()=>show('home')
 $('plus').onclick=()=>{
  const b=$('plus'),k=savedWorld()
  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Na pewno? Obecny świat zacznie się od nowa';return}
- delete b.dataset.sure;b.textContent='Nowa gra+ · ten sam bohater, groźniejszy świat'
+ delete b.dataset.sure;b.replaceChildren('Nowa gra+ ',el('small','ten sam bohater, groźniejszy świat'))
  store.set('world',{v:2,world:Saga.again(k.world),cards:k.cards});store.set('world.spare',null)
  openLobby(false,'solo')
 }
@@ -783,13 +794,15 @@ function boast(name){const news=Road.deed(roads[0],name);if(news.length){keepRoa
 function finishSchool(){store.set('school',1);BrawlSound.event({t:'grow'});goHome();note('Szkoła ukończona. Czas na Turniej.',4200)}
 $('lesson').querySelector('button').onclick=()=>{store.set('school',1);goHome()}
 $('schoolBtn').onclick=openSchool
-if(!store.get('school',0))$('schoolBtn').textContent='Szkoła walki · zacznij tu'
+roadLabel()
+// On the smallest screens the paper slip opens on demand, so the picture and the menu can breathe.
+for(const b of document.querySelectorAll('[data-more]'))b.onclick=()=>b.closest('main').classList.toggle('net')
 if(location.search==='?swiat')openWorld()
 if(location.search==='?turniej')openTour()
 if(location.search==='?szkola')openSchool()
 // Asks the browser to keep the save when storage runs low.
 navigator.storage?.persist?.().catch(()=>{})
 const invited=location.hash.slice(1).toUpperCase()
-if(BrawlNet.valid(invited)){$('code').value=invited;history.replaceState(null,'',location.pathname);$('error').textContent='Masz zaproszenie. Wpisz imię i kliknij „Dołącz”.'}
+if(BrawlNet.valid(invited)){$('code').value=invited;history.replaceState(null,'',location.pathname);for(const m of document.querySelectorAll('.title main'))m.classList.add('net');$('error').textContent='Masz zaproszenie. Wpisz imię i kliknij „Dołącz”.'}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})
 requestAnimationFrame(loop)

@@ -1,7 +1,7 @@
 // Real taps on every touch button: upright and sideways phones, all three sizes. Emulation, not a device.
 const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path')
 const {chromium,devices}=require('playwright'),root=path.join(__dirname,'..'),shots=process.env.SHOTS
-const types={html:'text/html',js:'text/javascript'}
+const types={html:'text/html',css:'text/css',js:'text/javascript'}
 const server=http.createServer((q,r)=>fs.readFile(path.join(root,q.url.split('?')[0]),(e,b)=>{r.writeHead(e?404:200,{'content-type':types[q.url.split('?')[0].split('.').pop()]||'application/octet-stream'});r.end(b)}))
 async function phone(browser,name,url){
  const c=await browser.newContext({...devices[name],serviceWorkers:'block'}),p=await c.newPage(),errors=[]
@@ -31,6 +31,11 @@ async function phone(browser,name,url){
   if(shots&&!size)await p.screenshot({path:`${shots}/touch-${name.replace(/ /g,'-')}.png`})
   await p.evaluate(()=>document.querySelector('#size').onclick())
  }
+ // The stick shows up under the left thumb.
+ const hand=await c.newCDPSession(p),at=devices[name].viewport.height-120
+ await hand.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:100,y:at}]});await hand.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:130,y:at}]})
+ const knob=await p.locator('#knob').boundingBox();assert.ok(knob&&Math.abs(knob.x+knob.width/2-100)<3&&knob.width>90,name+' stick');if(shots)await p.screenshot({path:`${shots}/stick-${name.replace(/ /g,'-')}.png`})
+ await hand.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
  // A full bar and a tap start the fury.
  await p.evaluate(()=>{for(const q of s.players)Object.assign(q,{stun:0,down:0,act:null,inv:0});s.players[0].rage=100;stand(150)});await p.waitForFunction(()=>s.players.every(q=>q.ground>=0&&!q.act))
  const box=await p.locator('#furyBtn').boundingBox();await p.touchscreen.tap(box.x+box.width/2,box.y+box.height/2)

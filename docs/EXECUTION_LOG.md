@@ -304,6 +304,20 @@ Uruchomienie: `python3 -m http.server 8000 --bind 127.0.0.1`, kampania → pierw
 
 **Nie wykonano:** fizyczny telefon, Safari.
 
+## 2026-12-27 · Droga, zlecenia i nowa szata / praca solo
+
+**Baza → integracja:** `5f36f19` → `claude/magical-hopper-g8316h` → `main` (polecenie właściciela). Cache 55. Pokoje online `v5`, starsza wersja nie połączy się z nową.
+
+**PvP:** poziomy, zadania bez terminów, 35 wyglądów bez wpływu na walkę, trwały bilans dwóch graczy, przegrany wybiera arenę, powtórka ostatniego ciosu. Bez kar za nieobecność i bez liczników czasu.
+
+**Kampania:** dwie krainy z bossami, osiem zleceń i jedno bez końca, dziesięć relikwii, towarzysze, zdarzenia na drodze, piąte zakończenie. Robot przechodzi cały świat (34 min gry, 8 zleceń).
+
+**Szata:** jeden kierunek (plakat tuszem na papierze) dla menu, HUD, dialogów, mapy, przycisków i ikony. Tekstury powstają w `look.js`, bez plików graficznych. Dwa kroje OFL w `fonts/` (124 kB), bez usług zewnętrznych.
+
+**Znalezione i naprawione:** gałka ruchu bez stylu po przeniesieniu CSS (test dotyku sprawdza ją teraz), karty wychodzące poza telefon w pionie.
+
+**Nie wykonano:** fizyczny telefon, Safari, odsłuch nowych dźwięków. Starsze tryby zachowały dawny wygląd.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

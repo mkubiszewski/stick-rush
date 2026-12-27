@@ -5,7 +5,8 @@ Bez spoilerów. Treść scen jest tylko w `saga-story.js`.
 | Plik | Rola |
 |---|---|
 | `saga-story.js` | Kwestie, wybory, cele, dziennik. Obok kwestii stoją polecenia (`set`, `coins`, `ask`, `go`, `end` i inne) |
-| `saga-data.js` | Przeciwnicy, bossowie, dziewięć miejsc, przejścia, postacie, strefy walk |
+| `saga-data.js` | Przeciwnicy, bossowie, miejsca, przejścia, postacie, strefy walk |
+| `saga-more.js` | Dwie krainy, zlecenia, relikwie, towarzysze, zdarzenia na drodze. Dopisuje się do dwóch plików wyżej |
 | `saga.js` | Zasady: podróże, rozmowy, sklep, poziomy, fale, zachowanie wrogów, ciosy specjalne, pułapki. Podłącza się przez `Brawl.plug` |
 | `saga-view.js`, `saga-music.js`, `saga-ui.js` | Obraz, muzyka na żywo, dialogi, mapa i dziennik |
 
@@ -14,5 +15,7 @@ Bez spoilerów. Treść scen jest tylko w `saga-story.js`.
 **Trudność:** każda porażka w tej samej walce lekko osłabia wrogów, do sześciu razy. Żaden boss nie blokuje robota testowego na poziomie łatwym.
 
 **Oceny:** `world.rank` trzyma najlepszą ocenę strefy (S, A, B, C) liczoną z otrzymanych obrażeń. Porażka po drodze ogranicza ją do B. **Nowa gra+:** `Saga.again` zostawia poziom, monety, życie i karty, a `world.plus` wzmacnia wrogów. **Zapis:** `Saga.sound` odrzuca uszkodzone dane, wtedy gra sięga po kopię `brawl.world.spare`.
+
+**Zlecenia:** jeden wpis w `jobs` i dwie sceny `j_<id>`, `j_<id>2`. **Relikwia:** wpis w `relics`, działa przez statystyki gracza, nosi się dwie. **Towarzysz:** wpis w `mates` i `barks`, zmienia się go przy latarni.
 
 **Nowe miejsce:** wpis w `chapters`, przejście w obie strony, punkt w `spots` w `saga-ui.js`, tło w `far` i `near`. `tests/saga.cjs` sprawdza, czy drogi i sceny istnieją.

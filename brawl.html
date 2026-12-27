@@ -2,111 +2,13 @@
 <html lang="pl">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#170f21">
+<meta name="theme-color" content="#17110f">
 <title>Stick Rush</title>
 <meta name="description" content="Bijatyka patyczaków: PvP na jednym ekranie i online, turniej oraz kampania w otwartym świecie.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Stick Rush"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="format-detection" content="telephone=no">
 <link rel="icon" href="icon-192.png">
-<style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;overscroll-behavior:none}
-body{margin:0;background:#170f21;color:#fff0c4;font:600 15px/1.4 system-ui;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-[hidden]{display:none!important}
-canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
-.over{position:fixed;inset:0;overflow:auto;display:flex;padding:max(14px,env(safe-area-inset-top)) max(4vw,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(4vw,env(safe-area-inset-left));background:#170f21c7}
-#lobby{background:#170f21ea}
-#home{background:linear-gradient(90deg,#170f21f5 25%,#170f2155)}#settings,#pick,#tour{background:#170f21f2}
-.over>main{margin:auto;width:min(100%,760px)}
-#home>main{margin:auto 0;width:min(100%,470px)}
-h1,h2{font:italic 1000 clamp(38px,8vw,82px)/.9 system-ui;letter-spacing:-.05em;margin:0 0 14px;text-transform:uppercase}
-h1 span{color:#ff5a3c}h2{font-size:clamp(25px,5vw,44px)}
-h3{margin:14px 0 6px;font-size:14px;color:#ffd691}
-p{margin:6px 0 12px}
-button,input,select,a.b{font:800 15px system-ui;color:inherit;background:#3a2a45;border:0;border-radius:7px;padding:12px;min-height:44px;cursor:pointer;touch-action:manipulation}
-button:hover{background:#4d3a5a}
-button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
-button.on{background:#ffd23f;color:#170f21}
-#start{position:sticky;bottom:0;z-index:1;margin:8px 0}
-button.main{background:#ff5a3c;color:#170f21;font-weight:1000;width:100%;font-size:18px;text-transform:uppercase}
-input{background:#0f0916;border:1px solid #8a6f84;user-select:text;-webkit-user-select:text;font-size:16px;min-width:0;cursor:text}
-.row{display:flex;gap:7px;margin:7px 0;flex-wrap:wrap}.row>*{flex:1}
-a{color:#ffcf90}
-#code{text-transform:uppercase;letter-spacing:.12em}
-.seat{display:flex;gap:7px;margin:7px 0;align-items:center;border-left:7px solid var(--c);padding-left:8px}
-.seat input{flex:1.3;width:0}.seat select,.seat .tag{flex:1;min-width:0;width:0}.seat .tag{padding:0 8px}
-.seat button{flex:none;width:44px;padding:0}
-#roomBox{background:#0f0916cc;border-radius:9px;padding:10px 14px;margin:10px 0}
-#roomBox b{font-size:24px;letter-spacing:.14em;color:#ffd23f;user-select:text;-webkit-user-select:text}
-.help{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:6px 18px;font-size:13px}
-.help p{margin:3px 0}kbd{background:#0f0916;border-radius:4px;padding:1px 6px;font:800 12px system-ui;color:#ffd23f}
-.pick{margin:10px 0}.pick h3{color:var(--c);font-size:19px;margin:0 0 5px}
-.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
-.card{padding:15px 9px;text-align:center;border:3px solid transparent;background:#2c1f38;display:block;height:100%}
-.card span{display:block;font-size:35px;line-height:1.2}.card b{display:block;font-size:17px;margin:3px 0}.card i{font:600 13px/1.3 system-ui;color:#e9d9cf}
-.card.at{border-color:var(--c);background:#463253}.card.done{background:var(--c);color:#170f21}.card.done i{color:#170f21}
-.card:disabled{cursor:default;opacity:.75}.card.at:disabled{opacity:1}
-.awards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:12px 0}
-.awards div{background:#0f0916cc;border-left:6px solid var(--c);border-radius:6px;padding:9px 12px}.awards b{display:block;color:var(--c);font-size:17px}
-#touch{position:fixed;inset:0;pointer-events:none;touch-action:none}
-#touch{--k:1;--w:312;--h:216;--side:calc(max(12px,env(safe-area-inset-right)) + var(--w)*var(--k)*1px)}
-#stick{position:absolute;left:0;bottom:0;right:var(--side);height:78%;pointer-events:auto;touch-action:none}
-#knob{position:absolute;width:112px;height:112px;margin:-56px;border-radius:50%;border:3px solid #fff0c455;background:#170f2155}
-#knob::after{content:"";position:absolute;width:48px;height:48px;border-radius:50%;background:#fff0c4aa;left:29px;top:29px;transform:translate(var(--x,0),var(--y,0))}
-#acts{position:absolute;right:0;bottom:0;width:var(--side);height:calc(max(10px,env(safe-area-inset-bottom)) + var(--h)*var(--k)*1px + 14px);pointer-events:auto;touch-action:none}
-[data-b=HIT]{--x:0;--y:0;--d:104;--c:#d8402c}[data-b=JUMP]{--x:112;--y:0;--d:96;--c:#2c8c57}[data-b=THROW]{--x:216;--y:0;--d:92;--c:#7d47b5}
-[data-b=HEAVY]{--x:2;--y:112;--d:98;--c:#c77a12}[data-b=GUARD]{--x:110;--y:106;--d:96;--c:#2f6fc4}[data-b=FURY]{--x:214;--y:102;--d:92;--c:#e0a800}
-/* Upright phones stack three rows of two, so the stick keeps its room. */
-@media(max-width:560px){#touch{--w:212;--h:318}[data-b=THROW]{--x:112;--y:210}[data-b=FURY]{--x:4;--y:218}}
-#acts button{position:absolute;pointer-events:none;border-radius:50%;padding:0;min-height:0;color:#fff;border:3px solid #fff0c4aa;
-right:calc(max(12px,env(safe-area-inset-right)) + var(--x)*var(--k)*1px);bottom:calc(max(10px,env(safe-area-inset-bottom)) + var(--y)*var(--k)*1px);
-width:calc(var(--d)*var(--k)*1px);height:calc(var(--d)*var(--k)*1px);background:color-mix(in srgb,var(--c) 56%,transparent);font-size:calc(var(--d)*var(--k)*.19px);text-shadow:0 1px 3px #000}
-#furyBtn{overflow:hidden}#furyBtn.low{opacity:.72;background:linear-gradient(to top,#e0a800aa var(--full,0%),#170f21aa var(--full,0%))}#furyBtn.no{animation:no .25s}@keyframes no{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
-#acts button.on{background:#fff0c4;color:#170f21;text-shadow:none;transform:scale(1.1)}
-#keys{position:fixed;left:0;right:0;bottom:14px;display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;pointer-events:none;font-size:14px;padding:0 10px}
-#keys[hidden]{display:none}#keys span{background:#170f21d9;border-radius:7px;padding:6px 10px}#keys b{color:var(--c,#ffd23f)}
-#keys.tips{top:104px;bottom:auto;right:auto;flex-direction:column;align-items:flex-start;gap:4px;font-size:13px}#keys.tips span{padding:3px 9px}
-#scenebox{position:fixed;inset:0;z-index:2;background:linear-gradient(#170f2100 45%,#170f21d9);touch-action:manipulation}
-#talkbox{position:absolute;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(94vw,820px);min-height:118px;display:flex;gap:16px;align-items:center;background:#170f21f0;border-radius:12px;padding:12px 44px 12px 16px;border-top:4px solid var(--c)}
-#face,#chart{position:static;inset:auto;height:auto}#face{width:96px;height:96px;flex:none;border-radius:10px;background:#2c1f38}#talkbox b{color:var(--c);font:italic 900 19px system-ui}#talkbox p{margin:3px 0 0;font-size:clamp(16px,2.3vw,21px);line-height:1.35}
-#talkbox.tell #face{display:none}#talkbox.tell p{font-style:italic;color:#e9d9cf}#talkbox i{position:absolute;right:16px;bottom:12px;color:var(--c);font-style:normal;animation:nudge 1s infinite}@keyframes nudge{50%{transform:translateX(5px)}}
-#askbox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,470px);max-height:92vh;overflow:auto;background:#170f21f2;border-radius:12px;padding:16px}#askbox h3{margin:0 0 10px;font-size:19px}#asks{display:grid;gap:8px}#asks button.on{background:#ffd23f}
-#skip{position:absolute;right:max(12px,env(safe-area-inset-right));top:12px;background:#170f21c9;font-size:13px}
-#badge{position:fixed;left:50%;bottom:22%;transform:translateX(-50%);background:#ffd23f;color:#170f21;font-weight:900;border-radius:20px;padding:8px 18px;pointer-events:none;white-space:nowrap}
-#journal canvas{width:100%;max-width:620px;display:block;border-radius:10px;background:#0f0916}#journal p.done{opacity:.55}
-@media(max-height:480px){#talkbox{min-height:88px}#face{width:70px;height:70px}}
-@media(prefers-reduced-motion:reduce){#talkbox i{animation:none}}
-#menuBtn{position:fixed;left:calc(50% - 22px);top:58px;width:44px;opacity:.7;padding:0}
-#note{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#170f21e8;border-radius:8px;padding:10px 18px;text-align:center;pointer-events:none;max-width:92vw}
-#turn{display:none;color:#ffd23f}
-@media(orientation:portrait) and (pointer:coarse){#turn{display:block}}
-@media(max-height:480px){h2{font-size:24px;margin-bottom:6px}.card{padding:7px 6px}.card span{font-size:25px}.pick{margin:5px 0}h1{font-size:44px}.seat{margin:5px 0}}
-@media(max-width:520px){.card b{font-size:14px}.card i{font-size:12px}.card{padding:10px 5px}}
-.wide{width:100%;margin-bottom:7px}.small{font-size:13px;color:#d8c6c0}
-#fighters{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.fighter{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;text-align:left;align-items:center;padding:8px;border:3px solid transparent;background:#2c1f38}
-.fighter canvas,.seat canvas,.rival canvas{position:static;inset:auto;border-radius:8px;width:64px;height:64px;grid-row:span 2}.fighter b{font-size:18px}.fighter i{font:600 12.5px/1.3 system-ui;color:#e9d9cf}
-.fighter.on{border-color:var(--c,#ffd23f);background:#463253;color:inherit}
-.seat .look{width:auto;padding:0 10px 0 0;display:flex;align-items:center;gap:8px;overflow:hidden}.seat canvas{width:44px;height:44px;border-radius:7px 0 0 7px}
-#ladder{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.rival{padding:9px 6px;text-align:center;background:#2c1f38;border:3px solid transparent;display:flex;flex-direction:column;align-items:center;gap:1px}.rival.next{border-color:#ffd23f}.rival:disabled{opacity:.45;cursor:default}
-.rival canvas{width:58px;height:58px}.rival b{font-size:15px}.rival i{font:600 12px/1.25 system-ui;color:#e9d9cf}.rival u{text-decoration:none;color:#ffd23f;letter-spacing:2px;font-size:15px}
-.slide{display:flex;align-items:center;gap:16px;min-height:44px}.slide input{flex:1;padding:0;background:none;border:0;accent-color:#ffd23f;min-height:44px}
-.bar{display:flex;align-items:center;gap:10px;margin:8px 0}.bar b{white-space:nowrap;color:#ffd23f}.bar i{flex:1;height:14px;background:#ffffff1c;border-radius:7px;overflow:hidden}.bar u{display:block;height:100%;width:0;background:#ffd23f;border-radius:7px;transition:width .9s cubic-bezier(.2,.8,.2,1)}
-.task{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;background:#2c1f38;border-radius:10px;padding:8px 12px;margin:6px 0}.task i{grid-column:1/-1;height:6px;background:#ffffff1c;border-radius:3px;overflow:hidden}.task u{display:block;height:100%;background:#8dff9a}.task button{padding:6px 10px;font-size:13px;min-height:44px;width:auto}
-#wear .row{flex-wrap:wrap;gap:6px}#wear button{flex:0 1 auto;width:auto;padding:8px 12px;font-size:14px}#wear button:disabled{opacity:.45}#wear small{display:block;font:600 11px system-ui}
-#feud{font:italic 900 24px system-ui;color:#ffd23f;margin:6px 0}#gain{background:#2c1f38;border-radius:12px;padding:10px 14px;margin:8px 0}#gain p{margin:4px 0}#gain .new{color:#8dff9a;font-weight:800}
-#film{position:fixed;left:0;right:0;top:0;padding:14px;text-align:center;background:#170f21d9;color:#ffd23f;font:italic 900 24px system-ui;letter-spacing:3px}#film small{display:block;font:600 13px system-ui;letter-spacing:0;color:#e9d9cf}#film[hidden]{display:none}
-details{margin:8px 0}summary{cursor:pointer;padding:10px 0;color:#ffd691;font-weight:800}
-#lesson{position:fixed;left:50%;top:64px;transform:translateX(-50%);width:min(88vw,430px);background:#170f21ee;border-radius:12px;padding:10px 92px 10px 14px;border-left:6px solid #ffd23f}
-#lesson[hidden]{display:none}#lesson b{display:block;font:italic 900 19px system-ui}#lesson kbd{font-size:14px;padding:2px 8px}#lesson p{margin:4px 0 0;font-size:13px;color:#e9d9cf}#lesson small{color:#ffd691}
-#lesson button{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:13px;padding:8px 12px}
-#lesson.ok{border-color:#8dff9a;background:#1c3a2aee}
-.teach #menuBtn{left:12px;top:64px}
-@media(max-width:560px){#fighters{grid-template-columns:repeat(2,1fr)}#ladder{grid-template-columns:repeat(2,1fr)}.fighter{grid-template-columns:1fr;text-align:center;justify-items:center}.fighter canvas{grid-row:auto}.seat{flex-wrap:wrap}.seat input{flex:1 1 40%}.seat select,.seat .tag{flex:1 1 60%;width:auto}}
-@media(max-height:480px){.fighter{padding:5px}.fighter canvas{width:50px;height:50px}.fighter i{font-size:11.5px}.rival{padding:5px}.rival canvas{width:44px;height:44px}#home h1{font-size:34px;margin-bottom:6px}#home h3{margin:6px 0 0}#home p{margin:2px 0}#home .row{margin:6px 0}#lesson{top:52px;padding-block:6px}}
-</style>
-<canvas id="scene"></canvas>
+<link rel="stylesheet" href="look.css"><link rel="stylesheet" href="brawl.css"><canvas id="scene"></canvas><canvas id="poster" aria-hidden="true"></canvas>
 <div id="touch" hidden><div id="stick"><div id="knob" hidden></div></div>
 <div id="acts">
 <button data-b="HIT">ATAK</button>
@@ -122,28 +24,36 @@ details{margin:8px 0}summary{cursor:pointer;padding:10px 0;color:#ffd691;font-we
 <div id="askbox" hidden><h3 id="askTitle"></h3><div id="asks"></div></div><button id="skip">Pomiń scenę</button></div>
 <div id="badge" hidden></div>
 
-<section class="over" id="world" hidden><main>
+<section class="over title" id="world" hidden><main>
+<div>
 <h1>Czerwona <span>szarfa</span></h1>
-<p>Spłonęło dojo. Drzwi były zamknięte od środka. Otwarty świat, własna kolejność, wybory z konsekwencjami.</p>
+<p class="lede">Spłonęło dojo. Drzwi były zamknięte od środka.</p>
 <p id="resumeText"></p>
 <button class="main" id="solo">Zacznij historię</button>
-<button id="plus" class="wide" hidden>Nowa gra+ · ten sam bohater, groźniejszy świat</button>
-<div class="row"><button id="duo">We dwóch na jednym ekranie</button><button id="duoNet">Z bratem online</button></div>
-<h3>Trudność</h3><div class="row" id="grades"></div>
-<div class="row"><button id="wipe" hidden>Zacznij od nowa</button><button data-go="settings">Ustawienia</button><button id="toHome">PvP</button><button data-menu>Menu</button></div>
+<button id="plus" class="entry" hidden>Nowa gra+ <small>ten sam bohater, groźniejszy świat</small></button>
+<button class="entry more" data-more>We dwóch, trudność</button>
+<div class="foot"><button id="toHome">PvP</button><button data-go="settings">Ustawienia</button><button data-menu>Menu</button><button id="wipe" hidden>Zacznij od nowa</button></div>
+</div>
+<div class="slip"><button class="more" data-more aria-label="Zamknij">✕</button><h3>We dwóch</h3><div class="row"><button id="duo">Jeden ekran</button><button id="duoNet">Online</button></div>
+<h3>Trudność</h3><div class="row" id="grades"></div></div>
 </main></section>
 
-<section class="over" id="home"><main>
+<section class="over title" id="home"><main>
+<div>
 <h1>Pv<span>P</span></h1>
 <p id="turn">Obróć telefon poziomo. Będzie wygodniej.</p>
-<button class="main" id="local">Gramy na jednym ekranie</button>
-<div class="row"><input id="myName" aria-label="Twoje imię" placeholder="Twoje imię" maxlength="12" autocomplete="off"><button id="online">Utwórz pokój online</button></div>
-<form class="row" id="join"><input id="code" aria-label="Kod pokoju" placeholder="Kod pokoju" maxlength="6" autocapitalize="characters" autocomplete="off" required><button>Dołącz do pokoju</button></form>
-<p id="error" role="status"></p>
-<button id="roadBtn" class="wide"></button>
-<h3>Sam</h3>
-<div class="row"><button id="tourBtn">Turniej</button><button id="schoolBtn">Szkoła walki</button></div>
-<div class="row"><button id="openWorld">Kampania</button><button data-go="settings">Ustawienia</button><button data-menu>Menu</button></div>
+<button class="main" id="local">Na jednym ekranie</button>
+<div class="list"><button class="entry" id="tourBtn">Turniej <small id="tourNote"></small></button>
+<button class="entry" id="schoolBtn">Szkoła walki <small id="schoolNote"></small></button>
+<button class="entry" id="roadBtn">Twoja droga <small id="roadNote"></small></button>
+<button class="entry" id="openWorld">Kampania <small>Czerwona szarfa</small></button>
+<button class="entry more" data-more>Online</button></div>
+<div class="foot"><button data-go="settings">Ustawienia</button><button data-menu>Menu</button></div>
+</div>
+<div class="slip"><button class="more" data-more aria-label="Zamknij">✕</button><h3>Online z bratem</h3>
+<div class="row"><input id="myName" aria-label="Twoje imię" placeholder="Twoje imię" maxlength="12" autocomplete="off"><button id="online">Utwórz pokój</button></div>
+<form class="row" id="join"><input id="code" aria-label="Kod pokoju" placeholder="Kod pokoju" maxlength="6" autocapitalize="characters" autocomplete="off" required><button>Dołącz</button></form>
+<p id="error" role="status"></p></div>
 </main></section>
 
 <section class="over" id="pick" hidden><main><h2>Wybierz wojownika</h2><div id="fighters"></div><div class="row"><button id="whoBack">Wróć</button></div></main></section>
@@ -184,7 +94,7 @@ details{margin:8px 0}summary{cursor:pointer;padding:10px 0;color:#ffd691;font-we
 
 <section class="over" id="end" hidden><main><h2 id="endTitle"></h2><p id="endText"></p><p id="feud" hidden></p><div class="awards" id="awards"></div><div id="gain" hidden></div><p id="evening"></p>
 <div id="askBox2" hidden><p id="askWho"></p><div class="row" id="askMaps"></div></div>
-<button class="main" id="nextRival" hidden style="margin-bottom:7px;background:#ffd23f">Następny rywal</button><button class="main" id="again">Rewanż</button><div class="row"><button id="toLobby">Zmień ustawienia</button></div></main></section>
+<button class="main" id="nextRival" hidden>Następny rywal</button><button class="main" id="again">Rewanż</button><div class="row"><button id="toLobby">Zmień ustawienia</button></div></main></section>
 
 <section class="over" id="pause" hidden><main><h2>Pauza</h2><p id="pauseText"></p><button class="main" id="resume">Gramy dalej</button>
 <div class="row"><button data-go="settings">Ustawienia</button><button id="quit">Zakończ mecz</button></div><div id="journal" hidden><canvas id="chart" width="1040" height="420"></canvas><div class="help" id="notes"></div></div><div class="help" id="help2"></div></main></section>
@@ -192,6 +102,6 @@ details{margin:8px 0}summary{cursor:pointer;padding:10px 0;color:#ffd691;font-we
 <div id="lesson" hidden role="status"><small></small><b></b><kbd></kbd><p></p><button>Pomiń</button></div>
 <div id="film" hidden>POWTÓRKA <small>dotknij, żeby pominąć</small></div>
 <div id="note" role="status" hidden></div>
-<script src="brawl-road.js"></script><script src="brawl-gear.js"></script><script src="brawl-maps.js"></script><script src="brawl.js"></script><script src="saga-story.js"></script><script src="saga-data.js"></script><script src="saga-more.js"></script><script src="saga.js"></script><script src="brawl-bot.js"></script>
+<script src="look.js"></script><script src="brawl-road.js"></script><script src="brawl-gear.js"></script><script src="brawl-maps.js"></script><script src="brawl.js"></script><script src="saga-story.js"></script><script src="saga-data.js"></script><script src="saga-more.js"></script><script src="saga.js"></script><script src="brawl-bot.js"></script>
 <script src="brawl-pose.js"></script><script src="brawl-decor.js"></script><script src="saga-view.js"></script><script src="brawl-impact.js"></script><script src="brawl-view.js"></script><script src="brawl-sound.js"></script><script src="saga-music.js"></script><script src="saga-ui.js"></script><script src="brawl-net.js"></script><script src="brawl-input.js"></script><script src="brawl-solo.js"></script><script src="brawl-replay.js"></script><script src="brawl-app.js"></script>
 </html>

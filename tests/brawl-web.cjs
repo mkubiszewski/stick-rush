@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path')
 const {chromium}=require('playwright')
 const root=path.join(__dirname,'..'),real=process.env.PEER_DIR,shots=process.env.SHOTS
-const types={html:'text/html',js:'text/javascript',wav:'audio/wav',mp3:'audio/mpeg',png:'image/png'}
+const types={html:'text/html',css:'text/css',js:'text/javascript',wav:'audio/wav',mp3:'audio/mpeg',png:'image/png'}
 const server=http.createServer((q,r)=>{
  const f=path.join(root,q.url.split(/[?#]/)[0])
  fs.readFile(f,(e,b)=>{r.writeHead(e?404:200,{'content-type':types[f.split('.').pop()]||'text/plain'});r.end(b)})

@@ -1,7 +1,7 @@
 // The school with real keys, the tournament ladder, settings and a damaged save.
 const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path')
 const {chromium}=require('playwright'),root=path.join(__dirname,'..')
-const types={html:'text/html',js:'text/javascript'}
+const types={html:'text/html',css:'text/css',js:'text/javascript'}
 const server=http.createServer((q,r)=>{const f=q.url.split('?')[0];fs.readFile(path.join(root,f),(e,b)=>{r.writeHead(e?404:200,{'content-type':types[f.split('.').pop()]||'application/octet-stream'});r.end(b)})})
 const errors=[]
 async function open(browser,url,seed){
