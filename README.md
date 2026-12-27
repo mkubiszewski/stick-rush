@@ -16,6 +16,27 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 Otwórz [localhost:8000](http://127.0.0.1:8000/). Gra nie wymaga instalowania paczek ani kompilacji. Publikuj przez HTTPS wszystkie pliki gry z katalogu głównego, w tym manifest, ikony i `sw.js`. Przy zmianie zasobów zwiększ numer `version` w `sw.js`, żeby odświeżyć kopię offline.
 
+## Rozróba · PvP
+
+W menu wybierz **Rozróba**. Gra od 1 do 4 osób, wolne miejsca mogą zająć boty.
+
+- **Jeden ekran:** jedna klawiatura, pady lub oba naraz. Podłączony pad po naciśnięciu przycisku sam zajmuje miejsce klawiatury.
+- **Online:** utwórz pokój i wyślij link albo sześcioznakowy kod. Mecz działa bezpośrednio między przeglądarkami, a internet potrzebny jest do połączenia. Po zerwaniu gra czeka i gość wraca sam.
+- **Tryby:** Wszystko (co trzecia runda to bomba, korona albo mecz), Tylko walka, Razem na boty.
+- **Karty:** przegrany rundy wybiera jedną z trzech. Zostaje do końca meczu.
+
+| Ruch | Sam lub online | Jedna klawiatura, lewy | Jedna klawiatura, prawy | Pad |
+| --- | --- | --- | --- | --- |
+| Ruch i skok | WASD lub strzałki | WASD | strzałki | gałka, A |
+| Atak | J lub lewy przycisk myszy | F | K lub Num1 | X |
+| Mocny: wybicie, w powietrzu Meteor, z dołem podcięcie | K lub prawy przycisk | G | L lub Num2 | Y |
+| Unik z kierunkiem, bez kierunku blok | L lub Shift | H | ; lub Num3 | B |
+| Rzut bronią lub rywalem | E | R | O lub Num5 | wciśnięta prawa gałka |
+
+Różne ciosy w serii biją coraz mocniej, a powtarzany słabnie. Spróbuj: Atak → Mocny → Unik → Atak → Mocny.
+
+Testy: `node tests/brawl.cjs` i `NODE_PATH=$(npm root -g) node tests/brawl-web.cjs` (wymaga Playwright). [Plan trybu](docs/BRAWL_PLAN.md). Klasyczny pojedynek online jest nadal dostępny z ekranu Rozróby.
+
 ## Kampania
 
 Naciśnij **Ruszaj**. Decyzje podejmujesz podczas starcia. Gdy zobaczysz złoty znak », naciśnij **Błysk** (L). Poczekaj na opuszczenie gardy albo użyj **Chwytu** (H), żeby rozbroić przeciwnika. Atak (J) pozwala skontrować. Boss wymaga kilku parad. Możesz również przechwycić kamień przed trafieniem.
