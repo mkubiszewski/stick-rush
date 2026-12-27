@@ -70,6 +70,7 @@ const BrawlView=(()=>{
    if(e.n>=3&&!e.c)say('−'+e.n,e.x+random()*30-15,e.y-46,w>1?28:19,cream)
    shake=max(shake,[0,2,7,13][w]);punch=max(punch,[0,.006,.028,.06][w])
    kick[0]+=d*[0,2,8,16][w];kick[1]+=[0,0,2,5][w]
+   jolt(s,e,w,d)
    if(w>2)heavy(s,e,e.k==='fury'?3:1)
   },
   bound(s,e){dust(e.x,e.y,16);ring(e.x,e.y,80,cream,14);say('ODBICIE',e.x,e.y-70,22,'#ffd23f');shake=max(shake,9)},
@@ -132,6 +133,14 @@ const BrawlView=(()=>{
   go(){say('DO BOJU!',640,440,74,cream,40)},
   taunt(s,e){}
  }
+ // The blow runs through the victim: head snaps, back follows, loose arms and legs whip behind.
+ function jolt(s,e,w,d){
+  const r=rigs.get(e.b),p=Brawl.get(s,e.b)
+  if(!r||!p)return
+  const n=(4+w*5)*(d*p.f<0?-1:1),low=e.k==='gut'||p.zone==='gut'?-1:1
+  ;[0,.7*low,1.7*low,-1.5,-2.2,-1.2,-2,low<0?.5:-.4,-.7,.5,-.6].forEach((v,i)=>r.vel[i]+=v*n)
+  r.bounce+=w*.028
+ }
  function dust(x,y,n){spark(x,y,n,'#e8d6c077',3,{g:-.02,life:17})}
  // A jagged star drawn for a few frames sells the contact.
  function burst(x,y,r,col){parts.push({x,y,vx:0,vy:0,star:r,rot:random()*PI,col,life:6,max:6})}
@@ -154,28 +163,56 @@ const BrawlView=(()=>{
  function rigFor(p){
   let r=rigs.get(p.id)
   if(r)return r
-  r={id:p.id,boss:p.boss,col:colorOf(p),hat:hatOf(p),arms:p.kind&&SagaData.foes[p.kind].arms,k:p.h/66,phase:0,recoil:0,roll:0,turn:0,land:0,air:0,cur:[...Poses.idle],trail:[],scarf:Array.from({length:7},()=>({x:p.x,y:p.y-50})),
+  r={id:p.id,boss:p.boss,col:colorOf(p),hat:hatOf(p),arms:p.kind&&SagaData.foes[p.kind].arms,k:p.h/66,phase:0,recoil:0,roll:0,turn:0,land:0,air:0,cur:[...Poses.idle],trail:[],vel:Array(13).fill(0),from:Poses.idle,squash:0,bounce:0,ghosts:[],creep:0,scarf:Array.from({length:7},()=>({x:p.x,y:p.y-50})),
    p:Poses.joints(Poses.idle,p,0,0).map(([x,y])=>({x,y,vx:0,vy:0}))}
   rigs.set(p.id,r)
   return r
  }
  function animate(r,p,s,hold){
   const m=p.act&&Gear.moves[p.act.k],by=p.held>=0?Brawl.get(s,p.held):null
+  // A new blow starts from wherever the body is right now.
+  if(p.act&&(r.actK!==p.act.k||p.act.age<r.actAge-5))r.from=[...r.cur]
+  r.actK=p.act?.k;r.actAge=p.act?p.act.age:0
+  // During hit stop the blow keeps sinking in, slowly.
+  r.creep=hold&&p.act?min(1.6,(r.creep||0)+.14):max(0,(r.creep||0)-.5)
   const q=Poses.target(p,r,ticks,m,by)
   if(p.ground<0)r.air++
-  else{if(r.air>9)r.land=8;r.air=0}
+  else{if(r.air>9){r.land=8;r.bounce+=.09}r.air=0}
+  r.bounce=(r.bounce-r.squash*.22)*.76;r.squash=max(-.2,min(.24,r.squash+r.bounce))
   if(r.land&&!hold)r.land--
-  r.cur=Poses.mix(r.cur,q.pose,q.rate)
+  if(q.exact){const old=r.cur;r.cur=q.pose;r.cur[12]=Poses.hipOf(q.pose);r.vel=r.cur.map((v,i)=>max(-26,min(26,(v-old[i])*.55)))}
+  // In hit stop the struck body still creeps, a frozen one looks like cardboard.
+  else if(!hold||ticks%3===0)settle(r,q.pose,q.rate)
   if(p.gun&&!p.act&&!p.stun&&!p.down&&p.held<0)aimArms(r,p)
   if(q.roll===undefined||q.roll===null)r.roll=abs(r.roll)%360>4&&abs(r.roll)%360<356?r.roll*.55:0
   else if(!hold||p.act)r.roll=q.roll
   r.turn=q.turn||0
-  const pts=Poses.joints(r.cur,p,r.turn,r.roll)
+  const at=m&&Poses.limb[p.act.k],far=q.exact&&at?.24*max(0,1-abs(p.act.age-m[0])/2.6):0
+  const pts=Poses.joints(r.cur,p,r.turn,r.roll,r.squash,far,at)
   r.p.forEach((o,i)=>{o.vx=pts[i][0]-o.x;o.vy=pts[i][1]-o.y;o.x=pts[i][0];o.y=pts[i][1]})
+  // Two fading copies of the body behind the big blows only.
+  const big=q.exact&&m[1]>10&&at&&p.act.age>2&&p.act.age<=m[0]+2
+  if(big&&!hold)r.ghosts.push(pts)
+  if(r.ghosts.length>5||!big&&!hold)r.ghosts.shift()
   if(hold&&r.trail.length>2)return
-  const l=m&&Poses.limb[p.act.k]
-  if(l&&p.act.age>=m[0]-4&&p.act.age<=m[1]+2||r.trail.length&&p.act?.k==='slam'){const o=r.p[l];r.trail.push([o.x,o.y]);if(r.trail.length>7)r.trail.shift()}
-  else r.trail.shift()
+  if(q.exact&&at&&p.act.age>=m[0]-4&&p.act.age<=m[1]+3)smear(r,p,m,at,far)
+  else r.trail.splice(0,4)
+  r.lastX=p.x;r.lastY=p.y
+ }
+ // Loose springs carry the momentum of the last blow into the next stance.
+ function settle(r,pose,rate){
+  const k=.1+rate*.42,d=rate>.7?.56:.64
+  r.cur=r.cur.map((v,i)=>{const to=i===12?Poses.hipOf(pose):pose[i];r.vel[i]=(r.vel[i]+(to-v)*k)*d;return v+r.vel[i]})
+ }
+ // Four samples per tick follow the true curve of the fist or foot. The inner edge runs along the limb.
+ function smear(r,p,m,at,far){
+  const x=r.lastX??p.x,y=r.lastY??p.y,near=at-1
+  for(let i=1;i<5;i++){
+   const u=i/4,age=max(0,p.act.age-1+u),w=Poses.whirl(p.act.k,m,age)
+   const q=Poses.joints(Poses.strike(p.act.k,m,age,r.from),{...p,x:x+(p.x-x)*u,y:y+(p.y-y)*u},w.turn,p.act.k==='slam'?r.roll:w.roll,r.squash,far,at)
+   r.trail.push([...q[at],q[near][0]+(q[at][0]-q[near][0])*-.1,q[near][1]+(q[at][1]-q[near][1])*-.1])
+  }
+  while(r.trail.length>22)r.trail.shift()
  }
  function aimArms(r,p){
   const a=atan2(cos(p.aim)*p.f,sin(p.aim))*180/PI
@@ -217,11 +254,12 @@ const BrawlView=(()=>{
   const q=r.p.map(a=>[a.x,a.y]),k=r.k,hurt=p&&s.freeze>2&&p.stun>5&&ticks%4<2,ice=p?.frozen
   const body=ice?'#9fe9ff':hurt?'#fff5df':ink
   if(p?.inv>6&&!p.down&&!p.act){g.globalAlpha=.55+.35*sin(ticks/2)}
-  const limb=(w,...n)=>line(body,w*k,...n.flatMap(i=>q[i]))
-  const halo=(w,...n)=>line(r.col,(w+4)*k,...n.flatMap(i=>q[i]))
   const shine=(w,...n)=>line(ice?'#e6fbff':'#ffffff1f',w*k,...n.flatMap(i=>[q[i][0]-1.5*k,q[i][1]-2*k]))
+  ghosts(r,k)
   ribbon(r)
-  for(const f of [halo,limb]){f(8,1,5,6);f(9,2,9);f(8,9,10);f(13,1,2);f(9.5,2,7);f(8,7,8);f(8,1,3,4)}
+  // Seen from behind, the far arm and leg are the near ones.
+  const back=cos((r.turn||0)*PI/180)<0,far=back?flesh.near:flesh.far,near=back?flesh.far:flesh.near
+  for(const set of [far,flesh.core,near]){muscle(q,set,k,2,r.col);muscle(q,set,k,0,body)}
   shine(4,1,2);shine(3,2,7,8);shine(2.5,1,3,4)
   // Gloves, boots and belt give every blow a visible weight.
   for(const i of [6,4]){circle(q[i][0],q[i][1],7.4*k,ink);circle(q[i][0],q[i][1],5.8*k,r.col)}
@@ -234,7 +272,7 @@ const BrawlView=(()=>{
   circle(q[0][0],q[0][1],14.5*k,r.col);circle(q[0][0],q[0][1],12*k,body)
   const f=p?p.f:1
   if(r.dead){line(cream,2*k,q[0][0]-5*k,q[0][1]-4*k,q[0][0]+4*k,q[0][1]+4*k);line(cream,2*k,q[0][0]+4*k,q[0][1]-4*k,q[0][0]-5*k,q[0][1]+4*k)}
-  else{line(r.col,5*k,q[0][0]-10*k*f,q[0][1]-3*k,q[0][0]+11*k*f,q[0][1]-3*k);circle(q[0][0]+7*k*f,q[0][1]-3*k,2.4*k,'#fff')}
+  else{const e=cos((r.turn||0)*PI/180);line(r.col,5*k,q[0][0]-10*k,q[0][1]-3*k,q[0][0]+10*k,q[0][1]-3*k);if(e>.1)circle(q[0][0]+7*k*f*e,q[0][1]-3*k,2.4*k,'#fff')}
   if(r.hat)SagaView.hat(r.hat,q[0][0],q[0][1],f,k,r.col,g)
   g.strokeStyle=r.col;g.lineCap='round'
   r.scarf.forEach((a,i)=>{if(i)line(r.col,(8-i)*k,r.scarf[i-1].x,r.scarf[i-1].y,a.x,a.y)})
@@ -243,14 +281,45 @@ const BrawlView=(()=>{
   g.globalAlpha=1
   if(p)overlays(p,r,s)
  }
- // The path of a striking hand or foot, wide at the fresh end.
+ // Limbs swell at the muscle and thin out at the joint. [from, to, radius there, radius here]
+ const flesh={
+  far:[[1,5,5,4],[5,6,4.3,3.1],[2,9,5.8,4.3],[9,10,4.7,3.1]],
+  core:[[1,2,7.4,4.9]],
+  near:[[2,7,6.1,4.5],[7,8,4.9,3.2],[1,3,5.2,4.1],[3,4,4.5,3.2]]
+ }
+ function ghosts(r,k){
+  if(calm||!r.ghosts?.length)return
+  const n=r.ghosts.length
+  for(const [i,a] of [[n-5,.1],[n-3,.2]])if(i>=0){
+   g.globalAlpha=a
+   for(const set of [flesh.far,flesh.core,flesh.near])muscle(r.ghosts[i],set,k,1.5,r.col)
+   circle(r.ghosts[i][0][0],r.ghosts[i][0][1],13*k,r.col)
+  }
+  g.globalAlpha=1
+ }
+ function muscle(q,set,k,rim,col){
+  g.fillStyle=col;g.beginPath()
+  for(const [i,j,m,n] of set){
+   const [x,y]=q[i],[u,v]=q[j],a=atan2(v-y,u-x)
+   g.moveTo(x+cos(a+PI/2)*(m+rim)*k,y+sin(a+PI/2)*(m+rim)*k)
+   g.arc(x,y,(m+rim)*k,a+PI/2,a+PI*1.5);g.arc(u,v,(n+rim)*k,a-PI/2,a+PI/2);g.closePath()
+  }
+  g.fill()
+ }
+ // The path of a striking hand or foot: a crescent, thin where it began and bright where it is.
  function ribbon(r){
   const q=r.trail
   if(!q||q.length<2||calm)return
-  for(let i=1;i<q.length;i++){
-   g.globalAlpha=.16+.6*i/q.length
-   line(i>q.length-3?'#fffbe8':r.col,(3+13*i/q.length)*r.k,...q[i-1],...q[i])
+  const n=q.length-1,edge=(i,w)=>{const u=i/n,e=w*u;return [q[i][0]+(q[i][2]-q[i][0])*e,q[i][1]+(q[i][3]-q[i][1])*e]}
+  for(const [w,from,a,col] of [[1,0,.34,r.col],[.62,.25,.55,r.col],[.34,.5,.9,'#fffbe8']]){
+   const s=from*n|0
+   g.globalAlpha=a;g.fillStyle=col;g.beginPath();g.moveTo(q[s][0],q[s][1])
+   for(let i=s+1;i<=n;i++)g.lineTo(q[i][0],q[i][1])
+   for(let i=n;i>=s;i--){const [x,y]=edge(i,w*(i-s)/(n-s||1));g.lineTo(x,y)}
+   g.fill()
   }
+  // A straight punch sweeps no area, so its path gets a core that swells toward the fist.
+  for(let i=n>>1;i<n;i++){g.globalAlpha=.7*i/n;line('#fffbe8',12*r.k*(i/n)**2,q[i][0],q[i][1],q[i+1][0],q[i+1][1])}
   g.globalAlpha=1
  }
  // Townsfolk share the fighters' body and simply breathe.

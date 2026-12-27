@@ -82,6 +82,15 @@ for(const [keys,want] of [['JJJ','jab1 jab2 hook'],['JJK','jab1 jab2 spin'],['JK
  for(let at=0;at<10;at++){const g=duel(52);let r='';for(let i=0;i<24;i++){B.step(g,{0:{b:i<1?HEAVY:0},1:{b:i>=at&&i<at+3?GUARD:0}});for(const e of g.fx)if(!r&&['parry','block','hit'].includes(e.t))r=e.t}got.push(r)}
  assert.ok(got.filter(r=>r==='parry').length>=9,got.join())
 }
+// ---- Blows flow: they start from the current pose, never jump and come back to the stance.
+{
+ const Poses=require('../brawl-pose.js'),{moves}=require('../brawl-gear.js'),from=Poses.states.duck
+ for(const k of ['jab1','jab2','hook','spin','body','knee','upper','axe','launch','sweep','flash','drop','back','air','air2','katana','hammer','grab']){
+  const m=moves[k],at=q=>Poses.strike(k,m,q,from),gap=(a,b)=>Math.max(...a.slice(0,12).map((v,i)=>Math.abs(v-b[i])))
+  assert.ok(gap(at(0),from)<.01,k+' start');assert.ok(gap(at(m[2]),Poses.idle)<.01,k+' end')
+  for(let q=0;q<m[2];q+=.05){const d=gap(at(q),at(q+.05));assert.ok(d<16,k+' jumps '+d+' at '+q)}
+ }
+}
 // ---- Every fighter differs, the campaign ignores the choice, and a snapshot carries it.
 {
  const r=G.fighters.map((_,i)=>JSON.stringify(G.stats([],[],i)));assert.equal(new Set(r).size,6);assert.equal(r[0],JSON.stringify(G.base()))

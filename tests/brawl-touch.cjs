@@ -6,9 +6,13 @@ const server=http.createServer((q,r)=>fs.readFile(path.join(root,q.url.split('?'
 async function phone(browser,name,url){
  const c=await browser.newContext({...devices[name],serviceWorkers:'block'}),p=await c.newPage(),errors=[]
  p.on('pageerror',e=>errors.push(e.message))
- await p.goto(url);await p.tap('#local');await p.tap('#start');await p.waitForFunction(()=>s?.phase==='intro');await p.evaluate(()=>{s.wait=1;s.drop=1e9});await p.waitForFunction(()=>s.phase==='fight')
+ await p.goto(url)
+ // Always the same flat arena, a random ledge would decide whether the fury connects.
+ await p.evaluate(()=>{const real=Brawl.create;Brawl.create=o=>real({...o,arena:0})});await p.tap('#local');await p.tap('#start');await p.waitForFunction(()=>s?.phase==='intro');await p.evaluate(()=>{s.wait=1;s.drop=1e9});await p.waitForFunction(()=>s.phase==='fight')
  // The rival stands still, so nothing but the finger decides.
- await p.evaluate(()=>{Bot.think=()=>({b:0,a:null})})
+ await p.evaluate(()=>{Bot.think=()=>({b:0,a:null})
+  // Back to the middle of the floor, so a stray jump or throw never ends in the pit.
+  window.stand=gap=>s.players.forEach((q,i)=>Object.assign(q,{x:560+i*gap,y:580,vx:0,vy:0,f:i?-1:1,inv:0,hp:300,dead:false}))})
  for(let size=0;size<3;size++){
   // Freeze the clock of the fight: only the wiring from finger to bits is measured here.
   const list=await p.evaluate(()=>{window.seen=0;const hold=Pads.read;if(!window.spied){window.spied=1;Pads.read=(...a)=>{const v=hold(...a);window.seen|=v.b;return v}}
@@ -17,9 +21,10 @@ async function phone(browser,name,url){
    assert.ok(x>=0&&y>=0&&x+d<=devices[name].viewport.width&&y+d<=devices[name].viewport.height,name+' '+size+' '+k+' off screen')
    assert.ok(d>=62,name+' '+k+' too small '+d)
    for(const [u,v] of [[.5,.5],[.15,.4],[.85,.6]]){
-    await p.evaluate(()=>{window.seen=0;s.players[0].rage=0;s.players[0].hp=s.players[1].hp=300;s.players[1].x=s.players[0].x+400})
-    await p.touchscreen.tap(x+d*u,y+d*v);await p.waitForTimeout(45)
-    assert.ok(await p.evaluate(k=>window.seen&Brawl.bits[k],k),`${name}, size ${size}: ${k} at ${u}`)
+    await p.evaluate(()=>{window.seen=0;s.players[0].rage=0;stand(200)})
+    await p.touchscreen.tap(x+d*u,y+d*v);
+    // A busy computer may draw late, the finger still has to arrive.
+    assert.ok(await p.waitForFunction(k=>window.seen&Brawl.bits[k],k,{timeout:1500}).then(()=>1,()=>0),`${name}, size ${size}: ${k} at ${u}`);await p.waitForTimeout(30)
    }
   }
   for(const a of list)for(const b of list)if(a[0]<b[0])assert.ok(Math.hypot(a[1]+a[3]/2-b[1]-b[3]/2,a[2]+a[3]/2-b[2]-b[3]/2)>=(a[3]+b[3])/2-1,name+' overlap '+a[0]+' '+b[0])
@@ -27,7 +32,7 @@ async function phone(browser,name,url){
   await p.evaluate(()=>document.querySelector('#size').onclick())
  }
  // A full bar and a tap start the fury.
- await p.evaluate(()=>{for(const q of s.players)Object.assign(q,{stun:0,down:0,act:null,inv:0});s.players[0].rage=100;s.players[1].x=s.players[0].x+150})
+ await p.evaluate(()=>{for(const q of s.players)Object.assign(q,{stun:0,down:0,act:null,inv:0});s.players[0].rage=100;stand(150)});await p.waitForFunction(()=>s.players.every(q=>q.ground>=0&&!q.act))
  const box=await p.locator('#furyBtn').boundingBox();await p.touchscreen.tap(box.x+box.width/2,box.y+box.height/2)
  await p.waitForFunction(()=>s.scene,null,{timeout:4000});assert.deepEqual(errors,[]);await c.close()
 }

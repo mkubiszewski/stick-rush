@@ -296,6 +296,14 @@ Uruchomienie: `python3 -m http.server 8000 --bind 127.0.0.1`, kampania → pierw
 
 **Nie wykonano:** fizyczny telefon, Safari, odsłuch, aplikacja natywna, tłumaczenie na angielski. Pochodzenie próbek `hit1–3.wav` wymaga potwierdzenia przed sklepem.
 
+## 2026-12-27 · Płynne ciosy / praca solo
+
+**Baza → integracja:** `54930db` → `claude/magical-hopper-g8316h` → `main` (polecenie właściciela). Cache 54. Zmieniony tylko obraz: `brawl-pose.js`, `brawl-view.js`. Czasy, zasięgi i obrażenia bez zmian.
+
+**Zmiana:** cios idzie od bioder do pięści, ma zamach, przeciągnięcie i zaczyna się z bieżącej pozy. Postawy na sprężynach, trafiony odgina się od siły ciosu, w stop-klatce ciało nadal pracuje. Kończyny zwężane, obrót z głębią, smuga liczona cztery razy na klatkę, cienie ruchu przy mocnych ciosach.
+
+**Nie wykonano:** fizyczny telefon, Safari.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola
