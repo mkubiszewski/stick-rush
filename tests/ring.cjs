@@ -75,4 +75,48 @@ assert.ok(dodge.players[0].reload>0)
 const choice=create()
 pick(choice,1,'rule',2)
 assert.equal(choice.rule,1)
+
+// Both seats have a usable Rush on spawn. No movement or prior hit is required.
+for(let id=0;id<2;id++){
+ const duel=create()
+ pick(duel,0,'rule',0)
+ pick(duel,0,'ready');pick(duel,1,'ready')
+ advance(duel,120)
+ const p=duel.players[id],other=duel.players[1-id]
+ const key=id?[0,64]:[64,0]
+ step(duel,key,key)
+ assert.equal(p.move,64)
+ assert.equal(p.bar,0)
+ advance(duel,60)
+ assert.equal(other.hp,74)
+ step(duel,key,key)
+ assert.equal(p.move,0)
+ advance(duel,540)
+ assert.equal(p.bar,100)
+}
+for(const stage of [0,2]){
+ const duel=start()
+ duel.stage=stage
+ const p=duel.players[0]
+ step(duel,[4,0],[4,0])
+ advance(duel,16,[4,0])
+ assert.equal(p.jumps,1)
+ step(duel,[6,0],[4,0])
+ assert.equal(p.jumps,2)
+ const v=p.v
+ step(duel,[4,0],[4,0])
+ assert.ok(p.v<v)
+ advance(duel,5)
+ assert.ok(p.y>135)
+ step(duel,[64,0],[64,0])
+ advance(duel,20)
+ assert.equal(duel.players[1].hp,74)
+ assert.equal(p.jumps,0)
+}
+const chain=start()
+step(chain,[8,0],[8,0]);advance(chain,9)
+step(chain,[64,0],[64,0])
+assert.equal(chain.players[0].move,64)
+advance(chain,15)
+assert.equal(chain.players[1].hp,64)
 console.log('PvP OK')

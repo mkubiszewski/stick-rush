@@ -1,5 +1,11 @@
 # Dziennik produkcji
 
+## 2026-12-27 · P03 · Rush i drugi skok
+
+Baza `6b0bde5`. W P02 pierwsze U z pozycji startowej dawało 0 obrażeń przy pustym pasku i 26 przy pełnym. W P03 obie strony zaczynają z pełnym paskiem, który odzyskują po maksymalnie 10 sekundach aktywnej symulacji. Ruch pionowy obejmuje drugie wybicie, korektę w powietrzu i zejście Rushem. Zachowane 60 Hz symulacji i 30 regularnych aktualizacji/s. Obaj gracze potrzebują v3.
+
+Chromium z lokalnym kanałem testowym, dwie karty. Dotykowy Rush gościa, dwa skoki i Rush gospodarza z powietrza po 26 obrażeń, następnie pauza, rewanż i rozłączenie OK. Składnia, diff, tests/ring.cjs, 144 symulacje i tests/arena.html OK. Test miksu i cache 45 z próbką zastępczą zamiast MP3 OK. Bez testów fizycznych urządzeń i publicznego WebRTC. Cofnięcie przez revert przyrostu.
+
 ## 2026-12-27 · P02 · Warianty PvP
 
 Baza `be1cfd5`. Oprócz areny przegrany wybiera zasadę. Pierwsza runda domyślnie z bombą. Oba urządzenia muszą używać wersji protokołu v2. Unik przez rywala, animowane KO, lokalna powtórka do 61 próbek. Symulacja 60 Hz i wysyłka do 30 regularnych stanów/s jak w P01. Cofnięcie przez revert przyrostu.

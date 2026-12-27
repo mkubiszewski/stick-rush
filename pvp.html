@@ -65,6 +65,10 @@ strong{font-size:30px;text-shadow:1px 2px #190f18}
 #summary h2{margin-bottom:5px}
 #review,#skip{font-size:13px;color:#ffdd94;white-space:nowrap;padding:9px}
 #skip{position:fixed;left:50%;bottom:9%;transform:translateX(-50%)}
+#pad button small{display:block;color:inherit;font:800 11px system-ui;letter-spacing:0;pointer-events:none}
+#pad [data-bit="64"]:not(.charged):not(.on){background:linear-gradient(to top,#92602c var(--charge,0%),#24172bea 0)}
+#pad button.charged{box-shadow:0 0 16px #ffbc4688}
+#pad button.air{border-color:#68e4ff;color:#aff2ff}
 </style>
 <canvas id="scene"></canvas>
 <section id="screen"><main>
@@ -89,7 +93,7 @@ strong{font-size:30px;text-shadow:1px 2px #190f18}
 <button id="ready" class="primary"></button>
 </div>
 <div id="rest" hidden><h2>Pauza</h2><button class="primary" id="resume">Wracam do walki</button></div>
-<p id="tips"><b>Kierunek + blok</b> to unik przez rywala. Sam blok tuż przed ciosem daje paradę. Atak ×3 to seria. Mocny łamie blok. Złoty pasek ładuje Rush.</p>
+<p id="tips"><b>Kierunek + blok</b> to unik przez rywala. Sam blok tuż przed ciosem daje paradę. Atak ×3 to seria. Mocny łamie blok. Naciśnij skok ponownie w powietrzu. Złoty Rush działa też z góry i ładuje się sam.</p>
 <a href="./">← MENU GRY</a>
 </main></section>
 <button hidden id="skip">Powtórka ½× · Wróć ✕</button>
@@ -98,8 +102,8 @@ strong{font-size:30px;text-shadow:1px 2px #190f18}
 <button id="pause">Ⅱ Pauza</button><div id="badge"></div>
 </div>
 <div id="pad" hidden>
-<div><button data-bit="1">◀︎<em>A</em></button><button data-bit="2">▶︎<em>D</em></button><button data-bit="4">▲<em>W</em></button></div>
-<div><button data-bit="32">BLOK<em>L</em></button><button data-bit="64">RUSH<em>U</em></button><button data-bit="16">MOCNY<em>K</em></button><button data-bit="8">ATAK<em>J</em></button></div>
+<div><button data-bit="1">◀︎<em>A</em></button><button data-bit="2">▶︎<em>D</em></button><button data-bit="4">▲<small>W ×2</small></button></div>
+<div><button data-bit="32">BLOK<em>L</em></button><button data-bit="64">RUSH<small>U</small></button><button data-bit="16">MOCNY<em>K</em></button><button data-bit="8">ATAK<em>J</em></button></div>
 </div>
 <script src="ring.js"></script><script src="ring-view.js"></script><script src="pvp.js"></script>
 </html>
