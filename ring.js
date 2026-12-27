@@ -19,7 +19,8 @@ const Ring = (() => {
   ['Za burtę','Wypchnij rywala poza żółtą linię. Samemu nie da się wypaść.']
  ]
  function fighter(i,style){
-  return {x:i?630:330,y:0,v:0,dx:0,f:i?-1:1,hp:100,bar:0,style,
+  return {x:i?630:330,y:0,v:0,dx:0,f:i?-1:1,hp:100,bar:100,style,
+   jumps:0,jumpBuffer:0,kickoff:0,rushBuffer:0,
    dash:0,reload:0,dir:0,hits:0,parries:0,passes:0,out:false,stun:0,guard:0,cool:0,move:0,age:0,chain:0,link:0,queue:0,ttl:0,flash:0}
  }
  function create(){
@@ -49,45 +50,79 @@ const Ring = (() => {
   if(p.chain===3)return [10,4,36,105,16]
   return [a[2],4,a[2]+13,a[3],a[5]]
  }
- function action(p,bits,tap){
-  if(tap&(JAB|BREAK|RUSH|JUMP)){
-   p.queue=tap&(JAB|BREAK|RUSH|JUMP);p.ttl=8
+ function jump(s,p){
+  if(!p.jumpBuffer||p.jumps>=2)return
+  p.jumpBuffer=0
+  p.jumps++
+  if(p.jumps===1){p.v=14;return}
+  // The second push also works on the way down. Limit height on low-gravity roofs.
+  const ceiling=s.stage===2?220:190
+  const gravity=s.stage===2?.55:.86
+  p.v=Math.min(16,Math.sqrt(Math.max(0,2*gravity*(ceiling-p.y))))
+  p.kickoff=12;p.takeoffX=p.x;p.takeoffY=p.y
+ }
+ function action(s,p,bits,tap){
+  if(tap&JUMP)p.jumpBuffer=7
+  if(tap&RUSH)p.rushBuffer=14
+  if(tap&(JAB|BREAK)){
+   p.queue=tap&(JAB|BREAK);p.ttl=8
   }
   if(p.ttl--<=0)p.queue=0
   p.running=false
-  if(p.stun||p.move||p.dash)return
+  if(p.stun||p.dash)return
+  // Confirmed punches can flow straight into Rush, including during hit stop.
+  if(p.rushBuffer&&p.bar>=100&&(!p.move||p.move===JAB&&p.used)){
+   p.move=RUSH;p.bar=p.rushBuffer=p.queue=p.guard=p.jumpBuffer=p.age=0
+   p.used=false;p.chain=1;p.link=0
+   return
+  }
   const dir=Number(!!(bits&RIGHT))-Number(!!(bits&LEFT))
-  if(dir&&(tap&GUARD)&&!p.reload&&!p.y){
+  if(p.move===RUSH)return
+  if(!p.move||p.y)jump(s,p)
+  if(p.move){
+   if(p.y)p.x+=dir*3.5
+   return
+  }
+  if(p.v>0)p.guard=0
+  if(dir&&(tap&GUARD)&&!p.reload&&!p.y&&!p.v){
    p.dir=dir;p.dash=10;p.reload=69;p.guard=p.queue=0;p.cool=19
    return
   }
-  if((bits|tap)&GUARD&&!p.y&&!p.cool){
+  if((bits|tap)&GUARD&&!p.y&&!p.v&&!p.cool){
    if(++p.guard>=60){p.guard=0;p.cool=38}
    return
   }
   if(p.guard>0&&p.guard<7&&!p.queue){p.guard++;return}
   if(p.guard){p.guard=0;p.cool=15}
   p.running=!!dir
-  p.x+=dir*styles[p.style][4]
+  p.x+=dir*styles[p.style][4]*(p.y?1.24:1)
   const q=p.queue
   if(!q)return
   p.queue=0
-  if(q&JUMP){if(!p.y)p.v=14;return}
-  if(q&RUSH&&p.bar>=100){p.move=RUSH;p.bar=0}
-  else if(q&BREAK)p.move=BREAK
+  if(q&BREAK)p.move=BREAK
   else if(q&JAB)p.move=JAB
   else return
   p.chain=p.move===JAB&&p.link?p.chain%3+1:1
   p.age=0;p.running=false;p.used=false
  }
- function move(s,p,b,t){
-  for(const k of ['cool','stun','flash','link','dash','reload'])if(p[k])p[k]--
+ function move(s,p,b,t,opponentX,opponentY){
+  p.bar=Math.min(100,p.bar+1/6)
+  if(p.bar>99.999)p.bar=100
+  for(const k of ['cool','stun','flash','link','dash','reload','jumpBuffer','kickoff','rushBuffer'])if(p[k])p[k]--
   if(p.move&&++p.age>=attack(p)[2])p.move=0
-  action(p,b,t)
+  if(!p.move)p.f=opponentX>=p.x?1:-1
+  action(s,p,b,t)
   if(p.dash)p.x+=p.dir*14
-  if(p.move&&p.age<attack(p)[0])p.x+=p.f*(p.move===RUSH?17:p.style===2?3:1.4)
+  if(p.move===RUSH&&p.age<attack(p)[0]){
+   // Stop short of the target instead of carrying both fighters across the arena.
+   const gap=(opponentX-p.x)*p.f
+   p.x+=p.f*Math.max(0,Math.min(25,gap-60))
+   if(p.y>opponentY)p.v=-Math.min(21,p.y-opponentY)
+  }else if(p.move&&p.age<attack(p)[0])p.x+=p.f*(p.style===2?3:1.4)
   p.x+=p.dx;p.dx*=.82
   p.y=Math.max(0,p.y+p.v);p.v=p.y?p.v-(s.stage===2?.55:.86):0
+  if(!p.y)p.jumps=0
+  else if(!p.jumps)p.jumps=1
   const thrown=p.x<s.edge&&p.dx< -1||p.x>960-s.edge&&p.dx>1
   if(s.rule===3&&thrown&&p.stun){p.out=true;p.hp=0}
   if(!p.out&&s.stage===3&&(p.x<s.edge||p.x>960-s.edge)&&Math.abs(p.dx)>6){
@@ -124,7 +159,7 @@ const Ring = (() => {
   p.bar=Math.min(100,p.bar+(h.parry?0:h.block?4:14))
   o.bar=Math.min(100,o.bar+(h.parry?33:9))
   s.freeze=h.parry?7:h.heavy?6:3
-  const label=h.parry?'PARADA':h.block?'BLOK':h.breaks?'PRZEŁAMANIE':(p.move===JAB&&p.chain>1?p.chain+'×  ':'')+'−'+h.dmg
+  const label=h.parry?'PARADA':h.block?'BLOK':h.breaks?'PRZEŁAMANIE':p.move===RUSH?'RUSH −26':(p.move===JAB&&p.chain>1?p.chain+'×  ':'')+'−'+h.dmg
   impact(s,target,label,h.heavy||h.parry)
  }
  function impact(s,target,label,big){
@@ -200,7 +235,9 @@ const Ring = (() => {
   s.time--
   if(s.stage===1)s.edge=Math.min(342,52+(2700-s.time)*.18)
   const [a,b]=s.players
-  s.players.forEach((p,i)=>move(s,p,held[i],taps[i]))
+  const ax=a.x,ay=a.y
+  move(s,a,held[0],taps[0],b.x,b.y)
+  move(s,b,held[1],taps[1],ax,ay)
   const sign=a.x<=b.x?1:-1
   if(!a.dash&&!b.dash&&Math.abs(a.y-b.y)<95&&Math.abs(a.x-b.x)<48){
    const mid=Math.min(936-s.edge,Math.max(s.edge+24,(a.x+b.x)/2))

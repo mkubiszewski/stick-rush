@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id)
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const valid=c=>c.length===8&&[...c].every(x=>alphabet.includes(x))
 const room=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>alphabet[n%32]).join('')
-const prefix='sr-duel-v2-'
+const prefix='sr-duel-v3-'
 let s=Ring.create(),me=0,peer,conn,epoch=0,deadline,lastSeen,online=false
 let held=[0,0],taps=[0,0],paused=[false,false],prev='',sound=true
 const keys=new Map(),buttons=[...document.querySelectorAll('[data-bit]')]
@@ -250,9 +250,9 @@ function loop(now){
  while(acc>=1000/60){
   acc-=1000/60
   if(me||!online||s.phase!=='fight'||paused.some(Boolean))continue
-  const frozen=s.freeze
+  const frozen=s.freeze,countdown=s.wait
   Ring.step(s,held,taps)
-  if(!frozen)taps=[0,0]
+  if(!frozen&&(!countdown||countdown>8))taps=[0,0]
   if(s.phase!=='fight'){ui();snapshot()}
   else if(++frame%2===0)snapshot()
  }

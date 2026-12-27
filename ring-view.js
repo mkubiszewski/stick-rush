@@ -3,6 +3,7 @@ const drawRing=(()=>{
  const meters=document.querySelectorAll('#meters>div'),clock=document.querySelector('strong')
  const badge=document.querySelector('#badge'),guard=document.querySelector('[data-bit="32"]')
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ const jump=document.querySelector('[data-bit="4"]')
  const rush=document.querySelector('[data-bit="64"]')
  const colors=['#ff5334','#4fe5f5']
  const skies=[['#63395a','#ff965c'],['#472548','#ea4752'],['#272047','#ad97ef'],['#571c35','#ff722b']]
@@ -63,6 +64,19 @@ const drawRing=(()=>{
    g.translate(p.x,-60);g.rotate(p.dir*6.28*(10-p.dash)/10);g.translate(-p.x,60)
   }
   const c=colors[id],body=p.flash>4?cream:ink
+  if(p.kickoff){
+   g.save();g.globalAlpha=p.kickoff/12
+   g.beginPath();g.ellipse(p.takeoffX,-p.takeoffY,90-5*p.kickoff,10,0,0,Math.PI*2)
+   g.strokeStyle=cream;g.lineWidth=4;g.stroke();g.restore()
+  }
+  if(p.move===64&&p.age<20){
+   const x=p.x,y=-p.y-76
+   for(let j=0;j<5;j++){
+    const height=y+j*13-24
+    line(j%2?c:cream,6,x-p.f*16,height,x-p.f*(80+(j*33+p.age*17)%90),height)
+   }
+   ball('#ffdb7255',x,y,72)
+  }
   const bob=Math.sin(time/140+id)*3,run=p.y?11:Math.sin(time/95)*(p.running?15:Math.min(13,Math.abs(p.dx)))
   const wind=Ring.attack(p)[0],q=p.age-wind
   const stretch=p.move?Math.max(0,Math.min(1,(q+5)/5,(14-q)/9)):0
@@ -125,11 +139,18 @@ const drawRing=(()=>{
   guard.classList.toggle('cool',!!cd)
   const hint=cd?(cd/60).toFixed(1):'L'
   if(guard.lastChild.textContent!==hint)guard.lastChild.textContent=hint
-  rush.classList.toggle('charged',s.players[me].bar>=100)
+  const self=s.players[me],charge=Math.floor(self.bar)
+  rush.classList.toggle('charged',charge===100)
+  rush.style.setProperty('--charge',charge+'%')
+  const label=charge<100?charge+'%':'U ✓'
+  if(rush.lastChild.textContent!==label)rush.lastChild.textContent=label
+  jump.classList.toggle('air',self.jumps===1)
+  const jumps=['W ×2','W ×1','—'][self.jumps]
+  if(jump.lastChild.textContent!==jumps)jump.lastChild.textContent=jumps
  }
  return function(s,now,me){
   const w=innerWidth,h=innerHeight,r=Math.min(devicePixelRatio,2)
-  const z=Math.min(w/960,h/515),f=Math.min(h*(w<=600?.59:.73),h-(w<=600?.2*h:68))/z
+  const z=Math.min(w/960,h/595),f=Math.min(h*(w<=600?.59:.76),h-(w<=600?.2*h:74))/z
   const key=[w,h,r,s.stage].join()
   if(key!==cache){
    cache=key;canvas.width=w*r;canvas.height=h*r
