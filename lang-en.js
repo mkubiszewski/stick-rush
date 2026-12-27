@@ -479,6 +479,7 @@ Trafcie się nawzajem 3 razy=>Hit each other at once 3 times
 Wygraj 2 mecze z rzędu=>Win 2 matches in a row
 Rzuć rywalem 15 razy=>Throw a rival 15 times
 {#} z {#}=>{#} of {#}
+{#}. {}=>{#}. {}
 dachy=>rooftops
 nocny ekspres=>night express
 huta=>steelworks

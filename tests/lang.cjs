@@ -16,5 +16,5 @@ for(const m of src('index.html').matchAll(/>([^<>]+)</g))if(/[ąćęłńóśźż
 const same=new Set(['Hana','Miko','Dojo','Meteor','Uzi','Katana','Sprinter','Turbo','Sensei',''])
 const bad=[...texts].filter(t=>{const q=L.t(t);return q===t&&!same.has(t)||/[ąćęłńśźż]/i.test(q)})
 assert.deepEqual(bad.filter(t=>!/^[, ]|\.$|^ | $/.test(t)||t.length>40),[])
-for(const [pl,en] of [['Poziom 7','Level 7'],['RUNDA 2 · KUŹNIA','ROUND 2 · FORGE'],['3 z 8','3 of 8'],['Zosia wygrywa mecz!','Zosia wins the match!'],['Medal z Kręgu.','Medal from the Ring.'],['Zbierz tropy 1/3: dachy, huta','Gather clues 1/3: rooftops, steelworks'],['Zosia poleciał po chleb','Zosia popped out for bread']])assert.equal(L.t(pl),en)
+for(const [pl,en] of [['Poziom 7','Level 7'],['2. Zdzisiek','2. Stan'],['RUNDA 2 · KUŹNIA','ROUND 2 · FORGE'],['3 z 8','3 of 8'],['Zosia wygrywa mecz!','Zosia wins the match!'],['Medal z Kręgu.','Medal from the Ring.'],['Zbierz tropy 1/3: dachy, huta','Gather clues 1/3: rooftops, steelworks'],['Zosia poleciał po chleb','Zosia popped out for bread']])assert.equal(L.t(pl),en)
 console.log('lang ok',texts.size)

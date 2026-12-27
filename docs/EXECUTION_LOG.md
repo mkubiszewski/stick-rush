@@ -2,7 +2,7 @@
 
 ## 2026-12-27 · Rozróba i opóźnienie gościa
 
-**Zlecenie właściciela:** nowe PvP na wieczór, kombosy lepsze od spamu, naprawa mulenia u gościa, scalenie do `main`. Baza `d1cf42f`. [Plan](BRAWL_PLAN.md).
+**Zlecenie właściciela:** nowe PvP na wieczór, kombosy lepsze od spamu, naprawa mulenia u gościa, scalenie do `main`. Baza `d1cf42f`. [Plan](archive/BRAWL_PLAN.md).
 
 **Pojedynek, gość:** własny ruch widoczny po 1 klatce zamiast mediany 14 klatek (227 ms) przy 80 ms w jedną stronę, wahaniach do 30 ms i 3% strat (`node tests/pvp-net.cjs`). **Rozróba:** `node tests/brawl.cjs` (reguły, 14 broni, 24 karty, całe mecze botów; w 150 klatkach spam 28, kombos 100 obrażeń), `node tests/brawl-web.cjs` (jeden ekran, online, powrót po zerwaniu; reakcja gościa 10–18 ms), także na prawdziwym PeerJS i WebRTC lokalnie. `ring.cjs`, `tests/arena.html`, start kampanii i offline OK. Cache 47→48.
 
@@ -142,13 +142,13 @@ Kontrakt przed zmianą: `f7d67bb`, czysty main, składnia, diff i G0 z offline 3
 
 **Regresja karty i integracji:** diff, składnia, balans (inicjatywa), ślad 180, gesty, próba telefonu, HUD 120, Błysk, wybór 48, arena, audio, dymny i offline OK. Chrome 158 Linux, 120 rAF mediana/p95 16,7/16,7 ms, ostrzeżenia bazowe. Lokalna aktualizacja 27→28, ten sam profil offline, rekord 321 i jeden prowadzący po wejściu w kampanię. Cofnięcie: `git revert 5af133d` i G0. Bez publikacji.
 
-**Kontrakt:** czyste `36ebefd`, G0 i 180 porównań B01 OK. Do 45 minut, maks. dwie poprawki, wspólne 5000 Copilot AI Credits bez odczytu. Tylko lokalny wariant `?b02=1` w pierwszych trzech starciach kampanii. Przygotuj ciężki zamach i partnera po przeciwnej stronie. Nie zaczynaj drugiego zamachu w trakcie pierwszego ani przez 120 ms symulacji po jego zakończeniu. Sprawdź też kontrę, osłonę i flankę. Zmierz sześć ustawień z [projektu walki](COMBAT_DESIGN.md) przed strojeniem postaw. Bez zmian domyślnej kampanii, pojedynku, laboratorium i próby dnia.
+**Kontrakt:** czyste `36ebefd`, G0 i 180 porównań B01 OK. Do 45 minut, maks. dwie poprawki, wspólne 5000 Copilot AI Credits bez odczytu. Tylko lokalny wariant `?b02=1` w pierwszych trzech starciach kampanii. Przygotuj ciężki zamach i partnera po przeciwnej stronie. Nie zaczynaj drugiego zamachu w trakcie pierwszego ani przez 120 ms symulacji po jego zakończeniu. Sprawdź też kontrę, osłonę i flankę. Zmierz sześć ustawień z [projektu walki](archive/COMBAT_DESIGN.md) przed strojeniem postaw. Bez zmian domyślnej kampanii, pojedynku, laboratorium i próby dnia.
 
 ## 2026-12-23 · B01 · odbiór adaptera kampanii
 
 **B01 DONE · G0 i G2 web.** `feature/B01_special_windows` → `feature/stick_rush_b01`, `60d1de5`. Przed: hak, rzut przeciwnika i trzy ataki stworzeń odejmowały HP bez wpisu; ciężki cios miał wpis. Po: jeden kontakt w kroku utraty HP dla wszystkich sześciu przypadków, także po zmianie strony. Chwyt w kroku 1 i obrażenia w 24; przerwanie bez utraty HP. Blok, unik, odbicie, redukcja obrażeń i dwa sposoby uwolnienia mają osobne próby. Sygnały uderzeń zawierają materiał.
 
-**Dowód:** [instrukcja](QUALITY_GATES.md#b01--ślad-kampanii), `node tests/trace.cjs`: 30 referencji kampanii, 180 porównań, 12 prób granic Błysku i 12 prób aktywności ciosu (20% i 58% ±1 krok, wymuszony kontakt geometryczny). Niezmienny wynik przy 30/60/120 Hz prezentacji, bez odczytu, bez rysowania i po podwójnym rysowaniu. Karta i integracja: diff, składnia, gesty, test telefonu, HUD 120, Błysk 62 + 18 i 6 pudeł, wybór 48, arena, audio 7, dymny i offline OK. Chrome 158 Linux, integracja 120 rAF mediana/p95 16,7/16,7 ms, ostrzeżenia bazowe.
+**Dowód:** [instrukcja](archive/QUALITY_GATES.md#b01--ślad-kampanii), `node tests/trace.cjs`: 30 referencji kampanii, 180 porównań, 12 prób granic Błysku i 12 prób aktywności ciosu (20% i 58% ±1 krok, wymuszony kontakt geometryczny). Niezmienny wynik przy 30/60/120 Hz prezentacji, bez odczytu, bez rysowania i po podwójnym rysowaniu. Karta i integracja: diff, składnia, gesty, test telefonu, HUD 120, Błysk 62 + 18 i 6 pudeł, wybór 48, arena, audio 7, dymny i offline OK. Chrome 158 Linux, integracja 120 rAF mediana/p95 16,7/16,7 ms, ostrzeżenia bazowe.
 
 **Aktualizacja:** lokalne przejście z `1f4df35` (cache 23) do 27, ten sam profil offline, rekord 321. W ruchu 844×390, emulowany dotyk, rzut z 65 jednostek z efektami oraz bez rysowania efektów, dźwięku i drgań: po 48 krokach 89 HP, wynik i combo 0, te same kroki chwytu i trafienia. Kadry `/tmp/b01-grab.jpg`. To nie jest G5 ani pełne przejście kampanii. Domyślnie stara kampania; diagnostyka tylko z `?b01=1`. Cofnięcie całego B01: na osobnej gałęzi odwróć kolejno `60d1de5`, `b909aff`, `111c957`, `4374da9`, nadaj nową wersję cache i powtórz G0.
 
@@ -186,7 +186,7 @@ Kontrakt przed zmianą: `f7d67bb`, czysty main, składnia, diff i G0 z offline 3
 
 ## 2026-12-23 · A03 · próba na telefonie
 
-**Narzędzie QA DONE, A03 DO WERYFIKACJI na urządzeniu.** `feature/A03_device_check` → `feature/stick_rush_rotation`, `5084ad0`. W Safari otwórz [próbę](../tests/touch.html) przez HTTP z tej gałęzi, odblokuj obrót. Trzymaj prawą stronę drążka i ATAK do komunikatu, obróć, puść, stuknij ATAK. Powtórz chwyt do automatycznej pauzy, puść, wybierz WRÓĆ, stuknij ATAK. Zanotuj wynik, model i wersję iOS. Odśwież, zmień wibracje ikoną przed próbą i powtórz w przeciwnym kierunku. Test zatrzymuje symulację i bada kolejkę, nie siłę drgań ani płynność walki. Nie zastępuje próby w grze.
+**Narzędzie QA DONE, A03 DO WERYFIKACJI na urządzeniu.** `feature/A03_device_check` → `feature/stick_rush_rotation`, `5084ad0`. W Safari otwórz próbę przez HTTP z tej gałęzi, odblokuj obrót. Trzymaj prawą stronę drążka i ATAK do komunikatu, obróć, puść, stuknij ATAK. Powtórz chwyt do automatycznej pauzy, puść, wybierz WRÓĆ, stuknij ATAK. Zanotuj wynik, model i wersję iOS. Odśwież, zmień wibracje ikoną przed próbą i powtórz w przeciwnym kierunku. Test zatrzymuje symulację i bada kolejkę, nie siłę drgań ani płynność walki. Nie zastępuje próby w grze.
 
 **Dowód:** Chrome 158, CDP. Po obrocie `pointerup` mógł trafić poza ramkę, dlatego liczba palców pochodzi z `touchend`/`touchcancel`. Dwie iteracje: zwolnienie kontaktów i wykrycie braku nowego ciosu. `node tests/gestures.cjs` wykrywa wyłączoną obsługę obrotu i skasowany cios po wznowieniu, bez usterek kończy się A03 OK. Dodatkowo symulacja przełącznika z obiema wartościami haptyki (dotyk po współrzędnych, bo aktywny przełącznik zasłania przycisk). Na karcie i integracji port 8001 jak poprzednio, diff, składnia, gesty, HUD, Błysk, wybór, arena, audio 7, dymny i offline OK. Integracja: 120 rAF mediana/p95 16,7/16,8 ms. Bez zmian runtime, cache 23. Cofnięcie: `git revert 5084ad0` i G0. B01 czeka na próbę sprzętową.
 
@@ -234,7 +234,7 @@ Chrome 158 z emulacją dotyku, aktywacja cache 22→23, offline rekord 321, dzia
 
 **Baza:** `27a615a4712cd3fb97f7f6a4c1c68e6ff4575968`, czysta `feature/A01_baseline` → `feature/stick_rush_a01_a02`. Start 08:25 UTC. Limit sesji 5000 GitHub Copilot AI Credits, brak odczytu rozliczeń. Zakres tylko A01 (45 min) i A02 (2 h), do dwóch poprawek na kartę.
 
-**A01 · pomiar:** Linux, Chrome 158.0.8127.88 headless, emulacja dotyku, cache 17. G0: diff i składnia OK, arena OK, audio 7 sygnałów + OK. Zastane: favicon 404, blokada vibrate w iframe bez gestu. HTTP wg [G0](QUALITY_GATES.md), zewnętrzny `playwright-core` na `NODE_PATH`, `CHROME` wskazuje binarkę; `SHOTS=/tmp/rush-a01 node tests/baseline.cjs`. Kampania → dwa razy #pathA → J co 20 klatek; 120 odstępów rAF, mediana/p95 16,7/16,7 ms. Kadry `/tmp/rush-a01/844.png` i `/tmp/rush-a01/390.png` (lokalne, odtwarzalne). Obrót, pauza, wznowienie, HP=0, ponowienie, start pozostałych trybów, ponowne wejście offline; przeciwnik +75, wind 0,15, L, 40 kroków 1/120 s, J. Licznik po kontrze może być ujemny, test sprawdza wygaśnięcie i spadek HP.
+**A01 · pomiar:** Linux, Chrome 158.0.8127.88 headless, emulacja dotyku, cache 17. G0: diff i składnia OK, arena OK, audio 7 sygnałów + OK. Zastane: favicon 404, blokada vibrate w iframe bez gestu. HTTP wg [G0](archive/QUALITY_GATES.md), zewnętrzny `playwright-core` na `NODE_PATH`, `CHROME` wskazuje binarkę; `SHOTS=/tmp/rush-a01 node tests/baseline.cjs`. Kampania → dwa razy #pathA → J co 20 klatek; 120 odstępów rAF, mediana/p95 16,7/16,7 ms. Kadry `/tmp/rush-a01/844.png` i `/tmp/rush-a01/390.png` (lokalne, odtwarzalne). Obrót, pauza, wznowienie, HP=0, ponowienie, start pozostałych trybów, ponowne wejście offline; przeciwnik +75, wind 0,15, L, 40 kroków 1/120 s, J. Licznik po kontrze może być ujemny, test sprawdza wygaśnięcie i spadek HP.
 
 **Kontrakt A02:** przed zmianą nav 40×40 / 33×33 CSS px, w pionie wynik wchodzi na belkę, pomoc pod ULT; w poziomie ustawić napastnika pod prawymi akcjami. Po zmianie ≥44×44, etykiety i ostrzeżenie poza przyciskami w trzech pozycjach G1, także po obrocie. Bez zmian kamery i walki.
 
@@ -248,7 +248,7 @@ Uruchomienie: `python3 -m http.server 8000 --bind 127.0.0.1`, kampania → pierw
 
 **Baza → integracja:** `210a8ea` → `claude/magical-hopper-g8316h` → `main` (zgoda właściciela). Cache 49, pokoje online w wersji 2.
 
-**Cel:** wolniejsza walka z ciężarem ciosów, bezpieczne areny, sekwencje, czytelne sterowanie dotykiem. Zakres: [plan](BRAWL_PLAN.md).
+**Cel:** wolniejsza walka z ciężarem ciosów, bezpieczne areny, sekwencje, czytelne sterowanie dotykiem. Zakres: [plan](archive/BRAWL_PLAN.md).
 
 **Testy:** `brawl.cjs` (w tym 18 meczów botów), `brawl-web.cjs` z siecią symulowaną i z prawdziwym PeerJS, `pvp-net.cjs`, `ring.cjs`, `arena.html`, start offline i kampania: przechodzą. Przyciski: dotknięcie w obrębie każdego trafia we właściwy na trzech emulowanych telefonach. Naprawiono kolizję, która przenosiła postać z boku ściany na jej szczyt i zatrzymywała falę.
 
@@ -360,7 +360,7 @@ Uruchomienie: `python3 -m http.server 8000 --bind 127.0.0.1`, kampania → pierw
 
 ## 2026-12-27 · Szarfa, jeden silnik, angielski, iOS / praca solo
 
-**Baza → integracja:** `a7fbf1c` → `claude/awesome-dirac-7xaihy` → `main` (polecenie właściciela). Cache 62, protokół online `v6`.
+**Baza → integracja:** `a7fbf1c` → `claude/awesome-dirac-7xaihy` → `main` (polecenie właściciela). Cache 63, protokół online `v6`.
 
 **Zmiana:** nowa mechanika szarfy; menu prowadzi do Kampanii i PvP; stary silnik i jego testy usunięte; pełna wersja angielska; aplikacja iOS; kamera nie chowa rywala za przyciskami ani pod kładką; na iOS muzyka słucha suwaka głośności.
 
