@@ -74,8 +74,9 @@ const Saga=(()=>{
  function touch(s){
   for(const p of alive(s)){
    const pad=s.pads[p.id],q=atHand(s,p)
-   if(!q||!(pad.tap&HIT)||p.act)continue
-   pad.tap&=~HIT
+   if(!q||!(pad.tap&HIT))continue
+   // With nobody to fight nearby, using things wins over finishing a swing.
+   pad.tap&=~HIT;p.act=null;p.want=0
    use(s,p,q);return
   }
  }

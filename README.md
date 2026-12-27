@@ -51,7 +51,9 @@ W menu wybierz **Rozróba**. Gra od 1 do 4 osób, wolne miejsca mogą zająć bo
 
 Furia działa też po wciśnięciu Ataku i Mocnego naraz. Sekwencje są opisane w poczekalni i w pauzie. Online: jedna osoba tworzy pokój i wysyła link.
 
-Testy: `node tests/brawl.cjs` i `NODE_PATH=$(npm root -g) node tests/brawl-web.cjs` (wymaga Playwright). [Plan trybu](docs/BRAWL_PLAN.md). Klasyczny pojedynek online jest nadal dostępny z ekranu Rozróby.
+Na telefonie rzut działa z bliska, a duży przeciwnik zamiast lecieć traci pancerz. Przycisk **Furia** wypełnia się wraz z paskiem i działa, gdy jest pełny. Gdy furia spudłuje, większość paska wraca.
+
+Testy: `node tests/brawl.cjs`, `node tests/brawl-touch.cjs` (dotyk) i `NODE_PATH=$(npm root -g) node tests/brawl-web.cjs` (wymaga Playwright). [Plan trybu](docs/BRAWL_PLAN.md). Klasyczny pojedynek online jest nadal dostępny z ekranu Rozróby.
 
 ## Poprzednia kampania
 

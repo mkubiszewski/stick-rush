@@ -45,6 +45,8 @@ function rules(){
  console.log('Zasady świata OK')
 }
 function walk(){
+ // The robots roll dice too. A fixed row of numbers makes every run the same.
+ let roll=+process.argv[3]*7919+1;Math.random=()=>(roll=roll*16807%2147483647)/2147483647
  const R='../',B=require(R+'brawl.js'),Saga=require(R+'saga.js'),Bot=require(R+'brawl-bot.js'),D=Saga.data
  const n=+process.argv[2]||1,seed=+process.argv[3]||1,robot=+process.argv[4]||0,grade=process.argv[5]||'normal',T=Date.now()
  const ways=(at,w)=>{const c=D.places[at];return c.exits.filter(e=>!e.need||e.need(w)).map(e=>({to:e.to,x:e.x?e.x-20:20})).concat((c.things||[]).filter(q=>q.k==='door'&&(!q.when||q.when(w))).map(q=>({to:q.to,x:q.x,door:1,id:q.id})))}

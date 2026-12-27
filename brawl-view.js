@@ -417,6 +417,10 @@ const BrawlView=(()=>{
  }
 
  // ---- Camera and frame
+ // Screen space the touch buttons take: a block on the right, or the bottom of an upright phone.
+ let keep={w:0,h:0,tall:false}
+ const sideways=()=>thumb&&!keep.tall?keep.w:0
+ const lift=(floor,y,z)=>thumb&&keep.tall?floor-(H/2-keep.h-70)/z:y
  function follow(s,snap){
   if(s.saga)return roam(s,snap)
   const pts=s.players.filter(p=>!p.dead).map(p=>[p.x,p.y-40])
@@ -425,14 +429,15 @@ const BrawlView=(()=>{
   if(!pts.length)pts.push([640,360])
   const xs=pts.map(p=>max(0,min(1280,p[0]))),ys=pts.map(p=>max(40,min(700,p[1])))
   const l=min(...xs)-280,r=max(...xs)+280,t=min(...ys)-210,b=max(...ys)+150
-  const map=Arenas.maps[s.map],wide=s.phase==='intro'&&!map.arena,z=wide?min(W/1300,H/740):max(min(W/1300,H/740),min((map.arena?1.42:1.2)*H/720,W/(r-l),H/(b-t)))
+  const map=Arenas.maps[s.map],wide=s.phase==='intro'&&!map.arena,z=wide?min(W/1300,H/740):max(min(W/1300,H/740),min((map.arena?1.42:1.2)*H/720,(W-sideways()*.55)/(r-l),H/(b-t)))
   if(s.scene)return closeUp(s)
   let x=wide?640:(l+r)/2,y=wide?355:(t+b)/2
   const hw=W/z/2,hh=H/z/2
   // On a phone the fight stays clear of the buttons on the right.
-  const side=thumb*W*.11/z
+  const side=sideways()*.45/z
   x=hw>=650?640+side:max(hw-10,min(1290+side*2-hw,x+side));y=hh>=370?355:max(hh-20,min(745-hh,y))
   if(map.arena)y=max(y,600-H/z*.3-0)
+  y=lift(min(610,max(...ys)+40),y,z)
   const k=snap?1:.045
   cam.x+=(x-cam.x)*k;cam.y+=(y-cam.y)*k;cam.z+=(z-cam.z)*k
  }
@@ -442,14 +447,14 @@ const BrawlView=(()=>{
   const v=s.saga,all=s.players.filter(p=>s.roster[p.id]&&!p.dead),at=all.length?all:s.players.slice(0,1)
   if(!at.length)return
   const xs=at.map(p=>p.x),spread=max(...xs)-min(...xs),talk=['talk','menu'].includes(s.phase)
-  const boss=s.players.some(p=>p.boss&&!p.dead),z0=(talk?1.5:boss?1.16:1.32)*H/720,z=max(W/1500,min(z0,W/(spread+520)))
+  const boss=s.players.some(p=>p.boss&&!p.dead),z0=(talk?1.5:boss?1.16:1.32)*H/720,z=max(W/1500,min(z0,(W-sideways()*.55)/(spread+520)))
   let x=(max(...xs)+min(...xs))/2
   if(v.on&&!v.wall){const near=s.players.filter(p=>p.team===1&&!p.dead&&abs(p.x-x)<560).map(p=>p.x);if(near.length)x=x*.68+(max(...near)+min(...near))/2*.32}
   else if(!talk)x+=max(-150,min(150,(at[0].vx||0)*26))+(v.wall?120:0)
   if(talk&&v.who){const q=Saga.usable(s).find(o=>o.id===v.who);if(q&&abs(q.x-x)<300)x=(x+q.x)/2}
-  const hw=W/z/2,side=thumb*W*.08/z,l=v.on?v.l-30:0,r=v.on?v.r+30:Arenas.maps[s.map].w
+  const hw=W/z/2,side=sideways()*(talk?0:.4)/z,l=v.on?v.l-30:0,r=v.on?v.r+30:Arenas.maps[s.map].w
   x=r-l<hw*2?(l+r)/2+side:max(l+hw,min(r-hw+side*2,x+side))
-  const y0=max(...at.map(p=>min(640,p.y))),y=min(y0-(talk?70:130),600-H/z*.27)
+  const y0=max(...at.map(p=>min(640,p.y))),y=lift(y0,min(y0-(talk?70:130),600-H/z*.27),z)
   const k=snap?1:.075
   cam.x+=(x-cam.x)*k;cam.y+=(y-cam.y)*k*.8;cam.z+=(z-cam.z)*k*.7
  }
@@ -529,6 +534,7 @@ const BrawlView=(()=>{
   const flipped=s.twist==='flip'
   if(pair){g.fillStyle=pair[1];for(const q of Brawl.solids(s))if(q.t!==7)g.fillRect(q.x,q.y,q.w,q.h>60?6:q.h)}
   else scenery(s,map,zoom)
+  if(thumb&&keep.tall&&!pair){g.fillStyle=ink;g.fillRect(cam.x-W/zoom,740,W/zoom*2,H/zoom)}
   Impact.under(g)
   if(s.scene&&!pair)spotlight(s)
   Impact.behind(g,s,rigs)
@@ -689,5 +695,5 @@ const BrawlView=(()=>{
   label(s.won.length?names.toUpperCase():'REMIS!',W/2,H*.36,64*u,s.won.length?colors[s.won[0]]:cream)
   if(s.won.length)label(s.won.length>1?'wygrywają rundę':'wygrywa rundę',W/2,H*.36+38*u,25*u,cream)
  }
- return {init,reset,consume,update,draw,colors,setBlood:v=>{blood=v},setCalm,isCalm:()=>calm,cam:()=>cam}
+ return {init,reset,consume,update,draw,colors,setBlood:v=>{blood=v},setButtons:v=>{keep=v},setCalm,isCalm:()=>calm,cam:()=>cam}
 })()

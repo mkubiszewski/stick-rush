@@ -46,14 +46,19 @@ a{color:#ffcf90}
 .awards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:12px 0}
 .awards div{background:#0f0916cc;border-left:6px solid var(--c);border-radius:6px;padding:9px 12px}.awards b{display:block;color:var(--c);font-size:17px}
 #touch{position:fixed;inset:0;pointer-events:none;touch-action:none}
-#stick{position:absolute;left:0;bottom:0;width:45%;height:72%;pointer-events:auto;touch-action:none}
+#touch{--k:1;--w:312;--h:216;--side:calc(max(12px,env(safe-area-inset-right)) + var(--w)*var(--k)*1px)}
+#stick{position:absolute;left:0;bottom:0;right:var(--side);height:78%;pointer-events:auto;touch-action:none}
 #knob{position:absolute;width:112px;height:112px;margin:-56px;border-radius:50%;border:3px solid #fff0c455;background:#170f2155}
 #knob::after{content:"";position:absolute;width:48px;height:48px;border-radius:50%;background:#fff0c4aa;left:29px;top:29px;transform:translate(var(--x,0),var(--y,0))}
-#acts{--k:1;position:absolute;right:0;bottom:0;width:52%;height:78%;pointer-events:auto;touch-action:none}
+#acts{position:absolute;right:0;bottom:0;width:var(--side);height:calc(max(10px,env(safe-area-inset-bottom)) + var(--h)*var(--k)*1px + 14px);pointer-events:auto;touch-action:none}
+[data-b=HIT]{--x:0;--y:0;--d:104;--c:#d8402c}[data-b=JUMP]{--x:112;--y:0;--d:96;--c:#2c8c57}[data-b=THROW]{--x:216;--y:0;--d:92;--c:#7d47b5}
+[data-b=HEAVY]{--x:2;--y:112;--d:98;--c:#c77a12}[data-b=GUARD]{--x:110;--y:106;--d:96;--c:#2f6fc4}[data-b=FURY]{--x:214;--y:102;--d:92;--c:#e0a800}
+/* Upright phones stack three rows of two, so the stick keeps its room. */
+@media(max-width:560px){#touch{--w:212;--h:318}[data-b=THROW]{--x:112;--y:210}[data-b=FURY]{--x:4;--y:218}}
 #acts button{position:absolute;pointer-events:none;border-radius:50%;padding:0;min-height:0;color:#fff;border:3px solid #fff0c4aa;
 right:calc(max(12px,env(safe-area-inset-right)) + var(--x)*var(--k)*1px);bottom:calc(max(10px,env(safe-area-inset-bottom)) + var(--y)*var(--k)*1px);
 width:calc(var(--d)*var(--k)*1px);height:calc(var(--d)*var(--k)*1px);background:color-mix(in srgb,var(--c) 56%,transparent);font-size:calc(var(--d)*var(--k)*.19px);text-shadow:0 1px 3px #000}
-#acts button[hidden]{display:none}
+#furyBtn{overflow:hidden}#furyBtn.low{opacity:.72;background:linear-gradient(to top,#e0a800aa var(--full,0%),#170f21aa var(--full,0%))}#furyBtn.no{animation:no .25s}@keyframes no{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 #acts button.on{background:#fff0c4;color:#170f21;text-shadow:none;transform:scale(1.1)}
 #keys{position:fixed;left:0;right:0;bottom:14px;display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;pointer-events:none;font-size:14px;padding:0 10px}
 #keys[hidden]{display:none}#keys span{background:#170f21d9;border-radius:7px;padding:6px 10px}#keys b{color:var(--c,#ffd23f)}
@@ -78,12 +83,12 @@ width:calc(var(--d)*var(--k)*1px);height:calc(var(--d)*var(--k)*1px);background:
 <canvas id="scene"></canvas>
 <div id="touch" hidden><div id="stick"><div id="knob" hidden></div></div>
 <div id="acts">
-<button data-b="HIT" style="--x:0;--y:0;--d:104;--c:#d8402c">ATAK</button>
-<button data-b="HEAVY" style="--x:6;--y:116;--d:92;--c:#c77a12">MOCNY</button>
-<button data-b="JUMP" style="--x:116;--y:0;--d:92;--c:#2c8c57">SKOK</button>
-<button data-b="GUARD" style="--x:112;--y:104;--d:86;--c:#2f6fc4">UNIK</button>
-<button data-b="THROW" data-rare="1" style="--x:218;--y:6;--d:66;--c:#7d47b5">RZUT</button>
-<button data-b="FURY" data-rare="1" id="furyBtn" hidden style="--x:212;--y:90;--d:78;--c:#e0a800">FURIA</button>
+<button data-b="HIT">ATAK</button>
+<button data-b="HEAVY">MOCNY</button>
+<button data-b="JUMP">SKOK</button>
+<button data-b="GUARD">UNIK</button>
+<button data-b="THROW">RZUT</button>
+<button data-b="FURY" id="furyBtn">FURIA</button>
 </div></div>
 <button id="menuBtn" aria-label="Pauza" hidden>Ⅱ</button>
 

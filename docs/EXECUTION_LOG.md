@@ -272,6 +272,16 @@ Uruchomienie: `python3 -m http.server 8000 --bind 127.0.0.1`, kampania → pierw
 
 **Testy:** `brawl.cjs`, `saga.cjs`, `brawl-web.cjs`, `ring.cjs`, `pvp-net.cjs`, `arena.html`, offline: przechodzą. Kadry finału furii i K.O. obejrzane klatka po klatce. **Nie wykonano:** odsłuch, fizyczny telefon.
 
+## 2026-12-27 · Przyciski RZUT i FURIA / praca solo
+
+**Baza → integracja:** `92736dd` + PR #7 → `claude/magical-hopper-g8316h` → `main` (polecenie właściciela). Cache 52.
+
+**Objaw → przyczyna:** dwa najmniejsze przyciski nie działały. (1) Pionowo i przy rozmiarze „duże” wychodziły poza strefę dotyku. (2) Rzut łapał tylko poniżej ok. 60 px, w jednym kroku. (3) Furia przepadała, gdy wciśnięto ją w locie, w trakcie ciosu lub ogłuszenia.
+
+**Zmiana:** równa siatka sześciu przycisków (pionowo dwie kolumny), strefa dotyku liczona z ich rozmiaru, kadr omija przyciski. Rzut podchodzi i łapie przez kilka klatek, furia i rzut czekają na pierwszy możliwy moment.
+
+**Testy:** nowy `brawl-touch.cjs` (4 emulowane ekrany × 3 rozmiary × 6 przycisków), pozostałe bez regresji. **Nie wykonano:** fizyczny telefon.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

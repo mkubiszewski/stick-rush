@@ -58,6 +58,12 @@ for(const [keys,want] of [['JJJ','jab1 jab2 hook'],['JJK','jab1 jab2 spin'],['JK
  for(const c of keys){press(s,c==='J'?HIT:HEAVY);for(let i=0;i<60&&(!p.act||seen.at(-1)===p.act.k);i++)wait(s,1);seen.push(p.act?.k);wait(s,G.moves[p.act.k][1]-p.act.age)}
  assert.equal(seen.join(' '),want)
 }
+// ---- Throw and fury answer from a normal distance and at an awkward moment.
+{
+ for(const gap of [40,60,80,95]){const g=duel(gap);press(g,THROW);wait(g,60);assert.ok(lost(g)>20,'throw from '+gap)}
+ for(const lead of [JUMP,HIT]){const f=duel(150);f.players[0].rage=100;press(f,lead);wait(f,3);press(f,FURY);let seen=0;for(let i=0;i<120;i++){wait(f,1);seen|=!!f.scene}assert.ok(seen,'fury after '+lead)}
+ const m=duel(900);m.players[0].rage=100;press(m,FURY);wait(m,90);assert.ok(m.players[0].rage>=60,'a miss is not a total loss')
+}
 // ---- Knock-down, throw, wall, fury, falling
 {
  const s=duel(46);s.players[1].hp=FULL

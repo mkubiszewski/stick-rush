@@ -55,10 +55,8 @@ const Pads=(()=>{
  function nearest(x,y){
   let best=null,gap=80
   for(const btn of buttons){
-   if(btn.hidden)continue
    const r=btn.getBoundingClientRect(),d=Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2)-r.width/2
-   // Rare actions need a real hit. The four main ones attract the thumb.
-   if(d<gap&&(d<=4||!btn.dataset.rare)){best=btn;gap=d}
+   if(d<gap){best=btn;gap=d}
   }
   return best
  }
@@ -68,6 +66,7 @@ const Pads=(()=>{
   if(btn){
    touch.held.set(id,btn);touch.recent|=Brawl.bits[btn.dataset.b]
    navigator.vibrate?.(12)
+   if(btn.classList.contains('low')){btn.classList.remove('no');void btn.offsetWidth;btn.classList.add('no')}
   }else touch.held.delete(id)
   const down=[...touch.held.values()]
   for(const q of buttons)q.classList.toggle('on',down.includes(q))

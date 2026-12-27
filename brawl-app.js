@@ -329,7 +329,8 @@ function hints(){
 const sizes=[['normalne',1],['duże',1.15],['małe',.85]]
 function resizeButtons(step=0){
  const i=(store.get('size',0)+step)%sizes.length
- store.set('size',i);$('acts').style.setProperty('--k',sizes[i][1]*Math.min(1,innerHeight/360));$('size').textContent='Przyciski: '+sizes[i][0];$('size').hidden=!coarse
+ const k=sizes[i][1]*Math.min(1,innerHeight/360,innerWidth/390),tall=innerWidth<=560
+ store.set('size',i);$('touch').style.setProperty('--k',k);BrawlView.setButtons({w:(tall?212:312)*k+12,h:(tall?318:216)*k+10,tall});$('size').textContent='Przyciski: '+sizes[i][0];$('size').hidden=!coarse
 }
 $('size').onclick=()=>resizeButtons(1)
 addEventListener('resize',()=>resizeButtons())
@@ -377,7 +378,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&s&&!paused
 function sync(){
  if(!s)return
  hints();if(s.saga)SagaUi.sync(s,screen,role==='guest'?me:0,coarse)
- $('furyBtn').hidden=!((Brawl.get(s,me<0?0:me)?.rage||0)>=100)
+ const full=Math.min(100,Brawl.get(s,me<0?0:me)?.rage||0)|0
+ $('furyBtn').classList.toggle('low',full<100);$('furyBtn').style.setProperty('--full',full+'%')
  const page=paused?'pause':s.phase==='cards'&&s.picks.length?'cards':s.phase==='end'&&s.wait<=0?'end':''
  const sig=[page,s.round,pauseText,...s.picks.map(q=>[q.at,q.done,q.age>44]),...s.ready].join()
  if(sig===signature)return

@@ -119,7 +119,7 @@ const Brawl=(()=>{
  }
  function person(id,side,x,y,st){
   return {id,team:side,x,y,vx:0,vy:0,w:13*st.size,h:66*st.size,f:1,aim:0,st,hp:st.hp,max:st.hp,
-   jumps:0,grabBuf:0,dodge:0,coy:0,buf:0,wall:0,ground:-1,ride:-1,fall:0,stun:0,inv:0,haz:0,guard:0,stam:100,dash:0,dashDir:0,dashCd:0,chase:-1,
+   jumps:0,grabBuf:0,furyBuf:0,dodge:0,coy:0,buf:0,wall:0,ground:-1,ride:-1,fall:0,stun:0,inv:0,haz:0,guard:0,stam:100,dash:0,dashDir:0,dashCd:0,chase:-1,
    act:null,link:0,step:0,want:0,wantKey:0,chain:{n:0,fam:[],ttl:0,to:-1},gun:null,cool:0,grab:0,burn:0,burnBy:-1,cold:0,frozen:0,calm:0,
    by:-1,byAt:-999,revive:st.revive,talk:0,line:0,dead:false,back:0,hen:300,boss:false,run:0,
    str:'',kd:0,down:0,bounce:0,splat:0,stick:0,zone:'head',held:-1,lock:0,pace:0,rage:0}
@@ -327,6 +327,9 @@ const Brawl=(()=>{
   const {b,tap}=pad,dir=(b&RIGHT?1:0)-(b&LEFT?1:0)
   if(tap&TAUNT&&!p.talk){p.talk=100;p.line=rnd(s)*100|0;emit(s,'taunt',p.x,p.y-p.h,{a:p.id})}
   if(tap&JUMP)p.buf=8
+  // Throw and fury wait for the first moment they can start instead of getting lost.
+  if(tap&THROW)p.grabBuf=16
+  if(p.rage>=100&&(tap&FURY||b&HIT&&b&HEAVY&&tap&(HIT|HEAVY)))p.furyBuf=45
   if(tap&(HIT|HEAVY)){p.want=13;p.wantKey=tap&HEAVY?HEAVY:HIT}
   if(p.down)return getUp(s,p,tap,dir)
   if(p.stun>0){p.vx+=dir*.1;p.run=0;return}
@@ -342,11 +345,10 @@ const Brawl=(()=>{
    Object.assign(p,{dash:9,dashDir:dir,dashCd:48,inv:max(p.inv,9),act:null,guard:0,str:'',f:p.lock?p.f:dir})
    emit(s,'dash',p.x,chest(p),{a:p.id});return
   }
-  if(fury(s,p,b,tap))return
+  if(p.furyBuf){p.furyBuf--;if(fury(s,p))return}
   if(p.act?.k==='hold'||p.act?.k==='fury')return
   if(shieldUp(s,p,b,tap,dir))return
-  if(tap&THROW)p.grabBuf=9
-  if(p.grabBuf){p.grabBuf--;if(!p.act){p.grabBuf=0;toss(s,p)}}
+  if(p.grabBuf){p.grabBuf--;if((!p.act||p.act.hit)&&!p.grab){p.grabBuf=0;p.act=null;toss(s,p)}}
   walk(s,p,dir,b,tap)
   leap(s,p,b,dir)
   attack(s,p,b)
@@ -577,6 +579,7 @@ const Brawl=(()=>{
   const a=p.act
   if(!a)return
   if(a.k==='hold')return carry(s,p,a)
+  if(a.k==='grab'&&snatch(s,p,a))return
   if(p.stun||p.frozen||p.down){p.act=null;p.str='';return}
   a.age++
   const m=gear.moves[a.k]
@@ -692,10 +695,11 @@ const Brawl=(()=>{
  }
 
  // ---- Fury: a full bar buys one scripted beating.
- function fury(s,p,b,tap){
-  const ask=tap&FURY||b&HIT&&b&HEAVY&&tap&(HIT|HEAVY)
-  if(!ask||p.rage<100||p.ground<0||p.act&&!p.act.hit||p.act?.k==='hold')return false
-  p.rage=0;p.want=0;p.str='';p.guard=0
+ function fury(s,p){
+  if(p.rage<100||p.ground<0||p.act&&!p.act.hit||p.act?.k==='hold')return false
+  p.rage=0;p.furyBuf=p.want=0;p.str='';p.guard=0
+  const near=foes(s,p).sort((a,q)=>hypot(a.x-p.x,a.y-p.y)-hypot(q.x-p.x,q.y-p.y))[0]
+  if(near&&abs(near.x-p.x)<420)p.f=near.x>=p.x?1:-1
   p.act={k:'fury',age:0,hits:[],hit:false,ang:0}
   p.inv=max(p.inv,16);s.freeze=14
   emit(s,'fury',p.x,chest(p),{a:p.id})
@@ -704,17 +708,18 @@ const Brawl=(()=>{
  function charge(s,p,a,m){
   if(a.age>=8&&a.age<=m[1])p.vx=p.f*13
   if(a.age>=8&&a.age<=m[1])for(const o of foes(s,p)){
-   if(o.inv||o.held>=0||(o.x-p.x)*p.f<-10||abs(o.x-p.x)>60||abs(o.y-p.y)>70)continue
+   if(o.inv||o.held>=0||(o.x-p.x)*p.f<-10||abs(o.x-p.x)>64||abs(o.y-p.y)>110)continue
    if(o.guard&&(p.x-o.x)*o.f>=-8){
     hurt(s,o,{by:p.id,dmg:26,kx:p.f*10,ky:0,stun:0,kind:'fury',x:p.x,melee:true})
-    a.age=m[1]+1;p.vx=0;return
+    p.act=null;p.vx=0;p.stun=12;return
    }
    s.scene={by:p.id,to:o.id,age:0};p.vx=0
    Object.assign(o,{act:null,dash:0,chase:-1,down:0,kd:0,f:-p.f})
    emit(s,'scene',o.x,chest(o),{a:p.id})
    return
   }
-  if(a.age>=m[2])p.act=null
+  // A miss gives most of the bar back.
+  if(a.age>=m[2]){p.act=null;p.rage=60}
  }
  // tick, move shown, damage, victim height, zone
  const beats=[[4,'jab1',4,0,'head'],[13,'jab2',4,0,'head'],[22,'body',5,0,'gut'],[33,'knee',6,0,'gut'],[46,'back',6,0,'head'],[60,'spin',6,18,'head'],
@@ -989,12 +994,24 @@ const Brawl=(()=>{
    return
   }
   if(p.grab||p.act)return
-  p.grab=40
+  p.grab=26
   begin(s,p,'grab')
-  const o=foes(s,p).find(q=>!q.inv&&q.held<0&&!q.down&&(q.x-p.x)*p.f>-14&&abs(q.x-p.x)<64*p.st.reach&&abs(q.y-p.y)<52)
-  if(!o||o.boss||o.poise>0)return
+ }
+ // The hands reach out for a few ticks while the body steps in.
+ function snatch(s,p,a){
+  if(a.age>10||a.hit)return false
+  if(p.ground>=0&&a.age<8)p.vx=p.f*7
+  const o=foes(s,p).find(q=>!q.inv&&q.held<0&&!q.down&&(q.x-p.x)*p.f>-20&&abs(q.x-p.x)<70*p.st.reach*max(1,q.st.size)&&abs(q.y-p.y)<62)
+  if(!o)return false
+  // Too heavy to lift: a hard shove which eats into the armour instead.
+  if(o.boss||o.poise>0){
+   a.hit=true
+   hurt(s,o,{by:p.id,dmg:16*p.st.melee,kx:p.f*7,ky:0,stun:18,kind:'grab',x:p.x,big:1,pierce:true,melee:true,stop:9})
+   return true
+  }
   if(s.roster[p.id])s.roster[p.id].tally.throws++
   seize(s,p,o,!!(s.pads[p.id].b&(p.f>0?LEFT:RIGHT)))
+  return true
  }
  function reflect(s,q,p){
   const v=hypot(q.vx,q.vy)*1.15
