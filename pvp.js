@@ -3,12 +3,23 @@ const $=id=>document.getElementById(id)
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const valid=c=>c.length===8&&[...c].every(x=>alphabet.includes(x))
 const room=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>alphabet[n%32]).join('')
-const prefix='sr-duel-v3-'
+const prefix='sr-duel-v4-'
 let s=Ring.create(),me=0,peer,conn,epoch=0,deadline,lastSeen,online=false
 let held=[0,0],taps=[0,0],paused=[false,false],prev='',sound=true
 const keys=new Map(),buttons=[...document.querySelectorAll('[data-bit]')]
 const hits=[1,2,3].map(i=>new Audio('hit'+i+'.wav'))
 let audio
+let blood=true
+try{blood=localStorage.rushRed!=='off'}catch{}
+function redLabel(){
+ $('red').textContent=blood?'Krew · WŁ.':'Krew · WYŁ.'
+ $('red').setAttribute('aria-pressed',String(blood))
+}
+redLabel()
+$('red').onclick=()=>{
+ blood=!blood;redLabel()
+ try{localStorage.rushRed=blood?'on':'off'}catch{}
+}
 function unlock(){
  try{
   if(!audio){
@@ -42,11 +53,11 @@ $('review').onclick=()=>{
 }
 $('skip').onclick=()=>{closeClip();panel('pick')}
 function render(now){
- if(replayAt===null)return drawRing(s,now,me)
- const t=(now-replayAt)/2
+ if(replayAt===null)return drawRing(s,now,me,blood)
+ const t=Math.max(0,now-replayAt)/2
  const frame=clip[Math.floor(t/50)]
- if(!frame){$('skip').click();return drawRing(s,now,me)}
- drawRing(frame.state,frame.now,me)
+ if(!frame){$('skip').click();return drawRing(s,now,me,blood)}
+ drawRing(frame.state,frame.now,me,blood)
 }
 function reset(error=''){
  closeClip();clip=[]
@@ -259,9 +270,9 @@ function loop(now){
  if(s.event&&lastHit!==s.event.id){
   lastHit=s.event.id
   if(sound){
-   const h=hits[s.event.big?2:lastHit%2];h.currentTime=0;h.play().catch(()=>{})
+   const h=hits[s.event.big?2:lastHit%2];h.playbackRate=s.outro?.68:s.event.big?.84:1;h.currentTime=0;h.play().catch(()=>{})
   }
-  navigator.vibrate?.(s.event.big?36:12)
+  navigator.vibrate?.(s.outro?[45,32,55]:s.event.big?36:12)
  }
  record(now);render(now)
  requestAnimationFrame(loop)

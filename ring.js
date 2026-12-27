@@ -21,11 +21,11 @@ const Ring = (() => {
  function fighter(i,style){
   return {x:i?630:330,y:0,v:0,dx:0,f:i?-1:1,hp:100,bar:100,style,
    jumps:0,jumpBuffer:0,kickoff:0,rushBuffer:0,
-   dash:0,reload:0,dir:0,hits:0,parries:0,passes:0,out:false,stun:0,guard:0,cool:0,move:0,age:0,chain:0,link:0,queue:0,ttl:0,flash:0}
+   dive:false,launch:0,dash:0,reload:0,dir:0,hits:0,parries:0,passes:0,out:false,stun:0,guard:0,cool:0,move:0,age:0,chain:0,link:0,queue:0,ttl:0,flash:0}
  }
  function create(){
   return {phase:'pick',wins:[0,0],sets:[0,0],ready:[false,false],styles:[0,1],
-   rule:1,bomb:-1,fuse:0,orb:null,outro:0,stage:0,chooser:0,winner:-1,round:1,time:2700,wait:0,freeze:0,
+   marks:[],rule:1,bomb:-1,fuse:0,orb:null,outro:0,stage:0,chooser:0,winner:-1,round:1,time:2700,wait:0,freeze:0,
    players:[fighter(0,0),fighter(1,1)],edge:52,serial:0,event:null}
  }
  function pick(s,i,kind,n){
@@ -38,7 +38,7 @@ const Ring = (() => {
   if(!s.ready.every(Boolean))return
   if(s.phase==='end'){s.wins=[0,0];s.round=1}
   else if(s.phase==='break')s.round++
-  Object.assign(s,{phase:'fight',time:2700,wait:120,edge:52,freeze:0,event:null,outro:0,
+  Object.assign(s,{phase:'fight',marks:[],time:2700,wait:120,edge:52,freeze:0,event:null,outro:0,
    bomb:-1,fuse:0,orb:s.rule===2?orb(75):null,
    players:s.styles.map((style,id)=>fighter(id,style))})
  }
@@ -46,6 +46,7 @@ const Ring = (() => {
   // wind-up, active frames, total duration, reach, damage
   const a=styles[p.style]
   if(p.move===RUSH)return [12,7,43,123,26]
+  if(p.move===BREAK&&p.dive)return [12,5,39,112,22]
   if(p.move===BREAK)return [21,5,49,121,20]
   if(p.chain===3)return [10,4,36,105,16]
   return [a[2],4,a[2]+13,a[3],a[5]]
@@ -77,7 +78,7 @@ const Ring = (() => {
    return
   }
   const dir=Number(!!(bits&RIGHT))-Number(!!(bits&LEFT))
-  if(p.move===RUSH)return
+  if(p.move===RUSH||p.move===BREAK&&p.dive)return
   if(!p.move||p.y)jump(s,p)
   if(p.move){
    if(p.y)p.x+=dir*3.5
@@ -102,18 +103,22 @@ const Ring = (() => {
   if(q&BREAK)p.move=BREAK
   else if(q&JAB)p.move=JAB
   else return
+  p.dive=p.move===BREAK&&p.y>=45
   p.chain=p.move===JAB&&p.link?p.chain%3+1:1
   p.age=0;p.running=false;p.used=false
  }
  function move(s,p,b,t,opponentX,opponentY){
   p.bar=Math.min(100,p.bar+1/6)
   if(p.bar>99.999)p.bar=100
-  for(const k of ['cool','stun','flash','link','dash','reload','jumpBuffer','kickoff','rushBuffer'])if(p[k])p[k]--
+  for(const k of ['cool','stun','flash','link','dash','reload','jumpBuffer','kickoff','rushBuffer','launch'])if(p[k])p[k]--
   if(p.move&&++p.age>=attack(p)[2])p.move=0
   if(!p.move)p.f=opponentX>=p.x?1:-1
   action(s,p,b,t)
   if(p.dash)p.x+=p.dir*14
-  if(p.move===RUSH&&p.age<attack(p)[0]){
+  if(p.move===BREAK&&p.dive&&p.age<12){
+   p.x+=p.f*Math.max(0,Math.min(11,(opponentX-p.x)*p.f-60))
+   p.v=-p.y/(12-p.age)
+  }else if(p.move===RUSH&&p.age<attack(p)[0]){
    // Stop short of the target instead of carrying both fighters across the arena.
    const gap=(opponentX-p.x)*p.f
    p.x+=p.f*Math.max(0,Math.min(25,gap-60))
@@ -126,7 +131,9 @@ const Ring = (() => {
   const thrown=p.x<s.edge&&p.dx< -1||p.x>960-s.edge&&p.dx>1
   if(s.rule===3&&thrown&&p.stun){p.out=true;p.hp=0}
   if(!p.out&&s.stage===3&&(p.x<s.edge||p.x>960-s.edge)&&Math.abs(p.dx)>6){
+   const dir=Math.sign(p.dx)
    p.dx*=-.75;p.hp=Math.max(0,p.hp-6);p.flash=10
+   mark(s,p,dir,2)
   }
   p.x=Math.max(s.edge,Math.min(960-s.edge,p.x))
  }
@@ -139,7 +146,19 @@ const Ring = (() => {
   p.used=true
   if(o.guard&&o.guard<=10)return {parry:true,dmg:0}
   const block=o.guard&&p.move!==BREAK
-  return {dmg:block?2:dmg,block,heavy:p.move!==JAB||p.chain===3,breaks:!!o.guard&&!block}
+  const kind=p.move===RUSH?'rush':p.move===BREAK?(p.dive?'slam':'lift'):'jab'
+  return {kind,dmg:block?2:dmg,block,heavy:p.move!==JAB||p.chain===3,breaks:!!o.guard&&!block}
+ }
+ // Compact impact history for deterministic particles on both screens and in replays.
+ function mark(s,p,direction,power,kind=''){
+  s.marks.push([s.time,Math.round(p.x),Math.round(p.y),direction,p.hp?power:3,kind])
+  if(s.marks.length>8)s.marks.shift()
+ }
+ function reaction(s,p,h,dir){
+  if(h.block||h.parry)return
+  mark(s,p,dir,h.heavy?2:1,h.kind)
+  if(h.kind==='lift'&&!p.y){p.v=11;p.launch=24}
+  if(h.kind==='slam'){p.v=p.y?-18:0;p.stun=28;p.dx*=.6}
  }
  function hit(s,p,o,h,trade){
   if(!h)return
@@ -155,11 +174,12 @@ const Ring = (() => {
    target.stun=h.parry?31:h.heavy?22:14
    target.move=target.guard=target.link=target.dash=0
   }
+  reaction(s,o,h,p.f)
   if(!h.parry&&!h.block&&!h.heavy)p.link=35
   p.bar=Math.min(100,p.bar+(h.parry?0:h.block?4:14))
   o.bar=Math.min(100,o.bar+(h.parry?33:9))
   s.freeze=h.parry?7:h.heavy?6:3
-  const label=h.parry?'PARADA':h.block?'BLOK':h.breaks?'PRZEŁAMANIE':p.move===RUSH?'RUSH −26':(p.move===JAB&&p.chain>1?p.chain+'×  ':'')+'−'+h.dmg
+  const label=h.parry?'PARADA':h.block?'BLOK':h.breaks?'PRZEŁAMANIE':h.kind==='rush'?'RUSH −26':h.kind==='slam'?'MŁOT −22':h.kind==='lift'?'WYBICIE −20':(p.move===JAB&&p.chain>1?p.chain+'×  ':'')+'−'+h.dmg
   impact(s,target,label,h.heavy||h.parry)
  }
  function impact(s,target,label,big){
@@ -177,6 +197,7 @@ const Ring = (() => {
   const p=s.players[s.bomb]
   p.hp=Math.max(0,p.hp-32);p.v=12;p.flash=14;p.stun=24
   p.move=p.guard=p.dash=0;s.bomb=-1;s.freeze=8
+  mark(s,p,0,3,'bomb')
   impact(s,p,'BUM!  −32',true)
  }
  function orb(delay){
@@ -213,6 +234,7 @@ const Ring = (() => {
   if(!victim||!b.speed)return
   const damage=victim.guard?5:Math.min(32,12+4*b.bounces)
   victim.hp=Math.max(0,victim.hp-damage);victim.dx=b.speed
+  if(!victim.guard)mark(s,victim,Math.sign(b.speed),2,'orb')
   victim.stun=16;victim.guard=victim.move=0;victim.flash=10
   s.freeze=6;impact(s,victim,'−'+damage,true);s.orb=orb(100)
 

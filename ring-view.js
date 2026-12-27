@@ -48,12 +48,79 @@ const drawRing=(()=>{
   back.width=canvas.width;back.height=canvas.height
   back.getContext('2d').drawImage(canvas,0,0)
  }
- function figure(p,id,time,end){
+ // Render the trajectory from simulation time so a replay never rolls new particles.
+ function spatter(event,age){
+  const [stamp,x,y,dir,power,kind]=event
+  const t=reduced.matches?70:age+2
+  const origin=kind==='slam'?40:102
+  let seed=stamp+x*31+y*47
+  function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+  for(let i=0;i<12*power;i++){
+   const sign=dir&&i%5?dir:rnd()<.5?1:-1
+   const vx=sign*(1+rnd()*power*3.4),vy=-(rnd()*11+(kind==='lift'?5:0))
+   const depth=3+rnd()*21,drop=origin+y+depth
+   const land=(-vy+Math.sqrt(vy*vy+1.6*drop))/.8
+   const dt=Math.min(land,t)
+   const px=x+vx*dt,py=vy*dt+.4*dt*dt-origin-y
+   const size=1+rnd()*(power+1),red=i%3?'#ae0728':'#ed1838'
+   if(dt<land){
+    line(red,size,px,py,px-vx*1.6,py-(vy+.8*dt)*1.6)
+    ball(red,px,py,size*.78)
+   }else{
+    line(i%4?'#941432':'#de2141',size*.84,px,depth,px+size*2.7,depth)
+   }
+  }
+ }
+ function traces(s,blood){
+  for(const event of s.marks){
+   const [stamp,x,y,dir,power,kind]=event
+   const age=stamp-s.time+(s.outro?60-s.outro:0)
+   if(blood)spatter(event,age)
+   if(age>13||power<2||reduced.matches)continue
+   g.save()
+   g.globalAlpha=(14-age)/14
+   if(kind==='slam'||kind==='bomb'){
+    for(let i=0;i<16;i++){
+     const side=i%2?1:-1,reach=side*(26+age*10+i*3)
+     line(cream,3,x+reach*.4,0,x+reach,-(i%5)*9-age)
+    }
+   }else{
+    const distance=dir*(age*8+32)
+    for(let i=-2;i<=2;i++)line(cream,3,x+distance,-y-90+i*6,x+distance*2,-y-90+i*26)
+   }
+   g.restore()
+  }
+ }
+ function figure(p,id,time,end,blood,finish){
   g.save()
   if(end&&!p.hp){
-   const t=(60-end)/60,d=p.out?(p.x<480?-1:1):-p.f
-   g.translate(p.x+d*t*(p.out?230:62),-Math.sin(t*Math.PI)*80+(p.out?210:0)*t*t)
-   g.rotate(d*t*(p.out?5:1.55));g.translate(-p.x,0)
+   const t=(60-end)/60,d=p.out?(p.x<480?-1:1):Math.sign(p.dx)||-p.f
+   const slam=finish==='slam',lifted=finish==='lift'||finish==='bomb'
+   const flight=Math.min(1,t*(slam?3.2:1.45)),after=t-(slam?.3125:.69)
+   const bounce=after>0&&after<.31?Math.sin(after*10)*(slam?34:12):0
+   const x=p.out?p.x+d*t*230:Math.max(58,Math.min(902,p.x+d*flight*(slam?80:finish==='rush'?190:135)))
+   const lift=Math.sin(flight*Math.PI)*(slam?14:lifted?138:82)+bounce+p.y*(1-flight)
+   if(flight===1&&!p.out){
+    g.translate(x,-lift);g.scale(d,1)
+    line(colors[id],6,28,-14,8,-4,-57,-3)
+    line(ink,14,-64,-9,-35,-29,-6,-12,-61,-6)
+    line(ink,21,-8,-12,34,-16)
+    ball(ink,54,-17,17);line(colors[id],6,48,-30,54,-6)
+    line(ink,11,26,-18,10,-7,44,-4);ball(colors[id],44,-4,7)
+    if(blood)line('#bf0831',5,66,-16,72,-3,92,-2)
+    g.restore();return
+   }
+   g.translate(x,-lift-62+flight*45+(p.out?230*t*t:0))
+   g.rotate(d*flight*(p.out?5:lifted?7.84:1.55))
+   g.translate(-p.x,p.y+62)
+  }
+  if(p.launch&&p.hp&&!reduced.matches){
+   g.translate(p.x,-p.y-64)
+   g.rotate(-p.f*(24-p.launch)*Math.PI/12)
+   g.translate(-p.x,p.y+64)
+  }
+  if(p.move===16&&p.dive&&p.age<12){
+   for(let j=0;j<4;j++)line(j%2?cream:colors[id],4,p.x+j*10,-p.y-54,p.x+j*10-p.f*50,-p.y-130-j*12)
   }
   if(p.dash){
    for(let j=1;j<=6;j++){
@@ -63,7 +130,7 @@ const drawRing=(()=>{
    g.globalAlpha=1
    g.translate(p.x,-60);g.rotate(p.dir*6.28*(10-p.dash)/10);g.translate(-p.x,60)
   }
-  const c=colors[id],body=p.flash>4?cream:ink
+  const c=colors[id],body=p.flash>4&&(!end||end>54)&&p.hp>0?cream:ink
   if(p.kickoff){
    g.save();g.globalAlpha=p.kickoff/12
    g.beginPath();g.ellipse(p.takeoffX,-p.takeoffY,90-5*p.kickoff,10,0,0,Math.PI*2)
@@ -85,9 +152,12 @@ const drawRing=(()=>{
   const y=-94+bob+(p.guard?10:pull*13)
   const kick=p.move===16||p.style===1&&p.move===8
   g.save();g.translate(p.x,0);g.scale(p.f,1)
-  g.globalAlpha=.4;line('#ffad75',5,-38,3,38,3);g.globalAlpha=1
+  if(p.hp&&!p.launch&&!p.dash){
+   g.globalAlpha=.4;line('#ffad75',5,-38,3,38,3);g.globalAlpha=1
+  }
   g.translate(0,-p.y)
-  for(let j=0;j<2;j++)line(c,7-j*3,lean,y,-30+lean,y+2,-65+lean,y-10+Math.sin(time/100+j)*7,-95+lean,y+Math.sin(time/150+j)*12)
+  if(!p.hp&&end)line(c,6,lean,y,lean-8,y+50)
+  else for(let j=0;j<2;j++)line(c,7-j*3,lean,y,-30+lean,y+2,-65+lean,y-10+Math.sin(time/100+j)*7,-95+lean,y+Math.sin(time/150+j)*12)
   line(body,13,0,-53,-22-run,-30,-34+run,-5,-25+run,-5)
   const leg=kick?stretch:0
   line(body,14,0,-53,24+leg*20,-32-leg*46,32+leg*72-run,-6-leg*74,42+leg*70-run,-6-leg*74)
@@ -99,6 +169,10 @@ const drawRing=(()=>{
   const high=p.guard?y-24:y+4
   line(body,12,lean,y,(lean+hand)/2+6,y+21-21*stretch,hand,high)
   ball(c,hand,high,8);line(c,7,-5,-59,9,-59)
+  if(blood&&p.hp<70){
+   line('#bb062b',4,lean+14,y-15,lean+9,y-6)
+   if(p.hp<35)line('#ec1734',5,lean,y+7,lean-4,y+22)
+  }
   if(p.guard)line(p.guard<=10?cream:c,5,39,y-36,49,y-7,41,y+24)
   if(p.move&&q<0&&p.move!==8)ball(cream,hand,high,5+pull*7)
   if(stretch>.5)line(cream,3,hand-21,high-8,hand+10,high-8)
@@ -148,7 +222,7 @@ const drawRing=(()=>{
   const jumps=['W ×2','W ×1','—'][self.jumps]
   if(jump.lastChild.textContent!==jumps)jump.lastChild.textContent=jumps
  }
- return function(s,now,me){
+ return function(s,now,me,blood){
   const w=innerWidth,h=innerHeight,r=Math.min(devicePixelRatio,2)
   const z=Math.min(w/960,h/595),f=Math.min(h*(w<=600?.59:.76),h-(w<=600?.2*h:74))/z
   const key=[w,h,r,s.stage].join()
@@ -170,6 +244,12 @@ const drawRing=(()=>{
   g.setTransform(zoom,0,0,zoom,dx-(w-960*z)*r*zoom/2,base*(1-zoom))
   g.drawImage(back,0,0)
   g.setTransform(z*r*zoom,0,0,z*r*zoom,dx,base)
+  if(s.outro&&s.players.some(p=>!p.hp)){
+   g.save()
+   g.globalAlpha=.35
+   rect(ink,-w/z,-f,w/z*3,h/z)
+   g.restore()
+  }
   if(s.freeze&&s.event?.big&&!reduced.matches&&!s.outro)g.translate(Math.sin(now*.23)*s.freeze,0)
   if(s.rule===3)for(const x of [s.edge,960-s.edge]){
    rect('#ffb83866',x-11,-226,22,226)
@@ -181,7 +261,10 @@ const drawRing=(()=>{
    for(let j=0;j<5;j++)rect(s.stage===3?'#ff4924':cream,x-6,-115+j*22,12,8)
   }
   for(let i=0;i<34;i++)ball('#ffd797',(i*87+now*.026)%960,-(i*41+now*.039)%330,1+i%3)
-  s.players.forEach((p,i)=>figure(p,i,now,reduced.matches?0:s.outro))
+  traces(s,blood)
+  const last=s.marks.at(-1)
+  const style=last&&last[0]===s.time&&last[4]===3?last[5]:''
+  s.players.forEach((p,i)=>figure(p,i,now,reduced.matches?0:s.outro,blood,style))
   extras(s,now)
   if(s.event&&!s.outro){
    const {x,y,label,life}=s.event
@@ -193,10 +276,16 @@ const drawRing=(()=>{
   }
   if(s.phase==='fight'){
    hud(s,me)
-   if(s.outro){
-    const tag=s.players.some(p=>p.out)?'ZA BURTĄ!':s.players.some(p=>!p.hp)?'K.O.!':'CZAS!'
-    const size=reduced.matches?87:87+Math.max(0,s.outro-50)*4
-    text(tag,center+3,-148,size,ink);text(tag,center,-155,size,cream)
+   if(s.outro&&s.outro<51){
+    const tag=s.players.every(p=>!p.hp)?'PODWÓJNE KO':s.players.some(p=>p.out)?'ZA BURTĄ!':s.players.some(p=>!p.hp)?'K.O.!':'CZAS!'
+    const size=reduced.matches?87:87+Math.max(0,s.outro-41)*4
+    const scale=tag.length>7?size*.51:size
+    text(tag,center+3,-220,scale,ink);text(tag,center,-227,scale,cream)
+    const title={slam:'MŁOT',rush:'RUSH',lift:'WYBICIE',bomb:'DETONACJA',orb:'RYKOSZET'}[style]
+    if(title){
+     rect('#ac1033',center-109,-214,218,37)
+     text(title,center,-187,26,'#fff2d6')
+    }
    }
    if(s.wait){
     text('RUNDA '+s.round+'  /  '+Ring.stages[s.stage][0].toUpperCase(),center,-232,26,cream)
