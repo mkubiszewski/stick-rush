@@ -47,6 +47,8 @@ W menu wybierz **Rozróba**. Gra od 1 do 4 osób, wolne miejsca mogą zająć bo
 | Gracz 2, wspólna klawiatura | strzałki | K | L | ; | O | M |
 | Pad | gałka, A | X | Y | B | gałka wciśnięta | LB |
 
+**Błyski** w pauzie wyłączają migające kadry, drgania i zniekształcenia obrazu. Przy systemowym ograniczeniu ruchu są wyłączone od początku.
+
 Furia działa też po wciśnięciu Ataku i Mocnego naraz. Sekwencje są opisane w poczekalni i w pauzie. Online: jedna osoba tworzy pokój i wysyła link.
 
 Testy: `node tests/brawl.cjs` i `NODE_PATH=$(npm root -g) node tests/brawl-web.cjs` (wymaga Playwright). [Plan trybu](docs/BRAWL_PLAN.md). Klasyczny pojedynek online jest nadal dostępny z ekranu Rozróby.

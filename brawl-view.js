@@ -17,8 +17,8 @@ const BrawlView=(()=>{
  }
  let c,g,W=0,H=0,dpr=1,cam={x:640,y:360,z:.7},shake=0,punch=0,kick=[0,0],lag={},thumb=0,wipe=0,wipeDir=1,ghost=null,parts=[],texts=[],rigs=new Map(),drops=[],seen=0,feed=[],flash=0,round=-1,blood=true,calm=false,ticks=0
 
- function init(canvas,thumbs){thumb=thumbs?1:0;c=canvas;g=c.getContext('2d');calm=matchMedia('(prefers-reduced-motion: reduce)').matches;SagaView.setCalm(calm)}
- function reset(){parts=[];texts=[];rigs.clear();drops=[];seen=0;feed=[];round=-1;SagaView.clear()}
+ function init(canvas,thumbs){thumb=thumbs?1:0;c=canvas;g=c.getContext('2d');calm=matchMedia('(prefers-reduced-motion: reduce)').matches;setCalm(calm)}
+ function reset(){parts=[];texts=[];rigs.clear();drops=[];seen=0;feed=[];round=-1;SagaView.clear();Impact.clear()}
  const circle=(x,y,r,f)=>{g.fillStyle=f;g.beginPath();g.arc(x,y,max(0,r),0,PI*2);g.fill()}
  const line=(col,w,...p)=>{
   g.strokeStyle=col;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath()
@@ -43,12 +43,20 @@ const BrawlView=(()=>{
  }
  function ring(x,y,r,col,life=16){parts.push({x,y,vx:0,vy:0,ring:r,col,life,max:life})}
  function say(t,x,y,size,col,life=46){texts.push({t,x,y,size,col,life,max:life})}
+ function setCalm(v){calm=v;SagaView.setCalm(v);Impact.setCalm(v)}
+ // Highest floor under a point, or null over a gap.
+ function floorUnder(s,x,y=-1e9){
+  let best=null
+  for(const q of Brawl.solids(s))if(q.t!==7&&x>q.x&&x<q.x+q.w&&q.y>=y-6&&(best===null||q.y<best))best=q.y
+  return best
+ }
+ const heavy=(s,e,power,col)=>Impact.blow(s,e,power,col||colors[e.b]||colors[e.a]||cream,floorUnder(s,e.x,e.y))
  const handlers={
-  break(s,e){say('ODSŁONIĘTY!',e.x,e.y-90,38,'#ffd23f',60);ring(e.x,e.y,150,'#ffd23f',22);burst(e.x,e.y,60,'#ffd23f');spark(e.x,e.y,26,'#ffd23f',11);shake=max(shake,15);flash=5;punch=.07},
+  break(s,e){say('ODSŁONIĘTY!',e.x,e.y-90,38,'#ffd23f',60);ring(e.x,e.y,150,'#ffd23f',22);burst(e.x,e.y,60,'#ffd23f');spark(e.x,e.y,26,'#ffd23f',11);shake=max(shake,15);heavy(s,e,2,'#ffd23f')},
   quake(s,e){dust(e.x,e.y,26);ring(e.x,e.y,170,cream,20);shake=max(shake,18);kick[1]+=14},
   strike(s,e){shake=max(shake,e.k==='bolt'?9:5);spark(e.x,e.y,8,e.k==='icicle'?'#dff4ff':'#ffb33d',7);if(e.k==='bolt')flash=4},
   smoke(s,e){for(let i=0;i<14;i++)parts.push({x:e.x+random()*40-20,y:e.y+random()*50-25,vx:(random()-.5)*3,vy:-random()*2,r:12+random()*12,col:'#b9b3cc88',life:22+random()*12,g:-.03,puff:1})},
-  roar(s,e){ring(e.x,e.y,260,'#ff3b4e',30);ring(e.x,e.y,170,cream,22);shake=max(shake,22);flash=6},
+  roar(s,e){ring(e.x,e.y,260,'#ff3b4e',30);shake=max(shake,22);heavy(s,e,2,'#ff3b4e')},
   coin(s,e){if(e.n)say('+'+e.n+' ◉',e.x,e.y-20,20,'#ffd23f',50)},
   eat(s,e){say('ZDROWIE',e.x,e.y,20,'#8dff9a',46);spark(e.x,e.y,12,'#8dff9a',5,{g:-.05})},
   grow(s,e){say('+'+e.n+' ŻYCIA NA STAŁE',e.x,e.y,22,'#8dff9a',80);ring(e.x,e.y+40,90,'#8dff9a',22)},
@@ -62,11 +70,11 @@ const BrawlView=(()=>{
    if(e.n>=3&&!e.c)say('−'+e.n,e.x+random()*30-15,e.y-46,w>1?28:19,cream)
    shake=max(shake,[0,2,7,13][w]);punch=max(punch,[0,.006,.028,.06][w])
    kick[0]+=d*[0,2,8,16][w];kick[1]+=[0,0,2,5][w]
-   if(w>2)flash=4
+   if(w>2)heavy(s,e,e.k==='fury'?3:1)
   },
   bound(s,e){dust(e.x,e.y,16);ring(e.x,e.y,80,cream,14);say('ODBICIE',e.x,e.y-70,22,'#ffd23f');shake=max(shake,9)},
   fall(s,e){dust(e.x,e.y,10);shake=max(shake,4)},
-  splat(s,e){spark(e.x,e.y,22,'#cbb9a6',8,{sq:1});ring(e.x,e.y,100,cream,16);say(e.n>0?'O ŚCIANĘ!':'PRZEBITA!',e.x-e.d*70,e.y-70,30,'#ffd23f');shake=max(shake,13);kick[0]+=e.d*14;punch=.05},
+  splat(s,e){spark(e.x,e.y,22,'#cbb9a6',8,{sq:1});ring(e.x,e.y,100,cream,16);say(e.n>0?'O ŚCIANĘ!':'PRZEBITA!',e.x-e.d*70,e.y-70,30,'#ffd23f');shake=max(shake,13);kick[0]+=e.d*14;heavy(s,{...e,d:-e.d},1,'#cbb9a6')},
   shift(s,e){wipe=70;wipeDir=e.d;spark(e.x,e.y,60,'#cbb9a6',15,{sq:1});shake=20},
   grip(s,e){ring(e.x,e.y,40,cream,9)},
   fury(s,e){say('FURIA!',e.x,e.y-100,50,colors[e.a]||cream,60);ring(e.x,e.y,190,colors[e.a]||cream,26);flash=5;punch=.08},
@@ -79,7 +87,8 @@ const BrawlView=(()=>{
    if(drops.length>7)drops.shift()
    spark(e.x,e.y,38,blood?'#c4102f':'#ffd23f',13)
    ring(e.x,e.y,150,cream,22)
-   shake=max(shake,14);flash=6;punch=.09
+   shake=max(shake,14);punch=.05
+   heavy(s,{...e,d:e.vx<0?-1:1},s.saga&&e.a>3&&!rig?.boss?1:2)
    if(s.saga&&e.a>3)return
    const list=deaths[e.k]||deaths.other
    feed.unshift({t:nameOf(s,e.a)+' '+list[e.id%list.length],col:e.a<4?colors[e.a]:'#c3cbb8',life:230})
@@ -89,7 +98,7 @@ const BrawlView=(()=>{
    ring(e.x,e.y,e.r,'#ffd27a',18);circleBurst(e.x,e.y,e.r)
    shake=max(shake,e.r>100?17:6)
   },
-  finish(s,e){say('FINISZER!',e.x,e.y-110,52,colors[e.a]||cream,64);ring(e.x,e.y,170,colors[e.a]||cream,24);flash=6;shake=20},
+  finish(s,e){say('FINISZER!',e.x,e.y-110,52,colors[e.a]||cream,64);shake=20;kick[1]+=8;heavy(s,{...e,d:Brawl.get(s,e.a)?.f},2)},
   parry(s,e){say('PARADA',e.x,e.y-54,26,'#8ff4ff');ring(e.x,e.y,54,'#8ff4ff',13);spark(e.x,e.y,12,'#d9fcff',9,{g:0})},
   block(s,e){spark(e.x,e.y,5,'#d9fcff',5)},
   crush(s,e){say('PRZEŁAMANY',e.x,e.y-60,25,'#ff8f6b')},
@@ -136,7 +145,7 @@ const BrawlView=(()=>{
  function rigFor(p){
   let r=rigs.get(p.id)
   if(r)return r
-  r={id:p.id,col:colorOf(p),hat:p.kind&&SagaData.foes[p.kind].hat,arms:p.kind&&SagaData.foes[p.kind].arms,k:p.h/66,phase:0,recoil:0,roll:0,turn:0,land:0,air:0,cur:[...Poses.idle],trail:[],scarf:Array.from({length:7},()=>({x:p.x,y:p.y-50})),
+  r={id:p.id,boss:p.boss,col:colorOf(p),hat:p.kind&&SagaData.foes[p.kind].hat,arms:p.kind&&SagaData.foes[p.kind].arms,k:p.h/66,phase:0,recoil:0,roll:0,turn:0,land:0,air:0,cur:[...Poses.idle],trail:[],scarf:Array.from({length:7},()=>({x:p.x,y:p.y-50})),
    p:Poses.joints(Poses.idle,p,0,0).map(([x,y])=>({x,y,vx:0,vy:0}))}
   rigs.set(p.id,r)
   return r
@@ -481,6 +490,7 @@ const BrawlView=(()=>{
   shake*=.8;punch*=.86;kick[0]*=.78;kick[1]*=.78;if(flash)flash--
   for(const r of s.roster){const p=s.players.find(q=>q.id===r.id),h=p&&!p.dead?p.hp/p.max:0,l=lag[r.id]??=1;lag[r.id]=h>l?h:s.freeze||p?.stun?l:l+(h-l)*.09}
   if(wipe)wipe--
+  Impact.update(s,rigs,(s,x)=>floorUnder(s,x)??1e9)
   follow(s,!cam.z)
  }
  function paintParts(){
@@ -498,21 +508,30 @@ const BrawlView=(()=>{
   }
   g.globalAlpha=1
  }
+ function scenery(s,map,zoom){
+  if(s.saga)SagaView.behind(s)
+  if(map.arena)Decor.back(g,map,ticks,{line,circle,ink,cream})
+  for(const q of Brawl.solids(s))if(q.x<cam.x+W/zoom&&q.x+q.w>cam.x-W/zoom)paintSolid(q,s,map)
+  if(map.arena)cracks(s)
+ }
  function draw(s,me,quiet){
   resize()
   if(!cam.z)follow(s,true)
   const map=Arenas.maps[s.map]
   g.setTransform(dpr,0,0,dpr,0,0)
   if(s.twist==='flip'){g.translate(0,H);g.scale(1,-1)}
-  backdrop(s,map)
-  const k=calm?0:shake,sx=(random()-.5)*k+(calm?0:kick[0]),sy=(random()-.5)*k+(calm?0:kick[1]),zoom=cam.z*(1+(calm?0:punch))
-  g.translate(W/2+sx,H/2+sy);g.scale(zoom,zoom);g.translate(-cam.x,-cam.y)
+  const pair=Impact.frame(),lens=Impact.lens()
+  if(!pair)backdrop(s,map)
+  const k=calm?0:shake,sx=(random()-.5)*k+(calm?0:kick[0]),sy=(random()-.5)*k+(calm?0:kick[1]),zoom=cam.z*(1+(calm?0:punch+lens.zoom)),cx=cam.x+(lens.x-cam.x)*lens.k,cy=cam.y+(lens.y-cam.y)*lens.k*.6
+  const onScreen=(x,y)=>[W/2+sx+(x-cx)*zoom,H/2+sy+(y-cy)*zoom]
+  if(pair)Impact.paper(g,W,H,...onScreen(lens.x,lens.y),pair)
+  g.translate(W/2+sx,H/2+sy);g.rotate(calm?0:lens.tilt);g.scale(zoom,zoom);g.translate(-cx,-cy)
   const flipped=s.twist==='flip'
-  if(s.saga)SagaView.behind(s)
-  if(map.arena)Decor.back(g,map,ticks,{line,circle,ink,cream})
-  for(const q of Brawl.solids(s))if(q.x<cam.x+W/zoom&&q.x+q.w>cam.x-W/zoom)paintSolid(q,s,map)
-  if(map.arena)cracks(s)
-  if(s.scene)spotlight(s)
+  if(pair){g.fillStyle=pair[1];for(const q of Brawl.solids(s))if(q.t!==7)g.fillRect(q.x,q.y,q.w,q.h>60?6:q.h)}
+  else scenery(s,map,zoom)
+  Impact.under(g)
+  if(s.scene&&!pair)spotlight(s)
+  Impact.behind(g,s,rigs)
   for(const w of Brawl.saws(s))paintSaw(w)
   for(const it of s.items)paintItem(it)
   for(const r of drops)paintRig(r,null,s)
@@ -524,7 +543,8 @@ const BrawlView=(()=>{
   paintSpecial(s)
   if(s.saga)SagaView.front(s)
   for(const q of s.shots)paintShot(q)
-  paintParts()
+  if(!pair)paintParts()
+  Impact.over(g)
   if(s.flood)lavaPool(-300,Brawl.lava(s),1900,900)
   if(s.twist==='dark')darkness(s)
   for(const p of s.players)if(!p.dead&&!p.hide)upright(flipped,p.x,p.y-p.h-34,()=>{headBar(p,s,me);if(p.kind)SagaView.mind(p)})
@@ -533,6 +553,7 @@ const BrawlView=(()=>{
    label(q.t,q.x,q.y,q.size*(1+max(0,q.life-q.max+7)*.07),q.col);g.globalAlpha=1
   })
   g.setTransform(dpr,0,0,dpr,0,0)
+  if(!flipped)Impact.bend(g,c,dpr,onScreen,zoom)
   if(flash&&!calm){g.globalAlpha=flash*.06;g.fillStyle='#fff';g.fillRect(0,0,W,H);g.globalAlpha=1}
   if(wipe)curtain(s)
   if(!quiet)hud(s,me)
@@ -668,5 +689,5 @@ const BrawlView=(()=>{
   label(s.won.length?names.toUpperCase():'REMIS!',W/2,H*.36,64*u,s.won.length?colors[s.won[0]]:cream)
   if(s.won.length)label(s.won.length>1?'wygrywają rundę':'wygrywa rundę',W/2,H*.36+38*u,25*u,cream)
  }
- return {init,reset,consume,update,draw,colors,setBlood:v=>{blood=v},cam:()=>cam}
+ return {init,reset,consume,update,draw,colors,setBlood:v=>{blood=v},setCalm,isCalm:()=>calm,cam:()=>cam}
 })()

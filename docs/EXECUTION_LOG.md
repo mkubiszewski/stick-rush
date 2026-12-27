@@ -264,6 +264,14 @@ Uruchomienie: `python3 -m http.server 8000 --bind 127.0.0.1`, kampania → pierw
 
 **Nie wykonano:** fizyczny telefon, Safari, pad, publiczny serwer PeerJS, odsłuch muzyki, przejście świata przez człowieka. Trudność strojono wyłącznie robotami. Cofnięcie: `git revert` tego commita.
 
+## 2026-12-27 · Siła uderzenia / praca solo
+
+**Baza → integracja:** `6bc9354` → `claude/magical-hopper-g8316h`. Cache 51.
+
+**Zakres:** finiszer, K.O., pęknięcie zbroi i furia zatrzymują świat na dwukolorowym kadrze, potem rusza fala, stożki powietrza i gruz, a ziemia pęka. Szybkie ciała zostawiają powidoki, pełna furia ma aurę. Furia dostała serię dziewięciu szybkich ciosów i pauzę przed ostatnim, obrażenia bez zmian. Migający kadr najwyżej raz na sekundę, przełącznik **Błyski** w pauzie.
+
+**Testy:** `brawl.cjs`, `saga.cjs`, `brawl-web.cjs`, `ring.cjs`, `pvp-net.cjs`, `arena.html`, offline: przechodzą. Kadry finału furii i K.O. obejrzane klatka po klatce. **Nie wykonano:** odsłuch, fizyczny telefon.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

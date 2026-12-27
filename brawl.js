@@ -717,7 +717,9 @@ const Brawl=(()=>{
   if(a.age>=m[2])p.act=null
  }
  // tick, move shown, damage, victim height, zone
- const beats=[[4,'jab1',4,0,'head'],[13,'jab2',4,0,'head'],[22,'body',5,0,'gut'],[33,'knee',6,0,'gut'],[46,'back',6,0,'head'],[60,'spin',7,18,'head'],[76,'upper',8,95,'head'],[96,'air2',7,110,'gut'],[116,'slam',0,60,'head']]
+ const beats=[[4,'jab1',4,0,'head'],[13,'jab2',4,0,'head'],[22,'body',5,0,'gut'],[33,'knee',6,0,'gut'],[46,'back',6,0,'head'],[60,'spin',6,18,'head'],
+  ...Array.from({length:9},(_,i)=>[74+i*5,i%2?'jab2':'jab1',1,0,i%3?'head':'gut']),
+  [128,'upper',8,95,'head'],[146,'air2',7,120,'gut'],[178,'slam',0,70,'head']]
  function cinema(s){
   const c=s.scene,p=get(s,c.by),o=get(s,c.to)
   if(!p||!o||p.dead||o.dead){s.scene=null;return}
@@ -734,12 +736,13 @@ const Brawl=(()=>{
   if(c.age===at&&dmg){
    o.hp=max(1,o.hp-dmg*p.st.melee)
    emit(s,'hit',o.x+p.f*-10,o.y-o.h*.65,{a:o.id,b:p.id,n:dmg,k,big:dmg>5?1:0,c:i+1,d:p.f,w:dmg>5?2:1})
-   s.freeze=dmg>5?6:3
+   s.freeze=dmg>5?6:dmg>1?3:1
   }
   if(c.age<beats.at(-1)[0]+4)return
-  s.scene=null;p.act=null;p.y=base;p.ground=0;p.stun=14;o.inv=0
+  // The last kick lands in the air and holds there while the world stops.
+  s.scene=null;p.act={k:'spin',age:gear.moves.spin[0],hits:[],hit:true,ang:p.f>0?0:PI};p.ground=-1;p.y=min(base,o.y+6);o.inv=0
   emit(s,'slam',o.x,base,{a:p.id})
-  hurt(s,o,{by:p.id,dmg:26*p.st.melee,kx:p.f*13,ky:-7,stun:50,kind:'fury',x:p.x,big:1,pierce:true,stop:18,kd:1})
+  hurt(s,o,{by:p.id,dmg:26*p.st.melee,kx:p.f*13,ky:-7,stun:50,kind:'fury',x:p.x,big:1,pierce:true,stop:26,kd:1})
  }
  function sweep(s,p,a,m){
   const reach=m[3]*p.st.reach*max(1,p.st.size),ang=['katana','hammer','air','air2'].includes(a.k)?a.ang:p.f>0?0:PI
@@ -801,7 +804,7 @@ const Brawl=(()=>{
  }
  // A finisher, or a ninth hit, always lets the victim go. Nobody gets juggled forever.
  function closeChain(s,p,o,c){
-  if(c.finish)emit(s,'finish',o.x,chest(o),{a:p.id})
+  if(c.finish){emit(s,'finish',o.x,chest(o),{a:p.id});s.freeze=max(s.freeze,20)}
   if(!c.finish&&!p.chain.out)return
   o.inv=max(o.inv,c.finish?34:26)
   if(!c.finish)o.stun=min(o.stun,8)

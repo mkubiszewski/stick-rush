@@ -470,10 +470,11 @@ function heard(e){
  else if(seats[e.a]&&human(seats[e.a])){Pads.rumble(seats[e.a].dev,e.t==='ko'?1:.5);if(seats[e.a].dev==='me')navigator.vibrate?.(e.t==='ko'?60:e.big?30:10)}
 }
 function labels(){
- $('sound').textContent='Dźwięk: '+(BrawlSound.isOn()?'wł.':'wył.');$('blood').textContent='Krew: '+(blood?'wł.':'wył.')
+ $('sound').textContent='Dźwięk: '+(BrawlSound.isOn()?'wł.':'wył.');$('blood').textContent='Krew: '+(blood?'wł.':'wył.');$('calm').textContent='Błyski: '+(BrawlView.isCalm()?'wył.':'wł.')
  BrawlView.setBlood(blood)
 }
 $('sound').onclick=()=>{BrawlSound.toggle();labels()}
+$('calm').onclick=()=>{BrawlView.setCalm(!BrawlView.isCalm());store.set('calm',BrawlView.isCalm());labels()}
 $('blood').onclick=()=>{blood=!blood;try{localStorage.rushRed=blood?'on':'off'}catch{};labels()}
 const helpText=[
  ['Serie',['','A A A',' sierpowy. ','A A M',' obrotówka w górę. ','A M A',' kolano i podbródkowy w górę. ','A M M',' topór. (A = Atak, M = Mocny)']],
@@ -520,7 +521,8 @@ function loop(now){
  BrawlView.draw(smooth(s||demo),s?me:-1,!s)
  requestAnimationFrame(loop)
 }
-SagaUi.init(answer);BrawlView.init($('scene'),coarse);Pads.setPlaying(()=>!!s&&screen==='')
+SagaUi.init(answer);BrawlView.init($('scene'),coarse)
+if(store.get('calm',null)!==null)BrawlView.setCalm(store.get('calm',false));Pads.setPlaying(()=>!!s&&screen==='')
 $('myName').value=store.get('name','')
 labels()
 function openWorld(){

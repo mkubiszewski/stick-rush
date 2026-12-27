@@ -39,6 +39,7 @@ Uwagi: za szybko, mapy za trudne, za łatwo spaść, ciosy bez ciężaru, za kr�
 | `brawl.js` | Symulacja 60 Hz. Stan to zwykły JSON z własnym ziarnem losowości, bez DOM |
 | `brawl-bot.js` | Zamienia stan na wejście bota |
 | `brawl-pose.js`, `brawl-decor.js` | Pozy i klatki ciosów, tła aren |
+| `brawl-impact.js` | Siła uderzenia: kadry dwukolorowe, fale, pęknięcia ziemi, powidoki, aura. Tylko obraz |
 | `brawl-view.js`, `brawl-sound.js` | Prezentacja. Czytają stan i zdarzenia `fx`, niczego w nich nie zmieniają |
 | `brawl-net.js`, `brawl-app.js` | Pokój, wejścia, menu, pętla |
 
