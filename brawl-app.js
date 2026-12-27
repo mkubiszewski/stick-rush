@@ -1,0 +1,464 @@
+'use strict'
+// Menu, rooms and the main loop. The host owns the match; a guest predicts and corrects.
+const $=id=>document.getElementById(id)
+const store={
+ get(k,d){try{return JSON.parse(localStorage['brawl.'+k])??d}catch{return d}},
+ set(k,v){try{localStorage['brawl.'+k]=JSON.stringify(v)}catch{}}
+}
+const colors=BrawlView.colors,TICK=1000/60
+const coarse=matchMedia('(pointer:coarse)').matches
+const devices={me:coarse?'Ten telefon':'Mysz + klawiatura lub pad',kb1:'Klawiatura: WASD + F G H R',kb2:'Klawiatura: strzałki + K L ; O',pad0:'Pad 1',pad1:'Pad 2',pad2:'Pad 3',pad3:'Pad 4',
+ bot0:'Bot: spokojny',bot1:'Bot: normalny',bot2:'Bot: wredny'}
+const modes={mix:['Wszystko','Walka, a co trzecia runda to bomba, korona albo mecz piłki.'],ko:['Tylko walka','Same rundy na śmierć i życie.'],coop:['Razem na boty','Gracie w jednej drużynie. Co piąta fala to szef.']}
+let screen='home',s=null,me=0,role='',seats=[],mode=store.get('mode','mix'),goal=store.get('goal',5),paused=false,why='',minds={}
+let room='',lobby=null,signature='',counted=false,blood=true
+try{blood=localStorage.rushRed!=='off'}catch{}
+// Guest side
+let key=BrawlNet.random(8),newest=0,seq=0,pending=[],shift=new Map(),rejoin=0,code=''
+// Host side
+let serial=0
+let demo=makeDemo(),demoMinds={}
+
+function makeDemo(){return Brawl.create({roster:[1,2,3].map(()=>({name:'',bot:true,level:2})),mode:'ko',goal:99,seed:Date.now()%1e9})}
+function clean(n){return String(n??'').replace(/\s+/g,' ').trim().slice(0,12)||'Gracz'}
+function note(t,ms=2600){$('note').textContent=t;$('note').hidden=!t;clearTimeout(note.t);if(t&&ms)note.t=setTimeout(()=>{$('note').hidden=true},ms)}
+function show(id){
+ screen=id
+ for(const n of ['home','lobby','cards','end','pause'])$(n).hidden=n!==id
+ $('menuBtn').hidden=!!id
+ $('touch').hidden=!!id||!coarse
+ if(id)Pads.clear()
+}
+
+// ---- Lobby
+const human=q=>!q.dev.startsWith('bot')&&q.dev!=='net'
+function openLobby(online){
+ BrawlSound.unlock()
+ const name=clean($('myName').value||store.get('name','')||'Brat 1')
+ store.set('name',name)
+ role='host';me=0;s=null;paused=false
+ seats=online||coarse?[{name,dev:'me'}]:[{name,dev:'kb1'},{name:store.get('second','Brat 2'),dev:'kb2'}]
+ if(coarse&&!online)seats.push({name:'Robot',dev:'bot1'})
+ adoptPads()
+ show('lobby')
+ if(online)openRoom()
+ renderLobby()
+}
+function adoptPads(){
+ for(const p of Pads.pads()){
+  const dev='pad'+p.index
+  if(p.index>3||seats.some(q=>q.dev===dev||q.dev==='me'))continue
+  const old=seats.find(q=>q.dev==='kb2')||seats.find(q=>q.dev==='kb1')
+  if(old)old.dev=dev
+  else if(seats.length<4)seats.push({name:'Gracz '+(seats.length+1),dev})
+ }
+}
+addEventListener('gamepadconnected',()=>{if(screen==='lobby'&&role==='host'){adoptPads();note('Pad podłączony');renderLobby()}})
+function openRoom(){
+ room=BrawlNet.random(6)
+ $('roomBox').hidden=false;$('roomText').textContent='Otwieram pokój…';$('roomCode').textContent=''
+ BrawlNet.host(room,{
+  ready(){$('roomText').textContent='Kod dla brata:';$('roomCode').textContent=room},
+  open(){},lost:guestLost,data:guestSays,
+  fail(){room='';$('roomText').textContent='Nie udało się otworzyć pokoju. Sprawdź internet i spróbuj ponownie.'}
+ })
+}
+function renderLobby(){
+ const guest=role==='guest',list=guest?lobby?.seats||[]:seats
+ $('lobbyTitle').textContent=guest?'Jesteś w pokoju':'Kto gra?'
+ $('roomBox').hidden=guest||!room
+ $('share').hidden=!navigator.share
+ for(const id of ['adders','options','start'])$(id).hidden=guest
+ $('seats').replaceChildren(...list.map((q,i)=>seatRow(q,i,guest)))
+ $('addMan').disabled=$('addBot').disabled=seats.length>3
+ const m=guest?lobby?.mode||'mix':mode
+ $('modeText').textContent=modes[m][1]
+ chips('modes',Object.entries(modes).map(([k,v])=>[k,v[0]]),mode,v=>{mode=v;store.set('mode',v)})
+ chips('goals',[[3,'3'],[5,'5'],[8,'8'],[12,'12']],goal,v=>{goal=v;store.set('goal',v)})
+ $('goalBox').hidden=mode==='coop'
+ $('start').disabled=mode!=='coop'&&seats.length<2
+ $('start').textContent=$('start').disabled?'Czekamy na drugiego gracza':'Start'
+ if(guest)$('modeText').textContent='Gospodarz ustawia zasady i zaczyna.'
+ if(!guest)for(const l of BrawlNet.links())tellLobby(l)
+}
+function chips(id,items,now,pick){
+ $(id).replaceChildren(...items.map(([v,t])=>{
+  const b=document.createElement('button')
+  b.textContent=t;b.classList.toggle('on',v===now);b.setAttribute('aria-pressed',v===now)
+  b.onclick=()=>{pick(v);renderLobby()}
+  return b
+ }))
+}
+function seatRow(q,i,guest){
+ const row=document.createElement('div')
+ row.className='seat';row.style.setProperty('--c',colors[i])
+ if(guest||q.dev==='net'){
+  const a=document.createElement('span'),b=document.createElement('span')
+  a.className=b.className='tag';a.textContent=q.name+(guest&&i===me?' (ty)':'');b.textContent=q.dev==='net'?'online':q.dev?.startsWith('bot')?'bot':'gospodarz'
+  row.append(a,b)
+ }else{
+  const name=document.createElement('input'),dev=document.createElement('select')
+  name.value=q.name;name.maxLength=12;name.setAttribute('aria-label','Imię gracza '+(i+1))
+  name.onchange=()=>{q.name=clean(name.value);if(!i)store.set('name',q.name);else if(i===1&&human(q))store.set('second',q.name);renderLobby()}
+  dev.setAttribute('aria-label','Sterowanie gracza '+(i+1))
+  for(const [k,t] of Object.entries(devices))dev.add(new Option(t,k,false,k===q.dev))
+  dev.onchange=()=>{q.dev=dev.value;renderLobby()}
+  row.append(name,dev)
+ }
+ if(!guest&&i){
+  const x=document.createElement('button')
+  x.textContent='✕';x.setAttribute('aria-label','Usuń gracza '+(i+1))
+  x.onclick=()=>{seats.splice(i,1);q.link?.send({k:'bye'});q.link?.drop();renderLobby()}
+  row.append(x)
+ }
+ return row
+}
+$('addMan').onclick=()=>{
+ const free=['kb1','kb2','pad0','pad1','pad2','pad3'].find(d=>!seats.some(q=>q.dev===d))
+ seats.push({name:'Gracz '+(seats.length+1),dev:free});renderLobby()
+}
+$('addBot').onclick=()=>{seats.push({name:['Robot','Puszka','Blaszak'][seats.length%3],dev:'bot1'});renderLobby()}
+$('local').onclick=()=>openLobby(false)
+$('online').onclick=()=>openLobby(true)
+$('leave').onclick=()=>goHome()
+function link(){return location.href.split('#')[0]+'#'+room}
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(link());note('Skopiowano link')}catch{note(link(),9000)}
+}
+$('share').onclick=()=>navigator.share({title:'Rozróba',url:link()}).catch(()=>{})
+function goHome(error=''){
+ BrawlNet.close();room='';role='';s=null;lobby=null;paused=false;rejoin=0;seats=[]
+ signature='';BrawlView.reset();demo=makeDemo();demoMinds={};BrawlSound.tune(false)
+ $('error').textContent=error;note('');show('home')
+}
+
+// ---- Match on the host
+$('start').onclick=()=>{
+ BrawlSound.unlock()
+ s=Brawl.create({roster:seats.map(q=>({name:q.name,bot:q.dev.startsWith('bot'),level:+q.dev[3]||0})),mode,goal,seed:crypto.getRandomValues(new Uint32Array(1))[0]})
+ minds={};paused=false;counted=false;signature=''
+ for(const q of seats){q.queue=[];q.now={b:0,a:null};q.ack=0;q.last=0}
+ me=Math.max(0,seats.length===1||room?0:-1)
+ if(!room&&seats.filter(human).length>1)me=-1
+ BrawlView.reset();tellAll()
+ sync()
+}
+function inputs(){
+ const out={},cam=m=>aimAt(m,s,me<0?0:me)
+ seats.forEach((q,i)=>{
+  if(q.dev.startsWith('bot')||q.gone)out[i]=Bot.think(s,i,minds[i]??={},q.gone?1:+q.dev[3])
+  else if(q.dev==='net')out[i]=nextNet(q)
+  else out[i]=Pads.read(q.dev,cam)
+ })
+ for(const p of s.players)if(p.id>9)out[p.id]=Bot.think(s,p.id,minds[p.id]??={},s.wave>11?2:s.wave>4?1:0)
+ return out
+}
+function aimAt(m,state,id){
+ const p=Brawl.get(state,id),c=BrawlView.cam()
+ if(!p)return 0
+ const y=(m.y-innerHeight/2)*(state.twist==='flip'?-1:1)
+ return Math.atan2(y/c.z+c.y-Brawl.chest(p),(m.x-innerWidth/2)/c.z+c.x-p.x)
+}
+// One guest input per tick. When they pile up, take two and keep every press.
+function nextNet(q){
+ const n=q.queue.length>4?2:1
+ let b=0,used=0
+ for(let i=0;i<n&&q.queue.length;i++){
+  const [id,bits,a]=q.queue.shift()
+  b|=bits;q.now={b:bits,a};q.ack=id;used++
+ }
+ return used>1?{b,a:q.now.a}:q.now
+}
+function hostTick(){
+ if(paused||!s)return
+ Brawl.step(s,inputs())
+ BrawlView.consume(s,heard)
+}
+function guestSays(l,m){
+ const q=seats.find(x=>x.link===l)
+ if(m.k==='hi')return welcome(l,m)
+ if(!q)return
+ const i=seats.indexOf(q)
+ if(m.k==='i'&&Array.isArray(m.l)&&s)takeInputs(q,m.l)
+ else if(m.k==='card'&&s&&m.r===s.round)Brawl.card(s,i,m.n)
+ else if(m.k==='again'&&s)Brawl.again(s,i)
+ else if(m.k==='pause'&&s)setPause(!!m.v,m.v?q.name+' zatrzymuje grę':'')
+}
+function takeInputs(q,list){
+ for(const it of list){
+  if(!Array.isArray(it)||!Number.isInteger(it[0])||it[0]<=q.last)continue
+  q.last=it[0]
+  q.queue.push([it[0],it[1]&1023,Number.isFinite(it[2])?it[2]:null])
+ }
+ while(q.queue.length>40)q.queue.shift()
+}
+function welcome(l,m){
+ let q=seats.find(x=>x.key===m.key)
+ if(!q&&s)q=seats.find(x=>x.gone)
+ if(!q){
+  if(s||seats.length>3){l.send({k:'full'});return}
+  q={dev:'net'};seats.push(q)
+ }
+ if(q.link&&q.link!==l)q.link.drop()
+ Object.assign(q,{name:clean(m.name),key:m.key,link:l,gone:false,queue:[],now:{b:0,a:null},ack:0,last:0})
+ if(s){s.roster[seats.indexOf(q)].name=q.name;note(q.name+' wrócił do gry');if(why==='gone')setPause(false)}
+ tellLobby(l);renderLobby()
+ if(s)snapshot()
+}
+function guestLost(l){
+ const q=seats.find(x=>x.link===l)
+ if(!q)return
+ q.link=null
+ if(!s){seats=seats.filter(x=>x!==q);renderLobby();return}
+ q.gone=true
+ setPause(true,q.name+' stracił połączenie. Czekamy, wróci sam. Możesz też grać dalej, wtedy zastąpi go bot.')
+ why='gone'
+}
+function tellLobby(l){
+ l.send({k:'lobby',you:seats.findIndex(q=>q.link===l),mode,goal,live:!!s,seats:seats.map(q=>({name:q.name,dev:q.dev}))})
+}
+const tellAll=()=>BrawlNet.links().forEach(tellLobby)
+function snapshot(){
+ if(role!=='host'||!s)return
+ const links=seats.filter(q=>q.link&&!q.link.busy())
+ if(!links.length)return
+ const body=Brawl.pack(s);serial++
+ for(const q of links)q.link.send(`{"k":"s","n":${serial},"ack":${q.ack},"p":${paused},"w":${JSON.stringify(pauseText)},"s":${body}}`)
+}
+
+// ---- Guest
+$('join').onsubmit=e=>{
+ e.preventDefault()
+ code=$('code').value.trim().toUpperCase()
+ if(!BrawlNet.valid(code)){$('error').textContent='Kod ma 6 znaków. Sprawdź go na ekranie gospodarza.';return}
+ BrawlSound.unlock()
+ store.set('name',clean($('myName').value||'Brat 2'))
+ $('error').textContent='Łączę…'
+ joinRoom()
+}
+function joinRoom(){
+ BrawlNet.join(code,{
+  open(l){role='guest';newest=0;seq=0;pending=[];l.send({k:'hi',name:store.get('name','Brat 2'),key})},
+  data:hostSays,
+  lost(){if(role==='guest'){rejoin=performance.now()+25000;note('Połączenie zerwane. Wracam do pokoju…',0);joinRoom()}},
+  fail(type){
+   if(rejoin>performance.now())return void setTimeout(()=>rejoin&&joinRoom(),1500)
+   goHome(type==='peer-unavailable'?'Nie ma takiego pokoju. Sprawdź kod i czy gospodarz nie zamknął gry.':'Nie udało się połączyć. Sprawdźcie internet albo spróbujcie w jednej sieci Wi-Fi.')
+  }
+ })
+}
+function hostSays(l,m){
+ if(m.k==='full')return goHome('Pokój jest pełny albo mecz już trwa.')
+ if(m.k==='bye')return goHome('Gospodarz zakończył grę.')
+ if(m.k==='lobby'){
+  if(rejoin){rejoin=0;note('')}
+  lobby=m;me=m.you
+  if(!m.live){s=null;signature='';BrawlView.reset();show('lobby');renderLobby()}
+  return
+ }
+ if(m.k==='s'&&m.n>newest)accept(m)
+}
+function accept(m){
+ newest=m.n
+ const before=new Map(s?s.players.map(p=>[p.id,[p.x,p.y]]):[]),same=s?.round===m.s.round
+ const next=Brawl.unpack(m.s)
+ if(!s)counted=false
+ // Sound and blood come only from what the host confirmed.
+ BrawlView.consume(next,heard)
+ pending=pending.filter(p=>p[0]>m.ack).slice(-40)
+ s=next;paused=m.p;pauseText=m.w
+ if(!paused)for(const [,b,a] of pending)predict({b,a})
+ for(const p of s.players){
+  const old=same&&before.get(p.id),had=shift.get(p.id)||[0,0]
+  const dx=old?old[0]+had[0]-p.x:0,dy=old?old[1]+had[1]-p.y:0
+  shift.set(p.id,Math.hypot(dx,dy)<170?[dx,dy]:[0,0])
+ }
+}
+// Stops short of deciding a round. Only the host does that.
+function predict(input){
+ if(s.phase==='fight')Brawl.step(s,{[me]:input})
+}
+function guestTick(){
+ if(!s)return
+ const now=paused||screen?{b:0,a:null}:Pads.read('me',m=>aimAt(m,s,me))
+ const inp=s.phase==='cards'||s.phase==='end'?Pads.read('me',()=>0):now
+ pending.push([++seq,inp.b,inp.a])
+ if(pending.length>60)pending.shift()
+ BrawlNet.links()[0]?.send({k:'i',l:pending.slice(-4)})
+ if(!paused)predict(inp)
+ for(const [id,o] of shift)shift.set(id,[o[0]*.8,o[1]*.8])
+}
+function smooth(state){
+ if(role!=='guest')return state
+ return {...state,players:state.players.map(p=>{const o=shift.get(p.id);return o&&(Math.abs(o[0])>.3||Math.abs(o[1])>.3)?{...p,x:p.x+o[0],y:p.y+o[1]}:p})}
+}
+
+// ---- Screens that follow the match state
+let pauseText=''
+function setPause(v,text=''){
+ paused=v;pauseText=text;why='';snapshot();sync()
+}
+function askPause(v){
+ if(!s)return
+ if(role==='guest')BrawlNet.links()[0]?.send({k:'pause',v})
+ else setPause(v,v&&room?seats[0].name+' zatrzymuje grę':'')
+}
+$('menuBtn').onclick=()=>askPause(true)
+$('resume').onclick=()=>{BrawlSound.unlock();askPause(false)}
+$('quit').onclick=()=>{if(role==='guest')goHome();else backToLobby()}
+$('toLobby').onclick=()=>{if(role==='guest')goHome();else backToLobby()}
+$('again').onclick=()=>{
+ if(role==='guest')return BrawlNet.links()[0]?.send({k:'again'})
+ seats.forEach((q,i)=>{if(human(q)||q.gone)Brawl.again(s,i)})
+}
+function backToLobby(){
+ s=null;paused=false;signature='';BrawlView.reset()
+ seats=seats.filter(q=>!q.gone);tellAll();show('lobby');renderLobby()
+}
+addEventListener('keydown',e=>{
+ if((e.code==='Escape'||e.code==='KeyP')&&s&&['','pause'].includes(screen)&&!e.repeat)askPause(!paused)
+})
+let startHeld=false
+function padPause(){
+ const down=Pads.pads().some(p=>p.buttons[9]?.pressed)
+ if(down&&!startHeld&&s&&['','pause'].includes(screen))askPause(!paused)
+ startHeld=down
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&s&&!paused&&s.phase!=='end')askPause(true)})
+function sync(){
+ if(!s)return
+ const page=paused?'pause':s.phase==='cards'&&s.picks.length?'cards':s.phase==='end'&&s.wait<30?'end':''
+ const sig=[page,s.round,pauseText,...s.picks.map(q=>[q.at,q.done,q.age>24]),...s.ready].join()
+ if(sig===signature)return
+ signature=sig
+ if(screen!==page)show(page)
+ if(page==='cards')renderCards()
+ if(page==='end')renderEnd()
+ if(page==='pause'){$('pauseText').textContent=pauseText;$('quit').textContent=role==='guest'?'Wyjdź z pokoju':'Zakończ mecz'}
+ if(s.phase==='intro'&&s.round===1)counted=false
+}
+const mine=id=>role==='guest'?id===me:human(seats[id])
+function renderCards(){
+ $('cardsTitle').textContent=s.mode==='coop'?'Nagroda za falę':'Karta na zemstę'
+ $('picks').replaceChildren(...s.picks.map(q=>{
+  const box=document.createElement('div'),h=document.createElement('h3'),grid=document.createElement('div')
+  box.className='pick';box.style.setProperty('--c',colors[q.id]);grid.className='cards'
+  h.textContent=s.roster[q.id].name+(q.done>=0?' bierze: '+Gear.cards[q.offer[q.done]].name:' wybiera')
+  q.offer.forEach((n,i)=>grid.append(cardButton(q,n,i)))
+  box.append(h,grid)
+  return box
+ }))
+ const own=s.picks.some(q=>mine(q.id)&&q.done<0)
+ $('cardsHint').textContent=own?'Lewo / prawo i ATAK. Możesz też kliknąć. Karta zostaje do końca meczu.':s.picks.every(q=>q.done>=0)?'Zaraz gramy…':'Wygrany patrzy i się boi.'
+}
+function cardButton(q,n,i){
+ const b=document.createElement('button'),c=Gear.cards[n]
+ b.className='card'+(q.at===i?' at':'')+(q.done===i?' done':'')
+ b.disabled=!mine(q.id)||q.done>=0
+ for(const [tag,t] of [['span',c.icon],['b',c.name],['i',c.text]]){const e=document.createElement(tag);e.textContent=t;b.append(e)}
+ b.onclick=()=>{
+  if(role==='guest')BrawlNet.links()[0]?.send({k:'card',n:i,r:s.round})
+  else Brawl.card(s,q.id,i)
+ }
+ return b
+}
+const titles=[
+ ['dmg','Rzeźnik',v=>`${Math.round(v)} zadanych obrażeń`],['combo','Pianista',v=>`seria ${v} ciosów`],['parry','Mur nie do przejścia',v=>`parady: ${v}`],
+ ['throws','Miotacz mebli',v=>`rzuty: ${v}`],['falls','Badacz przepaści',v=>`samobójcze loty: ${v}`],['goals','Napastnik',v=>`gole: ${v}`],['shots','Spust bez hamulca',v=>`strzały: ${v}`],['kills','Kat',v=>`nokauty: ${v}`]
+]
+function awards(){
+ const out=[],used={}
+ for(const [k,name,text] of titles){
+  const top=[...s.roster].sort((a,b)=>b.tally[k]-a.tally[k])[0]
+  if(!top.tally[k]||(used[top.id]||0)>=2)continue
+  used[top.id]=(used[top.id]||0)+1;out.push([top,name,text(top.tally[k])])
+ }
+ return out
+}
+function countEvening(champ){
+ let ev=store.get('evening',null)
+ if(!ev||Date.now()-ev.at>12*36e5)ev={wins:{}}
+ if(!counted&&champ){ev.wins[champ.name]=(ev.wins[champ.name]||0)+1;ev.at=Date.now();store.set('evening',ev)}
+ counted=true
+ return Object.entries(ev.wins).sort((a,b)=>b[1]-a[1]).map(([n,v])=>n+': '+v).join('  ·  ')
+}
+function renderEnd(){
+ const coop=s.mode==='coop',champ=coop?null:[...s.roster].sort((a,b)=>b.wins-a.wins)[0]
+ if(coop){
+  const best=store.get('wave',0),now=s.wave
+  if(now>best)store.set('wave',now)
+  $('endTitle').textContent='Padliście na fali '+now
+  $('endText').textContent=now>best?'Nowy rekord!':'Rekord: fala '+Math.max(best,now)
+  $('evening').textContent=''
+ }else{
+  $('endTitle').textContent=champ.name+' wygrywa mecz!'
+  $('endText').textContent=[...s.roster].sort((a,b)=>b.wins-a.wins).map(r=>r.name+': '+r.wins).join('  ·  ')
+  $('evening').textContent='Wygrane mecze dziś wieczorem: '+countEvening(champ)
+ }
+ $('awards').replaceChildren(...awards().map(([r,name,text])=>{
+  const d=document.createElement('div'),b=document.createElement('b')
+  d.style.setProperty('--c',colors[r.id]);b.textContent=name;d.append(b,r.name+' · '+text)
+  return d
+ }))
+ const ready=role==='guest'?s.ready.includes(me):seats.every((q,i)=>!human(q)||s.ready.includes(i))
+ $('again').textContent=ready?'Czekamy na drugiego…':'Rewanż';$('again').disabled=ready
+ $('toLobby').textContent=role==='guest'?'Wyjdź z pokoju':'Zmień ustawienia'
+}
+function heard(e){
+ BrawlSound.event(e)
+ if(e.t!=='hit'&&e.t!=='ko')return
+ if(role==='guest'){if(e.a===me){Pads.rumble('me',e.t==='ko'?1:.5);navigator.vibrate?.(e.t==='ko'?60:e.big?30:10)}}
+ else if(seats[e.a]&&human(seats[e.a])){Pads.rumble(seats[e.a].dev,e.t==='ko'?1:.5);if(seats[e.a].dev==='me')navigator.vibrate?.(e.t==='ko'?60:e.big?30:10)}
+}
+function labels(){
+ $('sound').textContent='Dźwięk: '+(BrawlSound.isOn()?'wł.':'wył.');$('blood').textContent='Krew: '+(blood?'wł.':'wył.')
+ BrawlView.setBlood(blood)
+}
+$('sound').onclick=()=>{BrawlSound.toggle();labels()}
+$('blood').onclick=()=>{blood=!blood;try{localStorage.rushRed=blood?'on':'off'}catch{};labels()}
+const helpText=[
+ ['Seria',['Atak ×3 bije. ','Różne ciosy',' pod rząd biją coraz mocniej, a powtarzanie jednego słabnie.']],
+ ['Wybicie',['','Mocny',' wyrzuca rywala w górę. Potem ','Unik',' to pościg, a ','Mocny',' w powietrzu to Meteor. Czwarty różny cios to Finiszer.']],
+ ['Obrona',['','Unik + kierunek',' to przewrót. Bez kierunku to blok, a tuż przed ciosem parada, która odbija też pociski.']],
+ ['Rzut',['','Rzut',' ciska bronią. Z pustymi rękami łapie rywala, nawet gdy blokuje.']],
+ ['Sam lub online',['','WASD',' ruch, ','J',' lub lewy przycisk atak, ','K',' lub prawy mocny, ','L',' unik, ','E',' rzut, ','T',' zaczepka.']],
+ ['Jedna klawiatura',['','WASD + F G H R',' oraz ','strzałki + K L ; O',': atak, mocny, unik, rzut. Drugi gracz może użyć ','1 2 3 5',' na bloku numerycznym.']],
+ ['Pad',['','A',' skok, ','X',' atak, ','Y',' mocny, ','B',' unik, ','prawa gałka',' celuje, wciśnięta rzuca.']]
+]
+for(const id of ['help','help2'])$(id).replaceChildren(...helpText.map(([t,parts])=>{
+ const p=document.createElement('p'),b=document.createElement('b')
+ b.textContent=t+'. ';p.append(b)
+ parts.forEach((x,i)=>{if(i%2){const k=document.createElement('kbd');k.textContent=x;p.append(k)}else p.append(x)})
+ return p
+}))
+
+// ---- Loop
+let last=performance.now(),acc=0,count=0
+function tick(){
+ count++
+ if(!s){
+  Brawl.step(demo,Object.fromEntries(Object.keys(demo.pads).map(id=>[id,Bot.think(demo,+id,demoMinds[id]??={},2)])))
+  BrawlView.consume(demo);BrawlView.update(demo);return
+ }
+ if(role==='guest')guestTick()
+ else{
+  hostTick()
+  if(count%(s.phase==='fight'&&!paused?2:6)===0)snapshot()
+ }
+ if(!paused)BrawlView.update(smooth(s))
+}
+function loop(now){
+ acc+=Math.min(100,now-last);last=now
+ padPause()
+ while(acc>=TICK){acc-=TICK;tick()}
+ sync()
+ BrawlView.draw(smooth(s||demo),s?me:-1,!s)
+ requestAnimationFrame(loop)
+}
+BrawlView.init($('scene'));Pads.setPlaying(()=>!!s&&screen==='')
+$('myName').value=store.get('name','')
+labels()
+const invited=location.hash.slice(1).toUpperCase()
+if(BrawlNet.valid(invited)){$('code').value=invited;history.replaceState(null,'',location.pathname);$('error').textContent='Masz zaproszenie. Wpisz imię i kliknij „Dołącz”.'}
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})
+requestAnimationFrame(loop)

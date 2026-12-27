@@ -1,0 +1,125 @@
+// Two real pages in one browser. By default a fake Peer with delay, jitter and reordering.
+// PEER_DIR=<folder with node_modules/peerjs and node_modules/peer> uses real PeerJS and WebRTC.
+const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path')
+const {chromium}=require('playwright')
+const root=path.join(__dirname,'..'),real=process.env.PEER_DIR,shots=process.env.SHOTS
+const types={html:'text/html',js:'text/javascript',wav:'audio/wav',mp3:'audio/mpeg',png:'image/png'}
+const server=http.createServer((q,r)=>{
+ const f=path.join(root,q.url.split(/[?#]/)[0])
+ fs.readFile(f,(e,b)=>{r.writeHead(e?404:200,{'content-type':types[f.split('.').pop()]||'text/plain'});r.end(b)})
+})
+function fakePeer(){
+ const bus=new BroadcastChannel('peers'),lag=()=>70+Math.random()*35,all={}
+ bus.onmessage=({data:m})=>setTimeout(()=>all[m.to]?.(m),lag())
+ class Emitter{on(k,f){(this.h??={})[k]=[...(this.h[k]||[]),f]}emit(k,v){for(const f of this.h?.[k]||[])f(v)}}
+ class Conn extends Emitter{
+  constructor(me,to,id){super();Object.assign(this,{me,to,id,open:false,dataChannel:{bufferedAmount:0}})}
+  send(d){bus.postMessage({t:'data',to:this.to,from:this.me,id:this.id,d})}
+  close(){if(!this.open)return;this.open=false;bus.postMessage({t:'close',to:this.to,from:this.me,id:this.id});this.emit('close')}
+ }
+ window.Peer=class extends Emitter{
+  constructor(id){
+   super();this.id=id;this.c={}
+   all[id]=m=>{
+    if(m.t==='ask'){const c=this.c[m.id]=new Conn(id,m.from,m.id);this.emit('connection',c);c.open=true;bus.postMessage({t:'ok',to:m.from,from:id,id:m.id});c.emit('open')}
+    const c=this.c[m.id]
+    if(!c)return
+    if(m.t==='ok'){c.open=true;c.emit('open')}
+    if(m.t==='data'&&c.open)c.emit('data',m.d)
+    if(m.t==='close'&&c.open){c.open=false;c.emit('close')}
+   }
+   setTimeout(()=>this.emit('open'),20)
+  }
+  connect(to){const id=Math.random()+'',c=this.c[id]=new Conn(this.id,to,id);bus.postMessage({t:'ask',to,from:this.id,id});return c}
+  destroy(){this.destroyed=true;delete all[this.id]}
+  reconnect(){}
+ }
+}
+async function realPeer(context){
+ const {PeerServer}=require(path.join(real,'node_modules/peer'))
+ PeerServer({port:9123,path:'/',host:'127.0.0.1'})
+ await context.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({path:path.join(real,'node_modules/peerjs/dist/peerjs.min.js'),contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}}))
+ await context.addInitScript(()=>{window.brawlPeer={host:'127.0.0.1',port:9123,path:'/',secure:false,config:{iceServers:[]}}})
+}
+async function main(){
+ await new Promise(ok=>server.listen(0,'127.0.0.1',ok))
+ const url='http://127.0.0.1:'+server.address().port+'/brawl.html',errors=[]
+ const browser=await chromium.launch(real?{args:['--disable-features=WebRtcHideLocalIpsWithMdns']}:{})
+ const context=await browser.newContext({viewport:{width:900,height:500}})
+ if(real)await realPeer(context)
+ else await context.addInitScript(fakePeer)
+ // Both pages must keep running although only one can be in front.
+ await context.addInitScript(()=>{Object.defineProperty(document,'hidden',{get:()=>false});window.requestAnimationFrame=f=>setTimeout(()=>f(performance.now()),16)})
+ const open=async(name,hash='')=>{
+  const p=await context.newPage()
+  p.on('pageerror',e=>errors.push(name+': '+e.stack))
+  await p.goto(url+hash);await p.fill('#myName',name);return p
+ }
+ const shot=(p,n)=>shots&&p.screenshot({path:path.join(shots,n+'.png')})
+ // ---- Same screen, both keyboards
+ const solo=await open('Ala')
+ await solo.click('#local');await solo.click('#start')
+ await solo.evaluate(()=>{s.wait=1;s.twist='';s.drop=9999})
+ await solo.waitForFunction(()=>s.phase==='fight')
+ const x0=await solo.evaluate(()=>s.players.map(p=>p.x))
+ await solo.keyboard.down('KeyD');await solo.keyboard.down('ArrowLeft');await solo.waitForTimeout(250)
+ await solo.keyboard.up('KeyD');await solo.keyboard.up('ArrowLeft')
+ const x1=await solo.evaluate(()=>s.players.map(p=>p.x))
+ assert.ok(x1[0]>x0[0]+15&&x1[1]<x0[1]-15,'both players move')
+ await solo.keyboard.press('KeyP');await solo.waitForSelector('#pause:not([hidden])')
+ const clock=await solo.evaluate(()=>s.time);await solo.waitForTimeout(150);assert.equal(await solo.evaluate(()=>s.time),clock)
+ await solo.click('#resume');await solo.waitForSelector('#pause',{state:'hidden'})
+ await solo.evaluate(()=>{s.kind='ko';s.players[1].dead=true;s.freeze=0})
+ await solo.waitForSelector('#cards:not([hidden])');await solo.waitForTimeout(600)
+ await shot(solo,'cards');await solo.locator('.card').nth(1).click()
+ await solo.waitForFunction(()=>s.round===2);assert.equal(await solo.evaluate(()=>s.roster[1].cards.length),1)
+ await solo.evaluate(()=>{s.roster[0].wins=4;s.phase='fight';s.kind='ko';s.players[1].dead=true;s.freeze=0})
+ await solo.waitForSelector('#end:not([hidden])');await shot(solo,'end')
+ await solo.click('#again');await solo.waitForFunction(()=>s.round===1&&s.roster[0].wins===0);await solo.close()
+ // ---- Online
+ const host=await open('Host')
+ await host.click('#online');await host.waitForFunction(()=>document.querySelector('#roomCode').textContent.length===6)
+ const code=await host.textContent('#roomCode')
+ let guest=await open('Gość','#'+code)
+ await guest.click('#join button')
+ await guest.waitForSelector('#lobby:not([hidden])');await host.waitForFunction(()=>seats.length===2)
+ await host.click('#start');await guest.waitForFunction(()=>s?.players.length===2)
+ // Flat stage, so the measurement does not depend on the drawn map.
+ await host.evaluate(()=>{s.map=0;s.blocks=Arenas.maps[0].solids.map((_,i)=>i?0:1);s.twist=s.gift='';s.kind='ko';s.drop=1e9;s.wait=1;s.players.forEach((p,i)=>Object.assign(p,{x:400+i*400,y:580,vx:0,vy:0}))})
+ await guest.waitForFunction(()=>s.phase==='fight'&&s.map===0)
+ await guest.waitForTimeout(700)
+ const react=[]
+ for(const key of ['KeyD','KeyA','KeyD','KeyA'])react.push(await guest.evaluate(async k=>{
+  const x=s.players[1].x,t=performance.now()
+  dispatchEvent(new KeyboardEvent('keydown',{code:k}))
+  while(Math.abs(smooth(s).players[1].x-x)<.8&&performance.now()-t<1500)await new Promise(r=>setTimeout(r,2))
+  const d=performance.now()-t
+  await new Promise(r=>setTimeout(r,140));dispatchEvent(new KeyboardEvent('keyup',{code:k}));await new Promise(r=>setTimeout(r,500))
+  return Math.round(d)
+ },key))
+ const both=()=>Promise.all([host,guest].map(p=>p.evaluate(()=>smooth(s).players.map(q=>[Math.round(q.x),Math.round(q.y),Math.round(q.hp)]))))
+ await guest.waitForTimeout(500)
+ let [h,g]=await both()
+ h.forEach((p,i)=>assert.ok(Math.hypot(p[0]-g[i][0],p[1]-g[i][1])<6,'same place '+h+' / '+g))
+ console.log('Reakcja gościa na klawisz [ms]',react.join(' '))
+ assert.ok(react.sort((a,b)=>a-b)[1]<60,'guest reacts at once')
+ // Guest hits the host.
+ await host.evaluate(()=>{s.players[0].x=s.players[1].x-45})
+ await guest.waitForTimeout(400);await guest.keyboard.press('KeyJ',{delay:40});await guest.waitForTimeout(500)
+ ;[h,g]=await both();assert.ok(h[0][2]<150,'guest hit counts');assert.equal(h[0][2],g[0][2])
+ // Dropped connection: pause, automatic return, same seat.
+ await guest.evaluate(()=>BrawlNet.links()[0].drop())
+ await host.waitForFunction(()=>paused)
+ await host.waitForFunction(()=>!paused&&!seats[1].gone&&seats.length===2,null,{timeout:15000})
+ await guest.waitForTimeout(400)
+ // Round end and card picked by the guest.
+ await host.evaluate(()=>{s.players[1].dead=true;s.freeze=0})
+ await guest.waitForSelector('#cards:not([hidden])');await guest.waitForTimeout(900);await guest.locator('.card').first().click()
+ await guest.waitForFunction(()=>s.round===2&&s.roster[1].cards.length===1)
+ await shot(guest,'guest');await host.click('#menuBtn');await guest.waitForSelector('#pause:not([hidden])')
+ await guest.click('#resume');await host.waitForSelector('#pause',{state:'hidden'})
+ assert.deepEqual(errors,[])
+ console.log('Rozróba w przeglądarce OK ·',real?'prawdziwy PeerJS':'sieć symulowana, ok. 175 ms w obie strony')
+ await browser.close();process.exit()
+}
+main().catch(e=>{console.error(e);process.exit(1)})

@@ -1,0 +1,71 @@
+// Small synthesised effects plus the existing recorded hits and music.
+const BrawlSound=(()=>{
+ let ctx,out,noise,hits=[],music,on=true,last={}
+ try{on=localStorage.brawlSound!=='off'}catch{}
+ function unlock(){
+  if(!ctx){
+   try{ctx=new AudioContext()}catch{return}
+   const limit=ctx.createDynamicsCompressor()
+   out=ctx.createGain();out.gain.value=on?.8:0;out.connect(limit).connect(ctx.destination)
+   noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate)
+   const d=noise.getChannelData(0)
+   for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1
+   for(let i=1;i<4;i++)fetch('hit'+i+'.wav').then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).then(b=>{hits[i-1]=b}).catch(()=>{})
+   music=new Audio('nightfall.mp3');music.loop=true;music.volume=.3
+  }
+  ctx.resume();tune(true)
+ }
+ function tune(play){
+  if(!music)return
+  if(play&&on)music.play().catch(()=>{})
+  else music.pause()
+ }
+ function toggle(){
+  on=!on
+  try{localStorage.brawlSound=on?'on':'off'}catch{}
+  if(out)out.gain.value=on?.8:0
+  tune(on)
+  return on
+ }
+ function env(node,v,d){
+  const e=ctx.createGain(),t=ctx.currentTime
+  e.gain.setValueAtTime(v,t);e.gain.exponentialRampToValueAtTime(.001,t+d)
+  node.connect(e).connect(out)
+ }
+ function tone(type,a,b,d,v){
+  const o=ctx.createOscillator(),t=ctx.currentTime
+  o.type=type;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,b),t+d)
+  env(o,v,d);o.start();o.stop(t+d)
+ }
+ function wash(a,b,d,v,q=.8){
+  const n=ctx.createBufferSource(),f=ctx.createBiquadFilter(),t=ctx.currentTime
+  n.buffer=noise;n.loop=true;f.type='bandpass';f.Q.value=q
+  f.frequency.setValueAtTime(a,t);f.frequency.exponentialRampToValueAtTime(b,t+d)
+  n.connect(f);env(f,v,d);n.start(t,Math.random()*.8);n.stop(t+d)
+ }
+ function sample(i,rate,v){
+  if(!hits[i])return wash(700,160,.12,v)
+  const n=ctx.createBufferSource();n.buffer=hits[i];n.playbackRate.value=rate;env(n,v,.6);n.start()
+ }
+ const guns={pistol:()=>wash(1900,300,.12,.7),uzi:()=>wash(2300,500,.06,.4),shotgun:()=>{wash(1200,120,.28,1);tone('square',150,40,.15,.2)},rail:()=>{tone('sawtooth',1900,90,.3,.22);wash(3000,400,.25,.6)},
+  rocket:()=>wash(400,1500,.4,.6),grenade:()=>tone('sine',210,70,.16,.5),hole:()=>tone('sine',90,420,.35,.4),boomer:()=>wash(700,1500,.2,.4),chicken:()=>cluck(),gust:()=>wash(300,1900,.28,.9),frost:()=>tone('triangle',1500,900,.09,.2),flame:()=>wash(600,300,.09,.22)}
+ function cluck(){tone('square',760,480,.07,.12);setTimeout(()=>ctx&&tone('square',900,380,.12,.13),85)}
+ const play={
+  hit:e=>e.big?sample(1+e.id%2,.85+Math.min(.5,(e.c||0)*.05),.9):sample(0,.95+Math.min(.7,(e.c||0)*.07)+Math.random()*.08,.6),
+  ko(){sample(2,.6,1);tone('sine',120,30,.6,.7)},boom(e){wash(500,45,e.r>100?.6:.25,1.1,.4);tone('sine',100,28,.45,.7)},
+  finish(){tone('sawtooth',220,880,.3,.25);sample(2,.7,1)},parry(){tone('triangle',1300,2300,.18,.4)},block(){wash(1500,900,.08,.4)},
+  crush(){wash(900,120,.3,.7)},freeze(){tone('triangle',2400,700,.3,.25)},revive(){tone('sine',330,990,.4,.3)},pick(){tone('triangle',520,1040,.1,.25)},
+  empty(){tone('square',220,130,.08,.12)},jump(){wash(500,1100,.09,.15)},spring(){tone('sine',170,680,.25,.4)},dash(){wash(900,2600,.14,.35)},
+  slam(){wash(260,50,.3,1);tone('sine',90,30,.3,.7)},thud(){wash(300,90,.14,.5)},crack(){wash(1100,250,.18,.5)},ping(){tone('sine',2000,1500,.06,.14)},
+  swing(){wash(900,1900,.08,.14)},goal(){[0,120,240].forEach((d,i)=>setTimeout(()=>tone('square',[392,494,659][i],[392,494,659][i],.25,.16),d))},
+  kick(){tone('sine',260,90,.12,.5)},crown(){tone('triangle',660,1320,.25,.3)},pass(){tone('square',500,250,.15,.16)},go(){tone('square',440,880,.25,.15)},
+  card(){tone('triangle',600,900,.12,.25)},taunt(){tone('sawtooth',300,240,.16,.1)},shot:e=>guns[e.k]?.()
+ }
+ function event(e){
+  if(!on||!ctx||ctx.state!=='running')return
+  const now=ctx.currentTime
+  if(now-(last[e.t]||0)<.03)return
+  last[e.t]=now;play[e.t]?.(e)
+ }
+ return {unlock,toggle,event,tune,isOn:()=>on}
+})()
