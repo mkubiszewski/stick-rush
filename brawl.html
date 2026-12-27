@@ -2,7 +2,7 @@
 <html lang="pl">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#17110f">
+<meta name="theme-color" content="#0b0e16">
 <title>Stick Rush</title>
 <meta name="description" content="Bijatyka patyczaków: PvP na jednym ekranie i online, turniej oraz kampania w otwartym świecie.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
@@ -20,13 +20,13 @@
 </div></div>
 <button id="menuBtn" aria-label="Pauza" hidden>Ⅱ</button>
 
-<div id="scenebox" hidden><div id="talkbox" hidden><canvas id="face" width="150" height="150"></canvas><div><b id="who"></b><p id="said"></p></div><i>▶</i></div>
+<div id="scenebox" hidden><div id="talkbox" hidden><canvas id="face" width="150" height="150"></canvas><div><b id="who"></b><p id="said"></p></div><i>❯</i></div>
 <div id="askbox" hidden><h3 id="askTitle"></h3><div id="asks"></div></div><button id="skip">Pomiń scenę</button></div>
 <div id="badge" hidden></div>
 
 <section class="over title" id="world" hidden><main>
 <div>
-<h1>Czerwona <span>szarfa</span></h1>
+<h1>Czerwona szarfa</h1>
 <p class="lede">Spłonęło dojo. Drzwi były zamknięte od środka.</p>
 <p id="resumeText"></p>
 <button class="main" id="solo">Zacznij historię</button>
@@ -40,7 +40,7 @@
 
 <section class="over title" id="home"><main>
 <div>
-<h1>Pv<span>P</span></h1>
+<h1>PvP</h1>
 <p id="turn">Obróć telefon poziomo. Będzie wygodniej.</p>
 <button class="main" id="local">Na jednym ekranie</button>
 <div class="list"><button class="entry" id="tourBtn">Turniej <small id="tourNote"></small></button>
@@ -56,16 +56,16 @@
 <p id="error" role="status"></p></div>
 </main></section>
 
-<section class="over" id="pick" hidden><main><h2>Wybierz wojownika</h2><div id="fighters"></div><div class="row"><button id="whoBack">Wróć</button></div></main></section>
+<section class="over" id="pick" hidden><main><h2>Wybierz wojownika</h2><div id="fighters"></div><div class="dock"><button id="whoBack">Wróć</button></div></main></section>
 
 <section class="over" id="tour" hidden><main><h2>Turniej</h2><p id="tourText"></p><div id="ladder"></div>
-<div class="row"><button id="tourWho"></button><button id="tourBack">Wróć</button></div></main></section>
+<div class="dock"><button id="tourBack">Wróć</button><button id="tourWho"></button></div></main></section>
 
 <section class="over" id="road" hidden><main><h2>Twoja droga</h2><div class="bar"><b id="roadLvl"></b><i><u id="roadFill"></u></i></div><p id="roadNext"></p>
 <h3>Zadania</h3><p class="small">Bez terminów. Każde daje 50 punktów, potem przychodzi następne.</p><div id="tasks"></div>
 <div id="wear"></div>
 <h3>Bilans z rywalami</h3><div id="feuds"></div>
-<div class="row"><button id="roadBack">Wróć</button></div></main></section>
+<div class="dock"><button id="roadBack">Wróć</button></div></main></section>
 
 <section class="over" id="settings" hidden><main><h2>Ustawienia</h2>
 <label class="slide">Muzyka <input type="range" id="volMusic" min="0" max="100" step="5"></label>
@@ -73,8 +73,8 @@
 <div class="row"><button id="sound"></button><button id="buzz"></button><button id="size">Przyciski</button></div>
 <div class="row"><button id="calm"></button><button id="blood"></button></div>
 <p class="small">Wyłączone błyski uspokajają też wstrząsy i czarno-białe klatki.</p>
-<button class="main" id="settingsBack">Gotowe</button>
-<p class="small"><a href="privacy.html">Prywatność, pomoc i licencje</a></p></main></section>
+<p class="small"><a href="privacy.html">Prywatność, pomoc i licencje</a></p>
+<div class="dock"><button class="main" id="settingsBack">Gotowe</button></div></main></section>
 
 <section class="over" id="lobby" hidden><main>
 <h2 id="lobbyTitle">Kto gra?</h2>
@@ -85,16 +85,15 @@
 <div id="options"><h3>Tryb</h3><div class="row" id="modes"></div><p id="modeText"></p>
 <div id="arenaBox"><h3>Arena</h3><div class="row" id="arenas"></div></div>
 <div id="goalBox"><h3>Mecz do ilu wygranych rund?</h3><div class="row" id="goals"></div></div></div>
-<button class="main" id="start">Start</button>
 <details id="moves"><summary>Lista ruchów</summary><div class="help" id="help"></div></details>
-<div class="row"><button id="leave">Wróć</button></div>
+<div class="dock"><button id="leave">Wróć</button><button class="main" id="start">Start</button></div>
 </main></section>
 
 <section class="over" id="cards" hidden><main><h2 id="cardsTitle">Karta na zemstę</h2><div id="picks"></div><p id="cardsHint"></p></main></section>
 
 <section class="over" id="end" hidden><main><h2 id="endTitle"></h2><p id="endText"></p><p id="feud" hidden></p><div class="awards" id="awards"></div><div id="gain" hidden></div><p id="evening"></p>
 <div id="askBox2" hidden><p id="askWho"></p><div class="row" id="askMaps"></div></div>
-<button class="main" id="nextRival" hidden>Następny rywal</button><button class="main" id="again">Rewanż</button><div class="row"><button id="toLobby">Zmień ustawienia</button></div></main></section>
+<div class="dock"><button id="toLobby">Zmień ustawienia</button><button class="main" id="nextRival" hidden>Następny rywal</button><button class="main" id="again">Rewanż</button></div></main></section>
 
 <section class="over" id="pause" hidden><main><h2>Pauza</h2><p id="pauseText"></p><button class="main" id="resume">Gramy dalej</button>
 <div class="row"><button data-go="settings">Ustawienia</button><button id="quit">Zakończ mecz</button></div><div id="journal" hidden><canvas id="chart" width="1040" height="420"></canvas><div class="help" id="notes"></div></div><div class="help" id="help2"></div></main></section>
@@ -103,5 +102,5 @@
 <div id="film" hidden>POWTÓRKA <small>dotknij, żeby pominąć</small></div>
 <div id="note" role="status" hidden></div>
 <script src="look.js"></script><script src="brawl-road.js"></script><script src="brawl-gear.js"></script><script src="brawl-maps.js"></script><script src="brawl.js"></script><script src="saga-story.js"></script><script src="saga-data.js"></script><script src="saga-more.js"></script><script src="saga.js"></script><script src="brawl-bot.js"></script>
-<script src="brawl-pose.js"></script><script src="brawl-decor.js"></script><script src="figure.js"></script><script src="saga-paint.js"></script><script src="saga-life.js"></script><script src="saga-view.js"></script><script src="brawl-impact.js"></script><script src="brawl-view.js"></script><script src="brawl-sound.js"></script><script src="saga-music.js"></script><script src="saga-ui.js"></script><script src="brawl-net.js"></script><script src="brawl-input.js"></script><script src="brawl-solo.js"></script><script src="brawl-replay.js"></script><script src="brawl-app.js"></script>
+<script src="brawl-pose.js"></script><script src="brawl-decor.js"></script><script src="figure.js"></script><script src="saga-paint.js"></script><script src="saga-life.js"></script><script src="title.js"></script><script src="saga-view.js"></script><script src="brawl-impact.js"></script><script src="brawl-view.js"></script><script src="brawl-sound.js"></script><script src="saga-music.js"></script><script src="saga-ui.js"></script><script src="brawl-net.js"></script><script src="brawl-input.js"></script><script src="brawl-solo.js"></script><script src="brawl-replay.js"></script><script src="brawl-app.js"></script>
 </html>

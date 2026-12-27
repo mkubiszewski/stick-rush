@@ -9,6 +9,8 @@ Bez spoilerów. Treść scen jest tylko w `saga-story.js`.
 | `saga-more.js` | Dwie krainy, zlecenia, relikwie, towarzysze, zdarzenia na drodze. Dopisuje się do dwóch plików wyżej |
 | `saga.js` | Zasady: podróże, rozmowy, sklep, poziomy, fale, zachowanie wrogów, ciosy specjalne, pułapki. Podłącza się przez `Brawl.plug` |
 | `saga-paint.js` | Malowany świat: niebo, plany w głębi, grunt, światło, pogoda, pierwszy plan |
+| `title.js` | Obraz w menu: ten sam świat i postacie co w grze |
+| `look.js`, `look.css` | Kroje, kolory, paski, znaki, mapa |
 | `saga-life.js` | Ruch: zwierzęta, przechodnie, flagi, maszyny, woda, trawa pod nogami |
 | `figure.js` | Postacie: sylwetki, stroje, peleryny (także w PvP) |
 | `saga-view.js`, `saga-music.js`, `saga-ui.js` | Obraz, muzyka na żywo, dialogi, mapa i dziennik |

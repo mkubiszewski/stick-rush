@@ -28,7 +28,8 @@ const Figure=(()=>{
  function cloth(p,add,dx,dy){g.beginPath();g.moveTo(p[0][0]+dx,p[0][1]+dy);for(let i=1;i<p.length;i++){const a=p[i];a.length>2?g.quadraticCurveTo(a[0]+dx,a[1]+dy,a[2]+dx,a[3]+dy):g.lineTo(a[0]+dx,a[1]+dy)}g.closePath();g.fill();if(add){g.lineWidth=add*2*k;g.lineJoin='round';g.stroke()}}
  // First the light behind the group, then the group itself. That is all the shading there is.
  function group(tone,parts,light=1){
-  if(!flat&&light)for(const [c,add,d] of [[o.rim,.75,-.75]]){g.fillStyle=g.strokeStyle=c;for(const a of parts)(a.length===5||typeof a[2]==='number'?limb:cloth)(a,add,d*.7*k,d*k)}
+  const thin=min(1,1.5/k)
+  if(!flat&&light)for(const [c,add,d] of [[o.rim,.75*thin,-.75*thin]]){g.fillStyle=g.strokeStyle=c;for(const a of parts)(a.length===5||typeof a[2]==='number'?limb:cloth)(a,add,d*.7*k,d*k)}
   g.fillStyle=g.strokeStyle=flat||tone;for(const a of parts)(a.length===5||typeof a[2]==='number'?limb:cloth)(a,0,0,0)
  }
  function band(c,w,...p){g.strokeStyle=flat||c;g.lineWidth=w*k;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke()}
@@ -71,7 +72,7 @@ const Figure=(()=>{
  }
  function head(r){
   const [x,y]=q[0],n=q[1],d=f*(abs(e)<.12?.12:e),a=atan2(y-n[1],x-n[0])+PI/2,R=8.4*k,oval=(add,s)=>{g.beginPath();g.ellipse(x-s*.7,y+1.5*k-s,R*.93+add,R*1.08+add,a,0,TAU);g.fill()}
-  if(!flat){g.fillStyle=o.rim;oval(.75*k,.75*k)}g.fillStyle=flat||o.body;oval(0,0)
+  if(!flat){const v=.75*min(k,1.5);g.fillStyle=o.rim;oval(v,v)}g.fillStyle=flat||o.body;oval(0,0)
   if(o.back==='scarf'){const p=on(n,q[0],.16);if(!flat){g.fillStyle=o.shade;g.beginPath();g.ellipse(p[0],p[1]+1.6*k,6.6*k,3.4*k,a,0,TAU);g.fill()}g.fillStyle=flat||o.col;g.beginPath();g.ellipse(p[0],p[1],6.4*k,3.1*k,a-.12*f,0,TAU);g.fill()}
   if(flat)return
   if(!r.hat||r.hat==='scarf'||r.hat==='mask'){

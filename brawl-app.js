@@ -20,10 +20,15 @@ let key=BrawlNet.random(8),newest=0,seq=0,pending=[],shift=new Map(),rejoin=0,co
 let serial=0
 // The title picture stands in for the fight until one begins.
 const poster=$('poster'),brushy=poster.getContext('2d')
+// The campaign opens on the place where the hero stopped, everything else on a duel over the city.
+function scene(){
+ if(screen!=='world'&&mode!=='saga')return {sky:'roofs',night:false,duel:true}
+ const w=savedWorld()?.world,sky=SagaData.places[w?.at]?.sky;return sky&&sky!=='dojo'?{sky,night:Saga.dark(w)&&['hill','town','snow','grove','harbor'].includes(sky)}:{sky:'hill',night:true}
+}
 function paint(){
  const w=innerWidth,h=innerHeight,k=Math.min(2,devicePixelRatio||1),W=Math.round(w*k)
  if(poster.width!==W||poster.height!==Math.round(h*k)){poster.width=W;poster.height=Math.round(h*k)}
- brushy.setTransform(k,0,0,k,0,0);Look.poster(brushy,w,h,count,screen==='world'||mode==='saga',BrawlView.isCalm(),k)
+ brushy.setTransform(k,0,0,k,0,0);Title.paint(brushy,w,h,count,{...scene(),calm:BrawlView.isCalm(),dpr:k,aside:1})
 }
 
 function clean(n){return String(n??'').replace(/\s+/g,' ').trim().slice(0,12)||'Gracz'}
@@ -134,7 +139,7 @@ function show(id){
  for(const n of ['world','home','lobby','cards','end','pause','pick','tour','settings','road'])$(n).hidden=n!==id
  $('menuBtn').hidden=!!id
  $('touch').hidden=!!id||!coarse
- document.body.classList.toggle('teach',!id&&Solo.on());$('lesson').hidden=true
+ document.body.classList.toggle('teach',!id&&Solo.on());document.body.classList.toggle('saga',!id&&mode==='saga');$('lesson').hidden=true
  $('scenebox').hidden=true;SagaUi.reset()
  if(id)Pads.clear()
 }
@@ -572,7 +577,7 @@ function cardButton(q,n,i){
  const b=document.createElement('button'),c=Gear.cards[n]
  b.className='card'+(q.at===i?' at':'')+(q.done===i?' done':'')
  b.disabled=!mine(q.id)||q.done>=0
- for(const [tag,t] of [['span',c.icon],['b',c.name],['i',c.text]]){const e=document.createElement(tag);e.textContent=t;b.append(e)}
+ for(const [tag,t] of [['span',c.name[0]],['b',c.name],['i',c.text]]){const e=document.createElement(tag);e.textContent=t;b.append(e)}
  b.onclick=()=>{
   if(role==='guest')BrawlNet.links()[0]?.send({k:'card',n:i,r:s.round})
   else Brawl.card(s,q.id,i)

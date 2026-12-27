@@ -1,18 +1,18 @@
 /* The first screen. Only #menu.front is painted, the older modes keep their own look. */
 #poster{display:none}
 body:has(#menu.front:not([hidden])) #poster{display:block}
-#menu.front{color:var(--ink);font:700 19px/1.1 var(--text);padding:max(18px,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(5vw,env(safe-area-inset-left));display:flex;flex-direction:column;align-items:flex-start;justify-content:safe center;background:none}
-#menu.front h1#logo{font:400 min(9.6vw,22vh,132px)/.8 var(--big)!important;letter-spacing:-.05em;transform:rotate(-4deg) skewX(-7deg);transform-origin:0 100%;margin:.12em 0 .3em;-webkit-text-stroke:0;color:var(--ink)}
-#menu.front h1 span{color:var(--red);text-shadow:none;margin-left:.34em}
-#menu.front button{clip-path:none!important;border-radius:0;background:none!important;letter-spacing:0;color:inherit;margin:0;text-align:left}
-#menu.front #go{width:min(86vw,350px);min-height:62px!important;padding:6px 56px 10px 28px;font:400 25px/1 var(--big);color:#fff4dc;border:0 solid;border-image:var(--red-stroke) 0 160 0 90 fill/0 74px 0 36px stretch;margin-bottom:6px}
-#menu.front #versus,#menu.front #solo button{font:400 21px/1.1 var(--big);min-width:0;padding:8px 0;border:0;border-bottom:2px solid currentColor}
-#menu.front #versus{width:min(86vw,350px)}
-#menu.front #solo{display:flex;gap:22px;width:min(86vw,350px)}#menu.front #solo button{flex:1 1 auto}
-#menu.front #more{font:500 18px var(--text);padding:8px 0;margin-top:4px;text-decoration:underline;text-underline-offset:4px}
-@media(hover:hover){#menu.front #go:hover{border-image-source:var(--ink-stroke)}#menu.front #versus:hover,#menu.front #solo button:hover,#menu.front #more:hover{color:var(--red)}}
-#menu.front button:focus-visible{outline:3px solid var(--red);outline-offset:3px}
-body:has(#menu.front:not([hidden])) nav button{background:var(--disc) center/100% 100% no-repeat;border:0;box-shadow:none;color:var(--paper)}
-@media(orientation:portrait){#menu.front{justify-content:flex-end;color:var(--paper)}#menu.front h1#logo{font-size:min(19vw,13vh)!important;color:var(--paper)}#menu.front h1 span{color:#ff5038}}
-@media(orientation:landscape) and (max-height:480px){#menu.front{justify-content:flex-start;padding-top:8px}#menu.front h1#logo{font-size:min(9.4vw,19vh)!important;margin:.1em 0 .3em}#menu.front #go{min-height:52px!important;font-size:21px;width:300px;margin-bottom:0}#menu.front #versus,#menu.front #solo{width:300px}#menu.front #versus,#menu.front #solo button{font-size:18px;padding:4px 0}#menu.front #more{position:fixed;bottom:max(2px,env(safe-area-inset-bottom));color:var(--paper);margin:0}}
-@media(orientation:landscape) and (max-width:700px){#menu.front #go,#menu.front #versus,#menu.front #solo{width:260px}#menu.front #versus,#menu.front #solo button{font-size:16px}#menu.front #solo{gap:12px}}
+#menu.front{color:var(--paper);font:500 19px/1.1 var(--text);padding:max(18px,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(6vw,env(safe-area-inset-left));display:flex;flex-direction:column;align-items:flex-start;justify-content:safe center;background:none}
+#menu.front>*{width:min(86vw,340px)}
+#menu.front h1#logo{width:auto;white-space:nowrap;font:400 min(8.6vw,19vh,112px)/1 var(--big)!important;letter-spacing:.06em;transform:none;margin:0 0 .34em;-webkit-text-stroke:0;color:var(--paper);text-shadow:0 2px 30px #0b0e16aa}
+#menu.front h1 span{display:inline;color:inherit;text-shadow:none;margin-left:.28em}
+#menu.front button{clip-path:none!important;border-radius:4px;background:none!important;letter-spacing:.02em;color:inherit;margin:0;text-align:left}
+#menu.front #go{min-height:62px!important;padding:8px 24px;font:400 25px/1 var(--big);color:#fff6e6;background:var(--fire)!important;box-shadow:inset 0 0 0 1px #ffffff2e,0 10px 34px #b02a1d55;margin-bottom:10px}
+#menu.front #versus,#menu.front #solo button{font:400 21px/1.1 var(--big);min-width:0;padding:12px 2px;border:0;border-bottom:1px solid var(--line);border-radius:0}
+#menu.front #solo{display:flex;gap:22px}#menu.front #solo button{flex:1 1 auto}
+#menu.front #more{width:auto;font:500 17px var(--text);color:var(--soft);padding:10px 2px;margin-top:6px}
+#menu.front button:active{transform:none;filter:brightness(1.2)}
+@media(hover:hover){#menu.front #go:hover{filter:brightness(1.12)}#menu.front #versus:hover,#menu.front #solo button:hover,#menu.front #more:hover{color:var(--gold)}}
+#menu.front button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+body:has(#menu.front:not([hidden])) nav button{background:#0b0e168c;border:1px solid var(--line);box-shadow:none;color:var(--paper)}
+@media(orientation:portrait){#menu.front{justify-content:flex-end}#menu.front>*{width:100%}#menu.front h1#logo{font-size:min(13.4vw,10vh)!important}}
+@media(orientation:landscape) and (max-height:480px){#menu.front{padding-top:10px;padding-bottom:10px}#menu.front>*{width:300px}#menu.front h1#logo{font-size:min(8vw,17vh)!important;margin-bottom:.26em}#menu.front #go{min-height:54px!important;font-size:22px;margin-bottom:4px}#menu.front #versus,#menu.front #solo button{font-size:19px;padding:9px 2px}#menu.front #more{margin-top:0;padding:8px 2px}}

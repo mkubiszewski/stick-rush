@@ -1,7 +1,7 @@
 <!doctype html><html lang="pl"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>STICK RUSH</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<meta name="theme-color" content="#190f18">
+<meta name="theme-color" content="#0b0e16">
 <script>
 if ('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:') {
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(error => console.error('Tryb offline niedostępny:', error))
@@ -140,7 +140,7 @@ nav button[aria-pressed=false]::after{content:'';position:absolute;left:8px;top:
 <button data-k=u id=ult>ULT</button><button data-k=l id=blink>»<small>BŁYSK</small></button>
 <button data-k=k id=lift>↑<small>WYBIJ</small></button><span id=attackZone><button data-k=j id=punch>✦<small>ATAK</small></button><input id=motor type=checkbox switch tabindex="-1" aria-hidden="true"></span>
 </div></div>
-<script src="look.js"></script><script>
+<script src="look.js"></script><script src="brawl-pose.js"></script><script src="figure.js"></script><script src="saga-paint.js"></script><script src="title.js"></script><script>
 // The title picture is painted only while the first screen is open.
 {
  const page=document.getElementById('poster'),q=page.getContext('2d'),front=document.getElementById('menu'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;let last=0
@@ -149,7 +149,7 @@ nav button[aria-pressed=false]::after{content:'';position:absolute;left:8px;top:
   if(front.hidden||!front.classList.contains('front')||now-last<30)return
   last=now;const k=Math.min(2,devicePixelRatio||1),w=innerWidth,h=innerHeight
   if(page.width!==Math.round(w*k)||page.height!==Math.round(h*k)){page.width=Math.round(w*k);page.height=Math.round(h*k)}
-  q.setTransform(k,0,0,k,0,0);Look.poster(q,w,h,now*.06,false,calm,k)
+  q.setTransform(k,0,0,k,0,0);Title.paint(q,w,h,now*.06,{sky:'hill',night:false,calm,dpr:k})
  };requestAnimationFrame(paint)
 }
 </script>

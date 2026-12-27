@@ -51,7 +51,7 @@ const SagaView=(()=>{
   if(q.k==='bell'){const d=t-(rung[q.n]??-99),a=d<70?sin(d/3)*.4*(1-d/70):0;rect('#6d4a38',x-26,y-96,6,96);rect('#6d4a38',x+20,y-96,6,96);rect('#c4102f',x-36,y-102,72,9);g.save();g.translate(x,y-94);g.rotate(a);poly(ink,-15,42,-10,6,10,6,15,42);poly('#d9b36a',-12,39,-8,8,8,8,12,39);disc(0,43,5,'#8a5a44');g.restore();if(d<40){g.globalAlpha=1-d/40;g.strokeStyle='#ffe9a0';g.lineWidth=3;g.beginPath();g.arc(x,y-66,20+d*2,0,PI*2);g.stroke();g.globalAlpha=1}return}
   if(q.k==='stone'){glow(x,y-34,80,'#9fd8b0',.35);poly('#4d5a5e',x-30,y,x-24,y-62,x-4,y-76,x+20,y-66,x+30,y);for(let j=0;j<4;j++)rect('#a8c4b4',x-15,y-54+j*11,24-j*3,3);return}
   if(q.k==='beacon'){rect(ink,x-3,y-60,6,60);rect('#5a6470',x-15,y-78,30,22);disc(x,y-67,6+sin(t/10)*2,'#8a97a5');kit.label('?',x,y-90,18,'#ffd23f');return}
-  if(q.k==='board'){rect('#5a3f35',x-44,y-96,8,96);rect('#5a3f35',x+36,y-96,8,96);rect(ink,x-52,y-122,104,68);rect('#a5774f',x-48,y-118,96,60);for(let j=0;j<3;j++){g.save();g.translate(x-32+j*32,y-90);g.rotate((j-1)*.08);rect('#fff0c4',-12,-18,24,36);rect('#c4102f',-3,-20,6,5);rect('#8a7a6a',-8,-6,16,2);rect('#8a7a6a',-8,0,16,2);g.restore()}kit.label('ZLECENIA',x,y-128,15,w.job?'#8dff9a':'#ffd23f');return}
+  if(q.k==='board'){rect('#5a3f35',x-44,y-96,8,96);rect('#5a3f35',x+36,y-96,8,96);rect(ink,x-52,y-122,104,68);rect('#a5774f',x-48,y-118,96,60);for(let j=0;j<3;j++){g.save();g.translate(x-32+j*32,y-90);g.rotate((j-1)*.08);rect('#fff0c4',-12,-18,24,36);rect('#c4102f',-3,-20,6,5);rect('#8a7a6a',-8,-6,16,2);rect('#8a7a6a',-8,0,16,2);g.restore()}kit.label('ZLECENIA',x,y-128,15,w.job?'#a9dcae':'#ffd23f');return}
   if(q.look==='gate'){World.soft(g,x,y-60,120,120,'#9fd8b0',.5);World.torii(g,x,y+3,140,'#b52c2e','#ffd9a0');kit.label('Bambusowy las',x,y-150,14,cream);return}
   if(q.k==='door'){rect('#170d14',x-40,y-112,80,113);rect('#5a3540',x-33,y-104,66,104);for(let i=1;i<4;i++)rect('#2a161e88',x-33+i*16,y-104,2,104);World.soft(g,x,y-66,70,60,'#ffc46a',.55);rect('#ffd691',x-22,y-90,44,40);for(const d of [-8,7])rect('#3a2028',x+d,y-90,3,40);rect('#3a2028',x-22,y-72,44,3);disc(x+22,y-38,4,'#e8b84a');rect('#8a2a2c',x-46,y-122,92,12);rect('#ffce8c66',x-46,y-122,92,2);kit.label(q.label.split(':').pop().trim(),x,y-130,14,cream);return}
   if(q.k==='site')dojo(x,y,w.f.dojo||0)
@@ -133,14 +133,12 @@ const SagaView=(()=>{
   g.restore()
  }
  function portrait(c,col,k){
-  const old=[g,t];g=c.getContext('2d');t=0
-  const n=Look.ink;Look.print(g,col)
-  poly(n,2,150,16,122,48,108,102,108,134,122,148,150);poly('#dcc698',54,114,75,136,98,114,90,110,75,126,62,110);poly(n,62,96,90,96,92,118,75,130,58,118)
-  disc(75,74,39,'#dcc698');disc(75,74,36,n)
-  poly(col,38,64,112,58,111,76,40,80);poly(n,58,67,110,61,110,73,60,76)
-  poly('#fff6dc',88,66,108,63,105,72,92,73);disc(100,68,2.6,n);poly('#fff6dc',62,69,78,67,77,74,66,75);disc(73,71,2.4,n)
-  poly(n,58,64,80,68,80,63,58,59);poly(n,86,64,112,56,112,61,87,68)
-  hat(k,75,74,1,2.8,col);Look.printed(g);[g,t]=old
+  // A medallion: the fighter as in the game, lit from behind in the colour of the clan.
+  const old=[g,t];g=c.getContext('2d');t=0;g.clearRect(0,0,150,150);g.save();g.beginPath();g.arc(75,75,70,0,PI*2);g.clip()
+  const q=g.createRadialGradient(75,62,6,75,75,80);q.addColorStop(0,Figure.mix(col,'#fff4e0',.35));q.addColorStop(.5,Figure.mix(col,'#0b0e16',.35));q.addColorStop(1,'#0b0e16');g.fillStyle=q;g.fillRect(0,0,150,150)
+  const z=3.5,pose=[...Poses.idle];pose[3]=16;pose[4]=30;pose[5]=-14;pose[6]=6;const at={x:0,y:0,h:66*z,f:1,vx:0,vy:0},h=Poses.joints(pose,at,0,0)[0];at.x=72-h[0];at.y=70-h[1];const pts=Poses.joints(pose,at,0,0),n=pts[1]
+  Figure.paint(g,pts,{k:z,f:1,col,hat:k,ticks:0,id:1,chain:Array.from({length:7},(_,i)=>({x:n[0]-i*9*z,y:n[1]+(i*1.2+sin(i)*2)*z})),hatter:k&&(()=>hat(k,pts[0][0],pts[0][1],1,z*.96,col,g))})
+  g.restore();g.strokeStyle='#dcb871';g.lineWidth=3.5;g.beginPath();g.arc(75,75,71,0,PI*2);g.stroke();[g,t]=old
  }
 
  // ---- HUD in screen space
@@ -151,35 +149,35 @@ const SagaView=(()=>{
   const quiet=['talk','menu'].includes(s.phase)
   if(!quiet)s.roster.forEach((r,i)=>{
    const p=s.players.find(q=>q.id===r.id),bw=min(190*u,W*.3),x=i?W-14-bw:14,y=12,k=p&&!p.dead?max(0,p.hp/p.max):0,old=max(k,ui.lag[r.id]??1)
-   Look.bar(g,{x:i?x-6*u:x+6*u,y:y+3,w:bw,h:9*u,k,old,rage:p?p.rage/100:0,col:colors[i],flip:!!i,hot:k<.25&&t%20<10,pulse:t%14<7})
-   L(r.name+(p?.dead?' wraca za '+Math.ceil((p.back||600)/60):''),i?x+bw:x,y+34*u,12*u,colors[i],i?'right':'left')
+   Look.bar(g,{x:i?x-6*u:x+6*u,y:y+3,w:bw,h:8*u,k,old,rage:p?p.rage/100:0,col:colors[i],flip:!!i,hot:k<.25&&t%20<10,pulse:t%14<7})
+   L(r.name+(p?.dead?' wraca za '+Math.ceil((p.back||600)/60):''),i?x+bw:x,y+36*u,13*u,cream,i?'right':'left')
   })
   // The view belongs to the world: level, coins and the goal appear when they change and then step aside.
   const j=!quiet&&s.phase==='fight'&&!s.saga.on&&SagaMore.job(w),goal=SagaStory.goals(w)[0],now=[w.lvl,w.coins,goal,w.at,j?.name].join()
   if(now!==told){told=now;toldAt=t}
   const a=quiet?0:max(0,min(1,(toldAt+520-t)/50))
-  if(a){g.globalAlpha=a;L(`Poziom ${w.lvl}    ${w.coins} monet`,14,12+54*u,12*u,'#ffd23f','left');if(!bosses.length&&!s.saga.on&&s.phase==='fight')L('▸ '+goal,14,12+74*u,13*u,cream,'left');if(j&&!bosses.length)L('◆ '+j.name+': '+SagaData.places[j.at].name+(j.night?', nocą':''),14,12+93*u,12*u,'#8dff9a','left');g.globalAlpha=1}
+  if(a){g.globalAlpha=a;L(`Poziom ${w.lvl}    ${w.coins} monet`,14,12+56*u,13*u,'#dcb871','left');if(!bosses.length&&!s.saga.on&&s.phase==='fight')L(goal,14,12+76*u,14*u,cream,'left');if(j&&!bosses.length)L(j.name+': '+SagaData.places[j.at].name+(j.night?', nocą':''),14,12+95*u,13*u,'#a9dcae','left');g.globalAlpha=1}
   bosses.slice(0,2).forEach((p,i)=>{
    const d=SagaData.foes[p.kind],bw=min(W*.5,620*u)/(bosses.length>1?1.15:1),x=W/2-bw/2,y=(ui.touch?26*u+(s.roster.length>1?64*u:8):H-46*u)+(ui.touch?i:-i)*42*u,k=max(0,p.hp/p.max)
    const bx=ui.touch&&s.roster.length<2?W*.62-bw/2+20:x
-   Look.bar(g,{x:bx,y,w:bw,h:13*u,k,col:d.col});for(let j=1;j<d.phases.length;j++)rect(ink,bx+bw*j/d.phases.length-2,y,4,13*u)
-   rect(p.broken?(t%10<5?'#fff':'#ffd23f'):'#ffd23f',bx+4,y+15*u,bw*(p.broken?p.broken/210:max(0,p.poise/p.poiseMax)),5*u)
-   L(p.broken?'ODSŁONIĘTY! BIJ!':d.title,bx+6,y-7,15*u,p.broken?'#ffd23f':cream,'left')
+   Look.bar(g,{x:bx,y,w:bw,h:10*u,k,col:d.col});for(let j=1;j<d.phases.length;j++)rect(ink,bx+bw*j/d.phases.length-1,y,2,10*u)
+   rect(p.broken?(t%10<5?'#fff':'#dcb871'):'#dcb871',bx+7*u,y+14*u,(bw-7*u)*(p.broken?p.broken/210:max(0,p.poise/p.poiseMax)),3*u)
+   L(p.broken?'Odsłonięty! Bij!':d.title,bx+2,y-9*u,(p.broken?19:22)*u,p.broken?'#dcb871':cream,'left')
   })
   const g0=s.saga
   if(g0.tip&&g0.time<g0.tipAt&&s.phase==='fight')L(SagaStory.tips[g0.tip],W/2,H*(ui.touch?.3:.8),19*u,'#ffd23f')
-  if(g0.on&&!bosses.length&&!g0.wall){const n=s.players.filter(p=>p.team===1&&!p.dead).length;if(n)L('Przeciwnicy: '+n,W/2,28*u,17*u,cream)}
+  if(g0.on&&!bosses.length&&!g0.wall){const n=s.players.filter(p=>p.team===1&&!p.dead).length;if(n)L('Przeciwnicy: '+n,W/2,(kit.touch?70:64)*u,16*u,cream)}
   if(!g0.on&&s.phase==='fight'&&!calm&&g0.time%90<60)compass(s,me,L,u)
   if(card&&!['talk','menu'].includes(s.phase)){
    const k=card.life/card.max,a=min(1,k*6,(1-k)*8);card.life--
    g.globalAlpha=a
    if(card.land)landing(L,u,k)
-   else{const k=min(1,(1-card.life/card.max)*9),y=H*.2;Look.band(g,W*.16-W*(1-k),y-8*u,W*.68,88*u,ink,8);Look.band(g,W*.2-W*(1-k)*1.3,y+66*u,W*.5,7*u,Look.red,5);L(card.t.toUpperCase(),W/2,y+44*u,min(38*u,W*.6/card.t.length*1.5),card.col);L(card.s,W/2,y+66*u,16*u,cream)}
+   else{const k=min(1,(1-card.life/card.max)*9),y=H*.2;Look.band(g,W/2-W*.42*k,y-12*u,W*.84*k,92*u);L(card.t,W/2,y+38*u,min(38*u,W*.6/card.t.length*1.7),card.col);L(card.s,W/2,y+66*u,16*u,cream)}
    g.globalAlpha=1
    if(card.life<=0)card=null
   }
-  if(s.phase==='intro'){rect(ink,0,0,W,H);Look.band(g,W*.08,H*.46-min(72*u,W*.085)*1.15,W*.86,min(72*u,W*.085)*1.75,Look.red,5);L('CZERWONA SZARFA',W/2,H*.46,min(72*u,W*.085),cream,'center',null);L(s.world.f.prolog?SagaData.places[w.at].name:'Noc, która zmieniła wszystko',W/2,H*.46+44*u,21*u,cream)}
-  if(s.phase==='lost'){rect('#12060ecc',0,0,W,H);Look.band(g,W*.2,H*.47-88*u,W*.62,122*u,Look.red,5);L('WSTAŃ',W/2,H*.47,80*u,cream,'center',null);L('To jeszcze nie koniec.',W/2,H*.47+42*u,20*u,cream);const z=Saga.zone(s);if(g0.on)L(SagaStory.tips[z.boss?'boss':z.tip]||SagaStory.tips.base,W/2,H*.47+92*u,17*u,'#ffd23f')}
+  if(s.phase==='intro'){rect(ink,0,0,W,H);const z=min(72*u,W*.085);L('Czerwona szarfa',W/2,H*.46,z,cream,'center',null);Look.rule(g,W*.2,H*.46+16*u,W*.6);L(s.world.f.prolog?SagaData.places[w.at].name:'Noc, która zmieniła wszystko',W/2,H*.46+44*u,21*u,cream)}
+  if(s.phase==='lost'){rect('#12060ecc',0,0,W,H);Look.rule(g,W*.25,H*.47+14*u,W*.5,2,Look.red);L('Wstań',W/2,H*.47-4*u,80*u,cream,'center',null);L('To jeszcze nie koniec.',W/2,H*.47+44*u,20*u,cream);const z=Saga.zone(s);if(g0.on)L(SagaStory.tips[z.boss?'boss':z.tip]||SagaStory.tips.base,W/2,H*.47+92*u,17*u,'#ffd23f')}
   if(['talk','menu'].includes(s.phase)){rect(ink,0,0,W,H*.055);rect(ink,0,H*.945,W,H*.055)}
  }
  // The name of a place settles over the view like the title of a chapter.
@@ -211,10 +209,10 @@ const SagaView=(()=>{
  function event(s,e){
   if(e.t==='place'){const c=SagaData.places[e.k];card={t:c.name,s:!['hill','town','snow'].includes(c.sky)?'':Saga.dark(s.world)?'Noc':'Dzień',col:'#ffd23f',life:170,max:170,land:1}}
   if(e.t==='bell')rung[e.n]=t
-  if(e.t==='relic'){const r=SagaMore.relics[e.k];card={t:r[0],s:'Relikwia: '+r[1]+'. Zmienisz ją przy latarni.',col:'#8dff9a',life:190,max:190}}
-  if(e.t==='done')card={t:'Zlecenie wykonane',s:'Na tablicy czeka następne',col:'#8dff9a',life:110,max:110}
+  if(e.t==='relic'){const r=SagaMore.relics[e.k];card={t:r[0],s:'Relikwia: '+r[1]+'. Zmienisz ją przy latarni.',col:'#a9dcae',life:190,max:190}}
+  if(e.t==='done')card={t:'Zlecenie wykonane',s:'Na tablicy czeka następne',col:'#a9dcae',life:110,max:110}
   if(e.t==='name'){const d=SagaData.foes[e.k];card={t:d.title,s:d.sub,col:d.col,life:150,max:150}}
-  if(e.t==='clear')card={t:'Ocena '+e.k,s:({S:'Bez zadrapania',A:'Świetna walka',B:'Droga wolna',C:'Ledwo, ale droga wolna'})[e.k]+(e.n?` · +${e.n} monet`:''),col:({S:'#ffd23f',A:'#8dff9a',B:'#8fd6ff',C:'#e9d9cf'})[e.k],life:100,max:100}
+  if(e.t==='clear')card={t:'Ocena '+e.k,s:({S:'Bez zadrapania',A:'Świetna walka',B:'Droga wolna',C:'Ledwo, ale droga wolna'})[e.k]+(e.n?` · +${e.n} monet`:''),col:({S:'#ffd23f',A:'#a9dcae',B:'#8fd6ff',C:'#e9d9cf'})[e.k],life:100,max:100}
  }
  return {backdrop,behind,front,lens,mind,hat,portrait,hud,event,setCalm:v=>{calm=v;World.calm(v)},clear:()=>{card=null}}
 })()

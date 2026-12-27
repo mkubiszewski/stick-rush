@@ -27,7 +27,8 @@ const BrawlView=(()=>{
  }
  function label(t,x,y,size,col,align='center',edge=ink){
   g.font=Look.font(size);g.textAlign=align;g.lineJoin='round'
-  if(edge){g.strokeStyle=edge;g.lineWidth=max(3,size*.17);g.strokeText(t,x,y)}
+  if(edge){g.strokeStyle=edge.length===7?edge+'b0':edge;g.lineWidth=max(2.5,size*.13);g.strokeText(t,x,y)}
+  if(size>=22){g.strokeStyle=col;g.lineWidth=size*.018;g.strokeText(t,x,y)}
   g.fillStyle=col;g.fillText(t,x,y)
  }
  const colorOf=p=>p.id<4?colors[p.id]:p.kind?SagaData.foes[p.kind].col:p.boss?'#ff3d6e':'#9aa58f'
@@ -501,8 +502,8 @@ const BrawlView=(()=>{
   if(s.scene||s.roster.length===2&&p.id<4&&!p.gun&&s.time>150)return
   if(p.hp>=p.max&&!p.gun&&s.time>150)return
   const w=p.boss?100:50,x=p.x-w/2,y=p.y-p.h-34
-  g.fillStyle=ink+'cc';g.fillRect(x-2,y-2,w+4,9)
-  g.fillStyle=p.hp/p.max<.3?'#ff3b4e':colorOf(p);g.fillRect(x,y,max(0,p.hp/p.max)*w,5)
+  g.fillStyle='#0b0e16b8';g.fillRect(x-1,y-1,w+2,6)
+  g.fillStyle=p.hp/p.max<.3?'#ff3b4e':colorOf(p);g.fillRect(x,y,max(0,p.hp/p.max)*w,4)
   if(p.gun&&p.gun.n<900&&p.id<4){const n=p.gun.n;for(let i=0;i<min(n,12);i++)g.fillRect(x+i*4.2,y+9,3,4)}
   if(p.id<4&&(s.time<150||s.roster.length>2))label(p.id===me?'TY':s.roster[p.id].name,p.x,y-9,15,colorOf(p))
  }
@@ -687,7 +688,7 @@ const BrawlView=(()=>{
   const t=1-wipe/70,w=W*1.5,x=(t<.5?-1+t*2.4:(t-.5)*2.6+.2-.0)
   const u=t<.42?min(1,t/.42):t<.58?1:max(0,1-(t-.58)/.42)
   g.save();if(wipeDir<0){g.translate(W,0);g.scale(-1,1)}
-  for(const [col,e] of [['#ff5a3c',1.12],['#ffd23f',1.05],[ink,1]]){
+  for(const [col,e] of [[Look.gold,1.012],['#0b0e16',1]]){
    const end=min(1,u*e)*w
    g.fillStyle=col;g.beginPath()
    if(t<.58){g.moveTo(-W*.3,0);g.lineTo(end-W*.05,0);g.lineTo(end-W*.3,H);g.lineTo(-W*.3,H)}
@@ -716,13 +717,15 @@ const BrawlView=(()=>{
   g.drawImage(mask,cam.x-W/cam.z/2,cam.y-H/cam.z/2,W/cam.z,H/cam.z)
  }
  function hud(s,me){
-  const u=max(.62,min(1.15,min(W/1000,H/560))),n=s.roster.length
-  if(s.saga){SagaView.hud(s,me,u,{g,W,H,t:ticks,label,lag,touch:!!thumb,line,person},colors);counters(s,u);return}
+  const u=max(.74,min(1.15,min(W/1000,H/560))),n=s.roster.length
+  // A breath of shade under the bars, so they read on a bright sky too.
+  if(!s.saga||!['talk','menu'].includes(s.phase)){const q=g.createLinearGradient(0,0,0,96*u);q.addColorStop(0,'#0b0e16a6');q.addColorStop(1,'#0b0e1600');g.fillStyle=q;g.fillRect(0,0,W,96*u)}
+  if(s.saga){SagaView.hud(s,me,max(u,.8),{g,W,H,t:ticks,label,lag,touch:!!thumb,line,person},colors);counters(s,u);return}
   if(n===2)s.roster.forEach((r,i)=>bigBar(s,r,i,me,u))
   else s.roster.forEach((r,i)=>smallBar(s,r,i,me,u,n))
   if(s.mode!=='coop')counters(s,u)
-  const info=status(s);if(n===2&&info&&info.length<3)Look.band(g,W/2-46*u,2*u,92*u,46*u,ink,8)
-  label(info,W/2,34*u+(n>2&&W<760?48*u:0),(info.length<3?34:n===2&&info.length>12?12:19)*u,s.flood?'#ffb45e':cream)
+  const info=status(s);
+  label(info,W/2,34*u+(n>2&&W<760?48*u:0),(info.length<3?38:n===2&&info.length>12?12:19)*u,s.flood?'#ffb45e':cream)
   feed.forEach((q,i)=>{g.globalAlpha=min(1,q.life/30);label(q.t,W/2,((n===2?92:66)+i*23+(n>2&&W<760?48:0))*u,16*u,q.col);g.globalAlpha=1})
   if(s.phase==='intro')(s.round===1&&n===2&&!['lab','coop'].includes(s.mode)?versus:title)(s,u)
   if(s.scene?.tug!==undefined)tug(s,me,u)
@@ -730,25 +733,26 @@ const BrawlView=(()=>{
  }
  function bigBar(s,r,i,me,u){
   const p=s.players.find(q=>q.id===r.id),w=W/2-62*u-12,h=20*u,x=i?W/2+62*u:12,y=12,hp=p&&!p.dead?max(0,p.hp/p.max):0,old=lag[r.id]??1
-  const f=p?p.rage/100:0,m=58*u
-  Look.bar(g,{x:i?x:x+m*.8,y:y+3,w:w-m*.8,h,k:hp,old,rage:f,col:colors[i],flip:!i,hot:hp<.25&&ticks%20<10,pulse:ticks%14<7})
+  const f=p?p.rage/100:0,m=54*u,b=14*u
+  Look.bar(g,{x:i?x:x+m*.86,y:y+8*u,w:w-m*.86,h:b,k:hp,old,rage:f,col:colors[i],flip:!i,hot:hp<.25&&ticks%20<10,pulse:ticks%14<7})
   // The portrait takes the hit together with its owner.
-  const hurt=max(0,old-hp)>.01?(random()-.5)*6*u:0;g.save();g.translate((i?W-10-m/2:10+m/2)+hurt,y+m/2-3);g.rotate(i?.05:-.05);if(i)g.scale(-1,1);if(p?.dead)g.globalAlpha=.55;g.drawImage(face(i,Gear.fighters[r.fighter||0].hat),-m/2,-m/2,m,m);g.restore()
-  const side=i?'right':'left',e=i?W-18-m:18+m
-  label((i===me?'▸ ':'')+r.name,e,y+h+29*u,16*u,colors[i],side)
-  if(s.mode!=='coop'&&s.mode!=='lab')Look.seals(g,i?W/2+66*u:W/2-66*u,y+h+24*u,(s.goal>5?9:13)*u,r.wins,s.goal,i?1:-1)
-  if(f>=1)label('FURIA GOTOWA',e,y+h+66*u,13*u,'#ffd23f',side)
-  g.font=`${14*u}px sans-serif`;g.textAlign=side;g.fillStyle='#fff';g.fillText(r.cards.slice(-12).map(q=>Gear.cards[q].icon).join(''),e,y+h+48*u)
+  const hurt=max(0,old-hp)>.01?(random()-.5)*6*u:0;g.save();g.translate((i?W-10-m/2:10+m/2)+hurt,y+m/2-6*u);if(i)g.scale(-1,1);if(p?.dead)g.globalAlpha=.5;g.drawImage(face(i,Gear.fighters[r.fighter||0].hat),-m/2,-m/2,m,m);g.restore()
+  const side=i?'right':'left',e=i?W-20-m:20+m,v=y+48*u
+  label(r.name,e,v,15*u,i===me?cream:colors[i],side)
+  if(s.mode!=='coop'&&s.mode!=='lab')Look.seals(g,i?W/2+66*u:W/2-66*u,v+(W<560?13:-5)*u,(s.goal>5?9:12)*u,r.wins,s.goal,i?1:-1)
+  if(f>=1)label('Furia gotowa',e,v+(W<560?36:20)*u,14*u,Look.gold,side)
+  tally(r,e+(i?-4:4)*u,v+(f>=1?34:16)*u+(W<560?16*u:0),side==='left'?1:-1,u)
  }
+ // One thin mark for every card carried.
+ function tally(r,x,y,d,u){for(let i=0;i<min(12,r.cards.length);i++){g.fillStyle=Look.gold;g.fillRect(x+d*i*6*u-(d<0?3*u:0),y-5*u,3*u,8*u)}}
  function smallBar(s,r,i,me,u,n){
   const w=min(210*u,(W-120*u)/n),p=s.players.find(q=>q.id===r.id),left=i<n/2,x=left?14+i*w:W-14-(n-i)*w,y=12
-  g.fillStyle=ink+'b8';g.fillRect(x,y,w-8,47*u);g.fillStyle=colors[i];g.fillRect(x,y,5,47*u)
-  g.save();g.beginPath();g.rect(x,y,w-10,47*u);g.clip()
-  label((i===me?'▸ ':'')+r.name,x+12,y+16*u,13*u,colors[i],'left',null)
-  if(s.mode!=='coop')Look.seals(g,x+w-14,y+11*u,(s.goal>5?6:8)*u,r.wins,s.goal,-1)
-  g.fillStyle='#ffffff22';g.fillRect(x+12,y+22*u,w-28,6*u);g.fillStyle=colors[i];g.fillRect(x+12,y+22*u,(w-28)*(p&&!p.dead?max(0,p.hp/p.max):0),6*u)
-  g.fillStyle=p?.rage>=100?'#ffd23f':'#ff9b3d';g.fillRect(x+12,y+30*u,(w-28)*(p?p.rage/100:0),3*u)
-  g.font=`${11*u}px sans-serif`;g.textAlign='left';g.fillStyle='#fff';g.fillText(r.cards.slice(-9).map(q=>Gear.cards[q].icon).join(''),x+11,y+44*u)
+  g.fillStyle='#0b0e16b8';g.fillRect(x,y,w-8,44*u);g.fillStyle=colors[i];g.fillRect(x,y,3*u,44*u)
+  g.save();g.beginPath();g.rect(x,y,w-10,44*u);g.clip()
+  label(r.name,x+12*u,y+17*u,13*u,i===me?cream:colors[i],'left',null)
+  if(s.mode!=='coop')Look.seals(g,x+w-14,y+12*u,(s.goal>5?6:8)*u,r.wins,s.goal,-1)
+  g.fillStyle='#ffffff22';g.fillRect(x+12*u,y+24*u,w-28*u,5*u);g.fillStyle=colors[i];g.fillRect(x+12*u,y+24*u,(w-28*u)*(p&&!p.dead?max(0,p.hp/p.max):0),5*u)
+  g.fillStyle=Look.gold;g.fillRect(x+12*u,y+31*u,(w-28*u)*(p?p.rage/100:0),2*u);tally(r,x+12*u,y+41*u,1,u*.7)
   g.restore()
  }
  // Hits, damage and the name of the move stay readable at the side of the screen.
@@ -757,13 +761,14 @@ const BrawlView=(()=>{
   for(const p of s.players){
    const c=p.chain,m=p.act&&Gear.titles[p.act.k]
    if(p.id>3||!two)continue
-   const left=p.id===0,x=left?22*u:W-22*u,y=H*.36,side=left?'left':'right'
+   const left=p.id===0,x=left?22*u:W-22*u,y=thumb&&!keep.tall&&!left?H*.21+20*u:H*.36,side=left?'left':'right'
    if(m)names[p.id]={t:m,life:50}
-   if(names[p.id]?.life>0){names[p.id].life--;g.globalAlpha=min(1,names[p.id].life/14);label(names[p.id].t,x,y+62*u,19*u,'#fff',side);g.globalAlpha=1}
+   if(names[p.id]?.life>0){names[p.id].life--;g.globalAlpha=min(1,names[p.id].life/14);label(names[p.id].t,x,y+56*u,17*u,Look.gold,side);g.globalAlpha=1}
    if(c.n>1&&c.ttl){
     g.globalAlpha=min(1,c.ttl/18)
-    label(c.n+(c.n<5?' ciosy':' ciosów'),x,y,(34+min(16,c.n*1.6))*u,colors[p.id],side)
-    label(Math.round(c.dmg||0)+' obrażeń',x,y+27*u,19*u,cream,side);g.globalAlpha=1
+    const z=(44+min(18,c.n*1.8))*u,word=c.n<5?'ciosy':'ciosów',big=left?c.n:word;g.font=Look.font(left?z:20*u);const wide=g.measureText(big).width+8*u
+    label(c.n,left?x:x-wide,y,z,cream,side);label(word,left?x+wide:x,y,20*u,colors[p.id],side)
+    Look.rule(g,x-60*u,y+9*u,120*u,1.5,colors[p.id]);label(Math.round(c.dmg||0)+' obrażeń',x,y+30*u,16*u,cream,side);g.globalAlpha=1
    }
   }
  }
@@ -787,15 +792,15 @@ const BrawlView=(()=>{
  function versus(s,u){
   const t=min(1,(170-s.wait)/16),out=max(0,1-s.wait/12),slide=(1-t)**3+out*out,h=min(H*.5,250*u),y=(H-h)/2,skew=h*.22
   s.roster.forEach((r,i)=>{
-   const d=i?1:-1,off=d*slide*W*.6,a=W/2+d*3,b=i?W+skew:-skew,f=Gear.fighters[r.fighter||0],size=h*.62,x=i?W*.75:W*.25
-   g.save();g.translate(off,0)
-   g.fillStyle=ink;g.beginPath();g.moveTo(a+skew/2,y-7);g.lineTo(b,y-7);g.lineTo(b,y+h+7);g.lineTo(a-skew/2,y+h+7);g.fill()
-   const q=g.createLinearGradient(a,0,i?W:0,0);q.addColorStop(0,colors[i]);q.addColorStop(1,ink);g.fillStyle=q;g.beginPath();g.moveTo(a+skew/2-d*0,y);g.lineTo(b,y);g.lineTo(b,y+h);g.lineTo(a-skew/2,y+h);g.fill()
-   g.save();if(i){g.translate(x*2,0);g.scale(-1,1)}g.drawImage(face(i,f.hat),x-size/2,y+h*.04,size,size);g.restore()
-   label(r.name.toUpperCase(),x,y+h*.8,min(36*u,W*.4/max(4,r.name.length)*1.5),cream);const title=Road.looks[2][r.wear?.[2]||0];label(f.name+(r.wear?.[2]?' · '+title[0]:''),x,y+h*.93,min(18,W*.4/u/14)*u,'#ffd691')
+   const d=i?1:-1,off=d*slide*W*.6,b=i?W:0,f=Gear.fighters[r.fighter||0],x=i?W*.74:W*.26,k=h/66*1.22
+   g.save();g.translate(off,0);g.beginPath();g.moveTo(W/2+skew/2,y);g.lineTo(b,y);g.lineTo(b,y+h);g.lineTo(W/2-skew/2,y+h);g.clip()
+   const q=g.createLinearGradient(W/2,0,b,0);q.addColorStop(0,'#0b0e16f5');q.addColorStop(.5,Figure.mix('#0b0e16',colors[i],.34));q.addColorStop(1,'#0b0e16f5');g.fillStyle=q;g.fillRect(i?W/2-skew:0,y,W/2+skew,h)
+   World.soft(g,x,y+h*.45,h*.8,h*.6,colors[i],.5);person(x,y+h*1.7,colors[i],f.hat,-d,k,['vs',i,f.hat,Math.round(k*20)].join(''))
+   const v=g.createLinearGradient(0,y+h*.5,0,y+h);v.addColorStop(0,'#0b0e1600');v.addColorStop(.75,'#0b0e16f0');g.fillStyle=v;g.fillRect(0,y,W,h)
+   label(r.name,x,y+h*.83,min(38*u,W*.4/max(4,r.name.length)*1.6),cream);const title=Road.looks[2][r.wear?.[2]||0];label(f.name+(r.wear?.[2]?' · '+title[0]:''),x,y+h*.94,min(17,W*.4/u/14)*u,Look.gold)
    g.restore()
   })
-  g.globalAlpha=1-out;Look.band(g,W/2-104*u,H/2-62*u,208*u,124*u,Look.red,5);label('VS',W/2,H/2+28*u,(84+60*(1-t))*u,cream);label(Arenas.maps[s.map].name+(s.mode==='mix'||s.mode==='ko'?'':' · do '+s.goal+' wygranych'),W/2,y+h+34*u,18*u,cream);if(record)label(record,W/2,y-20*u,21*u,'#ffd23f');g.globalAlpha=1
+  g.globalAlpha=1-out;for(const v of [y,y+h])Look.rule(g,0,v,W);World.soft(g,W/2,H/2,120*u,90*u,'#0b0e16',.95);label('VS',W/2,H/2+22*u,(66+60*(1-t))*u,Look.gold);label(Arenas.maps[s.map].name+(s.mode==='mix'||s.mode==='ko'?'':' · do '+s.goal+' wygranych'),W/2,y+h+34*u,18*u,cream);if(record)label(record,W/2,y-20*u,21*u,'#ffd23f');g.globalAlpha=1
  }
  function tug(s,me,u){
   const c=s.scene,a=c.by===0?1:-1,k=max(-1,min(1,c.tug/12))*a,w=min(W*.62,560*u),x=W/2-w/2,y=H*.2,mid=x+w*(.5+k*.5)
@@ -805,22 +810,22 @@ const BrawlView=(()=>{
  }
  function title(s,u){
   const y=H*.36,k=Gear.kinds[s.kind],t=s.twist&&Gear.twists[s.twist]
-  {const k=min(1,(1-s.wait/(s.round===1?170:110))*7+.1);Look.band(g,-W*.06-W*max(0,1-k),y-80*u,W*1.14,(t?222:166)*u,ink,8);Look.band(g,-W*.1,y+(t?126:70)*u,W*.8*k,9*u,Look.red,5)}
+  {const k=min(1,(1-s.wait/(s.round===1?170:110))*7+.1);Look.band(g,W/2-W*.5*k,y-76*u,W*k,(t?212:150)*u)}
   const near=s.mode==='coop'||s.mode==='lab'?[]:s.roster.filter(r=>r.wins===s.goal-1)
   if(near.length)label(near.length>1?'DECYDUJĄCA RUNDA':near[0].name.toUpperCase()+': PIŁKA MECZOWA',W/2,y-90*u,26*u,near.length>1?'#ffd23f':colors[near[0].id])
-  label((s.kind==='wave'?'FALA '+s.wave:s.mode==='lab'?'TRENING':'RUNDA '+s.round)+' · '+Arenas.maps[s.map].name.toUpperCase(),W/2,y-40*u,21*u,'#ffd691')
-  label(k[0].toUpperCase(),W/2,y+15*u,52*u,cream);label(k[1],W/2,y+50*u,19*u,'#fff')
+  label((s.kind==='wave'?'FALA '+s.wave:s.mode==='lab'?'TRENING':'RUNDA '+s.round)+' · '+Arenas.maps[s.map].name.toUpperCase(),W/2,y-42*u,17*u,Look.gold)
+  label(k[0],W/2,y+18*u,58*u,cream);label(k[1],W/2,y+50*u,18*u,'#d8cfbb')
   if(t){
    const gift=s.gift?' · '+Gear.weapons[s.gift].name:''
-   label('ZWROT AKCJI: '+t[0]+gift,W/2,y+88*u,24*u,'#ffd23f');label(t[1],W/2,y+114*u,16*u,'#fff')
+   label('Zwrot akcji: '+t[0]+gift,W/2,y+90*u,24*u,Look.gold);label(t[1],W/2,y+114*u,16*u,'#fff')
   }
  }
  function result(s,u){
   if(s.mode==='coop')return label(s.won.length?'FALA ODPARTA!':'KONIEC WALKI',W/2,H*.38,60*u,cream)
   const names=s.won.map(id=>s.roster[id].name).join(' + ')
-  {const k=min(1,(96-s.wait)/9),wd=min(W*.96,(names.length*44+300)*u);Look.band(g,W/2-wd/2-(1-k)*W*.4,H*.36-68*u,wd*k,128*u,ink,8)}
-  label(s.won.length?names.toUpperCase():'REMIS!',W/2,H*.36,64*u,s.won.length?colors[s.won[0]]:cream)
-  if(s.won.length)label(s.won.length>1?'wygrywają rundę':'wygrywa rundę',W/2,H*.36+38*u,25*u,cream)
+  {const k=min(1,(96-s.wait)/9),wd=min(W*.96,(names.length*44+300)*u);Look.band(g,W/2-wd*k*.75,H*.36-68*u,wd*k*1.5,126*u)}
+  label(s.won.length?names:'Remis',W/2,H*.36,64*u,s.won.length?colors[s.won[0]]:cream)
+  if(s.won.length)label(s.won.length>1?'wygrywają rundę':'wygrywa rundę',W/2,H*.36+38*u,19*u,'#d8cfbb')
   const p=s.won.length===1&&s.kind==='ko'&&s.players.find(q=>q.id===s.won[0])
   if(!p||p.dead)return
   const k=p.hp/p.max,t=k>=.995?'PERFEKCYJNIE!':k<.12?'O WŁOS!':''

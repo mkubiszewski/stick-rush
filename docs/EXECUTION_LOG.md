@@ -344,6 +344,20 @@ Uruchomienie: `python3 -m http.server 8000 --bind 127.0.0.1`, kampania → pierw
 
 **Nie wykonano:** fizyczny telefon, Safari, pomiar na prawdziwej karcie graficznej.
 
+## 2026-12-27 · Interfejs pod wydanie / praca solo
+
+**Baza → integracja:** `aa1c280` → `claude/magical-hopper-g8316h` → `main` (polecenie właściciela). Cache 58. Symulacja, zapis i protokół sieciowy bez zmian.
+
+**Jeden styl:** ciemne szkło, cienkie złote linie, jedna czerwień. Papier, pociągnięcia pędzla i postrzępione ramki usunięte. Krój tytułów Marcellus (OFL, 22 kB) zamiast Dela Gothic One, drobny tekst dalej Barlow Condensed.
+
+**Ekrany:** tło menu maluje silnik gry (`title.js`), kampania pokazuje miejsce zapisu. Przyciski „Start”, „Gotowe”, „Rewanż” i „Wróć” trzymają się dolnej krawędzi, wcześniej na telefonie w poziomie były ucięte. Nowe ikony aplikacji.
+
+**Walka:** cienkie paski, medaliony, czytelniejsze napisy na telefonie, licznik serii, ekran przed walką z sylwetkami. Przyciski dotykowe: czerwony atak, złota furia z pierścieniem ładowania, reszta neutralna; najmniejszy ma 86 px przy normalnym rozmiarze.
+
+**Testy:** pełna regresja zielona. W `brawl-web.cjs` poprawiony wyścig: wybór areny myszą jest już zgodą na rewanż, test nie klika potem wyłączonego przycisku.
+
+**Nie wykonano:** fizyczny telefon, Safari. Starsze tryby zachowały dawny wygląd.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

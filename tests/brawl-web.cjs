@@ -130,7 +130,8 @@ async function main(){
  for(const p of [host,guest]){assert.match(await p.textContent('#feud'),/Host [12] : 0 Gość/);assert.match(await p.textContent('#gain'),/punktów/);assert.equal(await p.evaluate(()=>JSON.parse(localStorage['brawl.road']).matches)>0,true)}
  assert.equal(await host.locator('#askMaps button').count(),0)
  await guest.waitForTimeout(1100);await shot(guest,'gain');await guest.locator('#askMaps button').nth(4).click();await host.waitForFunction(()=>s.ask>=0)
- const place=await host.evaluate(()=>s.ask);await host.click('#again');if(await guest.locator('#again').isVisible())await guest.click('#again')
+ // Naming the arena with the mouse already agrees to the rematch, then the button is off and there is nothing left to click.
+ const place=await host.evaluate(()=>s.ask);await host.click('#again');if(await guest.locator('#again').isEnabled())await guest.click('#again')
  await guest.waitForFunction(n=>s.phase!=='end'&&s.round===1&&s.map===n,place);await guest.waitForTimeout(500);await shot(guest,'record')
  await host.close();await guest.close()
  // ---- Open world for two over the net, then the save picked up alone.
