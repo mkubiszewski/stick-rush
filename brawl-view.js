@@ -272,30 +272,13 @@ const BrawlView=(()=>{
  }
  function paintRig(r,p,s){
   const q=r.p.map(a=>[a.x,a.y]),k=r.k,hurt=p&&s.freeze>2&&p.stun>5&&ticks%4<2,ice=p?.frozen
-  const body=ice?'#9fe9ff':hurt?'#fff5df':ink
   if(p?.inv>6&&!p.down&&!p.act){g.globalAlpha=.55+.35*sin(ticks/2)}
-  const shine=(w,...n)=>line(ice?'#e6fbff':'#ffffff1f',w*k,...n.flatMap(i=>[q[i][0]-1.5*k,q[i][1]-2*k]))
   ghosts(r,k)
   ribbon(r)
-  // Seen from behind, the far arm and leg are the near ones.
-  const back=cos((r.turn||0)*PI/180)<0,far=back?flesh.near:flesh.far,near=back?flesh.far:flesh.near
-  for(const set of [far,flesh.core,near]){muscle(q,set,k,2,r.col);muscle(q,set,k,0,body)}
-  shine(4,1,2);shine(3,2,7,8);shine(2.5,1,3,4)
-  // Gloves, boots and belt give every blow a visible weight.
-  for(const i of [6,4]){circle(q[i][0],q[i][1],7.4*k,ink);circle(q[i][0],q[i][1],5.8*k,r.col)}
-  for(const [i,j] of [[9,10],[7,8]]){
-   const d=(p?.f||1)*k*cos((r.turn||0)*PI/180),lean=min(1,abs(q[j][0]-q[i][0])/(18*k)),ux=(q[j][0]-q[i][0])/(18*k),uy=(q[j][1]-q[i][1])/(18*k)
-   const tx=q[j][0]+(uy*d*8+ux*2),ty=q[j][1]-ux*d*8/k*k*(lean>.2?1:0)
-   line(ink,9*k,q[j][0],q[j][1]-2*k,tx,ty-2*k);line(r.col,5.6*k,q[j][0],q[j][1]-2*k,tx,ty-2*k)
-  }
-  line(cream,3.4*k,q[2][0]-6*k,q[2][1]-3*k,q[2][0]+6*k,q[2][1]-3*k)
-  circle(q[0][0],q[0][1],14.5*k,r.col);circle(q[0][0],q[0][1],12*k,body)
-  const f=p?p.f:1
-  if(r.dead){line(cream,2*k,q[0][0]-5*k,q[0][1]-4*k,q[0][0]+4*k,q[0][1]+4*k);line(cream,2*k,q[0][0]+4*k,q[0][1]-4*k,q[0][0]-5*k,q[0][1]+4*k)}
-  else{const e=cos((r.turn||0)*PI/180);line(r.col,5*k,q[0][0]-10*k,q[0][1]-3*k,q[0][0]+10*k,q[0][1]-3*k);if(e>.1)circle(q[0][0]+7*k*f*e,q[0][1]-3*k,2.4*k,'#fff')}
-  if(r.hat)SagaView.hat(r.hat,q[0][0],q[0][1],f,k,r.col,g)
-  g.strokeStyle=r.col;g.lineCap='round'
-  r.scarf.forEach((a,i)=>{if(i)line(r.col,(8-i)*k,r.scarf[i-1].x,r.scarf[i-1].y,a.x,a.y)})
+  const f=p?p.f:1,swing=p?.vx||0
+  Figure.paint(g,q,{k,f,col:r.col,hat:r.hat,turn:r.turn,boss:r.boss,chain:r.scarf,ticks,vx:swing,id:r.id,dead:r.dead,calm:p?.npc,shut:p?.stun>5||p?.down>8,grit:!!p?.act,flat:ice?'#a9ecff':hurt?'#fff5df':null,
+   hatter:r.hat&&cos((r.turn||0)*PI/180)>-.4&&(()=>SagaView.hat(r.hat,q[0][0],q[0][1],f,k*.96,r.col,g))})
+  if(ice)for(const i of [0,2,4]){g.globalAlpha=.5;circle(q[i][0],q[i][1],11*k,'#dff8ff');g.globalAlpha=1}
   if(r.arms&&p&&!p.act?.fake)paintGun(r.arms,r.p[4].x,r.p[4].y,atan2(r.p[4].y-r.p[3].y,r.p[4].x-r.p[3].x)-.5*f,k)
   if(p?.gun)paintGun(p.gun.k,r.p[4].x,r.p[4].y,p.act?atan2(r.p[4].y-r.p[1].y,r.p[4].x-r.p[1].x):p.aim,k)
   g.globalAlpha=1
@@ -390,14 +373,19 @@ const BrawlView=(()=>{
   else if(k==='gust'){bar('#d8e8ee',-9,-7,19,13);bar('#8cc7dc',10,-10,11,19)}
   else if(k==='frost'){bar('#9fe9ff',-8,-6,29,9);circle(-2,-9,6,'#e9fcff')}
   else if(k==='flame'){bar('#b5432d',-10,-6,17,11);bar('#7b7f89',7,-3,20,5);circle(29,-1,4,'#ffb33d')}
-  else if(k==='katana'){line(ink,9,2,0,64,-6);line('#eef6ff',5,10,0,63,-6);line('#c4102f',7,-8,0,6,0)}
-  else if(k==='hammer'){line(ink,10,-10,0,42,0);line('#a5653a',6,-10,0,42,0);bar('#aeb6c4',35,-17,22,34)}
+  else if(k==='katana'){line(ink,4.6,-12,1,5,0);line('#3a3444',5,6,-.4,40,-2.6,67,-9);line('#e6edf6',2,8,-1.6,40,-3.8,66,-10);line('#c9a24a',2.6,6,-4.5,6,4.5)}
+  else if(k==='hammer'){line(ink,5.6,-12,0,40,0);g.fillStyle='#262230';g.beginPath();g.moveTo(33,-17);g.lineTo(56,-15);g.lineTo(56,15);g.lineTo(33,17);g.closePath();g.fill();line('#e6edf699',1.6,34,-16,55,-14);line('#c9a24a',2,40,-15.5,40,15.5)}
   g.restore()
  }
 
  // ---- World
+ // Walled arenas borrow a place from the painted world.
+ const homes={dojo:['hill',false],ring:['pit',false],neon:['roofs',false],forge:['forge',false],shrine:['grove',true],dock:['harbor',false]}
+ const painted=map=>map.arena&&homes[map.decor]
  function backdrop(s,map){
-  if(s.saga)return SagaView.backdrop(g,W,H,cam,s,ticks,{label,line,person})
+  const arena=painted(map)
+  if(arena)return World.backdrop(g,W,H,cam,arena[0],arena[1],ticks,dpr,calm,thumb&&keep.tall)
+  if(s.saga)return SagaView.backdrop(g,W,H,cam,s,ticks,{label,line,person,dpr,tall:thumb&&keep.tall})
   const [a,b,far]=themes[map.theme],sky=g.createLinearGradient(0,0,0,H)
   sky.addColorStop(0,a);sky.addColorStop(1,b);g.fillStyle=sky;g.fillRect(0,0,W,H)
   const u=H/720,px=(640-cam.x)*.12
@@ -417,6 +405,7 @@ const BrawlView=(()=>{
  function paintSolid(q,s,map){
   const edge=themes[map.theme][3],dark=themes[map.theme][2]
   let {x,y,w,h,t}=q
+  if((s.saga||painted(map))&&World.solid(g,q,t===5&&s.blocks[q.i]<38?sin(ticks*1.7)*2.5:0,t===2?s.blocks[q.i]<15:s.blocks[q.i]<38))return
   if(t===5&&s.blocks[q.i]<38)x+=sin(ticks*1.7)*2.5
   if(t===6){
    g.fillStyle='#cfd5e3';g.strokeStyle=ink;g.lineWidth=2.5
@@ -434,7 +423,8 @@ const BrawlView=(()=>{
   if(t===0&&h>60){g.globalAlpha=.16;for(let i=0;i<w;i+=56)line(edge,2,x+i,y+18,x+i+26,y+min(h,90));g.globalAlpha=1}
  }
  function lavaPool(x,y,w,h){
-  g.fillStyle='#ff5a1f';g.beginPath();g.moveTo(x,y+h)
+  const q=g.createLinearGradient(0,y,0,y+150);q.addColorStop(0,'#ffb03a');q.addColorStop(.12,'#ff6a1f');q.addColorStop(1,'#a81f0c')
+  g.fillStyle=q;g.beginPath();g.moveTo(x,y+h)
   for(let i=0;i<=w;i+=26)g.lineTo(x+i,y+sin(i/43+ticks/17)*5)
   g.lineTo(x+w,y+h);g.fill()
   g.strokeStyle='#ffe07a';g.lineWidth=5;g.beginPath()
@@ -444,9 +434,10 @@ const BrawlView=(()=>{
  }
  function paintSaw(w){
   g.save();g.translate(w.x,w.y);g.rotate(ticks/6)
-  g.fillStyle=ink;g.beginPath()
-  for(let i=0;i<24;i++){const r=w.r+(i%2?7:-2);g.lineTo(cos(i*PI/12)*r,sin(i*PI/12)*r)}
-  g.fill();circle(0,0,w.r-5,'#c8cedb');circle(0,0,w.r*.3,'#c4102f');g.restore()
+  const n=18,teeth=(m,c)=>{g.fillStyle=c;g.beginPath();for(let i=0;i<n;i++){const a=i*PI*2/n;g.lineTo(cos(a)*(w.r-3+m),sin(a)*(w.r-3+m));g.lineTo(cos(a+.1)*(w.r+9+m),sin(a+.1)*(w.r+9+m))}g.fill()}
+  teeth(3,ink);const m=g.createLinearGradient(-w.r,-w.r,w.r,w.r);m.addColorStop(0,'#f2f6ff');m.addColorStop(.45,'#8d98b0');m.addColorStop(.55,'#dfe6f4');m.addColorStop(1,'#5f6a84');teeth(0,m)
+  g.strokeStyle='#ffffff66';g.lineWidth=1.5;for(const r of [.82,.62]){g.beginPath();g.arc(0,0,w.r*r,0,PI*2);g.stroke()}for(let i=0;i<5;i++)circle(cos(i*1.257)*w.r*.52,sin(i*1.257)*w.r*.52,w.r*.09,ink)
+  circle(0,0,w.r*.3,ink);circle(0,0,w.r*.24,'#c4302a');circle(0,0,w.r*.1,ink);g.restore()
  }
  function paintShot(q){
   const a=atan2(q.vy,q.vx),col=colors[q.owner]||cream
@@ -616,7 +607,8 @@ const BrawlView=(()=>{
  }
  function scenery(s,map,zoom){
   if(s.saga)SagaView.behind(s)
-  if(map.arena)Decor.back(g,map,ticks,{line,circle,ink,cream})
+  if(painted(map)){World.behind(g,60,1220,()=>600,()=>false);Life.behind(g,s,homes[map.decor][0],60,1220,ticks,calm)}
+  else if(map.arena)Decor.back(g,map,ticks,{line,circle,ink,cream})
   for(const q of Brawl.solids(s))if(q.x<cam.x+W/zoom&&q.x+q.w>cam.x-W/zoom)paintSolid(q,s,map)
   if(map.arena)cracks(s)
  }
@@ -635,12 +627,13 @@ const BrawlView=(()=>{
   const flipped=s.twist==='flip'
   if(pair){g.fillStyle=pair[1];for(const q of Brawl.solids(s))if(q.t!==7)g.fillRect(q.x,q.y,q.w,q.h>60?6:q.h)}
   else scenery(s,map,zoom)
-  if(thumb&&keep.tall&&!pair){g.fillStyle=ink;g.fillRect(cam.x-W/zoom,740,W/zoom*2,H/zoom)}
+  if(thumb&&keep.tall&&!pair&&!s.saga&&!painted(map)){g.fillStyle=ink;g.fillRect(cam.x-W/zoom,740,W/zoom*2,H/zoom)}
   Impact.under(g)
   if(s.scene&&!pair)spotlight(s)
   Impact.behind(g,s,rigs)
   for(const w of Brawl.saws(s))paintSaw(w)
   for(const it of s.items)paintItem(it)
+  if((s.saga||painted(map))&&!pair)for(const p of s.players)if(!p.dead&&!p.hide)World.stand(g,p.x,p.y,p.h)
   for(const r of drops)paintRig(r,null,s)
   for(const p of [...s.players].sort((a,b)=>(a.act?1:0)-(b.act?1:0)))if(!p.dead&&!p.hide){
    // While the world holds its breath, the one who got hit shudders.
@@ -649,6 +642,7 @@ const BrawlView=(()=>{
   }
   paintSpecial(s)
   if(s.saga)SagaView.front(s)
+  if((s.saga||painted(map))&&!pair)Life.front(g,s,ticks,calm)
   for(const q of s.shots)paintShot(q)
   if(!pair)paintParts()
   Impact.over(g)
@@ -661,6 +655,8 @@ const BrawlView=(()=>{
   })
   g.setTransform(dpr,0,0,dpr,0,0)
   if(!flipped)Impact.bend(g,c,dpr,onScreen,zoom)
+  if(painted(map)&&!pair)World.front(g,cam,true)
+  if(s.saga&&!pair)SagaView.lens(s)
   if(flash&&!calm){g.globalAlpha=flash*.06;g.fillStyle='#fff';g.fillRect(0,0,W,H);g.globalAlpha=1}
   if(wipe)curtain(s)
   if(!quiet)hud(s,me)

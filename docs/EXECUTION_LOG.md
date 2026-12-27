@@ -318,6 +318,20 @@ Uruchomienie: `python3 -m http.server 8000 --bind 127.0.0.1`, kampania → pierw
 
 **Nie wykonano:** fizyczny telefon, Safari, odsłuch nowych dźwięków. Starsze tryby zachowały dawny wygląd.
 
+## 2026-12-27 · Malowany świat i postacie / praca solo
+
+**Baza → integracja:** `65d41f3` → `claude/magical-hopper-g8316h` → `main` (polecenie właściciela). Cache 56. Tylko obraz: symulacja, zapis i protokół sieciowy bez zmian.
+
+**Świat:** 12 miejsc malowanych od nowa (`saga-paint.js`): niebo, 3–4 plany z mgłą, grunt, światło, pogoda i nieostry pierwszy plan, osobno dzień i noc. Warstwy powstają raz po wejściu do miejsca, potem są tylko przesuwane. Sześć aren PvP korzysta z tych samych obrazów. Gdy telefon nie nadąża, znikają smugi światła i połowa pogody.
+
+**Ruch:** `saga-life.js` dodaje zwierzęta, które uciekają, przechodniów schodzących z drogi przy walce, flagi, maszyny, łodzie, ogień i trawę uginającą się pod nogami.
+
+**Postacie:** `figure.js`, smukłe sylwetki tuszem, jeden kolor i światło na krawędzi. Rodzaj wroga widać po obrysie. Pierwsza, bardziej rysunkowa wersja odrzucona na prośbę właściciela.
+
+**Testy:** nowy `tests/world.cjs` (24 obrazy, pion i poziom), pełna regresja zielona, przejście całej kampanii bez zmian (33,8 min).
+
+**Nie wykonano:** fizyczny telefon, Safari, pomiar płynności na prawdziwej karcie graficznej. Rozróba na mapach z przepaściami zachowała prostsze tła.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

@@ -8,6 +8,9 @@ Bez spoilerów. Treść scen jest tylko w `saga-story.js`.
 | `saga-data.js` | Przeciwnicy, bossowie, miejsca, przejścia, postacie, strefy walk |
 | `saga-more.js` | Dwie krainy, zlecenia, relikwie, towarzysze, zdarzenia na drodze. Dopisuje się do dwóch plików wyżej |
 | `saga.js` | Zasady: podróże, rozmowy, sklep, poziomy, fale, zachowanie wrogów, ciosy specjalne, pułapki. Podłącza się przez `Brawl.plug` |
+| `saga-paint.js` | Malowany świat: niebo, plany w głębi, grunt, światło, pogoda, pierwszy plan |
+| `saga-life.js` | Ruch: zwierzęta, przechodnie, flagi, maszyny, woda, trawa pod nogami |
+| `figure.js` | Postacie: sylwetki, stroje, peleryny (także w PvP) |
 | `saga-view.js`, `saga-music.js`, `saga-ui.js` | Obraz, muzyka na żywo, dialogi, mapa i dziennik |
 
 `s.world` to zapis (miejsce, flagi, monety, poziom, latarnie, pora dnia), a `s.saga` żyje tylko do wyjścia z miejsca. Zwykły JSON, więc ten sam stan trafia do gościa i do `localStorage`. Gość przewiduje tylko ruch, o podróżach i rozmowach decyduje gospodarz.

@@ -60,7 +60,7 @@ Na telefonie rzut działa z bliska, a duży przeciwnik zamiast lecieć traci pan
 
 **Wygląd:** papier, tusz i pieczęcie rysuje `look.js`, style są w `look.css`, `brawl.css` i `front.css`. Kroje pisma leżą w `fonts/` na licencji OFL.
 
-Testy: `node tests/road.cjs` (poziomy, bilans), `node tests/solo.cjs` (szkoła, turniej, zapis), `node tests/brawl.cjs`, `node tests/brawl-touch.cjs` (dotyk) i `NODE_PATH=$(npm root -g) node tests/brawl-web.cjs` (wymaga Playwright). [Plan trybu](docs/BRAWL_PLAN.md). Klasyczny pojedynek online jest nadal dostępny z ekranu Rozróby.
+Testy: `node tests/road.cjs` (poziomy, bilans), `node tests/solo.cjs` (szkoła, turniej, zapis), `node tests/brawl.cjs`, `node tests/brawl-touch.cjs` (dotyk), `node tests/world.cjs` (każde miejsce, dzień i noc) i `NODE_PATH=$(npm root -g) node tests/brawl-web.cjs` (wymaga Playwright). [Plan trybu](docs/BRAWL_PLAN.md). Klasyczny pojedynek online jest nadal dostępny z ekranu Rozróby.
 
 ## Poprzednia kampania
 
