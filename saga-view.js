@@ -166,7 +166,7 @@ const SagaView=(()=>{
   })
   const g0=s.saga
   if(g0.tip&&g0.time<g0.tipAt&&s.phase==='fight'){const y=H*(ui.touch?.27:.8),m=max(22*u,17);Look.band(g,W*.5-W*.31,y-m*1.15,W*.62,m*1.75);L(SagaStory.tips[g0.tip],W/2,y,m,'#ffe08a')}
-  if(g0.on&&!bosses.length&&!g0.wall){const n=s.players.filter(p=>p.team===1&&!p.dead).length;if(n)L('Przeciwnicy: '+n,W/2,(kit.touch?70:64)*u,16*u,cream)}
+  if(g0.on&&!bosses.length&&!g0.wall){const n=s.players.filter(p=>p.team===1&&!p.dead).length;if(n)L('Przeciwnicy: '+n,W/2,kit.touch?max(70*u,66):64*u,16*u,cream)}
   if(!g0.on&&s.phase==='fight'&&!calm&&g0.time%90<60)compass(s,me,L,u)
   if(card&&!['talk','menu'].includes(s.phase)){
    const k=card.life/card.max,a=min(1,k*6,(1-k)*8);card.life--

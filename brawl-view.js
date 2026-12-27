@@ -78,7 +78,7 @@ const BrawlView=(()=>{
    jolt(s,e,w,d)
    if(w>2)heavy(s,e,e.k==='fury'?3:1)
   },
-  bound(s,e){dust(e.x,e.y,16);ring(e.x,e.y,80,cream,14);say('ODBICIE',e.x,e.y-70,22,'#ffd23f');shake=max(shake,9)},
+  bound(s,e){dust(e.x,e.y,16);ring(e.x,e.y,80,cream,14);say('ODBITY!',e.x,e.y-70,22,'#ffd23f');shake=max(shake,9)},
   fall(s,e){dust(e.x,e.y,10);shake=max(shake,4)},
   splat(s,e){spark(e.x,e.y,22,'#cbb9a6',8,{sq:1});ring(e.x,e.y,100,cream,16);say(e.n>0?'O ŚCIANĘ!':'PRZEBITA!',e.x-e.d*70,e.y-70,30,'#ffd23f');shake=max(shake,13);kick[0]+=e.d*14;heavy(s,{...e,d:-e.d},1,'#cbb9a6')},
   shift(s,e){wipe=70;wipeDir=e.d;spark(e.x,e.y,60,'#cbb9a6',15,{sq:1});shake=20},
@@ -555,7 +555,7 @@ const BrawlView=(()=>{
  function follow(s,snap){
   if(s.saga)return roam(s,snap)
   // Whoever is swung overhead must not drag the camera round with them.
-  const swung=new Set(s.players.filter(p=>p.move==='whirl'&&p.tie>=0).map(p=>p.tie))
+  const swung=new Set(s.players.filter(o=>o.held>=0&&Brawl.get(s,o.held)?.act?.k==='whirl').map(o=>o.id))
   const pts=s.players.filter(p=>!p.dead&&!swung.has(p.id)).map(p=>[p.x,p.y-40])
   if(s.ball)pts.push([s.ball.x,s.ball.y])
   if(s.crown)pts.push([s.crown.x,s.crown.y])
@@ -589,7 +589,9 @@ const BrawlView=(()=>{
   if(talk&&v.who){const q=Saga.usable(s).find(o=>o.id===v.who);if(q&&abs(q.x-x)<300)x=(x+q.x)/2}
   const hw=W/z/2,side=sideways()*(talk?0:v.on?.5:.4)/z,l=v.on?v.l-30:0,r=v.on?v.r+30:Arenas.maps[s.map].w
   x=r-l<hw*2?(l+r)/2+side:max(l+hw,min(r-hw+side*2,x+side))
-  const y0=max(...at.map(p=>min(640,p.y))),y=lift(y0,min(y0-(talk?70:130),600-H/z*(v.on||talk?.27:.29)),z)
+  const y0=max(...at.map(p=>min(640,p.y))),low=v.on?max(y0,...s.players.filter(p=>p.team===1&&!p.dead&&abs(p.x-x)<hw&&p.y<=640&&p.y-y0<H/z*.55).map(p=>p.y)):y0
+  // Fighting from a ledge: whoever stands below stays in the picture.
+  const y=lift(low,max(min(y0-(talk?70:130),600-H/z*(v.on||talk?.27:.29)),low+34-H/z/2),z)
   const k=snap?1:.075
   cam.x+=(x-cam.x)*k;cam.y+=(y-cam.y)*k*.8;cam.z+=(z-cam.z)*k*.7
  }

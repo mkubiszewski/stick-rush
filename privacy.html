@@ -25,7 +25,7 @@ main{max-width:720px;margin:auto;background:var(--sheet);border:1px solid var(--
 <p><b>Nie ma dźwięku:</b> dotknij ekranu, sprawdź przełącznik wyciszenia telefonu i suwaki w ustawieniach.</p>
 <p><b>Migający obraz przeszkadza:</b> wyłącz „Błyski” w ustawieniach.</p>
 <h2>Licencje</h2>
-<p>Kroje pisma Marcellus i Barlow Condensed, licencja SIL Open Font License 1.1. <a href="fonts/OFL.txt">Pełny tekst</a></p>
+<p>Kroje pisma Marcellus i Barlow Condensed, licencja SIL Open Font License 1.1. <a href="fonts/OFL.txt" data-text>Pełny tekst</a></p>
 <p>PeerJS 1.5.5, licencja MIT.</p>
 <pre>Copyright (c) 2015 Michelle Bu and Eric Zhang, http://peerjs.com
 
@@ -65,10 +65,11 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</pre>
 <p><b>No sound:</b> tap the screen, check the phone's silent switch and the sliders in Settings.</p>
 <p><b>Flashing bothers you:</b> turn “Flashes” off in Settings.</p>
 <h2>Licences</h2>
-<p>Marcellus and Barlow Condensed typefaces, SIL Open Font License 1.1. <a href="fonts/OFL.txt">Full text</a></p>
+<p>Marcellus and Barlow Condensed typefaces, SIL Open Font License 1.1. <a href="fonts/OFL.txt" data-text>Full text</a></p>
 <p>PeerJS 1.5.5, MIT licence.</p>
 <div id="mit"></div>
 </main>
 <script src="lang.js"></script>
-<script>if(Lang.now==='en'){document.documentElement.lang='en';document.title='Stick Rush · Privacy and help';const [pl,en]=document.querySelectorAll('main');document.getElementById('mit').append(pl.querySelector('pre'));pl.hidden=true;en.hidden=false}</script>
+<script>for(const a of document.querySelectorAll('[data-text]'))a.onclick=async e=>{e.preventDefault();const p=document.createElement('pre');p.textContent=await (await fetch(a.href)).text();a.replaceWith(p)}
+if(Lang.now==='en'){document.documentElement.lang='en';document.title='Stick Rush · Privacy and help';const [pl,en]=document.querySelectorAll('main');document.getElementById('mit').append(pl.querySelector('pre'));pl.hidden=true;en.hidden=false}</script>
 </html>

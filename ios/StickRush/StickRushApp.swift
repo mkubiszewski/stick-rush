@@ -54,6 +54,7 @@ final class GameController: UIViewController, WKScriptMessageHandler, WKNavigati
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.bounces = false
         web.allowsLinkPreview = false
+        web.allowsBackForwardNavigationGestures = false
         view.addSubview(web)
         openGame()
         #if DEBUG
@@ -134,11 +135,11 @@ final class GameController: UIViewController, WKScriptMessageHandler, WKNavigati
         """
         DispatchQueue.main.asyncAfter(deadline: .now() + 9) { [weak self] in
             self?.web.callAsyncJavaScript(question, arguments: [:], in: nil, in: .page) { result in
-                switch result {
-                case .success(let answer): print("PROBE \(answer)")
-                case .failure(let error): print("PROBE FAILED \(error)")
+                let text = switch result {
+                case .success(let answer): "PROBE \(answer)"
+                case .failure(let error): "PROBE FAILED \(error)"
                 }
-                fflush(stdout)
+                try? text.write(to: URL.documentsDirectory.appendingPathComponent("probe.txt"), atomically: true, encoding: .utf8)
             }
         }
     }

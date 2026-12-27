@@ -428,7 +428,7 @@ const Brawl=(()=>{
  function chaseStart(s,p){
   const o=get(s,p.chain.to)
   if(!p.chain.ttl||!o||o.dead||!o.stun||o.ground>=0||hypot(o.x-p.x,o.y-p.y)>430)return false
-  Object.assign(p,{chase:o.id,dash:14,act:null,guard:0,inv:max(p.inv,12)})
+  Object.assign(p,{chase:o.id,dash:14,grip:0,act:null,guard:0,inv:max(p.inv,12)})
   emit(s,'dash',p.x,chest(p),{a:p.id})
   return true
  }
@@ -1354,7 +1354,7 @@ const Brawl=(()=>{
   s.items=s.items.filter(it=>!it.gone&&it.y<900&&it.y<lava(s)+30&&it.age<1500)
  }
  function grabItem(s,it){
-  const p=s.players.find(o=>!o.dead&&!o.gun&&!o.kind&&!o.stun&&!o.frozen&&abs(o.x-it.x)<36&&it.y>o.y-o.h-16&&it.y<o.y+14)
+  const p=s.players.find(o=>!o.dead&&!o.gun&&!o.kind&&!o.stun&&o.held<0&&!o.frozen&&abs(o.x-it.x)<36&&it.y>o.y-o.h-16&&it.y<o.y+14)
   if(!p)return
   it.gone=true
   if(it.n)p.gun={k:it.k,n:it.n}
@@ -1449,7 +1449,7 @@ const Brawl=(()=>{
   if(q){c.y=q.y-16;c.vy*=-.4;c.vx*=.8;c.x+=q.dx}
   if(c.y>740)Object.assign(c,{x:640,y:60,vx:0,vy:0})
   if(c.wait){c.wait--;return}
-  const p=s.players.find(o=>!o.dead&&!o.stun&&abs(o.x-c.x)<36&&c.y>o.y-o.h-34&&c.y<o.y+8)
+  const p=s.players.find(o=>!o.dead&&!o.stun&&o.held<0&&abs(o.x-c.x)<36&&c.y>o.y-o.h-34&&c.y<o.y+8)
   if(p){c.owner=p.id;emit(s,'crown',c.x,c.y,{a:p.id})}
  }
  function passBomb(s,by,o){

@@ -62,4 +62,9 @@ for(const gap of [130,200,300]){
  console.log('Boty: szarfa daje',(100*silk/all).toFixed(0)+'% obrażeń, rzuty z obrotu',fling)
  assert.ok(silk/all>.03&&silk/all<.35);assert.ok(fling>3)
 }
+// A flight cut short leaves nothing behind: the next chase is an ordinary chase.
+{
+ const s=duel(120),[a,b]=s.players;a.grip=1;Object.assign(b,{y:480,vy:0,stun:60,ground:-1});a.chain={ttl:30,to:b.id,n:1,fam:[],dmg:0}
+ run(s,1,GUARD);assert.equal(a.chase,b.id);const was=b.hp;run(s,20);assert.equal(b.hp,was,'no free kick')
+}
 console.log('Szarfa OK')
