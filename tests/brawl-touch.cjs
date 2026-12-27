@@ -8,7 +8,7 @@ async function phone(browser,name,url){
  p.on('pageerror',e=>errors.push(e.message))
  await p.goto(url)
  // Always the same flat arena, a random ledge would decide whether the fury connects.
- await p.evaluate(()=>{const real=Brawl.create;Brawl.create=o=>real({...o,arena:0})});await p.tap('#local');await p.tap('#start');await p.waitForFunction(()=>s?.phase==='intro');await p.evaluate(()=>{s.wait=1;s.drop=1e9});await p.waitForFunction(()=>s.phase==='fight')
+ await p.evaluate(()=>{const real=Brawl.create;Brawl.create=o=>real({...o,arena:0})});await p.tap('#versus');await p.tap('#local');await p.tap('#start');await p.waitForFunction(()=>s?.phase==='intro');await p.evaluate(()=>{s.wait=1;s.drop=1e9});await p.waitForFunction(()=>s.phase==='fight')
  // The rival stands still, so nothing but the finger decides.
  await p.evaluate(()=>{Bot.think=()=>({b:0,a:null})
   // Back to the middle of the floor, so a stray jump or throw never ends in the pit.
@@ -42,7 +42,7 @@ async function phone(browser,name,url){
  await p.waitForFunction(()=>s.scene,null,{timeout:4000});assert.deepEqual(errors,[]);await c.close()
 }
 server.listen(0,'127.0.0.1',async()=>{
- const url='http://127.0.0.1:'+server.address().port+'/brawl.html',browser=await chromium.launch()
+ const url='http://127.0.0.1:'+server.address().port+'/index.html',browser=await chromium.launch()
  try{await Promise.all(['iPhone SE landscape','iPhone 13 landscape','iPhone 13','Pixel 7'].map(n=>phone(browser,n,url)));console.log('Dotyk OK · 4 ekrany, 3 rozmiary, 6 przycisków')}
  catch(e){console.error(e);process.exitCode=1}
  await browser.close();server.close()

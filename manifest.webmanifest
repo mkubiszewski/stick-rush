@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Stick Rush",
   "short_name": "Stick Rush",
-  "description": "Bijatyka patyczaków: PvP na jednym ekranie i online, turniej oraz kampania w otwartym świecie.",
+  "description": "Zarzuć szarfę, zakręć rywalem nad głową i puść. Kampania i PvP.",
   "lang": "pl",
   "start_url": "./",
   "scope": "./",
@@ -17,8 +17,8 @@
     { "src": "./icon-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Kampania", "url": "./brawl.html?swiat" },
-    { "name": "PvP", "url": "./brawl.html" },
-    { "name": "Turniej", "url": "./brawl.html?turniej" }
+    { "name": "Kampania", "url": "./?swiat" },
+    { "name": "PvP", "url": "./?pvp" },
+    { "name": "Turniej", "url": "./?turniej" }
   ]
 }

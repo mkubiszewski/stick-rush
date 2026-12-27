@@ -54,6 +54,8 @@ const Bot=(()=>{
   if(p.ground<0&&foe.ground<0&&d<95&&c.n>=2&&Math.random()<k.hit)return Math.random()<.4?HEAVY:HIT
   if(g?.shot)return d<(g.shot==='flame'?230:g.shot==='gust'?330:900)&&Math.random()>k.miss?HIT:0
   if(p.gun&&d>170&&d<420&&Math.random()<.01)return THROW
+  // The scarf: pull a careless rival in, or keep holding and whirl.
+  if(!p.gun&&!p.silk&&d>130&&d<310&&Math.abs(dy)<120&&!foe.guard&&!foe.down&&!foe.inv&&Math.random()<k.hit*.08){m.whirl=Math.random()<.45?24+Math.random()*34|0:0;return THROW}
   if(d>(g?.move?105:82)||Math.abs(dy)>80)return 0
   if(foe.guard)return Math.random()<.3?THROW:0
   if(p.str&&p.act&&Math.random()<k.hit)return Math.random()<.5?HEAVY:HIT
@@ -71,6 +73,9 @@ const Bot=(()=>{
   const p=brawl.get(s,id)
   if(!p||p.dead||s.phase!=='fight'&&s.phase!=='outro')return {b:0,a:null}
   const k=skill[level],world=brawl.solids(s)
+  // On the leash: hold to whirl, let go to throw. Caught by one: sometimes slip out in time.
+  if(['leash','whirl'].includes(p.act?.k))return {b:m.whirl-->0?THROW:0,a:null}
+  if(p.held>=0){m.slip=!m.slip;return {b:m.slip&&Math.random()<k.guard*.09?THROW:0,a:null}}
   // Pushing in a struggle: a quick human thumb manages six to eight presses a second.
   if(s.scene?.tug!==undefined)return {b:s.scene.age%2&&Math.random()<.08+k.hit*.38?HIT:0,a:null}
   if(m.lean===undefined||Math.random()<.01)m.lean=Math.random()*2-1
@@ -82,6 +87,7 @@ const Bot=(()=>{
   else{b&=~JUMP;if(m.rest)m.rest--}
   const foe=near(s.players.filter(o=>!o.dead&&o.team!==p.team),p)
   if(m.block>0&&!(p.gun&&gear.weapons[p.gun.k].shot==='rocket')){m.block--;return {b:GUARD,a:null}}
+  if(p.act?.k==='scarf')return {b:m.whirl?THROW:0,a:null}
   let act=foe?fight(s,p,foe,m,k):0
   if(s.ball&&m.to?.ball&&Math.hypot(s.ball.x-p.x,s.ball.y-p.y+40)<80&&Math.random()<k.hit)act|=Math.random()<.4?HEAVY:HIT
   // Release between presses, otherwise a held button counts as a single tap.

@@ -40,9 +40,11 @@ async function realPeer(context){
  PeerServer({port:9123,path:'/',host:'127.0.0.1'})
  await context.addInitScript(()=>{window.brawlPeer={host:'127.0.0.1',port:9123,path:'/',secure:false,config:{iceServers:[]}}})
 }
+// Three independent parts: screen, online, saga. Name one to run it alone.
+const part=process.argv[2],want=p=>!part||part===p
 async function main(){
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok))
- const url='http://127.0.0.1:'+server.address().port+'/brawl.html',errors=[]
+ const url='http://127.0.0.1:'+server.address().port+'/index.html',errors=[]
  const browser=await chromium.launch(real?{args:['--disable-features=WebRtcHideLocalIpsWithMdns']}:{})
  const context=await browser.newContext({viewport:{width:900,height:500}})
  if(real)await realPeer(context)
@@ -52,9 +54,10 @@ async function main(){
  const open=async(name,hash='')=>{
   const p=await context.newPage()
   p.on('pageerror',e=>errors.push(name+': '+e.stack))
-  await p.goto(url+hash);await p.fill('#myName',name);return p
+  await p.goto(url+hash);if(!hash)await p.click('#versus');await p.fill('#myName',name);return p
  }
  const shot=(p,n)=>shots&&p.screenshot({path:path.join(shots,n+'.png')})
+ if(want('screen')){
  // ---- Same screen, both keyboards
  const solo=await open('Ala')
  await solo.click('#local');await solo.click('#start')
@@ -75,6 +78,8 @@ async function main(){
  await solo.evaluate(()=>{s.roster[0].wins=4;s.phase='fight';s.kind='ko';s.players[1].dead=true;s.freeze=0})
  await solo.waitForSelector('#end:not([hidden])');await shot(solo,'end')
  await solo.click('#again');await solo.waitForFunction(()=>s.round===1&&s.roster[0].wins===0);await solo.close()
+ }
+ if(want('online')){
  // ---- Online
  const host=await open('Host')
  await host.click('#online');await host.waitForFunction(()=>document.querySelector('#roomCode').textContent.length===6)
@@ -134,6 +139,8 @@ async function main(){
  const place=await host.evaluate(()=>s.ask);await host.click('#again');if(await guest.locator('#again').isEnabled())await guest.click('#again')
  await guest.waitForFunction(n=>s.phase!=='end'&&s.round===1&&s.map===n,place);await guest.waitForTimeout(500);await shot(guest,'record')
  await host.close();await guest.close()
+ }
+ if(want('saga')){
  // ---- Open world for two over the net, then the save picked up alone.
  const lead=await context.newPage(),mate=await context.newPage()
  for(const p of [lead,mate])p.on('pageerror',e=>errors.push('saga: '+e.stack))
@@ -152,6 +159,7 @@ async function main(){
  await mate.waitForTimeout(400);await mate.locator('#asks button').first().click();await lead.waitForFunction(()=>s.phase==='fight')
  await mate.close();await lead.goto(url+'?swiat');await lead.reload();assert.match(await lead.textContent('#resumeText'),/77/)
  await lead.click('#solo');await lead.waitForFunction(()=>s?.world.at==='wzgorze'&&s.phase==='fight',null,{timeout:8000})
+ }
  assert.deepEqual(errors,[])
  console.log('Rozróba w przeglądarce OK ·',real?'prawdziwy PeerJS':'sieć symulowana, ok. 175 ms w obie strony')
  await browser.close();process.exit()

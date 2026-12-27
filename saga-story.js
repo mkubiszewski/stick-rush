@@ -9,7 +9,8 @@ const SagaStory=(()=>{
  }
  const verdict=k=>['ask',['Daruj',k+'dar'],['Złam mu miecz i dumę',k+'gniew']]
  const lines={
-  pozar:[['opis','Noc przed świętem jesieni. Na wzgórzu płonie dojo.'],['ja','Dym! Mistrz jest w środku!'],['zbir','Żelazny Księżyc pozdrawia. Tu już nie ma czego zbierać.'],['ja','Są jeszcze twoje zęby.']],
+  pozar:[['opis','Noc przed świętem jesieni. Na wzgórzu płonie dojo.'],['ja','Dym! Mistrz jest w środku!']],
+  pozar2:[['zbir','Żelazny Księżyc pozdrawia. Tu już nie ma czego zbierać.'],['ja','Są jeszcze twoje zęby.']],
   c0boss:[['kat','Spóźnieni uczniowie. Zawsze się jacyś znajdą.'],['ja','Gdzie jest mistrz?!'],['kat','Cesarz kazał spalić dojo. Reszty nie kazał tłumaczyć. Podejdź.']],
   c0half:[['kat','Dobrze uczył… Szkoda, że tylko [ciebie|was].']],
   c0end:[['kat','Dość. Dość… Wygrana.'],['ja','Gdzie go zabraliście?'],['kat','Zabraliśmy? Głupcze. Drzwi były zamknięte. Od środka.'],['ja','…Co?'],['opis','Kat klęczy w popiele. Czeka, co zrobisz.'],verdict('kat')],
@@ -117,7 +118,7 @@ const SagaStory=(()=>{
  const traces=w=>[[w.f.kat,'Drzwi dojo były zamknięte od środka.'],[w.f.sokol,'Rozkaz podpalenia napisano znajomym pismem.'],[w.f.masz,'Pasażer pierwszej klasy: jaśminowa herbata, ucho w lewo.'],[w.f.kowal,'Maska i czerwona szarfa z jednego zamówienia.'],[w.f.kot===2,'Mistrz kupił pierogi na drogę godzinę przed pożarem.']].filter(q=>q[0]).map(q=>q[1])
  const endings={dom:['Dom','Wszyscy wrócili. Nawet ci, którzy nie mieli dokąd.'],stol:['Puste miejsca','Przebaczenie przyszło. Nie dla każdego na czas.'],przepasc:['Bez maski','Nikt nie musi wiedzieć, jak długo ją trzymałeś.'],cesarz:['Nowy Cesarz','Lekcja trwa.']}
  const tips={
-  base:'A A A bije. Zmieniaj ciosy: A A M albo A M A',launch:'M wybija w górę. Potem Unik i bij w powietrzu',shield:'Tarczownik blokuje ciosy. Złap go: Rzut',
+  base:'A A A bije. Zmieniaj ciosy: A A M albo A M A',launch:'M wybija w górę. Potem Unik i bij w powietrzu',silk:'Szarfa z daleka: stuknij, przyciągnij go i bij',whirl:'Przytrzymaj Szarfę, zakręć wrogiem i puść go w resztę',shield:'Tarczownik blokuje ciosy. Podejdź i złap go: Szarfa',
   heavy:'Osiłek nie drgnie, dopóki nie pęknie jego żółty pasek',boss:'Unikaj czerwonych znaków. Zbij żółty pasek, wtedy boss jest odsłonięty',
   arch:'Nóż można odbić: Unik tuż przed trafieniem',signal:'Uwaga na semafory! Skacz, gdy zobaczysz !',run:'BIEGNIJ W PRAWO!'
  }

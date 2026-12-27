@@ -152,3 +152,12 @@ body:has(#scenebox:not([hidden])) #menuBtn{display:none}
 @media(max-width:560px){.over>main{--pad:18px}.title>main{--pad:0}#fighters,#ladder{grid-template-columns:repeat(2,1fr)}.fighter canvas{width:58px;height:58px}.fighter b{font-size:20px}.seat{flex-wrap:wrap}.seat input{flex:1 1 40%}.seat select,.seat .tag{flex:1 1 60%;width:auto}.cards{grid-template-columns:minmax(0,1fr);gap:8px}.card{display:grid;grid-template-columns:62px 1fr;gap:0 14px;text-align:left;align-items:center;padding:10px}.card span{grid-row:span 2;margin:0}.card b{align-self:end}.card i{align-self:start}#talkbox{gap:14px;padding:14px 32px 14px 14px}#face{width:78px;height:78px}}
 @media(max-height:350px){.lede{display:none}.title>main{margin-top:0}}
 @media(prefers-reduced-motion:reduce){#talkbox i,#furyBtn svg{animation:none!important}.over>main{animation:none}}
+/* ---- Front page: two ways in, nothing else asks for attention */
+#front h1{font-size:clamp(44px,9.4vw,118px);white-space:nowrap;text-transform:uppercase;letter-spacing:.06em}
+#front .main{display:flex;align-items:baseline;gap:12px;min-height:66px;align-items:center;font-size:27px;width:min(100%,350px)}#front .main small{font:500 17px var(--text);margin-left:auto;opacity:.85}
+.main.second{background:#0b0e1699;box-shadow:inset 0 0 0 1px var(--line)}
+@media(max-height:480px) and (orientation:landscape){#front h1{font-size:min(9vw,76px)}#front .main{min-height:60px;font-size:24px}}
+@media(orientation:portrait){#front h1{font-size:12.6vw}#front .main{width:100%}}
+#acts .hint{animation:hint 1s ease-in-out infinite}
+@keyframes hint{50%{box-shadow:0 0 0 7px #ffe08a66,0 0 26px #ffd23f;border-color:#ffe08a}}
+@media(prefers-reduced-motion:reduce){#acts .hint{animation:none;box-shadow:0 0 0 5px #ffe08a88}}

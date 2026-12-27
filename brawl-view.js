@@ -12,8 +12,9 @@ const BrawlView=(()=>{
   void:['poleciał po chleb','zwiedza przepaść','zapomniał o podłodze','wysiadł za wcześnie'],lava:['wziął gorącą kąpiel','sprawdził temperaturę'],spike:['nadział się na problem','usiadł na jeżu'],
   saw:['przeciął rozmowę','dostał rabat 50%'],chicken:['zadziobany!','przegrał z drobiem'],bomb:['nie oddał na czas','trzymał za długo'],boom:['rozleciał się','stracił grunt'],
   head:['dostał w czapkę','stracił głowę'],flame:['dobrze wysmażony','spłonął ze wstydu'],finish:['zebrał całą serię!','FINISZER!'],slam:['wbity w ziemię','spotkał meteor'],
+  scarf:['zaplątał się','dał się zawiązać'],scarfkick:['nie zauważył butów'],whirl:['poleciał bez biletu','zwiedził arenę z góry'],
   thrown:['oberwał rzutem','złapał. Twarzą.'],grab:['wyrzucony za drzwi'],gust:['odfrunął'],rail:['zdjęty z daleka'],katana:['pokrojony'],hammer:['przybity'],boomer:['wróciło do niego'],
-  other:['ma dość','idzie spać','leży i myśli','przegrał z bratem']
+  other:['ma dość','idzie spać','leży i myśli','liczy gwiazdy']
  }
  let c,g,W=0,H=0,dpr=1,cam={x:640,y:360,z:.7},shake=0,punch=0,kick=[0,0],lag={},thumb=0,wipe=0,wipeDir=1,ghost=null,parts=[],texts=[],rigs=new Map(),record='',wears=[],drops=[],seen=0,feed=[],flash=0,round=-1,blood=true,calm=false,ticks=0
 
@@ -80,6 +81,13 @@ const BrawlView=(()=>{
   fall(s,e){dust(e.x,e.y,10);shake=max(shake,4)},
   splat(s,e){spark(e.x,e.y,22,'#cbb9a6',8,{sq:1});ring(e.x,e.y,100,cream,16);say(e.n>0?'O ŚCIANĘ!':'PRZEBITA!',e.x-e.d*70,e.y-70,30,'#ffd23f');shake=max(shake,13);kick[0]+=e.d*14;heavy(s,{...e,d:-e.d},1,'#cbb9a6')},
   shift(s,e){wipe=70;wipeDir=e.d;spark(e.x,e.y,60,'#cbb9a6',15,{sq:1});shake=20},
+  lash(s,e){const r=rigs.get(e.a);if(r)r.whoosh=9},
+  snag(s,e){ring(e.x,e.y,62,colors[e.a]||cream,12);burst(e.x,e.y,20,cream);punch=max(punch,.022);shake=max(shake,4)},
+  reel(s,e){spark(e.x,e.y,8,colors[e.a]||cream,5,{g:0,life:14})},
+  whirl(s,e){if(e.n>1){ring(e.x,e.y,60+e.n*22,colors[e.a]||cream,14);shake=max(shake,2+e.n)}},
+  fling(s,e){const c=colors[e.a]||cream;ring(e.x,e.y,e.n?150:80,c,18);if(e.n){say('CZYSTY RZUT!',e.x,e.y-90,34,Look.gold,56);heavy(s,e,1,c)}},
+  hook(s,e){burst(e.x,e.y,16,cream);spark(e.x,e.y,8,'#ffe6a1',5)},
+  knot(s,e){say('WĘZEŁ!',e.x,e.y-60,38,'#fff',50);ring(e.x,e.y,110,Look.gold,18);spark(e.x,e.y,22,'#ffe9a0',10,{g:.05});shake=max(shake,9)},
   grip(s,e){ring(e.x,e.y,40,cream,9)},
   fury(s,e){say('FURIA!',e.x,e.y-100,50,colors[e.a]||cream,60);ring(e.x,e.y,190,colors[e.a]||cream,26);flash=5;punch=.08},
   scene(s,e){flash=6},
@@ -277,7 +285,7 @@ const BrawlView=(()=>{
   ghosts(r,k)
   ribbon(r)
   const f=p?p.f:1,swing=p?.vx||0
-  Figure.paint(g,q,{k,f,col:r.col,hat:r.hat,turn:r.turn,boss:r.boss,chain:r.scarf,ticks,vx:swing,id:r.id,dead:r.dead,calm:p?.npc,shut:p?.stun>5||p?.down>8,grit:!!p?.act,flat:ice?'#a9ecff':hurt?'#fff5df':null,
+  Figure.paint(g,q,{k,f,col:r.col,hat:r.hat,turn:r.turn,boss:r.boss,chain:silkOut(p)?null:r.scarf,ticks,vx:swing,id:r.id,dead:r.dead,calm:p?.npc,shut:p?.stun>5||p?.down>8,grit:!!p?.act,flat:ice?'#a9ecff':hurt?'#fff5df':null,
    hatter:r.hat&&cos((r.turn||0)*PI/180)>-.4&&(()=>SagaView.hat(r.hat,q[0][0],q[0][1],f,k*.96,r.col,g))})
   if(ice)for(const i of [0,2,4]){g.globalAlpha=.5;circle(q[i][0],q[i][1],11*k,'#dff8ff');g.globalAlpha=1}
   if(r.arms&&p&&!p.act?.fake)paintGun(r.arms,r.p[4].x,r.p[4].y,atan2(r.p[4].y-r.p[3].y,r.p[4].x-r.p[3].x)-.5*f,k)
@@ -337,6 +345,36 @@ const BrawlView=(()=>{
   r.p=pts;people.set(key,r);paintRig(r,{f,inv:0,x,y,h:p.h,hp:1,max:1,rage:0,held:-1,dead:0,stun:0,npc:1},{freeze:0})
  }
  const people=new Map()
+ // The thrown scarf: a wide wave while it flies, a tight string once it holds something.
+ const taut=new Map()
+ function silk(s){
+  for(const p of s.players){
+   const r=rigs.get(p.id),a=p.act;if(!r||p.dead)continue
+   const o=a&&['leash','whirl'].includes(a.k)?Brawl.get(s,a.to):p.tie>=0?Brawl.get(s,p.tie):null,rig=o&&rigs.get(o.id)
+   let end=null
+   if(a?.k==='scarf'&&a.tip)end=a.tip
+   else if(rig)end=[(rig.p[1].x+rig.p[2].x)/2,(rig.p[1].y+rig.p[2].y)/2]
+   else if(p.tie===-2&&p.at)end=p.at
+   if(!end){taut.delete(p.id);continue}
+   const loose=a?.k==='scarf'?1:max(.12,(taut.get(p.id)??1)*.72);taut.set(p.id,loose)
+   strip(r,r.p[4],end,loose,rig)
+  }
+ }
+ function strip(r,from,[x,y],loose,rig){
+  const dx=x-from.x,dy=y-from.y,d=hypot(dx,dy)||1,nx=-dy/d,ny=dx/d,n=18,L=[],R=[],mid=[]
+  for(let i=0;i<=n;i++){
+   const u=i/n,wave=sin(u*9-ticks*.9)*sin(u*PI)*min(26,d*.1)*loose+sin(u*PI)*(loose<.5?-6:0),w=(2.2+4.2*sin(min(1,u*1.15)*PI*.8)+1.4*abs(sin(u*7-ticks*.6))*loose)*r.k
+   const px=from.x+dx*u+nx*wave,py=from.y+dy*u+ny*wave;mid.push(px,py);L.push([px+nx*w,py+ny*w]);R.unshift([px-nx*w,py-ny*w])
+  }
+  const shape=k=>{g.beginPath();[...L,...R].forEach(([a,b],i)=>i?g.lineTo(a,b+k):g.moveTo(a,b+k));g.closePath();g.fill()}
+  g.fillStyle=ink+'99';shape(3);g.fillStyle=r.col;shape(0)
+  g.globalAlpha=.55;line('#fff4e0',1.3,...mid);g.globalAlpha=1
+  // Two turns around the waist, and loose ends that show which way the body flies.
+  if(!rig){for(const v of [-1,1])line(r.col,4*r.k,x,y,x-dx/d*10+nx*v*9,y-dy/d*10+ny*v*9+sin(ticks*.8+v)*4);return}
+  const h=rig.p[2],m=rig.p[1],a=atan2(h.y-m.y,h.x-m.x)+PI/2
+  for(const u of [.42,.6]){const cx=m.x+(h.x-m.x)*u,cy=m.y+(h.y-m.y)*u;line(r.col,4.6*rig.k,cx-cos(a)*8*rig.k,cy-sin(a)*8*rig.k,cx+cos(a)*8*rig.k,cy+sin(a)*8*rig.k)}
+ }
+ const silkOut=p=>p&&(p.act?.k==='scarf'&&p.act.tip||['leash','whirl'].includes(p.act?.k)||p.tie!==-1)
  function overlays(p,r,s){
   if(p.npc)return
   if(p.guard){
@@ -505,7 +543,7 @@ const BrawlView=(()=>{
   g.fillStyle='#0b0e16b8';g.fillRect(x-1,y-1,w+2,6)
   g.fillStyle=p.hp/p.max<.3?'#ff3b4e':colorOf(p);g.fillRect(x,y,max(0,p.hp/p.max)*w,4)
   if(p.gun&&p.gun.n<900&&p.id<4){const n=p.gun.n;for(let i=0;i<min(n,12);i++)g.fillRect(x+i*4.2,y+9,3,4)}
-  if(p.id<4&&(s.time<150||s.roster.length>2))label(p.id===me?'TY':s.roster[p.id].name,p.x,y-9,15,colorOf(p))
+  if(p.id<4&&(s.time<150&&!s.players.some(o=>o!==p&&!o.dead&&abs(o.x-p.x)<90)||s.roster.length>2))label(p.id===me?'TY':s.roster[p.id].name,p.x,y-9,15,colorOf(p))
  }
 
  // ---- Camera and frame
@@ -519,9 +557,9 @@ const BrawlView=(()=>{
   if(s.ball)pts.push([s.ball.x,s.ball.y])
   if(s.crown)pts.push([s.crown.x,s.crown.y])
   if(!pts.length)pts.push([640,360])
-  const xs=pts.map(p=>max(0,min(1280,p[0]))),ys=pts.map(p=>max(40,min(700,p[1])))
-  const l=min(...xs)-280,r=max(...xs)+280,t=min(...ys)-210,b=max(...ys)+150
-  const map=Arenas.maps[s.map],wide=s.phase==='intro'&&!map.arena,z=wide?min(W/1300,H/740):max(min(W/1300,H/740),min((map.arena?1.42:1.2)*H/720,(W-sideways()*.55)/(r-l),H/(b-t)))
+  const map0=Arenas.maps[s.map],xs=pts.map(p=>max(0,min(1280,p[0]))),ys=pts.map(p=>max(40,min(700,p[1])))
+  const l=min(...xs)-(map0.arena?205:280),r=max(...xs)+(map0.arena?205:280),t=min(...ys)-(map0.arena?170:210),b=max(...ys)+150
+  const map=Arenas.maps[s.map],wide=s.phase==='intro'&&!map.arena,z=wide?min(W/1300,H/740):max(min(W/1300,H/740),min((map.arena?thumb?2.05:1.75:1.2)*H/720,(W-sideways()*.55)/(r-l),H/(b-t)))
   if(s.scene)return closeUp(s)
   let x=wide?640:(l+r)/2,y=wide?355:(t+b)/2
   const hw=W/z/2,hh=H/z/2
@@ -539,7 +577,7 @@ const BrawlView=(()=>{
   const v=s.saga.hunt===1?{...s.saga,on:true}:s.saga,all=s.players.filter(p=>s.roster[p.id]&&!p.dead),at=all.length?all:s.players.slice(0,1)
   if(!at.length)return
   const xs=at.map(p=>p.x),spread=max(...xs)-min(...xs),talk=['talk','menu'].includes(s.phase)
-  const boss=s.players.some(p=>p.boss&&!p.dead),z0=(talk?1.5:boss?1.12:v.on?1.3:thumb?1.16:1.04)*H/720,z=max(W/1500,min(z0,(W-sideways()*.55)/(spread+520)))
+  const boss=s.players.some(p=>p.boss&&!p.dead),z0=(talk?1.5:boss?1.26:v.on?1.6:thumb?1.16:1.04)*H/720,z=max(W/1500,min(z0,(W-sideways()*.55)/(spread+520)))
   let x=(max(...xs)+min(...xs))/2
   if(v.on&&!v.wall){const near=s.players.filter(p=>p.team===1&&!p.dead&&abs(p.x-x)<560).map(p=>p.x);if(near.length)x=x*.68+(max(...near)+min(...near))/2*.32}
   else if(!talk)x+=max(-150,min(150,(at[0].vx||0)*26))+(v.wall?120:0)
@@ -641,6 +679,7 @@ const BrawlView=(()=>{
    const j=s.freeze>1&&(p.stun>5||p.held>=0)&&!calm?(ticks%2?1:-1)*min(5,s.freeze*.55):0
    g.save();g.translate(j,0);shadow(p,s);paintRig(rigFor(p),p,s);g.restore()
   }
+  silk(s)
   paintSpecial(s)
   if(s.saga)SagaView.front(s)
   if((s.saga||painted(map))&&!pair)Life.front(g,s,ticks,calm)

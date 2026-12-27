@@ -21,14 +21,17 @@ const Gear=(()=>{
   katana:[6,11,26,100,1.25,19,6,3,24,9,'gut',6],
   hammer:[15,20,44,100,1.35,32,14,8,38,14,'head',6,'kd'],
   grab:[4,8,24,0,0,0,0,0,0,0,'gut',0],
+  scarf:[7,14,30,0,0,0,0,0,0,0,'gut',0],
+  leash:[1,99,99,0,0,0,0,0,0,0,'gut',0],
+  whirl:[1,99,99,0,0,0,0,0,0,0,'gut',0],
   hold:[1,99,99,0,0,0,0,0,0,0,'gut',0],
   fury:[10,26,54,0,0,0,0,0,0,0,'gut',0]
  }
  // String so far + button = next move. J attack, K heavy, S after a sweep, B after a body blow.
  const strings={J:'jab1',JJ:'jab2',JJJ:'hook',JJK:'spin',JK:'knee',JKJ:'upper',JKK:'axe',SK:'flash',SJ:'body',BJ:'hook',BK:'axe',AJ:'air2'}
- const titles={hook:'Sierpowy',spin:'Obrotówka',knee:'Kolano',upper:'Podbródkowy',axe:'Topór',launch:'Wybicie',sweep:'Podcięcie',flash:'Salto',drop:'Dwie nogi',back:'Obrót z pięścią',slam:'Meteor',body:'Na wątrobę',katana:'Cięcie',hammer:'Młot',grab:'Rzut'}
+ const titles={hook:'Sierpowy',spin:'Obrotówka',knee:'Kolano',upper:'Podbródkowy',axe:'Topór',launch:'Wybicie',sweep:'Podcięcie',flash:'Salto',drop:'Dwie nogi',back:'Obrót z pięścią',slam:'Meteor',body:'Na wątrobę',katana:'Cięcie',hammer:'Młot',grab:'Rzut',leash:'Szarfa',whirl:'Karuzela'}
  // Different families extend a chain, repeating one makes it weaker.
- const family={jab1:'jab',jab2:'jab',air2:'air'}
+ const family={jab1:'jab',jab2:'jab',air2:'air',scarfkick:'scarf'}
  // speed, gravity, radius, life, damage, knock-back
  const shots={
   bullet:[23,0,4,70,13,5],

@@ -29,7 +29,9 @@ const Solo=(()=>{
   {t:'Wybicie',how:'MOCNY',tip:'Lecący rywal nie może się bronić.',ok:e=>mine(e,'launch')},
   {t:'Pościg',how:'MOCNY → UNIK → ATAK',tip:'Po wybiciu Unik sam niesie cię za rywalem.',ok:e=>mine(e,'air','air2')},
   {t:'Meteor',how:'SKOK → MOCNY',tip:'W powietrzu Mocny wbija rywala w ziemię.',ok:e=>mine(e,'slam')},
-  {t:'Rzut',how:'RZUT',tip:'Rzut łapie nawet kogoś, kto się zasłania.',ok:e=>e.t==='grip'&&e.a===0},
+  {t:'Szarfa',how:'SZARFA z daleka',tip:'Odejdź o kilka kroków i stuknij. Rywal przyleci pod twoje pięści.',ok:e=>e.t==='reel'&&e.a===0},
+  {t:'Karuzela',how:'przytrzymaj SZARFA i puść',tip:'Puść, gdy rywal leci w stronę, w którą chcesz go rzucić.',ok:e=>e.t==='fling'&&e.a===0},
+  {t:'Rzut',how:'SZARFA z bliska',tip:'Chwyt łapie nawet kogoś, kto się zasłania.',ok:e=>e.t==='grip'&&e.a===0},
   {t:'Parada',how:'UNIK, gdy zobaczysz !',tip:'Manekin teraz bije. Puść kierunek i naciśnij Unik w chwili ciosu.',ok:e=>e.t==='parry'&&e.a===0,hits:true},
   {t:'Furia',how:'FURIA',tip:'Pasek jest pełny. Odpal ją blisko rywala.',ok:e=>e.t==='scene'&&e.a===0,rage:true}
  ]

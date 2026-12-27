@@ -15,6 +15,7 @@ const SagaUi=(()=>{
   const now=[on,s.phase==='intro',s.talk?.key,s.talk?.i,m?.k,m?.at,m?.poor,m?.items.map(q=>q[0]).join('|')].join()
   if(now!==sig){sig=now;paint(s,on,line,m,coarse)}
   prompt(s,screen,me,coarse)
+  document.querySelector('[data-b=THROW]').classList.toggle('hint',!screen&&s.phase==='fight'&&['silk','whirl','shield'].includes(s.saga.tip)&&s.saga.time<s.saga.tipAt)
  }
  function paint(s,on,line,m,coarse){
   $('scenebox').hidden=!on

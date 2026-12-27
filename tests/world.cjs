@@ -21,7 +21,7 @@ async function paint(browser,url,width,height){
  await c.close()
 }
 server.listen(0,'127.0.0.1',async()=>{
- const browser=await chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME}:{}),url=`http://127.0.0.1:${server.address().port}/brawl.html`
+ const browser=await chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME}:{}),url=`http://127.0.0.1:${server.address().port}/index.html`
  try{await Promise.all([paint(browser,url,844,390),paint(browser,url,390,664)]);assert.deepEqual(errors,[]);console.log('PASS world: 12 places by day and night, upright and sideways')}
  catch(e){console.error(e);process.exitCode=1}finally{await browser.close();server.close()}
 })

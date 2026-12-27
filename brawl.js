@@ -83,7 +83,7 @@ const Brawl=(()=>{
   if(s.kind==='wave')muster(s)
   place(s)
   if(saga(s)){
-   s.wait=170
+   s.wait=s.world.f.prolog?120:130
    if(s.world.x)s.players.forEach((p,i)=>{p.x=s.world.x+i*46})
    rules.begin(s)
   }
@@ -125,7 +125,7 @@ const Brawl=(()=>{
    jumps:0,grabBuf:0,furyBuf:0,dodge:0,coy:0,buf:0,wall:0,ground:-1,ride:-1,fall:0,stun:0,inv:0,haz:0,guard:0,stam:100,dash:0,dashDir:0,dashCd:0,chase:-1,
    act:null,link:0,step:0,want:0,wantKey:0,chain:{n:0,fam:[],ttl:0,to:-1},gun:null,cool:0,grab:0,burn:0,burnBy:-1,cold:0,frozen:0,calm:0,
    by:-1,byAt:-999,revive:st.revive,talk:0,line:0,dead:false,back:0,hen:300,boss:false,run:0,
-   str:'',kd:0,down:0,bounce:0,splat:0,stick:0,zone:'head',held:-1,lock:0,pace:0,rage:0}
+   str:'',kd:0,down:0,bounce:0,splat:0,stick:0,zone:'head',held:-1,lock:0,pace:0,rage:0,silk:0,tie:-1,tied:0,grip:0}
  }
  function outfit(s,p){
   if(s.gift)p.gun={k:s.gift,n:999}
@@ -305,7 +305,8 @@ const Brawl=(()=>{
  }
  function live(s,p){
   const pad=s.pads[p.id]
-  for(const k of ['buf','coy','stun','inv','haz','dashCd','stick','link','want','cool','grab','fall','talk'])if(p[k]>0)p[k]--
+  for(const k of ['buf','coy','stun','inv','haz','dashCd','stick','link','want','cool','grab','fall','talk','silk'])if(p[k]>0)p[k]--
+  if(p.tied&&!--p.tied)p.tie=-1
   p.calm++
   if(p.chain.ttl&&!--p.chain.ttl)p.chain={n:0,fam:[],ttl:0,to:-1}
   ailments(s,p)
@@ -354,7 +355,7 @@ const Brawl=(()=>{
    emit(s,'dash',p.x,chest(p),{a:p.id});return
   }
   if(p.furyBuf){p.furyBuf--;if(fury(s,p))return}
-  if(p.act?.k==='hold'||p.act?.k==='fury')return
+  if(['hold','fury','leash','whirl'].includes(p.act?.k))return
   if(shieldUp(s,p,b,tap,dir))return
   if(p.grabBuf){p.grabBuf--;if((!p.act||p.act.hit)&&!p.grab){p.grabBuf=0;p.act=null;toss(s,p)}}
   walk(s,p,dir,b,tap)
@@ -434,6 +435,7 @@ const Brawl=(()=>{
  function pursue(s,p){
   const o=get(s,p.chase),dx=o?o.x-p.x:0,dy=o?o.y-8-p.y:0,d=hypot(dx,dy)
   if(!o||o.dead||--p.dash<=0||p.dash<11&&d<52){
+   if(o&&p.grip){p.grip=0;p.dash=0;p.chase=-1;return arrive(s,p,o,d)}
    if(o&&d<95){p.vx=o.vx*.5;o.vx*=.5;p.vy=o.vy=-4;p.f=dx>=0?1:-1;o.stun=max(o.stun,24)}
    else p.vy*=.3
    p.chase=-1;p.dash=0;p.jumps=1
@@ -550,6 +552,7 @@ const Brawl=(()=>{
   const near=foes(s,p).some(o=>abs(o.x-p.x)<50&&abs(o.y-p.y)<60)
   if(k==='slam')windUp(s,p)
   else if(k==='drop'){p.vx=p.f*9.5;p.vy=-4;p.ground=-1}
+  else if(k==='scarf')p.act.ang=throwAngle(s,p)
   else if(p.ground>=0&&!near)p.vx+=p.f*(fam(k)==='jab'?2.8:4.2)
   emit(s,'swing',p.x,chest(p),{a:p.id,k})
  }
@@ -589,17 +592,21 @@ const Brawl=(()=>{
   const a=p.act
   if(!a)return
   if(a.k==='hold')return carry(s,p,a)
+  if(a.k==='leash')return leash(s,p,a)
+  if(a.k==='whirl')return whirl(s,p,a)
   if(a.k==='grab'&&snatch(s,p,a))return
   if(p.stun||p.frozen||p.down){p.act=null;p.str='';return}
   a.age++
   const m=gear.moves[a.k]
   if(a.k==='slam')return meteor(s,p,a,m)
+  if(a.k==='scarf')return lash(s,p,a,m)
   if(a.k==='fury')return charge(s,p,a,m)
   if(m[3]&&a.age>=m[0]&&a.age<=m[1])sweep(s,p,a,m)
   if(a.age===m[1]+1)p.link=m[2]-m[1]+10
   if(a.age>=m[2])p.act=null
  }
 
+ const holds=['hold','leash','whirl']
  // ---- Throws: both bodies move as one, and the victim can slip out early.
  function seize(s,p,o,back){
   p.act={k:'hold',age:0,hits:[],hit:false,ang:0,to:o.id,back,x:o.x}
@@ -609,7 +616,7 @@ const Brawl=(()=>{
  }
  function captive(s,p,pad){
   const by=get(s,p.held)
-  if(!by||by.dead||by.act?.k!=='hold'||by.act.to!==p.id){p.held=-1;return}
+  if(!by||by.dead||!holds.includes(by.act?.k)||by.act.to!==p.id){p.held=-1;return}
   if(pad.tap&THROW&&by.act.age<13){
    p.held=-1;by.act=null;p.vx=-by.f*-7;by.vx=-by.f*7;by.stun=p.stun=12
    emit(s,'parry',(p.x+by.x)/2,chest(p),{a:p.id})
@@ -630,6 +637,134 @@ const Brawl=(()=>{
   hurt(s,o,{by:p.id,dmg:24*p.st.melee*p.st.toss,kx:dir*8*p.st.kb,ky:-5,stun:40,kind:'grab',x:p.x,big:1,pierce:true,stop:13,kd:1})
   emit(s,'slam',o.x,p.y,{a:p.id})
  }
+ // ---- The scarf. It catches what the hands cannot reach: a rival, a weapon, a wall.
+ // Tap to pull, push the stick at the rival to fly in, hold to whirl them overhead and let go to throw.
+ const silkLong=330
+ function throwAngle(s,p){
+  const b=s.pads[p.id].b,dir=(b&RIGHT?1:0)-(b&LEFT?1:0)
+  if(s.pads[p.id].a!==null)return p.aim
+  // Up is always up, so a beam or a ledge can be reached on purpose.
+  if(b&UP)return dir?-PI/2+dir*.75:-PI/2+p.f*.12
+  const o=foes(s,p).filter(q=>(q.x-p.x)*p.f>0&&hypot(q.x-p.x,q.y-p.y)<silkLong*p.st.reach+60).sort((q,w)=>abs(q.x-p.x)-abs(w.x-p.x))[0]
+  if(!o)return p.f>0?0:PI
+  // A small lead, so running away in a straight line does not help.
+  return atan2(chest(o)+o.vy*3-chest(p),o.x+clamp(o.vx,-6,6)*6-p.x)
+ }
+ function lash(s,p,a,m){
+  const x=p.x+p.f*14,y=chest(p)
+  if(p.ground<0)p.vy=min(p.vy,1.2)
+  else p.vx*=.8
+  if(a.age<m[0])return
+  a.tip??=[x,y]
+  if(a.age===m[0])emit(s,'lash',x,y,{a:p.id})
+  if(a.back){
+   const dx=x-a.tip[0],dy=y-a.tip[1],d=hypot(dx,dy)
+   if(d<44||a.age>60){p.act=null;p.link=0;return}
+   a.tip=[a.tip[0]+dx/d*40,a.tip[1]+dy/d*40];return
+  }
+  for(let i=0;i<4&&!a.back;i++){
+   a.tip=[a.tip[0]+cos(a.ang)*8.5,a.tip[1]+sin(a.ang)*8.5]
+   if(snare(s,p,a))return
+   if(hypot(a.tip[0]-x,a.tip[1]-y)>silkLong*p.st.reach)a.back=1
+  }
+ }
+ function snare(s,p,a){
+  const [x,y]=a.tip
+  const o=foes(s,p).find(q=>!q.inv&&q.held<0&&!q.down&&!q.npc&&abs(q.x-x)<q.w+13&&y>q.y-q.h-10&&y<q.y+6)
+  if(o)return caught(s,p,o,a)
+  // Two scarves in the air tie a knot and drag both fighters together.
+  const rival=foes(s,p).find(q=>q.act?.k==='scarf'&&q.act.tip&&!q.act.back&&hypot(q.act.tip[0]-x,q.act.tip[1]-y)<34)
+  if(rival){
+   for(const [q,w] of [[p,rival],[rival,p]])Object.assign(q,{act:null,vx:sign(w.x-q.x)*9,vy:-6,ground:-1,stun:16,tie:w.id,tied:12,rage:min(100,q.rage+8)})
+   s.freeze=max(s.freeze,9);emit(s,'knot',x,y,{a:p.id,b:rival.id});return true
+  }
+  const it=!p.gun&&!p.kind&&s.items.find(q=>!q.gone&&q.k!==undefined&&hypot(q.x-x,q.y-10-y)<34)
+  if(it){it.gone=true;if(it.n)p.gun={k:it.k,n:it.n};else arm(s,p,it.k);a.back=1;emit(s,'pick',x,y,{a:p.id,k:it.k});return false}
+  const wall=world.find(q=>q.t!==X&&q.t!==LAVA&&(q.t!==O||sin(a.ang)<-.4)&&inside(q,x,y))
+  if(!wall)return false
+  // In the air or aiming up the scarf becomes a rope.
+  if(p.ground<0||sin(a.ang)<-.4)return haul(s,p,x,y)
+  a.back=1;emit(s,'spark',x,y);return false
+ }
+ function haul(s,p,x,y){
+  const dx=x-p.x,dy=y-chest(p),d=hypot(dx,dy)||1,v=min(19,9+d*.045)
+  Object.assign(p,{act:null,vx:dx/d*v,vy:min(-6,dy/d*v-3.5),ground:-1,jumps:1,coy:0,tie:-2,tied:12,at:[Math.round(x),Math.round(y)]})
+  emit(s,'hook',x,y,{a:p.id});return true
+ }
+ function caught(s,p,o,a){
+  const front=o.guard&&(p.x-o.x)*o.f>=-8
+  if(front&&o.guard<=o.st.parry){
+   // The one who waited takes the scarf in hand and pulls back.
+   o.stam=100;o.guard=0;if(s.roster[o.id])s.roster[o.id].tally.parry++
+   emit(s,'parry',o.x+o.f*20,chest(o),{a:o.id});s.freeze=max(s.freeze,10)
+   p.act=null;reel(s,o,p,3);return true
+  }
+  if(front){o.stam-=16;a.back=1;emit(s,'block',o.x+o.f*20,chest(o),{a:o.id});return true}
+  s.freeze=max(s.freeze,6);p.f=o.x>=p.x?1:-1
+  emit(s,'snag',o.x,chest(o),{a:p.id,b:o.id})
+  // Too heavy to move: the scarf pulls its owner instead.
+  if(o.boss||o.poise>0||o.st.size>1.35){zip(s,p,o);return true}
+  p.act={k:'leash',age:0,hits:[],hit:false,ang:a.ang,to:o.id}
+  if(o.held<0)Object.assign(o,{held:p.id,act:null,guard:0,dash:0,chase:-1,stun:0,vx:0,vy:0,f:-p.f,str:''})
+  return true
+ }
+ const freed=(s,p,a)=>{const o=get(s,a.to);if(o&&!o.dead&&o.held===p.id&&!p.stun)return o;if(o?.held===p.id)o.held=-1;p.act=null;return null}
+ function leash(s,p,a){
+  const o=freed(s,p,a),b=s.pads[p.id].b,dir=(b&RIGHT?1:0)-(b&LEFT?1:0)
+  if(!o)return
+  a.age++;p.vx*=.6;if(p.ground<0)p.vy=0
+  o.vx=o.vy=0
+  if(a.age<5)return
+  if(!(b&THROW)){o.held=-1;p.act=null;return dir===p.f?zip(s,p,o):reel(s,p,o)}
+  if(a.age>=9)p.act={k:'whirl',age:0,hits:[],hit:false,ang:o.x>=p.x?0:PI,to:o.id,x:o.x-p.x,y:o.y-p.y,turns:0,spin:p.f}
+ }
+ // The pull ends right in front of the fists, with just enough stun for one good route.
+ function reel(s,p,o,dmg=5){
+  const t=15,x=p.x+p.f*50
+  chainUp(s,p,o,'scarf')
+  if(hurt(s,o,{by:p.id,dmg:dmg*p.st.melee,kx:0,ky:-4,stun:38,kind:'scarf',x:p.x,pierce:true,stop:4})==='miss')return
+  o.vx=clamp((x-o.x)/t*1.1,-27,27);o.vy=clamp((p.y-6-o.y)/t-gravity(s)*.44*t,-14,10);o.ground=-1;o.f=-p.f;o.zone='gut'
+  Object.assign(p,{tie:o.id,tied:14,cool:0,want:0})
+  emit(s,'reel',o.x,chest(o),{a:p.id})
+ }
+ function zip(s,p,o){
+  Object.assign(p,{act:null,chase:o.id,dash:16,grip:1,guard:0,inv:max(p.inv,10),tie:o.id,tied:16,ground:-1})
+  if(!o.boss&&!(o.poise>0))o.stun=max(o.stun,22)
+  emit(s,'dash',p.x,chest(p),{a:p.id})
+ }
+ function arrive(s,p,o,d){
+  p.tie=-1;p.tied=0
+  if(d>110)return
+  const c=chainUp(s,p,o,'scarf'),side=sign(o.x-p.x)||p.f
+  p.f=side;p.jumps=1
+  hurt(s,o,{by:p.id,dmg:11*p.st.melee*c.power,kx:side*3,ky:-9,stun:36,kind:'scarfkick',melee:true,x:p.x,big:1,chain:p.chain.n,stop:9,zone:'gut'})
+  p.vx=o.vx*.7;p.vy=-7.5;p.act={k:'air2',age:gear.moves.air2[0],hits:[o.id],hit:true,ang:side>0?0:PI}
+ }
+ // Overhead circles seen from the side. Others standing close get hit by the one on the leash.
+ function whirl(s,p,a){
+  const o=freed(s,p,a),b=s.pads[p.id].b,dir=(b&RIGHT?1:0)-(b&LEFT?1:0)
+  if(!o)return
+  a.age++;p.vx=p.vx*.7+dir*.5
+  if(p.ground<0)p.vy=min(p.vy,1)
+  const w=min(.36,.1+a.age*.009),was=a.ang;a.ang+=w*a.spin
+  if(floorTurn(a.ang)!==floorTurn(was)){a.turns++;a.hits=[];emit(s,'whirl',p.x,chest(p)-40,{a:p.id,n:a.turns})}
+  const k=min(1,a.age/12),rx=132*p.st.reach**.5,tx=cos(a.ang)*rx,ty=-78+sin(a.ang)*30,x=o.x,[l,r]=edges(s)
+  o.x=clamp(p.x+a.x+(tx-a.x)*k,l,r);o.y=p.y+a.y+(ty-a.y)*k;o.vx=o.vy=0;o.ground=-1;o.f=sign(o.x-x)||o.f
+  for(const q of foes(s,p)){
+   if(q===o||q.inv||q.held>=0||a.hits.includes(q.id)||abs(q.x-o.x)>44||abs(chest(q)-chest(o))>74)continue
+   a.hits.push(q.id)
+   hurt(s,q,{by:p.id,dmg:13*p.st.melee,kx:(sign(o.x-x)||p.f)*9,ky:-8,stun:36,kind:'whirl',x:o.x,big:1,stop:6,kd:1})
+  }
+  if(b&THROW&&a.age<74||a.age<10)return
+  // Let go while they fly the way you want and the throw is a clean one.
+  const go=dir||sign(o.x-x)||p.f,fit=clamp((o.x-x)*go/(rx*w),0,1),clean=fit>.72
+  o.held=-1;p.act=null;p.f=go;p.stun=6;p.silk=60
+  const n=min(3,a.turns)
+  hurt(s,o,{by:p.id,dmg:(12+n*4+(clean?8:0))*p.st.melee*p.st.toss,kx:go*(9+n*1.5+(clean?6:0))*p.st.kb,ky:-5,stun:46,kind:'whirl',x:p.x,big:1,pierce:true,stop:clean?15:9,kd:1})
+  if(s.roster[p.id])s.roster[p.id].tally.throws++
+  emit(s,'fling',o.x,chest(o),{a:p.id,n:clean?1:0,d:go})
+ }
+ const floorTurn=v=>Math.floor(v/(2*PI))
  const edges=s=>saga(s)?[s.saga.l+20,s.saga.r-20]:arenas.maps[s.map].arena?[136,1144]:[-200,1480]
 
  // ---- Knock-down, floor bounce, wall splat
@@ -1032,7 +1167,10 @@ const Brawl=(()=>{
    if(s.roster[p.id])s.roster[p.id].tally.throws++
    return
   }
-  if(p.grab||p.act)return
+  if(p.act)return
+  // Close by the hands do the work, from afar the scarf does.
+  if(!foes(s,p).some(o=>o.held<0&&abs(o.x-p.x)<104&&abs(o.y-p.y)<62)){if(!p.silk){p.silk=52;begin(s,p,'scarf')}return}
+  if(p.grab)return
   p.grab=26
   begin(s,p,'grab')
  }

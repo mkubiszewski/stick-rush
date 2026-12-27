@@ -15,17 +15,17 @@ async function school(browser,url){
  // A small window: without a graphics card a big one drops frames and the key rhythm with them.
  const p=await open(browser,url+'?szkola',null,{width:640,height:360}),tap=async(k,n=0)=>{await p.keyboard.press(k);if(n)await till(p,n)}
  await p.waitForFunction(()=>s?.phase==='fight')
- const near=gap=>p.evaluate(gap=>{const [a,b]=s.players;for(const q of [a,b])Object.assign(q,{stun:0,down:0,act:null,inv:0,vx:0,vy:0,y:599,hp:q.max,str:'',held:-1,kd:0,grab:0});a.x=500;b.x=500+gap;a.f=1;b.f=-1},gap)
+ const near=gap=>p.evaluate(gap=>{const [a,b]=s.players;for(const q of [a,b])Object.assign(q,{stun:0,down:0,act:null,inv:0,vx:0,vy:0,y:599,hp:q.max,str:'',held:-1,kd:0,grab:0,silk:0});a.x=500;b.x=500+gap;a.f=1;b.f=-1},gap)
  const steps=[
   async()=>{await tap('KeyJ')},async()=>{await tap('KeyJ',12);await tap('KeyJ',12);await tap('KeyJ')},async()=>{await tap('KeyJ',12);await tap('KeyJ',12);await tap('KeyK')},
   async()=>{await tap('KeyK')},async()=>{await tap('KeyK',26);await tap('KeyL',12);await tap('KeyJ',8);await tap('KeyJ')},async()=>{await tap('Space',12);await tap('KeyK')},
-  async()=>{await tap('KeyE')},
+  async()=>{await tap('KeyE')},async()=>{await p.keyboard.down('KeyE');await till(p,52);await p.keyboard.up('KeyE')},async()=>{await tap('KeyE')},
   async()=>{await p.waitForFunction(()=>s.players[1].warn>0);await p.waitForFunction(()=>s.players[1].act?.k==='launch'&&s.players[1].act.age>=1&&s.players[1].act.age<7);await tap('KeyL')},async()=>{await tap('KeyU')}
  ]
  for(let i=0;i<steps.length;i++){
   let ok=false
-  for(let n=0;n<6&&!ok;n++){await near(i===5?20:52);await steps[i]();ok=await p.waitForFunction(i=>Solo.at()>i||Solo.passed()||Solo.at()<0,i,{timeout:2600}).then(()=>true,()=>false)}
-  assert.ok(ok,'lesson '+(i+1));if(i<8)await p.waitForFunction(i=>Solo.at()>i,i)
+  for(let n=0;n<6&&!ok;n++){await near(i===5?20:i===6||i===7?190:52);await steps[i]();ok=await p.waitForFunction(i=>Solo.at()>i||Solo.passed()||Solo.at()<0,i,{timeout:2600}).then(()=>true,()=>false)}
+  assert.ok(ok,'lesson '+(i+1));if(i<10)await p.waitForFunction(i=>Solo.at()>i,i)
  }
  await p.waitForSelector('#home:not([hidden])');assert.equal(await p.evaluate(()=>store.get('school',0)),1);await p.context().close()
 }
@@ -56,8 +56,8 @@ async function saves(browser,url){
  const p=await open(browser,url+'?swiat',`localStorage['brawl.world']='{{'`);assert.equal(await p.textContent('#solo'),'Zacznij historię');await p.click('#solo');await p.waitForFunction(()=>s?.saga);await p.context().close()
 }
 server.listen(0,'127.0.0.1',async()=>{
- const url='http://127.0.0.1:'+server.address().port+'/brawl.html',browser=await chromium.launch()
- try{await Promise.all([school(browser,url),tour(browser,url),saves(browser,url)]);assert.deepEqual(errors,[]);console.log('Solo OK · 9 lekcji, turniej, ustawienia, uszkodzony zapis')}
+ const url='http://127.0.0.1:'+server.address().port+'/index.html',browser=await chromium.launch()
+ try{const parts={school,tour,saves},pick=process.argv[2];await Promise.all(Object.keys(parts).filter(k=>!pick||k===pick).map(k=>parts[k](browser,url)));assert.deepEqual(errors,[]);console.log('Solo OK · 11 lekcji, turniej, ustawienia, uszkodzony zapis')}
  catch(e){console.error(e,errors);process.exitCode=1}
  await browser.close();server.close()
 })

@@ -92,7 +92,8 @@ const Pads=(()=>{
   if(y>.6||on(13))b|=DOWN
   if(on(0))b|=JUMP
   if(on(2)||on(7))b|=HIT
-  if(on(3)||on(5))b|=HEAVY
+  if(on(3))b|=HEAVY
+  if(on(5))b|=THROW
   if(on(1)||on(6))b|=GUARD
   if(on(4))b|=FURY
   if(on(11)||on(10))b|=THROW
