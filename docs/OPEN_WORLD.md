@@ -1,0 +1,16 @@
+# Otwarty świat
+
+Bez spoilerów. Treść scen jest tylko w `saga-story.js`.
+
+| Plik | Rola |
+|---|---|
+| `saga-story.js` | Kwestie, wybory, cele, dziennik. Obok kwestii stoją polecenia (`set`, `coins`, `ask`, `go`, `end` i inne) |
+| `saga-data.js` | Przeciwnicy, bossowie, dziewięć miejsc, przejścia, postacie, strefy walk |
+| `saga.js` | Zasady: podróże, rozmowy, sklep, poziomy, fale, zachowanie wrogów, ciosy specjalne, pułapki. Podłącza się przez `Brawl.plug` |
+| `saga-view.js`, `saga-music.js`, `saga-ui.js` | Obraz, muzyka na żywo, dialogi, mapa i dziennik |
+
+`s.world` to zapis (miejsce, flagi, monety, poziom, latarnie, pora dnia), a `s.saga` żyje tylko do wyjścia z miejsca. Zwykły JSON, więc ten sam stan trafia do gościa i do `localStorage`. Gość przewiduje tylko ruch, o podróżach i rozmowach decyduje gospodarz.
+
+**Trudność:** każda porażka w tej samej walce lekko osłabia wrogów, do sześciu razy. Żaden boss nie blokuje robota testowego na poziomie łatwym.
+
+**Nowe miejsce:** wpis w `chapters`, przejście w obie strony, punkt w `spots` w `saga-ui.js`, tło w `far` i `near`. `tests/saga.cjs` sprawdza, czy drogi i sceny istnieją.

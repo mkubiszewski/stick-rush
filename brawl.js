@@ -9,7 +9,9 @@ const Brawl=(()=>{
  const {hypot,min,max,abs,sin,cos,sign,atan2,ceil,PI}=Math
  const clamp=(v,a,b)=>max(a,min(b,v))
  const turn=(a,b)=>atan2(sin(b-a),cos(b-a))
- let world=[]
+ let world=[],rules=null
+ const wide=s=>arenas.maps[s.map].w||1280
+ const saga=s=>s.mode==='saga'
 
  function rnd(s){
   s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0
@@ -24,24 +26,27 @@ const Brawl=(()=>{
  const twist=(s,name)=>s.twist===name
 
  // ---- Match flow
- function create({roster,mode='mix',goal=5,seed=1}){
+ function create({roster,mode='mix',goal=5,seed=1,world=null,grade='normal'}){
   const s={v:1,seed:seed>>>0,tick:0,phase:'intro',wait:0,mode,goal,round:0,wave:0,map:-1,last:[],kind:'ko',special:'',twist:'',gift:'',
    time:0,blocks:[],players:[],pads:{},shots:[],items:[],fx:[],serial:0,freeze:0,flood:0,drop:0,ball:null,crown:null,bomb:null,
-   picks:[],won:[],reserve:0,next:10,ready:[],walls:[2,2],scene:null,shift:null,stay:0,
-   roster:roster.map((r,id)=>({id,name:r.name,bot:!!r.bot,level:r.level??1,wins:0,cards:[],rage:0,
+   picks:[],won:[],reserve:0,next:10,ready:[],walls:[2,2],scene:null,shift:null,stay:0,grade,world:null,saga:null,talk:null,menu:null,ending:'',
+   roster:roster.map((r,id)=>({id,name:r.name,bot:!!r.bot,level:r.level??1,wins:0,cards:[...r.cards||[]],rage:0,
     tally:{dmg:0,kills:0,falls:0,parry:0,combo:0,throws:0,shots:0,goals:0}}))}
   for(const r of s.roster)s.pads[r.id]={b:0,tap:0,a:null}
+  if(saga(s)){s.world=world?JSON.parse(JSON.stringify(world)):rules.fresh()}
   nextRound(s)
   return s
  }
  function pickKind(s){
   if(s.mode==='coop')return 'wave'
+  if(saga(s))return 'saga'
   if(s.mode!=='mix'||s.round%3)return 'ko'
   const list=['bomb','crown',...(s.roster.length%2?[]:['ball'])].filter(k=>k!==s.special)
   return s.special=choose(s,list)
  }
  function pickMap(s){
   if(s.kind==='ball')return arenas.pitch
+  if(saga(s))return rules.map(s)
   // Three rounds in one place, so there is time to learn it.
   if(s.stay>0&&s.last.length){s.stay--;return s.last.at(-1)}
   s.stay=s.mode==='coop'?1:2
@@ -74,22 +79,39 @@ const Brawl=(()=>{
   if(s.kind==='bomb')s.bomb={owner:choose(s,s.players).id,fuse:840,lock:0}
   if(s.kind==='wave')muster(s)
   place(s)
+  if(saga(s)){
+   s.wait=170
+   if(s.world.x)s.players.forEach((p,i)=>{p.x=s.world.x+i*46})
+   rules.begin(s)
+  }
  }
- function team(s,i){return s.kind==='wave'?0:s.kind==='ball'?i%2:i}
+ function offer(s){
+  s.picks=s.roster.map(r=>({id:r.id,offer:deal(s,r),at:1,done:-1,age:0}))
+  s.phase='cards';s.wait=1800
+  for(const id in s.pads)s.pads[id].tap=0
+ }
+ function team(s,i){return s.kind==='wave'||saga(s)?0:s.kind==='ball'?i%2:i}
  function statsOf(s,r){
-  return gear.stats(r.cards,s.kind==='wave'?[]:s.roster.filter(o=>o.id!==r.id).flatMap(o=>o.cards))
+  const st=gear.stats(r.cards,s.kind==='wave'||saga(s)?[]:s.roster.filter(o=>o.id!==r.id).flatMap(o=>o.cards))
+  if(saga(s))st.hp+=s.world.hp
+  return st
  }
  // Snapshot for the network: short numbers, and nothing the guest can derive itself.
  function pack(s){
-  const slim={...s,players:s.players.map(p=>s.roster[p.id]?{...p,st:0}:p)}
+  const slim={...s,players:s.players.map(p=>({...thin(p,person(-1,-1,0,0,gear.base())),st:s.roster[p.id]?0:thin(p.st,gear.base())}))}
   return JSON.stringify(slim,(k,v)=>typeof v==='number'&&!Number.isInteger(v)?Math.round(v*1000)/1000:v)
  }
+ // A body is mostly defaults, so only what differs from a fresh one travels.
+ const thin=(o,base)=>Object.fromEntries(Object.entries(o).filter(([k,v])=>v!==base[k]&&(typeof v!=='object'||JSON.stringify(v)!==JSON.stringify(base[k]))))
  function unpack(s){
-  for(const p of s.players)if(!p.st)p.st=statsOf(s,s.roster[p.id])
+  s.players=s.players.map(p=>{
+   const st=p.st?{...gear.base(),...p.st}:statsOf(s,s.roster[p.id])
+   return {...person(p.id,0,0,0,st),hp:gear.base().hp,max:gear.base().hp,w:13*gear.base().size,h:66*gear.base().size,revive:gear.base().revive,...p,st}
+  })
   return s
  }
  function body(s,r,i){
-  const spots=arenas.maps[s.map].spawn,[x,y]=spots[(i+(s.kind==='ball'||arenas.maps[s.map].arena?0:s.round))%spots.length]
+  const spots=arenas.maps[s.map].spawn,[x,y]=spots[(i+(s.kind==='ball'||arenas.maps[s.map].arena||saga(s)?0:s.round))%spots.length]
   const p=person(r.id,team(s,i),x,y,statsOf(s,r))
   p.f=x<640?1:-1;p.rage=r.rage
   outfit(s,p)
@@ -140,9 +162,11 @@ const Brawl=(()=>{
    if(!now)continue
    pad.tap|=now.b&~pad.b;pad.b=now.b;pad.a=now.a??null
   }
-  if(s.phase==='intro'){
+  if(['talk','lost','menu'].includes(s.phase)){place(s);rules.phase(s)}
+  else if(s.phase==='intro'){
    place(s)
-   if(--s.wait<=0){s.phase='fight';for(const id in s.pads)s.pads[id].tap=0;emit(s,'go',640,300)}
+   if(saga(s)&&s.wait<120&&s.roster.some(r=>s.pads[r.id].tap&(HIT|JUMP|HEAVY)))s.wait=1
+   if(--s.wait<=0){s.phase='fight';for(const id in s.pads)s.pads[id].tap=0;if(saga(s))rules.open(s);else emit(s,'go',640,300)}
   }else if(s.phase==='fight')fight(s)
   else if(s.phase==='shift')crossing(s)
   else if(s.phase==='outro')outro(s)
@@ -159,7 +183,7 @@ const Brawl=(()=>{
   if(s.mode==='coop'){
    if(!s.won.length)return finale(s)
   }else if(s.won.some(id=>s.roster[id].wins>=s.goal))return finale(s)
-  const pickers=s.roster.filter(r=>s.mode==='coop'||s.won.length&&!s.won.includes(r.id))
+  const pickers=s.roster.filter(r=>s.mode==='coop'||saga(s)||s.won.length&&!s.won.includes(r.id))
   s.picks=pickers.map(r=>({id:r.id,offer:deal(s,r),at:1,done:-1,age:0}))
   s.phase='cards';s.wait=s.picks.length?900:20
   for(const id in s.pads)s.pads[id].tap=0
@@ -167,7 +191,7 @@ const Brawl=(()=>{
  function finale(s){s.phase='end';s.wait=90;s.ready=[]}
  function deal(s,r){
   const single=['Lotnia','Klątwa mydła']
-  const free=gear.cards.map((_,i)=>i).filter(i=>!(single.includes(gear.cards[i].name)&&r.cards.includes(i))&&!(s.mode==='coop'&&gear.cards[i].curse))
+  const free=gear.cards.map((_,i)=>i).filter(i=>!(single.includes(gear.cards[i].name)&&r.cards.includes(i))&&!(s.mode==='coop'&&gear.cards[i].curse)&&!(saga(s)&&rules.bad.includes(gear.cards[i].name)))
   return [0,1,2].map(()=>free.splice(rnd(s)*free.length|0,1)[0])
  }
  function draft(s){
@@ -182,7 +206,7 @@ const Brawl=(()=>{
    pad.tap=0
   }
   if(s.picks.every(q=>q.done>=0)&&s.wait>32)s.wait=32
-  if(s.wait<=0)nextRound(s)
+  if(s.wait<=0){if(saga(s))rules.resume(s);else nextRound(s)}
  }
  function card(s,id,n){
   const q=s.phase==='cards'&&s.picks.find(k=>k.id===id)
@@ -259,6 +283,7 @@ const Brawl=(()=>{
   if(s.scene)return cinema(s)
   s.time++
   place(s);regrow(s)
+  if(saga(s)){const at=s.map;rules.before(s);if(s.phase!=='fight'||s.map!==at)return}
   for(const p of s.players)if(!p.dead)live(s,p)
   crowd(s)
   for(const p of [...s.players])if(!p.dead)strike(s,p)
@@ -267,6 +292,7 @@ const Brawl=(()=>{
   if(s.crown)king(s)
   if(s.bomb)ticking(s)
   if(s.mode==='lab')practice(s)
+  if(saga(s))return rules.after(s)
   if(s.phase==='fight'){supply(s);judge(s)}
  }
  function live(s,p){
@@ -476,7 +502,7 @@ const Brawl=(()=>{
   p.vy=0;p.ground=p.ride=q.i
  }
  function danger(s,p){
-  if(p.y>850||p.x<-260||p.x>1540)return tripOut(s,p)
+  if(p.y>850||p.x<-260||p.x>wide(s)+260)return tripOut(s,p)
   const acid=world.find(q=>(q.t===X||q.t===LAVA)&&touching(q,p.x,p.y,p.w,p.h))
   if(acid)scorch(s,p,acid.t===X?'spike':'lava',0)
   else if(p.y>lava(s))scorch(s,p,'lava',0)
@@ -495,7 +521,7 @@ const Brawl=(()=>{
  }
  function crowd(s){
   for(const p of s.players)for(const o of s.players){
-   if(p.id>=o.id||p.dead||o.dead||p.dash||o.dash||p.held>=0||o.held>=0||p.stun||o.stun)continue
+   if(p.id>=o.id||p.dead||o.dead||p.dash||o.dash||p.held>=0||o.held>=0||p.stun||o.stun||saga(s)&&p.team===o.team&&!p.team)continue
    const gap=o.x-p.x,room=(p.w+o.w)*.95
    if(abs(gap)<room&&p.y>o.y-o.h&&o.y>p.y-p.h){
     const push=(room-abs(gap))*.12*(gap<0?-1:1)
@@ -591,7 +617,7 @@ const Brawl=(()=>{
   hurt(s,o,{by:p.id,dmg:24*p.st.melee,kx:dir*8*p.st.kb,ky:-5,stun:40,kind:'grab',x:p.x,big:1,pierce:true,stop:13,kd:1})
   emit(s,'slam',o.x,p.y,{a:p.id})
  }
- const edges=s=>arenas.maps[s.map].arena?[136,1144]:[-200,1480]
+ const edges=s=>saga(s)?[s.saga.l+20,s.saga.r-20]:arenas.maps[s.map].arena?[136,1144]:[-200,1480]
 
  // ---- Knock-down, floor bounce, wall splat
  function tumble(s,p){
@@ -653,12 +679,14 @@ const Brawl=(()=>{
  }
  // Falling off costs health, not the round.
  function tripOut(s,p){
-  if(s.phase!=='fight'||p.team===1&&s.kind==='wave')return perish(s,p,'void')
+  if(p.boss&&saga(s)){const l=s.saga;Object.assign(p,{x:(l.l+l.r)/2,y:200,vx:0,vy:0,stun:0});return}
+  if(p.kind&&!p.team){Object.assign(p,{x:s.players[0].x,y:s.players[0].y-200,vx:0,vy:0});return}
+  if(s.phase!=='fight'||p.team===1&&(s.kind==='wave'||saga(s)))return perish(s,p,'void')
   p.hp-=p.max*.16;p.calm=0
   if(p.hp<=0)return perish(s,p,'void')
   if(s.roster[p.id])s.roster[p.id].tally.falls++
   const spots=arenas.maps[s.map].spawn.filter(q=>q[1]<lava(s))
-  const [x,y]=(spots.length?spots:arenas.maps[s.map].spawn).slice().sort((a,b)=>abs(a[0]-p.x)-abs(b[0]-p.x))[0]
+  const [x,y]=p.safe||(spots.length?spots:arenas.maps[s.map].spawn).slice().sort((a,b)=>abs(a[0]-p.x)-abs(b[0]-p.x))[0]
   Object.assign(p,{x,y:y-150,vx:0,vy:0,stun:0,kd:0,down:0,act:null,inv:80,jumps:1,burn:0,dash:0,chase:-1})
   emit(s,'back',x,y-150,{a:p.id})
  }
@@ -805,6 +833,8 @@ const Brawl=(()=>{
   const by=get(s,h.by)
   if(o.guard&&!h.pierce&&(h.x-o.x)*o.f>=-8)return shield(s,o,h,by)
   const dmg=h.dmg*(twist(s,'glass')?3:1)*(s.kind==='bomb'?.3:1)
+  if(saga(s))rules.wound(s,o,dmg)
+  if(o.poise>0&&!o.broken&&!soak(s,o,h,by,dmg))return 'hit'
   const force=(1+(1-max(0,o.hp)/o.max)*.65)*(twist(s,'pinball')?2:1)/(o.st.size*(o.boss?1.35:1))
   if(o.held>=0){const q=get(s,o.held);if(q)q.act=null;o.held=-1}
   if(h.zone)o.zone=h.zone
@@ -813,7 +843,7 @@ const Brawl=(()=>{
   if(h.ky<-1)o.ground=-1
   if(h.kd)o.kd=1
   if(h.stun>=8){o.stick=0;o.bounce=h.bounce||0;o.str=''}
-  const stun=(h.stun||0)*(o.boss?.45:1)
+  const stun=(h.stun||0)*(o.boss&&!o.broken?.45:1)
   o.stun=max(o.stun,Math.round(stun))
   if(stun>=8){o.act=null;o.guard=0;o.dash=0;o.chase=-1;o.chain={n:0,fam:[],ttl:0,to:-1};o.frozen=h.melee?0:o.frozen}
   o.hp-=dmg;o.calm=0
@@ -821,12 +851,27 @@ const Brawl=(()=>{
   credit(s,o,by,dmg)
   if(h.melee&&o.st.thorn&&by&&s.phase==='fight'){by.hp=max(1,by.hp-o.st.thorn);emit(s,'thorn',by.x,chest(by),{a:by.id})}
   emit(s,'hit',o.x,chest(o),{a:o.id,b:h.by,n:Math.round(dmg),k:h.kind,big:h.big?1:0,c:h.chain||0,d:sign(h.kx||1),w:h.stop>=12?3:h.stop>=8||h.big?2:1})
-  const stop=(h.stop||(h.big?4:0))*(s.kind==='wave'||s.players.length>3?.5:1)
+  const stop=(h.stop||(h.big?4:0))*(s.kind==='wave'||s.players.length>3&&!saga(s)?.5:1)
   s.freeze=max(s.freeze,stop|0)
   passBomb(s,by,o)
   if(s.crown?.owner===o.id&&stun>=18)loseCrown(s,o)
   if(o.hp<=0)perish(s,o,h.kind)
   return 'hit'
+ }
+ // Armour: big foes shrug blows off until it cracks, then they fly like everyone else.
+ function soak(s,o,h,by,dmg){
+  o.poise-=dmg*(h.melee?1:.6)+(h.kind==='finish'?20:0)
+  if(o.poise<=0){shatter(s,o);return true}
+  o.hp-=dmg;o.calm=0;credit(s,o,by,dmg)
+  emit(s,'hit',o.x,chest(o),{a:o.id,b:h.by,n:Math.round(dmg),k:h.kind,big:0,c:h.chain||0,d:sign(h.kx||1),w:h.stop>=8?2:1,arm:1})
+  s.freeze=max(s.freeze,min(8,h.stop||3))
+  if(o.hp<=0)perish(s,o,h.kind)
+  return false
+ }
+ function shatter(s,o){
+  o.poise=0;o.broken=o.boss?210:120;o.act=null;o.warn=0;o.hide=0;o.inv=0;o.stun=max(o.stun,60);o.zone='gut'
+  s.freeze=max(s.freeze,16)
+  emit(s,'break',o.x,chest(o),{a:o.id})
  }
  function credit(s,o,by,dmg){
   if(!by||by===o)return
@@ -874,11 +919,11 @@ const Brawl=(()=>{
   const live=s.phase==='fight'
   if(live&&s.roster[by])s.roster[by].tally.kills++
   if(live&&s.roster[p.id]&&['void','spike','lava','saw'].includes(kind))s.roster[p.id].tally.falls++
-  emit(s,'ko',clamp(p.x,20,1260),min(700,chest(p)),{a:p.id,b:by,k:kind,vx:Math.round(p.vx),vy:Math.round(p.vy)})
+  emit(s,'ko',clamp(p.x,20,wide(s)-20),min(700,chest(p)),{a:p.id,b:by,k:kind,vx:Math.round(p.vx),vy:Math.round(p.vy)})
   disarm(s,p)
   if(s.crown?.owner===p.id)loseCrown(s,p)
   if(!live)return
-  s.freeze=max(s.freeze,16)
+  s.freeze=max(s.freeze,saga(s)&&p.kind&&!p.boss?9:p.boss&&saga(s)?30:16)
   if(s.kind==='ball'||s.kind==='crown'||s.mode==='lab')p.back=60
   if(p.st.bang)boom(s,p.x,chest(p),130,42,16,p.id)
  }
@@ -908,7 +953,7 @@ const Brawl=(()=>{
   if(--p.gun.n<=0){emit(s,'empty',p.x,chest(p),{k:p.gun.k});p.gun=null}
  }
  function disarm(s,p){
-  if(!p.gun||s.gift)return
+  if(!p.gun||s.gift||p.kind)return
   s.items.push({x:p.x,y:chest(p),vx:-p.f*3,vy:-7,k:p.gun.k,n:p.gun.n,age:0,wait:24})
   p.gun=null
  }
@@ -944,7 +989,7 @@ const Brawl=(()=>{
   p.grab=40
   begin(s,p,'grab')
   const o=foes(s,p).find(q=>!q.inv&&q.held<0&&!q.down&&(q.x-p.x)*p.f>-14&&abs(q.x-p.x)<64*p.st.reach&&abs(q.y-p.y)<52)
-  if(!o||o.boss)return
+  if(!o||o.boss||o.poise>0)return
   if(s.roster[p.id])s.roster[p.id].tally.throws++
   seize(s,p,o,!!(s.pads[p.id].b&(p.f>0?LEFT:RIGHT)))
  }
@@ -964,7 +1009,7 @@ const Brawl=(()=>{
   const d=gear.shots[q.k]
   q.age++
   if(q.k==='hole'&&q.open)return suck(s,q)
-  if(q.age>q.life||q.y>900||abs(q.x-640)>1100)return expire(s,q)
+  if(q.age>q.life||q.y>900||q.x<-460||q.x>wide(s)+460)return expire(s,q)
   if(q.k==='rocket')speedUp(q,1.035,20)
   if(q.k==='flame'){q.vx*=.95;q.vy*=.95}
   if(q.k==='boomer')comeBack(s,q)
@@ -1112,7 +1157,7 @@ const Brawl=(()=>{
   s.items=s.items.filter(it=>!it.gone&&it.y<900&&it.y<lava(s)+30&&it.age<1500)
  }
  function grabItem(s,it){
-  const p=s.players.find(o=>!o.dead&&!o.gun&&!o.stun&&!o.frozen&&abs(o.x-it.x)<36&&it.y>o.y-o.h-16&&it.y<o.y+14)
+  const p=s.players.find(o=>!o.dead&&!o.gun&&!o.kind&&!o.stun&&!o.frozen&&abs(o.x-it.x)<36&&it.y>o.y-o.h-16&&it.y<o.y+14)
   if(!p)return
   it.gone=true
   if(it.n)p.gun={k:it.k,n:it.n}
@@ -1255,6 +1300,7 @@ const Brawl=(()=>{
   if(alive.length===bots.length)win(s,[])
   else if(!bots.length&&s.reserve<=0)win(s,alive.map(p=>p.id))
  }
- return {bits,limit,create,step,pack,unpack,card,again,solids,saws,lava,chest,get,deal}
+ function plug(make){rules=make({offer,statsOf,finale,blocksOf:s=>arenas.maps[s.map].solids.map(q=>q[4]===B?28:q[4]===C?38:1),rnd,emit,person,body,begin,shoot,hurt,perish,win,shatter,boom,kindAt:i=>world.find(q=>q.i===i)?.t})}
+ return {plug,bits,limit,create,step,pack,unpack,card,again,solids,saws,lava,chest,get,deal}
 })()
 if(typeof module!=='undefined')module.exports=Brawl

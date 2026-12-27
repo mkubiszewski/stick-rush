@@ -44,4 +44,4 @@ Uwagi: za szybko, mapy za trudne, za łatwo spaść, ciosy bez ciężaru, za kr�
 
 Gospodarz rozstrzyga wynik. Gość odtwarza lokalnie swoje niepotwierdzone wejścia na ostatnim stanie gospodarza.
 
-**Bramka:** `node tests/brawl.cjs` (reguły i setki rund botów), `node tests/brawl-web.cjs` (przeglądarka, dwa klienty). Kampania i klasyczny pojedynek pozostają bez zmian.
+**Bramka:** `node tests/brawl.cjs` (reguły i setki rund botów), `node tests/brawl-web.cjs` (przeglądarka, dwa klienty). Klasyczny pojedynek pozostaje bez zmian. [Otwarty świat](OPEN_WORLD.md) działa na tej samej symulacji.

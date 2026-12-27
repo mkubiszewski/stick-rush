@@ -125,7 +125,7 @@ nav button[aria-pressed=false]::after{content:'';position:absolute;left:8px;top:
 #fightCard small{letter-spacing:2px;color:#ffad83}
 @media(max-height:370px){#menu:has(#fightEntry:not([hidden])) button{padding-block:5px;margin-top:3px}}
 </style>
-<canvas id=c></canvas><section id=menu><h1 id=logo>STICK<span>RUSH</span></h1><div id=info hidden></div><button id=go>KAMPANIA ▶</button><button id=versus style="background:#163b49">ROZRÓBA · PvP</button><button id=fightEntry>FIGHT NIGHT ▶</button><button id=legacy>POJEDYNEK</button><button id=daily>PRÓBA DNIA</button><button id=labEntry>ARENA TESTOWA</button><button id=help>STEROWANIE</button><button id=quit hidden>MENU</button><button id=redMode hidden>KREW</button></section>
+<canvas id=c></canvas><section id=menu><h1 id=logo>STICK<span>RUSH</span></h1><div id=info hidden></div><button id=go>OTWARTY ŚWIAT ▶</button><button id=versus style="background:#163b49">ROZRÓBA · PvP</button><button id=fightEntry>FIGHT NIGHT ▶</button><button id=legacy>POJEDYNEK</button><button id=daily>PRÓBA DNIA</button><button id=labEntry>ARENA TESTOWA</button><button id=help>STEROWANIE</button><button id=quit hidden>MENU</button><button id=redMode hidden>KREW</button></section>
 <section id=story hidden aria-live=polite><article id=book>
 <div id=folio></div><h2 id=chapter></h2><p id=passage></p><blockquote id=verse></blockquote>
 <div id=skills hidden></div><div id=paths><button id=pathA></button><button id=pathB></button></div><button hidden id=shareDay>WYŚLIJ WYZWANIE</button><div id=vowBar></div>
@@ -263,11 +263,11 @@ $('blink').classList.remove('parry');$('hold').classList.remove('offer')
 labEntry.hidden=m!=='menu'
 $('versus').hidden=$('fightEntry').hidden=m!=='menu'
 if(lab)return labScreen(m)
-mode=m;$('redMode').hidden=m!=='pause';resetDrive();$('extra').hidden=duel||!!storm||m!=='play';$('legacy').hidden=!['menu','win','lost'].includes(m);$('legacy').textContent=m!=='menu'&&duel?'KAMPANIA':'POJEDYNEK';controls();if(m==="play")audio();menu.hidden=m==='play';pause.hidden=m!=='play';pad.hidden=!touch||m!=='play';info.hidden=m==='menu';help.hidden=m==='help';keys={};queue=[];resetStick()
+mode=m;$('redMode').hidden=m!=='pause';resetDrive();$('extra').hidden=duel||!!storm||m!=='play';$('legacy').hidden=!['menu','win','lost'].includes(m)||m!=='menu'&&duel&&!classic;$('legacy').textContent=m!=='menu'&&duel?'KAMPANIA':'POJEDYNEK';controls();if(m==="play")audio();menu.hidden=m==='play';pause.hidden=m!=='play';pad.hidden=!touch||m!=='play';info.hidden=m==='menu';help.hidden=m==='help';keys={};queue=[];resetStick()
 if(m==='play')measureHud()
 logo.innerHTML=({menu:'STICK<span>RUSH</span>',pause:'PAUZA',help:'RUCHY',win:'WYGRANA',lost:'K.O.'})[m]||''
 logo.style.fontSize=m==='menu'?'':'min(12vw,18vh)'
-go.textContent=m==='menu'?'KAMPANIA ▶':m==='pause'?'WRÓĆ ▶':m==='help'?'OK':m==='lost'&&!duel?'SPRÓBUJ ZNOWU':'REWANŻ ▶'
+go.textContent=m==='menu'?(classic?'KAMPANIA ▶':'OTWARTY ŚWIAT ▶'):m==='pause'?'WRÓĆ ▶':m==='help'?'OK':m==='lost'&&!duel?'SPRÓBUJ ZNOWU':'REWANŻ ▶'
 info.textContent=m==='help'?'Atak (J) • stuknij, przytrzymaj i puść dla odrzutu.\nK wybija → J ściga → K kończy Meteorem.\nPo kolanie trzymaj kierunek do rywala + K → Taran.\nPrzesuń palec z przycisku ATAK\n↑ Wybij (R)     ↔ Wir ognia (I)\n↓ Podcięcie lub Meteor w locie (S)\nZłoty » → Błysk (L). Poczekaj, by ocalić.\nChwyt (H) rozbraja. Atak (J) kontruje.\nRuch A D • Skok W • ULT U → 3 finisze\nJ Cięcie   K Meteor   L Taran\nStuknij wroga, by wybrać cel.\nE podnosi broń. Trzymaj H, wskaż kierunek\ni puść. Rzuć w skrzynię, szkło lub odbojnik.\nPrzy ścianie lub przeszkodzie → kierunek + Błysk,\npotem Atak, by kopnąć. Bossa najpierw ogłusz.':m==='pause'?(duel?'POJEDYNEK':(road===44?'ODBICIE':places[chapter()].toUpperCase()))+'     •     '+score+' PKT':'WYNIK  '+score+'   •   KOMBO ×'+best+'\nREKORD  '+record
 }
 $('versus').onclick=()=>location.assign('./brawl.html')
@@ -275,7 +275,9 @@ $('quit').onclick=()=>{panel.hidden=true;screen('menu')}
 $('daily').onclick=()=>start(false,true)
 let back='menu'
 help.onclick=()=>{back=mode;screen('help')}
-go.onclick=()=>{if(mode==="menu"||mode==="lost"||mode==="win")sample(2);audio();if(mode==='help')screen(back);else if(mode==='pause')screen('play');else if(mode==='lost'&&!duel)retryGate();else start(mode!=="menu"&&duel)}
+// The first campaign gave way to the open world. ?klasyka=1 still starts it for the engine tests.
+const classic=new URLSearchParams(location.search).get('klasyka')==='1'
+go.onclick=()=>{if(mode==='menu'&&!classic)return location.assign('./brawl.html?swiat');if(mode==="menu"||mode==="lost"||mode==="win")sample(2);audio();if(mode==='help')screen(back);else if(mode==='pause')screen('play');else if(mode==='lost'&&!duel)retryGate();else start(mode!=="menu"&&duel)}
 pause.onclick=()=>screen(lab&&mode==='pause'?'play':'pause')
 onblur=()=>{if(mode==='play')screen('pause')}
 let airCount=0,spinTime=0,spinVictims=[],spinWave=0

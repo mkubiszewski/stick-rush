@@ -11,6 +11,7 @@ const Bot=(()=>{
    return {x:b.x+(p.x-b.x)*side>20?b.x:b.x+side*60,y:b.y+20,ball:true}
   }
   const foe=near(s.players.filter(o=>!o.dead&&o.team!==p.team),p)
+  if(s.saga&&(!foe||!s.saga.on&&Math.abs(foe.x-p.x)>420)){const lead=s.players.find(o=>!o.dead);if(s.aim!==undefined&&p===lead)return {x:p.x+(s.aim-p.x),y:p.y};return p===lead?{x:p.x+300,y:p.y}:{x:lead.x-60,y:lead.y}}
   if(s.crown&&s.crown.owner!==p.id)return s.crown.owner<0?s.crown:brawl.get(s,s.crown.owner)
   const run=s.crown||s.bomb&&s.bomb.owner!==p.id
   if(run&&foe)return Math.abs(foe.x-p.x)<260?{x:p.x<200?700:p.x>1080?580:p.x+(p.x-foe.x),y:p.y}:{x:p.x,y:p.y}

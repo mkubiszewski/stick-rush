@@ -1,0 +1,612 @@
+// Open world on top of the fight: places, people, quests, zones, foes that take turns, telegraphed bosses, hazards.
+// Everything lives in the shared state, so a guest online sees the same scene.
+const Saga=(()=>{
+ const brawl=typeof Brawl!=='undefined'?Brawl:require('./brawl.js')
+ const data=typeof SagaData!=='undefined'?SagaData:require('./saga-data.js')
+ const story=typeof SagaStory!=='undefined'?SagaStory:require('./saga-story.js')
+ const gear=typeof Gear!=='undefined'?Gear:require('./brawl-gear.js')
+ const {LEFT,RIGHT,UP,DOWN,JUMP,HIT,HEAVY,GUARD}=brawl.bits,{abs,sign,min,max,atan2,hypot,PI}=Math
+ const clamp=(v,a,b)=>max(a,min(b,v))
+ let kit
+ const chapter=s=>data.places[s.world.at]
+ const zone=s=>chapter(s).zones[s.saga.zone]
+ const power=s=>1+.09*['kat','sokol','masz','kowal','wrona'].filter(k=>s.world.f[k]).length
+ const heroes=s=>s.players.filter(p=>s.roster[p.id])
+ const alive=s=>heroes(s).filter(p=>!p.dead)
+ const rivals=s=>s.players.filter(p=>p.team===1&&!p.dead)
+ const def=p=>data.foes[p.kind]
+ const factor=s=>data.grades[s.grade]||data.grades.normal
+
+ // ---- Places. s.world is what gets saved, s.saga only lives as long as the visit.
+ const fresh=()=>({at:'pozar',f:{},coins:0,xp:0,lvl:1,hp:0,lit:[],clock:0,trips:0})
+ function begin(s){
+  const c=chapter(s),w=s.world
+  s.saga={zone:0,wave:-1,on:false,l:0,r:c.w,haz:[],food:[],tip:'',tipAt:0,wall:null,time:0,told:'',entry:s.players[0].x,npc:-1}
+  s.talk=s.menu=null
+  for(const kind of c.allies?.(w)||[])recruit(s,kind,s.players[0].x-40-kit.rnd(s)*80,400)
+  if(!w.f.prolog)return
+  // Cleared ground does not stay empty: small patrols walk it, more of them at night.
+  const night=dark(w),n=c.foes?(c.zones.length?c.zones.filter((_,i)=>w.f[c.id+'.'+i]).length:0)+(night?1:0):0
+  for(let i=0;i<n;i++){
+   const x=300+kit.rnd(s)*(c.w-600)
+   if(abs(x-s.players[0].x)<620||floorAt(s,x)===null||c.zones.some((z,j)=>!w.f[c.id+'.'+j]&&x>z.l-80&&x<z.r+80))continue
+   for(let j=0;j<1+(kit.rnd(s)<.5);j++)recruit(s,c.foes[kit.rnd(s)*c.foes.length|0],x+j*50,floorAt(s,x)-4)
+  }
+  if(c.raid&&w.trips-(w.f.raidAt||-3)>3&&kit.rnd(s)<.6){
+   w.f.raidAt=w.trips;s.saga.raid=1
+   for(let i=0;i<3;i++)recruit(s,i>1?'noz':'zbir',1150+i*90,590)
+  }
+ }
+ // Every defeat in the same fight quietly softens it a little.
+ const relief=s=>1-(s.grade==='hard'?.04:.07)*min(6,s.world.tries||0)
+ const dark=w=>w.clock%14400>8600
+ function travel(s,to,x){
+  const w=s.world,old=heroes(s)
+  w.at=to;w.trips++
+  s.round++;s.map=data.spots[to];s.shots=[];s.items=[];s.scene=null;s.freeze=0;s.time=0;s.phase='fight'
+  s.blocks=kit.blocksOf(s)
+  s.players=s.roster.map((r,i)=>{
+   const q=kit.body(s,r,i),p=old[i]
+   if(p)Object.assign(q,{hp:p.dead?q.max*.5:min(q.max,p.hp),rage:p.rage,gun:p.gun})
+   return Object.assign(q,{x:clamp(x+i*46,60,data.places[to].w-60),inv:50,f:x<data.places[to].w/2?1:-1})
+  })
+  s.world.x=x
+  begin(s)
+  for(const q of heroes(s))q.y=(floorAt(s,q.x)??560)-2
+  kit.emit(s,'place',x,300,{k:to})
+  const c=chapter(s)
+  if(c.say&&!w.f['seen.'+to]){w.f['seen.'+to]=1;speak(s,c.say)}
+  else if(s.saga.raid)speak(s,'napad')
+  save(s)
+ }
+ function save(s){kit.emit(s,'save',0,0)}
+ function open(s){
+  if(!s.world.f['seen.pozar']){s.world.f['seen.pozar']=1;speak(s,'pozar')}
+  else if(s.saga.raid)speak(s,'napad')
+  else kit.emit(s,'place',s.players[0].x,300,{k:s.world.at})
+ }
+ // Who or what stands close enough to use. Fights come first.
+ const usable=s=>(chapter(s).things||[]).concat(chapter(s).lamp?[{id:'lamp',k:'lamp',x:chapter(s).lamp}]:[]).filter(q=>(!q.when||q.when(s.world))&&!((q.k==='shrine'||q.k==='chest'||q.k==='cat')&&s.world.f[q.id]))
+ function atHand(s,p){
+  if(s.saga.on||p.ground<0||rivals(s).some(o=>far(o,p)<420))return null
+  return usable(s).filter(q=>abs(q.x-p.x)<58&&abs((q.y??floorAt(s,q.x)??600)-p.y)<60).sort((a,b)=>abs(a.x-p.x)-abs(b.x-p.x))[0]||null
+ }
+ function touch(s){
+  for(const p of alive(s)){
+   const pad=s.pads[p.id],q=atHand(s,p)
+   if(!q||!(pad.tap&HIT)||p.act)continue
+   pad.tap&=~HIT
+   use(s,p,q);return
+  }
+ }
+ function use(s,p,q){
+  const w=s.world
+  if(q.k==='door')return travel(s,q.to,q.tx)
+  if(q.k==='chest'){w.f[q.id]=1;w.coins+=45;kit.emit(s,'coin',q.x,(q.y??600)-30,{n:45});return save(s)}
+  if(q.k==='lamp'){
+   if(!w.lit.includes(w.at))w.lit.push(w.at)
+   rest(s);w.x=q.x;save(s)
+   s.menu={k:'lamp',at:0,age:0,items:[['Wracam na szlak','close'],...w.lit.filter(k=>k!==w.at).map(k=>[data.places[k].name,'go:'+k]),['Prześpij się do '+(dark(w)?'rana':'nocy'),'sleep']]}
+   s.phase='menu';return
+  }
+  if(q.k==='shrine')w.f[q.id]=1
+  s.saga.who=q.id
+  speak(s,q.talk(w))
+ }
+ function rest(s){
+  for(const p of alive(s)){p.hp=p.max;p.burn=0}
+  kit.emit(s,'eat',alive(s)[0].x,alive(s)[0].y-50,{a:alive(s)[0].id})
+ }
+ // ---- Menus and answers. The pad moves the mark, a click may answer directly.
+ function wares(s){
+  const w=s.world
+  return [['Pełny posiłek','meal',15],['Trening: nowa karta','card',60+20*(w.f.bought||0)],['Talizman: +20 życia','charm',50+25*(w.f.charms||0)],['Broń z zaplecza','gun',25],['Nic, dzięki','close',0]].map(([t,k,c])=>[t+(c?' · '+c+' monet':''),k,c])
+ }
+ function menu(s){
+  const m=s.menu
+  if(++m.age<12){for(const id in s.pads)s.pads[id].tap=0;return}
+  for(const p of heroes(s)){
+   const pad=s.pads[p.id],n=m.items.length
+   if(pad.tap&(LEFT|UP))m.at=(m.at+n-1)%n
+   if(pad.tap&(RIGHT|DOWN))m.at=(m.at+1)%n
+   if(pad.tap&GUARD)return choose(s,-1)
+   if(pad.tap&(HIT|JUMP)){pad.tap=0;return choose(s,m.at)}
+   pad.tap=0
+  }
+  if(s.roster.every(r=>r.bot)&&m.age>30)choose(s,m.k==='ask'?s.robot||0:-1)
+ }
+ function choose(s,n){
+  const m=s.menu
+  if(!m||s.phase!=='menu'||m.age<12)return
+  if(m.k==='ask'){
+   if(n<0)return
+   s.menu=null;return speak(s,m.items[n][1])
+  }
+  const it=m.items[n]||['','close'],w=s.world
+  if(it[2]>w.coins){m.poor=1;m.age=0;return}
+  if(it[1].startsWith('go:')){const to=it[1].slice(3);s.menu=null;return travel(s,to,data.places[to].lamp+40)}
+  if(it[1]==='sleep'){w.clock=dark(w)?w.clock+14400-w.clock%14400:w.clock-w.clock%14400+8700;s.menu=null;return travel(s,w.at,chapter(s).lamp+40)}
+  w.coins-=it[2]||0
+  if(it[1]==='meal')rest(s)
+  if(it[1]==='charm'){w.f.charms=(w.f.charms||0)+1;tougher(s,20)}
+  if(it[1]==='card'){w.f.bought=(w.f.bought||0)+1;w.f.karta=(w.f.karta||0)+1}
+  if(it[1]==='gun'){const p=alive(s)[0];p.gun={k:gear.names[kit.rnd(s)*gear.names.length|0],n:12};kit.emit(s,'pick',p.x,p.y-80,{a:p.id,k:p.gun.k})}
+  s.menu=null;s.phase='fight';save(s)
+ }
+ function tougher(s,n){
+  s.world.hp+=n
+  for(const p of heroes(s)){p.max+=n;p.hp+=n;p.st.hp+=n}
+  if(alive(s)[0])kit.emit(s,'grow',alive(s)[0].x,alive(s)[0].y-90,{n})
+ }
+ // Levels bring a card, but never in the middle of a fight.
+ const need=lvl=>70+lvl*45
+ function grow(s){
+  const w=s.world
+  if(s.saga.on||rivals(s).some(o=>far(o,alive(s)[0])<500)||s.saga.time<40)return
+  if(w.f.karta)w.f.karta--
+  else if(w.xp>=need(w.lvl)){w.xp-=need(w.lvl);w.lvl++}
+  else return
+  kit.offer(s)
+ }
+ function resume(s){
+  s.phase='fight';s.picks=[]
+  for(const p of heroes(s)){const old=p.max;p.st=kit.statsOf(s,s.roster[p.id]);p.max=p.st.hp;p.w=13*p.st.size;p.h=66*p.st.size;p.hp=min(p.max,p.hp+max(0,p.max-old)+20)}
+  save(s)
+ }
+ function reward(s,p){
+  const [x,c]=data.worth[p.kind]||(p.boss?[110,80]:[0,0])
+  if(!x||p.paid)return
+  p.paid=1;s.world.xp+=x;s.world.coins+=c
+  kit.emit(s,'coin',p.x,p.y-40,{n:c})
+ }
+ function floorAt(s,x,from=0){
+  const q=brawl.solids(s).filter(w=>[0,3,4,5].includes(w.t)&&!w.dy&&x>=w.x&&x<=w.x+w.w&&w.y>=from&&w.y>450).sort((a,b)=>a.y-b.y)[0]
+  return q?q.y:null
+ }
+ function recruit(s,kind,x,y){
+  const d=data.foes[kind],[,,tough]=factor(s),st=gear.base()
+  const crowd=alive(s).length>1?1.35:1
+  Object.assign(st,{hp:kind==='cien'?1:d.hp*(d.ally?1:tough*crowd*(d.boss?1+(power(s)-1)*.5:power(s))*relief(s)),size:d.size,speed:d.speed,melee:d.ally?1:d.dmg*factor(s)[1]*(1+relief(s))/2,dmg:d.ally?1:d.dmg*factor(s)[1]*(1+relief(s))/2,kb:d.boss?1.1:.9})
+  const p=kit.person(s.next++,d.ally?0:1,x,y,st)
+  Object.assign(p,{kind,boss:!!d.boss,inv:26,f:x<alive(s)[0]?.x?1:-1,warn:0,broken:0,hide:0,ai:{mode:'idle',t:40+kit.rnd(s)*50|0,phase:0,n:0}})
+  if(d.poise)p.poise=p.poiseMax=d.poise
+  s.players.push(p);s.pads[p.id]={b:0,tap:0,a:null}
+  return p
+ }
+ const waves=(s,z)=>typeof z.waves==='function'?z.waves(s.world):z.waves
+ const peaceful=s=>s.world.at==='przelecz'&&data.clues(s.world)>2&&!data.wrath(s.world)
+ function enter(s,z,i){
+  const g=s.saga
+  Object.assign(g,{on:true,zone:i,l:z.l,r:z.r,wave:-1,pause:0})
+  for(const p of rivals(s))p.dead=true
+  if(z.tip)hint(s,z.tip)
+  if(z.chase)g.wall={x:z.l-420,v:z.chase*(s.grade==='easy'?.8:s.grade==='hard'?1.12:1)}
+  const id=s.world.at+'.'+i,told=g.told===id
+  g.told=id
+  if(z.boss){call(s,z,0);if(!told)speak(s,peaceful(s)?'c4peace':z.boss)}
+  else if(z.say&&!told)speak(s,z.say)
+ }
+ function hint(s,key){s.saga.tip=key;s.saga.tipAt=s.saga.time+420}
+ function call(s,z,n){
+  const g=s.saga
+  g.wave=n
+  waves(s,z)[n].forEach((kind,i)=>{
+   const side=(i+n)%2?-1:1,x=side>0?z.r-70-(i>>1)*90:z.l+70+(i>>1)*90,boss=data.foes[kind].boss
+   const at=boss?z.r-300-i*160:x
+   recruit(s,kind,at,(floorAt(s,at)??600)-(boss?0:380))
+  })
+ }
+ function cleared(s,z){
+  const g=s.saga
+  s.world.f[s.world.at+'.'+g.zone]=1;s.world.tries=0
+  Object.assign(g,{on:false,wall:null,haz:[],l:0,r:chapter(s).w,told:''})
+  for(const p of alive(s)){p.hp=min(p.max,p.hp+p.max*.25);s.world.x=g.entry=p.x}
+  kit.emit(s,'clear',(z.l+z.r)/2,300)
+  const key=z.after||z.prize
+  if(key)speak(s,key)
+  save(s)
+ }
+ // Walking off the edge leads next door.
+ function leave(s){
+  for(const e of chapter(s).exits)if(alive(s).some(p=>e.x?p.x>e.x-44:p.x<44)){
+   if(e.need&&!e.need(s.world)){for(const p of alive(s))p.x=clamp(p.x,90,e.x-90);speak(s,e.shut);return true}
+   travel(s,e.to,e.tx);return true
+  }
+  return false
+ }
+ function flow(s){
+  const g=s.saga,z=zone(s)
+  g.time++;s.world.clock++
+  if(s.echo)return // A guest only guesses movement, the host decides where the story goes.
+  if(!g.on){
+   const i=chapter(s).zones.findIndex((q,n)=>!s.world.f[s.world.at+'.'+n]&&alive(s).some(p=>p.x>=q.at&&p.x<=q.r-130))
+   if(i>=0)return enter(s,chapter(s).zones[i],i)
+   if(g.raid&&!rivals(s).length){g.raid=0;return speak(s,'napadok')}
+   return leave(s)||grow(s)
+  }
+  if(z.chase){
+   if(alive(s).every(p=>p.x>z.r-190))cleared(s,z)
+   return
+  }
+  if(rivals(s).length)return
+  if(g.wave<waves(s,z).length-1){if(!g.pause)g.pause=28;else if(!--g.pause||g.pause===1){g.pause=0;call(s,z,g.wave+1)}return}
+  if(!g.pause)g.pause=z.boss?110:50
+  else if(--g.pause<=1){g.pause=0;cleared(s,z)}
+ }
+
+ // ---- Story: the world waits, any main button moves on, Dodge skips the scene
+ function speak(s,key){
+  s.talk={key,i:-1,age:0};s.phase='talk';s.menu=null
+  for(const id in s.pads)s.pads[id].tap=0
+  for(const p of alive(s))Object.assign(p,{vx:0,guard:0,act:null,dash:0,chase:-1,run:0})
+  onward(s)
+ }
+ // Runs commands until the next spoken line. Returns when there is something to read or nothing left.
+ function onward(s,skip){
+  const t=s.talk,list=story.lines[t.key]
+  while(++t.i<list.length){
+   const [k,...v]=list[t.i]
+   if(!orders[k]){if(skip)continue;t.age=0;return}
+   if(orders[k](s,...v))return
+   if(s.talk!==t)return
+  }
+  s.talk=null
+  if(s.phase!=='talk')return
+  s.phase='fight'
+  const boss=rivals(s).find(p=>p.boss&&!p.named)
+  if(boss){for(const p of rivals(s))p.named=1;kit.emit(s,'name',boss.x,300,{k:boss.kind})}
+ }
+ const ends={reka2:s=>data.wrath(s.world)?'rekaM':'rekaD',maska2:s=>data.wrath(s.world)>1?'maskaG':'maskaD'}
+ // Commands inside a scene. A truthy result means the scene has been replaced.
+ const orders={
+  set(s,f,v){
+   s.world.f[f]=f==='karta'?(s.world.f[f]||0)+v:v
+   if(f==='pokoj'){for(const p of rivals(s))p.dead=true;s.world.f['przelecz.2']=1;Object.assign(s.saga,{on:false,l:0,r:chapter(s).w,haz:[]})}
+   save(s)
+  },
+  coins(s,n){s.world.coins+=n;kit.emit(s,'coin',alive(s)[0]?.x||0,(alive(s)[0]?.y||0)-60,{n})},
+  xp(s,n){s.world.xp+=n},hp(s,n){tougher(s,n)},heal(s){rest(s)},
+  pay(s,n,f,v){if(s.world.coins<n){speak(s,'bieda');return true}s.world.coins-=n;s.world.f[f]=v;save(s)},
+  ask(s,...items){s.talk=null;s.menu={k:'ask',at:0,age:0,items};s.phase='menu';return true},
+  shop(s){s.talk=null;s.menu={k:'shop',at:0,age:0,items:wares(s)};s.phase='menu';return true},
+  do(s,key){speak(s,ends[key]?ends[key](s):key);return true},
+  go(s,key){s.talk=null;s.world.f.prolog=1;s.phase='fight';travel(s,'wzgorze',1750);speak(s,key);return true},
+  end(s,k){s.talk=null;s.world.f.koniec=k;s.world.at='wzgorze';s.world.x=1300;s.ending=k;save(s);kit.finale(s);return true}
+ }
+ function next(s,skip){if(s.talk&&s.phase==='talk'&&(skip||s.talk.age>=10))onward(s,skip)}
+ function talk(s){
+  const t=s.talk,all=heroes(s).map(p=>s.pads[p.id]),robots=s.roster.every(r=>r.bot)
+  t.age++
+  const go=all.some(p=>p.tap&(HIT|HEAVY|JUMP)),skip=all.some(p=>p.tap&GUARD)
+  for(const id in s.pads)s.pads[id].tap=0
+  if(go||skip||robots&&t.age>12)next(s,skip)
+ }
+
+ // ---- Falling in battle: back to the start of the zone
+ function mourn(s){
+  if(alive(s).length){
+   s.players.forEach((p,i)=>{
+    if(!s.roster[p.id]||!p.dead)return
+    p.back=(p.back||600)-1
+    if(p.back>0)return
+    const mate=alive(s)[0],q=kit.body(s,s.roster[p.id],p.id)
+    Object.assign(q,{x:mate.x-40,y:mate.y-160,hp:q.max*.5,inv:80});s.players[i]=q
+    kit.emit(s,'revive',q.x,q.y-40,{a:q.id})
+   })
+   return
+  }
+  s.phase='lost';s.wait=140;s.world.falls=(s.world.falls||0)+1;s.world.tries=(s.world.tries||0)+1
+ }
+ function lost(s){
+  if(--s.wait>0)return
+  const g=s.saga,z=zone(s),x=g.on?max(80,z.at-230):clamp(g.entry,80,chapter(s).w-80)
+  const friends=s.players.filter(p=>p.team===0&&!s.roster[p.id])
+  s.players=s.roster.map((r,i)=>{
+   const q=kit.body(s,r,i),at=x+i*70
+   return Object.assign(q,{x:at,y:(floorAt(s,at)??560)-10,inv:70,rage:max(50,r.rage),f:1})
+  })
+  for(const p of friends)s.players.push(Object.assign(p,{x:x-40,y:400,vx:0,vy:0,act:null,stun:0}))
+  Object.assign(g,{on:false,wave:-1,haz:[],wall:null,pause:0});s.shots=[];s.items=[];s.scene=null
+  g.l=0;g.r=chapter(s).w;s.phase='fight';s.freeze=0
+  for(const id in s.pads)s.pads[id].tap=0
+ }
+
+ // ---- Minds. Only a few foes may attack at once, the rest circle and wait.
+ function before(s){
+  if(s.phase!=='fight')return
+  if(!s.echo)touch(s)
+  if(s.phase!=='fight')return
+  for(const p of [...s.players])if(p.kind&&!p.dead)think(s,p)
+ }
+ function press(s,p,b){const q=s.pads[p.id];q.tap|=b&~q.b;q.b=b}
+ function think(s,p){
+  const a=p.ai,d=def(p)
+  if(p.broken&&!--p.broken){p.poise=p.poiseMax;p.inv=max(p.inv,24);a.t=10}
+  if(p.hide)p.hide--
+  if(s.scene||p.stun||p.down||p.held>=0||p.frozen||p.broken){a.mode='idle';a.t=max(a.t,18);a.seq=a.act=null;p.warn=0;p.hide=0;press(s,p,0);return}
+  const foe=target(s,p)
+  if(!foe||!s.saga.on&&far(p,foe)>680){
+   const lead=d.ally&&alive(s)[0]
+   if(lead&&abs(lead.x-p.x)>130)return walk(s,p,sign(lead.x-p.x))
+   return press(s,p,0)
+  }
+  if(d.boss)return command(s,p,a,d,foe)
+  if(a.seq)return perform(s,p,a,foe)
+  if(a.mode==='warn')return threaten(s,p,a,d,foe)
+  if(a.mode==='go')return approach(s,p,a,d,foe)
+  hover(s,p,a,d,foe)
+  if(--a.t<=0&&(d.ally||turns(s)<1+(power(s)>1.2)+(alive(s).length>1)+(s.grade==='hard'))){a.mode='go';a.t=140;a.guard=0}
+ }
+ const turns=s=>s.players.filter(p=>p.team===1&&!p.dead&&p.ai&&(p.ai.mode!=='idle'||p.ai.seq)).length
+ function target(s,p){
+  const list=p.team?s.players.filter(o=>o.team===0&&!o.dead):rivals(s)
+  return list.sort((a,b)=>far(p,a)-far(p,b)+(s.roster[a.id]?0:p.team?260:0)-(s.roster[b.id]?0:p.team?260:0))[0]
+ }
+ const far=(p,o)=>hypot(o.x-p.x,o.y-p.y)
+ function walk(s,p,dir){
+  if(!dir)return press(s,p,0)
+  let b=dir>0?RIGHT:LEFT
+  // Leap over a hole or a crate on the way.
+  const ahead=p.x+dir*46,hole=p.ground>=0&&floorAt(s,ahead,p.y-20)===null
+  if(hole||p.wall===dir||p.ground<0&&p.vy>2&&floorAt(s,p.x)===null)b|=s.saga.time%12<6?JUMP:0
+  press(s,p,b)
+ }
+ function hover(s,p,a,d,foe){
+  const dx=foe.x-p.x,gap=d.gap+(p.id%3)*34,near=abs(dx)
+  if(p.x<s.saga.l+40||p.x>s.saga.r-40)a.side=0
+  const dir=near>gap+50?sign(dx):near<gap-60?-sign(dx):0
+  if(d.guard&&near<200&&s.saga.time%160<120){p.f=sign(dx)||1;press(s,p,GUARD);p.guard=max(p.guard,20);p.stam=100;return}
+  walk(s,p,dir)
+  if(!dir)p.f=sign(dx)||p.f
+ }
+ function approach(s,p,a,d,foe){
+  const dx=foe.x-p.x,near=abs(dx),level=abs(foe.y-p.y)<70
+  if(--a.t<=0){a.mode='idle';a.t=50;return}
+  p.f=sign(dx)||1
+  const range=d.shot?520:d.far&&near<240&&kit.rnd(s)<.05?240:d.blink?180:78*max(1,d.size*.85)
+  if(level&&near<range||d.shot&&near<560){
+   a.mode='warn';p.warn=a.full=d.shot?34:d.poise?30:22
+   a.plan=range===240?d.far:d.plans[kit.rnd(s)*d.plans.length|0]
+   return press(s,p,0)
+  }
+  if(!level&&foe.y<p.y-70&&near<150&&p.ground>=0)return press(s,p,(dx>0?RIGHT:LEFT)|(s.saga.time%20<10?JUMP:0))
+  walk(s,p,sign(dx))
+ }
+ function threaten(s,p,a,d,foe){
+  press(s,p,0);p.f=sign(foe.x-p.x)||p.f
+  if(--p.warn>0){
+   if(d.blink&&p.warn===10){smoke(s,p);p.x=clamp(foe.x-foe.f*66,s.saga.l+30,s.saga.r-30);p.y=foe.y;p.vy=0;smoke(s,p)}
+   return
+  }
+  if(d.shot){throwAt(s,p,foe,d.shot);a.mode='idle';a.t=90+kit.rnd(s)*70|0;return}
+  a.seq=[...a.plan];a.next=0;perform(s,p,a,foe)
+ }
+ function throwAt(s,p,foe,k,bend=0){
+  const x=p.x+p.f*24,y=brawl.chest(p),lob=k==='grenade'?.42*min(1,abs(foe.x-p.x)/420):0
+  const a=atan2(brawl.chest(foe)-y,foe.x-x)-p.f*lob+bend
+  kit.shoot(s,p,k,x,y,a);p.cool=10
+  kit.emit(s,'swing',x,y,{a:p.id,k:'throw'})
+ }
+ // Runs a list of moves; the next one starts as the last one lands.
+ function perform(s,p,a,foe){
+  press(s,p,0)
+  if(p.act&&!(a.seq.length&&p.act.age>gear.moves[p.act.k][1]+3))return
+  if(!a.seq.length){a.seq=null;a.mode='idle';a.t=(def(p).ally?14:46)+kit.rnd(s)*60|0;return}
+  if(!p.act||p.act.hit||a.next===0)p.f=sign(foe.x-p.x)||p.f
+  a.next++;kit.begin(s,p,a.seq.shift())
+ }
+ function smoke(s,p){kit.emit(s,'smoke',p.x,p.y-30)}
+
+ // ---- Bosses
+ function command(s,p,a,d,foe){
+  const step=d.phases.length>1&&p.hp<p.max*(1-(a.phase+1)/d.phases.length)
+  if(step&&a.phase<d.phases.length-1&&p.ground>=0){
+   a.phase++;a.act=a.seq=null;a.n=0;p.poise=p.poiseMax;p.inv=60;s.saga.haz=[]
+   kit.emit(s,'roar',p.x,brawl.chest(p),{a:p.id})
+   const z=zone(s),key=z?.boss&&!z.dread&&(a.phase===1?z.half:z.last)
+   if(key)speak(s,key)
+   return
+  }
+  if(a.act){
+   a.act.age++
+   if(specials[a.act.k](s,p,a,a.act,foe,d))Object.assign(a,{act:null,seq:null,t:(a.phase?34:56)*(s.grade==='hard'?.7:1)|0,mode:'idle'})
+   return
+  }
+  hover(s,p,a,d,foe)
+  if(--a.t>0)return
+  const list=d.phases[a.phase]
+  a.act={k:list[a.n++%list.length],age:0};a.mode='busy'
+ }
+ const wounded=(s,p,h)=>kit.hurt(s,h.o,{by:p.id,dmg:h.dmg*p.st.melee,kx:h.kx,ky:h.ky??-7,stun:30,kind:h.k||'fury',x:p.x,big:1,stop:10,kd:1})
+ function lead(s,p,foe){press(s,p,0);p.f=sign(foe.x-p.x)||p.f}
+ const specials={
+  combo(s,p,a,q,foe,d){
+   if(!a.seq&&!q.ready){
+    if(abs(foe.x-p.x)>92*max(1,d.size*.8)&&q.age<100){walk(s,p,sign(foe.x-p.x));p.f=sign(foe.x-p.x)||1;return}
+    q.ready=q.age;a.full=20
+   }
+   if(!a.seq){lead(s,p,foe);p.warn=20-(q.age-q.ready);if(p.warn>0)return;a.seq=[...d.plans[kit.rnd(s)*d.plans.length|0]];a.next=0}
+   perform(s,p,a,foe);a.mode='busy'
+   return !a.seq
+  },
+  rush(s,p,a,q,foe){
+   const g=s.saga
+   if(q.age===1){lead(s,p,foe);q.f=p.f;a.full=38;threat(s,p,{k:'lane',x:p.f>0?(p.x+g.r)/2:(p.x+g.l)/2,w:p.f>0?g.r-p.x:p.x-g.l,y:p.y-60,h:60,warn:38,live:0})}
+   if(q.age<38){press(s,p,0);p.warn=38-q.age;return}
+   p.warn=0;p.f=q.f;p.vx=q.f*(16+a.phase*2);p.run=q.f
+   if(!p.act)p.act={k:'fury',age:12,hits:[],hit:false,ang:0,fake:1}
+   p.act.age=min(p.act.age,18)
+   for(const o of s.players)if(o.team===0&&!o.dead&&!(q.hit||[]).includes(o.id)&&abs(o.x-p.x)<46&&abs(o.y-p.y)<p.h*.8){(q.hit??=[]).push(o.id);wounded(s,p,{o,dmg:20,kx:q.f*12})}
+   const wall=q.f>0?p.x>g.r-p.w-14:p.x<g.l+p.w+14
+   if(!wall&&q.age<130)return
+   p.act=null;p.vx=0
+   if(wall){kit.emit(s,'splat',p.x,brawl.chest(p),{a:p.id,n:1,d:q.f});p.poise-=26;if(p.poise<=0)kit.shatter(s,p)}
+   return true
+  },
+  leap(s,p,a,q,foe){
+   const g=s.saga
+   if(q.age===1){lead(s,p,foe);a.full=24}
+   if(q.age<24){press(s,p,0);p.warn=24-q.age;return}
+   if(q.age===24){
+    p.warn=0;q.x=clamp(foe.x+foe.vx*14,g.l+60,g.r-60);p.vy=-17;p.ground=-1;p.y-=2;p.vx=clamp((q.x-p.x)/54,-15,15);q.vx=p.vx
+    threat(s,p,{k:'mark',x:q.x,w:110,y:(floorAt(s,q.x)??600)-40,h:40,warn:52,live:4,dmg:22});return
+   }
+   if(p.ground<0&&q.age<120){press(s,p,0);p.vx=q.vx;if(!p.act&&p.vy>2)p.act={k:'slam',age:20,hits:[99],hit:false,ang:0,fake:1};return}
+   p.act=null;p.vx=0
+   kit.emit(s,'quake',p.x,p.y,{a:p.id})
+   for(const v of a.phase?[-9,9,-5.5,5.5]:[-7.5,7.5])threat(s,p,{k:'wave',x:p.x,w:36,y:p.y-34,h:34,warn:1,live:130,vx:v,dmg:14})
+   return true
+  },
+  fire(s,p,a,q,foe){
+   if(q.age===1){lead(s,p,foe);a.full=26}
+   if(q.age<26){press(s,p,0);p.warn=26-q.age;return}
+   if(q.age===26){
+    kit.begin(s,p,'axe');p.act.hits=heroes(s).map(o=>o.id)
+    for(let i=0;i<9;i++){const x=p.x+p.f*(90+i*95);threat(s,p,{k:'fire',x,w:62,y:(floorAt(s,x)??600)-190,h:190,warn:22+i*8,live:16,dmg:18})}
+   }
+   return q.age>74
+  },
+  rain(s,p,a,q,foe){
+   const g=s.saga,k={forge:'ember',train:'coal',peak:'bolt'}[chapter(s).sky]||'ember'
+   if(q.age===1){lead(s,p,foe);p.talk=0;a.full=30}
+   if(q.age<30)p.warn=30-q.age
+   press(s,p,0)
+   if(q.age>=20&&q.age%13===0&&q.age<130){
+    const x=q.age%2?foe.x+foe.vx*20:g.l+80+kit.rnd(s)*(g.r-g.l-160)
+    drop(s,k,clamp(x,g.l+30,g.r-30),46,16,p)
+   }
+   return q.age>140
+  },
+  fan(s,p,a,q,foe){
+   lead(s,p,foe);a.full=24
+   if(q.age<24){p.warn=24-q.age;return}
+   const at=(q.age-24)/16
+   if(at%1===0&&at<=a.phase)for(let i=-2;i<3;i++)throwAt(s,p,foe,'knife',i*.17+(at%2?.08:0))
+   return q.age>44+a.phase*16
+  },
+  blink(s,p,a,q,foe,d){
+   const g=s.saga
+   press(s,p,0)
+   if(q.age===1){smoke(s,p);p.hide=26;p.inv=30}
+   if(q.age===24){p.x=clamp(foe.x-foe.f*72,g.l+30,g.r-30);p.y=min(foe.y,floorAt(s,p.x)??foe.y);p.vx=p.vy=0;p.f=sign(foe.x-p.x)||1;smoke(s,p);p.warn=a.full=18}
+   if(q.age<25)return
+   if(q.age<43){p.warn=43-q.age;return}
+   if(q.age===43){p.warn=0;p.f=sign(foe.x-p.x)||p.f;kit.begin(s,p,d.arms==='katana'?'katana':'back')}
+   if(q.age>43&&!p.act){if(a.phase&&!q.twice){q.twice=1;q.age=0;return}return true}
+  },
+  beam(s,p,a,q,foe){
+   const g=s.saga,y=floorAt(s,p.x)??600
+   if(q.age===1){lead(s,p,foe);a.full=48;for(let i=0;i<1+a.phase;i++)threat(s,p,{k:'beam',x:(g.l+g.r)/2,w:g.r-g.l,y:y-40,h:40,warn:48+i*52,live:14,dmg:20})}
+   press(s,p,0);p.vx=0
+   if(q.age<48)p.warn=48-q.age
+   return q.age>70+a.phase*50
+  },
+  summon(s,p,a,q,foe,d){
+   lead(s,p,foe)
+   if(q.age===20&&rivals(s).length<3)d.calls.forEach((k,i)=>{const x=i%2?s.saga.l+80:s.saga.r-80;recruit(s,k,x,250)})
+   return q.age>50
+  },
+  clones(s,p,a,q,foe,d){
+   if(q.age===1){smoke(s,p);p.hide=20;p.inv=24;for(const o of rivals(s))if(o.kind==='cien')o.dead=true}
+   press(s,p,0)
+   if(q.age===20){
+    const xs=[foe.x-190,foe.x+190,foe.x+330].map(x=>clamp(x,s.saga.l+40,s.saga.r-40)),n=kit.rnd(s)*3|0
+    p.x=xs.splice(n,1)[0];smoke(s,p)
+    d.calls.forEach((k,i)=>{const c=recruit(s,k,xs[i],p.y);c.inv=0;c.ai.t=12+i*26;smoke(s,c)})
+   }
+   return q.age>36
+  }
+ }
+
+ // ---- Hazards. Nothing hurts before its mark has been visible.
+ function threat(s,p,h){if(s.saga.haz.length<26)s.saga.haz.push({age:0,by:p?p.id:-1,dmg:0,vx:0,seen:[],power:p?p.st.melee:factor(s)[1],...h})}
+ function drop(s,k,x,warn,dmg,p){
+  const y=floorAt(s,x)
+  if(y===null)return
+  threat(s,p,{k,x:Math.round(x),w:k==='bolt'?50:58,y:y-150,h:150,warn,live:9,dmg})
+ }
+ function ambient(s){
+  const g=s.saga,z=zone(s),h=g.on&&z?.hz
+  if(!h||g.time%h.every||!alive(s).length)return
+  const p=alive(s)[kit.rnd(s)*alive(s).length|0]
+  if(h.k==='signal'){const y=floorAt(s,p.x)??600;threat(s,null,{k:'signal',x:g.r+20,w:24,y:y-52,h:52,warn:55,live:200,vx:-11,dmg:h.dmg});return}
+  drop(s,h.k,clamp(p.x+(kit.rnd(s)-.5)*260,g.l+40,g.r-40),52,h.dmg,null)
+ }
+ function hazards(s){
+  const g=s.saga
+  for(const h of g.haz){
+   h.age++
+   if(h.age===h.warn&&h.dmg&&h.k!=='wave'&&h.k!=='mark')kit.emit(s,'strike',h.x,h.y+h.h,{k:h.k})
+   if(h.age<h.warn)continue
+   h.x+=h.vx
+   if(!h.dmg||h.age>=h.warn+h.live)continue
+   for(const o of s.players){
+    if(o.team||o.dead||o.inv||h.seen.includes(o.id)||abs(o.x-h.x)>h.w/2+o.w||o.y<=h.y||o.y-o.h>h.y+h.h)continue
+    h.seen.push(o.id)
+    kit.hurt(s,o,{by:h.by,dmg:h.dmg*h.power,kx:(sign(h.vx)||sign(o.x-h.x)||1)*6,ky:-8,stun:26,kind:['fire','ember','coal','mark'].includes(h.k)?'lava':'boom',x:h.x,big:1,stop:9,kd:1})
+   }
+  }
+  g.haz=g.haz.filter(h=>h.age<h.warn+h.live&&h.x>g.l-400&&h.x<g.r+400)
+ }
+ function chase(s){
+  const w=s.saga.wall
+  if(!w)return
+  // It waits a little for someone who fell, but never stops.
+  const last=min(...alive(s).map(p=>p.x))
+  w.x+=last-w.x>620?w.v*1.7:last-w.x<130?w.v*.62:w.v
+  for(const p of alive(s))if(p.x<w.x+16&&!p.inv){
+   p.hp-=26*factor(s)[1];p.inv=70;p.vx=15;p.vy=-11;p.ground=-1;p.act=null;p.down=0;p.stun=0
+   kit.emit(s,'hit',p.x,p.y-30,{a:p.id,n:26,k:'lava',big:1,w:3,d:1})
+   if(p.hp<=0)kit.perish(s,p,'lava')
+  }
+ }
+
+ // ---- Crates, food and the edges of the locked screen
+ function pantry(s){
+  const g=s.saga
+  for(const e of s.fx)if(e.t==='crack'&&e.at===s.tick)kit.rnd(s)<.62?g.food.push({x:e.x,y:e.y,vy:-6,age:0}):s.items.push({x:e.x,y:e.y,vx:0,vy:-6,k:gear.names[kit.rnd(s)*gear.names.length|0],n:0,age:0,wait:20})
+  for(const f of g.food){
+   f.age++
+   const y=floorAt(s,f.x)??600
+   f.vy+=.5;f.y=min(y,f.y+f.vy)
+   const p=f.age>16&&alive(s).find(o=>o.hp<o.max&&abs(o.x-f.x)<38&&abs(o.y-f.y)<70)
+   if(p){f.age=9999;p.hp=min(p.max,p.hp+p.max*.35);kit.emit(s,'eat',p.x,p.y-40,{a:p.id})}
+  }
+  g.food=g.food.filter(f=>f.age<3000)
+ }
+ function fence(s){
+  const g=s.saga,lead=alive(s),slow=min(...lead.map(p=>p.x)),fast=max(...lead.map(p=>p.x))
+  for(const p of s.players){
+   if(p.dead)continue
+   const hero=!!s.roster[p.id]
+   let l=g.l+p.w,r=g.r-p.w
+   if(hero&&lead.length>1){r=min(r,slow+1050);l=max(l,fast-1050)}
+   if(p.x>=l&&p.x<=r)continue
+   const side=p.x>r?1:-1
+   p.x=clamp(p.x,l,r)
+   if(p.stun&&!p.splat&&p.vx*side>7&&!p.poise){
+    Object.assign(p,{splat:1,stick:12,kd:0,f:-side,vx:0,vy:0,hp:max(1,p.hp-6)});p.stun=max(p.stun,40);s.freeze=max(s.freeze,7)
+    kit.emit(s,'splat',p.x+side*p.w,brawl.chest(p),{a:p.id,n:1,d:side})
+   }else if(p.vx*side>0)p.vx=0
+  }
+ }
+ function after(s){
+  if(s.phase!=='fight'){fence(s);return}
+  for(const p of alive(s))if(p.ground>=0&&[0,4].includes(kit.kindAt(p.ground)))p.safe=[Math.round(p.x),Math.round(p.y)]
+  fence(s);pantry(s);ambient(s);hazards(s);chase(s)
+  // Bodies leave the list once the view has picked them up.
+  for(const p of s.players)if(p.dead&&p.team===1&&p.hp<=0)reward(s,p)
+  s.players=s.players.filter(p=>!p.kind||!p.dead||(p.gone=(p.gone||0)+1)<20)
+  for(const id in s.pads)if(!s.players.some(p=>p.id===+id)&&!s.roster[id])delete s.pads[id]
+  if(!alive(s).length)return mourn(s)
+  mourn(s)
+  const boss=s.players.some(p=>p.dead&&p.boss)&&!rivals(s).some(p=>p.boss)
+  if(boss)for(const p of rivals(s))kit.perish(s,p,'other')
+  flow(s)
+ }
+ function wound(){}
+ function phase(s){if(s.phase==='talk')talk(s);else if(s.phase==='menu')menu(s);else if(s.phase==='lost')lost(s)}
+ brawl.plug(k=>{kit=k;return {begin,open,before,after,phase,resume,wound,fresh,map:s=>data.spots[s.world.at],bad:['Klątwa mydła','Głębokie kieszenie','Zbrojownia','Szybki palec','Rykoszet','Dwa w cenie jednego','Gruby kaliber','Wybuchowy charakter','Samonaprowadzanie','Kurnik','Pożegnalny prezent']}})
+ return {chapter,zone,def,floorAt,data,story,fresh,atHand,usable,choose,next,dark,need,travel}
+})()
+if(typeof module!=='undefined')module.exports=Saga

@@ -254,6 +254,16 @@ Uruchomienie: `python3 -m http.server 8000 --bind 127.0.0.1`, kampania → pierw
 
 **Nie wykonano:** fizyczny telefon, Safari, pad, publiczny serwer PeerJS, strojenie długości rund z ludźmi. Cofnięcie: `git revert` tego commita.
 
+## 2026-12-27 · Otwarty świat / praca solo
+
+**Baza → integracja:** `f3346e3` → `claude/magical-hopper-g8316h` → `main` (zgoda właściciela, także na usunięcie poprzedniej kampanii). Cache 50, pokoje online w wersji 3.
+
+**Zakres:** dziewięć połączonych miejsc, siedem walk z bossami, zadania poboczne, wybory i zakończenia, zapis, gra solo, lokalnie i online. Zakres opisuje [OPEN_WORLD](OPEN_WORLD.md). Poprzednia kampania zniknęła z menu. Jej kod został, bo dzieli silnik z Pojedynkiem i Fight Night. Zapisów nie kasowano.
+
+**Testy:** `saga.cjs` (zasady, dwa pełne przejścia robotów), `brawl.cjs`, `brawl-web.cjs` z siecią symulowaną i prawdziwym PeerJS (wspólna rozmowa, ruch gościa, podróż, zapis), `pvp-net.cjs`, `ring.cjs`, `arena.html`, start offline: przechodzą. Poprawiono sojuszników blokujących drogę i migawki sieciowe (z 18 do ok. 7 kB).
+
+**Nie wykonano:** fizyczny telefon, Safari, pad, publiczny serwer PeerJS, odsłuch muzyki, przejście świata przez człowieka. Trudność strojono wyłącznie robotami. Cofnięcie: `git revert` tego commita.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

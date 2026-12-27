@@ -58,6 +58,9 @@ const BrawlSound=(()=>{
    tone('sine',[0,150,125,105][w],[0,60,38,28][w],[0,.09,.2,.38][w],[0,.45,.9,1.1][w])
    wash([0,1700,1100,800][w],[0,500,180,90][w],[0,.05,.12,.24][w],[0,.3,.6,.9][w])
   },
+  break(){sample(2,.55,1);tone('sawtooth',240,60,.5,.35);wash(2400,200,.4,.8)},quake(){wash(300,40,.5,1.2,.4);tone('sine',80,22,.6,1)},strike(e){if(e.k==='bolt'){wash(3000,200,.5,.7);tone('sine',90,30,.5,.6)}else wash(700,120,.22,.6)},smoke(){wash(500,2200,.2,.35)},
+  roar(){tone('sawtooth',130,48,.8,.5);wash(600,80,.8,.7,.5)},coin(){tone('square',880,880,.06,.08);setTimeout(()=>ctx&&tone('square',1320,1320,.12,.08),60)},eat(){tone('triangle',440,880,.25,.25)},grow(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>ctx&&tone('triangle',f,f,.25,.2),i*90))},
+  name(){tone('sawtooth',73,70,1.2,.4);wash(200,60,1,.8)},place(){tone('sine',196,196,1.4,.35);tone('sine',294,294,1.4,.2)},clear(){[392,523,659].forEach((f,i)=>setTimeout(()=>ctx&&tone('triangle',f,f,.3,.2),i*80))},
   splat(){sample(2,.75,1);wash(900,60,.4,1.1,.5);tone('sine',95,26,.45,1)},shift(){wash(1500,50,.9,1.3,.4);tone('sine',80,22,.8,1)},bound(){tone('sine',120,34,.22,.9);wash(400,80,.18,.6)},
   fall(){tone('sine',90,34,.14,.6);wash(260,80,.12,.4)},grip(){wash(700,300,.09,.5)},fury(){tone('sawtooth',90,560,.45,.3);wash(300,2600,.5,.6)},scene(){tone('sine',60,30,.6,.9)},time(){tone('square',330,330,.4,.14)},
   ko(){sample(2,.6,1);tone('sine',120,30,.6,.7)},boom(e){wash(500,45,e.r>100?.6:.25,1.1,.4);tone('sine',100,28,.45,.7)},
