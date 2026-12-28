@@ -14,6 +14,6 @@ Podnieś `MARKETING_VERSION` lub `CURRENT_PROJECT_VERSION`, potem **Product → 
 
 ## Kontrola bez Maca
 
-`.github/workflows/ios.yml` przy każdej zmianie w `ios/` buduje wersję Release bez podpisu, a potem uruchamia grę na symulatorach iPhone'a i iPada. Zrzuty i odczyty są w artefakcie `simulator`. Można go też uruchomić ręcznie w zakładce Actions.
+`.github/workflows/ios.yml` przy każdej zmianie w `ios/` buduje wersję Release bez podpisu, a potem uruchamia grę na symulatorze iPhone'a. Zrzuty i odczyty są w artefakcie `simulator`. Można go też uruchomić ręcznie w zakładce Actions.
 
 `copy-game.sh` kopiuje pliki gry z katalogu głównego do pakietu przy każdym budowaniu.

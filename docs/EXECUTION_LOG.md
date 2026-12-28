@@ -370,7 +370,9 @@ Uruchomienie: `python3 -m http.server 8000 --bind 127.0.0.1`, kampania → pierw
 
 **Testy:** pełna regresja zielona (`lang`, `brawl`, `scarf`, `road`, `saga`, `world`, `solo`, `brawl-web`, `brawl-touch`). `brawl-touch` bywał czerwony, bo mierzył Furię w trakcie drgnięcia; teraz czeka.
 
-**Nie wykonano:** fizyczny telefon, Safari, odsłuch, gracze spoza projektu. Stan i ocena: [STATE.md](STATE.md).
+**iOS:** wersja Release bez podpisu buduje się, gra działa na symulatorze iPhone'a (menu i walka ze Szkoły). Wcześniejsze próby przekraczały czas, bo symulator się zawieszał.
+
+**Nie wykonano:** fizyczny telefon, iPad, Safari, odsłuch, gracze spoza projektu. Stan i ocena: [STATE.md](STATE.md).
 
 ## Szablon
 

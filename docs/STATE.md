@@ -35,6 +35,8 @@ Bez spoilerów. Ocena twórcy, nie graczy: nikt z zewnątrz jeszcze nie grał w 
 
 Chromium bez karty graficznej, 844×390, skala 2. Czas kodu, mediana / p95 na klatkę: symulacja 0 / 0,1 ms, rysowanie 0,9 / 1,5 ms (PvP) i 0,6 / 0,8 ms (kampania). Pamięć JavaScript 10 MB, stała przez 8 s. Start z serwera lokalnego 0,7 s. Pakiet gry 2,8 MB. Czas malowania przez GPU nie jest w tym ujęty.
 
+Symulator iPhone'a (GitHub Actions, Xcode 26.6): menu 59 klatek/s, walka 36 klatek/s i 186 z 240 kroków symulacji w 4 s. To wirtualny Mac bez pełnej grafiki, więc liczba nie mówi nic o telefonie, ale pokazuje, że płynność walki trzeba zmierzyć na urządzeniu jako pierwszą. Aplikacja Release: 4,3 MB. iPad: zbudowany, nieuruchomiony.
+
 ## Następne
 
 Dźwięk (najpierw uderzenia i muzyka bossów) → próba z graczami → strojenie → TestFlight.
