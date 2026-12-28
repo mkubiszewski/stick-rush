@@ -47,13 +47,14 @@ async function tour(browser,url){
 }
 // A broken save falls back to the spare copy, and a broken pair to a new story. Nothing crashes.
 async function saves(browser,url){
- const good={v:2,world:{at:'miasto',f:{prolog:1,koniec:'x'},coins:5,xp:1,lvl:4,hp:20,lit:[],clock:9,trips:2},cards:[[1]]}
- for(const [bad,text] of [['{"world":{"at":"nigdzie"}}','Graj dalej'],['"x"','Graj dalej']]){
+ const Saga=require('../saga.js'),good={v:3,world:{...Saga.fresh(),at:'ch2',done:['ch1'],f:{door:1}},cards:[[1]]},old={v:2,world:{at:'miasto',f:{prolog:1},coins:5,xp:1,lvl:4,hp:20,lit:[],clock:9,trips:2},cards:[[1]]}
+ for(const bad of ['{"v":3,"world":{"at":"nigdzie"}}','"x"']){
   const p=await open(browser,url+'?swiat',`localStorage['brawl.world']=${JSON.stringify(bad)};localStorage['brawl.world.spare']=${JSON.stringify(JSON.stringify(good))}`)
-  assert.equal(await p.textContent('#solo'),text)
-  if(bad==='"x"'){await p.click('#plus');await p.click('#plus');await p.waitForFunction(()=>s?.world?.plus===1);assert.deepEqual(await p.evaluate(()=>[s.world.lvl,s.world.f.koniec??0,s.roster[0].cards.length]),[4,0,1])}
-  await p.context().close()
+  assert.equal(await p.textContent('#solo'),'Graj dalej');await p.click('#solo');await p.waitForFunction(()=>s?.world?.at==='ch2');assert.deepEqual(await p.evaluate(()=>[s.world.f.door,s.roster[0].cards.length]),[1,1]);await p.context().close()
  }
+ // A save of the campaign that used to be here is kept aside, and the new story starts.
+ const o=await open(browser,url+'?swiat',`localStorage['brawl.world']??=${JSON.stringify(JSON.stringify(old))}`)
+ assert.equal(await o.textContent('#solo'),'Zacznij historię');assert.equal(await o.evaluate(()=>store.get('world.old',{}).world.at),'miasto');await o.context().close()
  const p=await open(browser,url+'?swiat',`localStorage['brawl.world']='{{'`);assert.equal(await p.textContent('#solo'),'Zacznij historię');await p.click('#solo');await p.waitForFunction(()=>s?.saga);await p.context().close()
 }
 server.listen(0,'127.0.0.1',async()=>{

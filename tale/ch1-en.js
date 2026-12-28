@@ -77,6 +77,7 @@ W skoku przytrzymaj SZARFĘ przy pierścieniu.=>In mid-air, hold SCARF near a ri
 Ten od drzwi=>The man with the door
 Budka=>Watch hut
 Weź drzwi=>Take the door
+Usiądź z Bronią=>Sit with Bronia
 NISKIE GWIAZDY=>LOW STARS
 Dwa kubki=>Two cups
 Ściana złapanych=>Wall of the caught

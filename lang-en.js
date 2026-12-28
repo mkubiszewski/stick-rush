@@ -1,6 +1,9 @@
 // English over the Polish original. One line, one text: Polish=>English.
 Lang.add(String.raw`
 Odsłania się!=>Wide open!
+Wróć do opowieści=>Back to the story
+Od nowa stąd=>Again from here
+: od nowa stąd=>: again from here
 ATAK=>ATTACK
 MOCNY=>HEAVY
 SKOK=>JUMP
