@@ -8,17 +8,25 @@ Statyczna strona, zwykłe skrypty, Canvas 2D i DOM. Bez kompilacji i bez zależn
 | `brawl-gear.js`, `brawl-maps.js` | Ciosy, wojownicy, broń, karty, areny |
 | `brawl-bot.js` | Boty. Widzą to samo co gracz i naciskają te same przyciski |
 | `saga*.js` | Kampania na tej samej symulacji, wpięta przez `Brawl.plug`. Szczegóły: [OPEN_WORLD.md](OPEN_WORLD.md) |
-| `brawl-view.js`, `brawl-pose.js`, `figure.js`, `brawl-decor.js`, `brawl-impact.js`, `title.js` | Obraz. Czyta stan i zdarzenia `s.fx`, niczego w nim nie zmienia |
+| `brawl-view.js`, `brawl-pose.js`, `scarf-cloth.js`, `figure.js`, `brawl-decor.js`, `brawl-impact.js`, `title.js` | Obraz. Czyta stan i zdarzenia `s.fx`, niczego w nim nie zmienia |
+| `silk.js`, `logo.js`, `menu-stage.js` | Ekrany: pociągnięcia szarfy jako przyciski i przejścia, znak, żywe postacie w menu |
 | `brawl-sound.js`, `saga-music.js` | Dźwięk z tych samych zdarzeń |
 | `brawl-input.js` | Dotyk, klawiatura, mysz i pady zamienione na bity przycisków |
 | `brawl-net.js`, `brawl-app.js` | Pokoje online i ekrany. Liczy gospodarz, gość przewiduje swój ruch i odtwarza go po każdym stanie |
-| `brawl-road.js`, `brawl-solo.js`, `brawl-replay.js` | Postęp, szkoła i turniej, powtórka |
+| `brawl-road.js`, `brawl-solo.js`, `brawl-replay.js`, `brawl-clip.js` | Postęp, szkoła i turniej, powtórka, film do udostępnienia (MediaRecorder z samego canvasu, nic nie wychodzi z urządzenia bez dotknięcia) |
 | `lang.js`, `lang-en.js` | Angielski: słownik nakładany na tekst w chwili pokazania. Polski jest w kodzie |
 | `ios/` | Cienka aplikacja z całą grą w środku |
 
 ## Szarfa
 
-Pola postaci: `silk` (odpoczynek), `tie` / `tied` (kto na linie i od kiedy), `grip` (lot do celu). Akcje: `scarf` → `leash` → `whirl`. Zmieniając je, sprawdź `tests/scarf.cjs`, także odtwarzanie u gościa.
+Pola postaci: `silk` (odpoczynek), `tie` / `tied` (kto na linie i od kiedy), `grip` (lot do celu). Akcje: `scarf` → `leash` → `whirl`, a na obręczy `swing`. Obręcze to `hooks` mapy: `[x, y]`, około 208 jednostek nad podłożem. Zmieniając je, sprawdź `tests/scarf.cjs`, także odtwarzanie u gościa.
+
+## Ciała i obraz
+
+- Stojący trzymają odległość ramienia: `crowd()` odsuwa tego, kto się nie zatacza. Odległość pilnuje `tests/balance.cjs`.
+- Animacja nie wpływa na trafienia. Stopy, ślizganie i ciągłość póz mierzy `tests/motion.cjs`, podgląd: `tests/motion.html`.
+- Kamera zostawia miejsce na przyciski i kciuk (`clear` w `brawl-view.js`). W rozmowie kadruje bohatera i mówiącego.
+- Gdy klatki przez dłuższy czas trwają ponad 23 ms, `pace()` obniża rozdzielczość obrazu. Nie wraca w trakcie tej samej wizyty.
 
 ## Zasady
 
