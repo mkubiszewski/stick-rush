@@ -247,7 +247,7 @@ function show(id){
 }
 
 function shade(){
- const at=!$('gift').hidden?'gift':screen;$('shade').className={front:'left front',world:'left',home:'left',settings:s||innerHeight>innerWidth?'pause':'left',end:'left',road:'road',gift:'gift',pause:'pause','':''}[at]??'deep'
+ const at=!$('gift').hidden?'gift':screen;$('shade').className={front:'left front',world:'left',home:'left',settings:s?'pause':'deep',end:'left',road:'road',gift:'gift',pause:'pause','':''}[at]??'deep'
 }
 // PvP starts with a friend: the first tap asks only whether you sit together.
 function friends(on){
@@ -303,6 +303,7 @@ function renderLobby(){
  const free=Arenas.maps.map((m,i)=>[i,m.name,m]).filter(q=>q[2].arena)
  if(!free.some(q=>q[0]===field))field=-1
  chips('arenas',[[-1,'Losowa'],...free],field,v=>{field=v;store.set('arena',v)});$('arenaBox').hidden=!['duel','lab'].includes(mode)
+ $('seats').classList.toggle('many',list.length>2)
  $('seats').replaceChildren(...list.map((q,i)=>seatRow(q,i,guest)))
  $('addMan').disabled=$('addBot').disabled=seats.length>3
  const m=guest?lobby?.mode||'mix':mode
@@ -385,7 +386,7 @@ $('addMan').onclick=()=>{
  const free=['kb1','kb2','pad0','pad1','pad2','pad3'].find(d=>!seats.some(q=>q.dev===d))
  seats.push({name:'Gracz '+(seats.length+1),dev:free});renderLobby()
 }
-$('addBot').onclick=()=>{seats.push({name:Lang.t(['Robot','Puszka','Blaszak'][seats.length%3]),dev:'bot1',fighter:Math.random()*6|0});renderLobby()}
+$('addBot').onclick=()=>{seats.push({name:Lang.t(['Śrubka','Puszka','Blaszak'][seats.length%3]),dev:'bot1',fighter:Math.random()*6|0});renderLobby()}
 $('local').onclick=()=>openLobby(false)
 $('online').onclick=()=>openLobby(true)
 $('leave').onclick=()=>goHome()

@@ -18,7 +18,9 @@ Po pierwszym pobraniu gra działa offline. Android: **⋮ → Zainstaluj**. iPho
 | Gracz 2, wspólna klawiatura | strzałki | K | L | ; | O | M |
 | Pad | gałka, A | X | Y | B | RB | LB |
 
-Szarfa: **stuknij**, żeby przyciągnąć. **W stronę rywala**, żeby dolecieć z kopniakiem. **Przytrzymaj**, żeby nim zakręcić, i puść. Z bliska chwyta rękami. Pozostałe ruchy są w pauzie i w Szkole walki.
+Szarfa: **stuknij**, żeby przyciągnąć. **W stronę rywala**, żeby dolecieć z kopniakiem. **Przytrzymaj**, żeby nim zakręcić, i puść. **W górę i przytrzymaj** pod obręczą, żeby się na niej rozhuśtać. Z bliska chwyta rękami. Szarfa odbija też pociski. Pozostałe ruchy są w pauzie i w Szkole walki.
+
+Układ przycisków na telefonie (pełny, prosty, dla leworęcznych) i ich wielkość: Ustawienia. Po meczu **Zapisz klip** zapisuje klip z decydującą akcją, jeśli przeglądarka to umie.
 
 ## Uruchomienie
 
@@ -31,7 +33,7 @@ Otwórz <http://127.0.0.1:8000/>. Nie ma kompilacji ani paczek. Aplikacja iOS: [
 ## Testy
 
 ```sh
-for t in lang brawl scarf road saga world; do node tests/$t.cjs || break; done
+for t in lang brawl scarf balance motion road saga world; do node tests/$t.cjs || break; done
 export NODE_PATH=$(npm root -g)   # niżej potrzebny Playwright
 node tests/solo.cjs; node tests/brawl-web.cjs; node tests/brawl-touch.cjs
 ```
