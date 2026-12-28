@@ -56,7 +56,7 @@ const riders=t=>{t.npc('bronia',6190,undefined,{f:-1,pose:'sit'});t.npc('olek',6
   dyszel3:[['dyszel','Krystyna też?!']],
   wygrana:[['dyszel','Dobra. Cień jest twój. Ja i tak się nie opalam.']],
   przegrana:[['dyszel','Pomacham wam z cienia!'],['ja','Pomachał. Naprawdę pomachał.']],
-  rownia:[['rownia','Dzień dobry. Biuro Prostoty. Proszę stać prosto.'],['ja','Stoję.'],['rownia','Pani tak. Pytałam latarnię.']],
+  rownia:[['rownia','Dobry wieczór. Biuro Prostoty. Proszę stać prosto.'],['ja','Stoję.'],['rownia','Pani tak. Pytałam latarnię.']],
   rownia2:[['rownia','Deski: trzysta dwanaście. Kapusty: czterdzieści. Eksponat: jeden.'],['kluska','Dzień dobry.'],['rownia','Eksponat proszę nie mówić.']],
   liczy:[['rownia','…siedem, osiem, dziewięć. Dziewięć.'],['ja','Co pani liczy?'],['rownia','Nic. Komary.']],
   liczy2:[['rownia','Komary, proszę pani. Dobranoc.']],
