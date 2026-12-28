@@ -1,7 +1,7 @@
 // The last blow of a match once more, slowly. Keeps the newest snapshots and plays them back through the normal view.
 const Replay=(()=>{
  const keep=118,after=46
- let film=[],late=0,at=-1,round=-1,age=0
+ let film=[],late=0,at=-1,round=-1,age=0,kept=[]
  function record(s){
   if(at>=0||!['fight','outro'].includes(s.phase))return
   if(s.round!==round){round=s.round;film=[];late=0}
@@ -11,8 +11,10 @@ const Replay=(()=>{
  const clear=()=>{film=[];late=0;at=-1;round=-1}
  function start(){
   if(at>=0||film.length<40)return false
-  at=0;age=0;BrawlView.reset();return true
+  at=0;age=0;kept=film;BrawlView.reset();return true
  }
+ // The same scene once more, for the camera.
+ function again(){if(at>=0||kept.length<40)return false;film=kept;late=after;return start()}
  // One screen tick. The stretch around the knock-out runs at a third of the speed, the rest at half.
  function tick(onEvent){
   const n=Math.floor(at),q=film[n]
@@ -25,5 +27,5 @@ const Replay=(()=>{
  function stop(){if(at>=0){clear();tick.n=-1;tick.s=null;BrawlView.reset()}}
  // Thumbs still hammering from the fight must not skip it.
  const skip=()=>{if(at<0||age<35)return false;stop();return true}
- return {skip,record,start,tick,stop,clear,on:()=>at>=0,state:()=>tick.s}
+ return {again,has:()=>kept.length>=40,forget:()=>{kept=[]},skip,record,start,tick,stop,clear,on:()=>at>=0,state:()=>tick.s}
 })()

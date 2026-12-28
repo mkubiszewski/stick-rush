@@ -62,7 +62,7 @@ function judge(){
  const p=s.won.length===1&&s.kind==='ko'&&Brawl.get(s,s.won[0]);if(!p||p.dead)return
  const k=p.hp/p.max;if(k>=.995)bump(p.id,'clean');if(k<.12)bump(p.id,'close')
 }
-function freshMatch(){feats=[];won0=-1;gains=[];feud=null;Replay.clear();showRecord()}
+function freshMatch(){feats=[];won0=-1;gains=[];feud=null;Replay.clear();Replay.forget();showRecord()}
 function showRecord(){
  const two=s&&!s.saga&&s.roster.length===2&&s.roster.every((r,i)=>!r.bot),[a,b]=two?s.roster.map(r=>r.name):[]
  BrawlView.setRecord(two&&a!==b?Road.line(Road.duel(store.get('feud',{}),a,b),a,b):'')
@@ -618,7 +618,7 @@ function countEvening(champ){
 }
 function renderEnd(){
  if(!counted&&!s.saga){if(quick)adapt(s.roster[0].wins>s.roster[1].wins);settle();showRecord()}
- renderGains();renderAsk()
+ renderGains();renderAsk();if($('clip'))$('clip').hidden=!!s.saga||!Clip.able()
  const coop=s.mode==='coop',champ=coop?null:[...s.roster].sort((a,b)=>b.wins-a.wins)[0],tale=s.ending&&SagaStory.endings[s.ending]
  $('again').hidden=!!tale;$('nextRival').hidden=true;$('evening').hidden=climb>=0||quick
  if(climb>=0){renderClimb();counted=true}
@@ -700,7 +700,7 @@ for(const id of ['help','help2'])$(id).replaceChildren(...helpText.map(([t,parts
 
 // ---- Loop
 let last=performance.now(),acc=0,count=0,filmed=false,painted=-1
-for(const t of ['pointerdown','keydown'])addEventListener(t,()=>{if(Replay.skip())signature=''},true)
+for(const t of ['pointerdown','keydown'])addEventListener(t,()=>{if(Replay.skip()){Clip.cut();signature=''}},true)
 function tick(){
  count++
  if(!s){
@@ -726,7 +726,7 @@ function loop(now){
  padPause()
  while(acc>=TICK){acc-=TICK;tick()}
  sync()
- const film=s&&Replay.on()&&Replay.state();if(film)$('menuBtn').hidden=true;$('film').hidden=!film
+ const film=s&&Replay.on()&&Replay.state();if(film)$('menuBtn').hidden=true;$('film').hidden=!film;Clip.watch()
  poster.hidden=!!s;if(s)BrawlView.draw(film||smooth(s),me,!!film);else if(count>>1!==painted){painted=count>>1;paint()}
  requestAnimationFrame(loop)
 }
@@ -808,6 +808,9 @@ $('nextRival').onclick=()=>fightRival(climb+1)
 $('tourBtn').onclick=openTour
 $('tourWho').onclick=()=>choose(0,'tour')
 $('tourBack').onclick=()=>show('home')
+
+// ---- A film of the last blow, for the friend who did not see it
+$('clip')?.addEventListener('click',()=>{if(Clip.start(ok=>{if(ok)note('Klip gotowy.')}))signature=''})
 
 // ---- School
 function openSchool(){

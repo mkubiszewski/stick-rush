@@ -301,6 +301,7 @@ Układ=>Layout
 Układ: pełny=>Layout: full
 Układ: prosty=>Layout: simple
 Układ: dla leworęcznych=>Layout: left-handed
+Klip gotowy.=>Your clip is ready.
 ODESŁANE!=>RETURNED!
 KRĘGLE!=>SKITTLES!
 NIE TAK SZYBKO!=>NOT SO FAST!

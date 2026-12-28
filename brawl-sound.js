@@ -105,5 +105,8 @@ const BrawlSound=(()=>{
  function volume(v){Object.assign(vol,v);if(out)out.gain.value=loud();if(music)tape.gain.value=base()}
  // Phones suspend audio after a call or a trip to another app. The next touch brings it back.
  const wake=()=>{if(!ctx){unlock();return true}if(ctx.state!=='running')ctx.resume();return false}
- return {volume,wake,level:()=>on?vol.music:0,unlock,toggle,event,tune,isOn:()=>on}
+  // What the speakers play, for the recorder of a clip.
+ let copy
+ function stream(){if(!ctx||!on)return null;if(!copy){copy=ctx.createMediaStreamDestination();out.connect(copy);tape?.connect(copy)}return copy.stream}
+ return {stream,volume,wake,level:()=>on?vol.music:0,unlock,toggle,event,tune,isOn:()=>on}
 })()

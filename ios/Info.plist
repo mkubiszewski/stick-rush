@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Saves the clip of your last fight to Photos.</string>
 <key>CFBundleDisplayName</key><string>Stick Rush</string>
 <key>CFBundleLocalizations</key><array><string>en</string><string>pl</string></array>
 <key>ITSAppUsesNonExemptEncryption</key><false/>

@@ -41,7 +41,7 @@ final class GameController: UIViewController, WKScriptMessageHandler, WKNavigati
         setup.allowsInlineMediaPlayback = true
         setup.userContentController.addUserScript(
             WKUserScript(source: bridge(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        for name in ["keep", "buzz", "share"] {
+        for name in ["keep", "buzz", "share", "film"] {
             setup.userContentController.add(self, name: name)
         }
 
@@ -95,10 +95,24 @@ final class GameController: UIViewController, WKScriptMessageHandler, WKNavigati
           document.addEventListener('visibilitychange', keep)
           setInterval(keep, 15000)
           navigator.vibrate = time => { tell('buzz', Math.max(...[time].flat())); return true }
-          navigator.share = data => { tell('share', data.url); return Promise.resolve() }
+          navigator.canShare = () => true
+          navigator.share = data => new Promise(done => {
+            const film = data.files?.[0]
+            if (!film) { tell('share', data.url); return done() }
+            const reader = new FileReader()
+            reader.onload = () => { tell('film', [film.name, reader.result.split(',')[1]]); done() }
+            reader.readAsDataURL(film)
+          })
           window.stickHome = 'https://mkubiszewski.github.io/stick-rush/'
         })()
         """
+    }
+
+    private func offer(_ item: URL) {
+        let sheet = UIActivityViewController(activityItems: [item], applicationActivities: nil)
+        sheet.popoverPresentationController?.sourceView = view
+        sheet.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+        present(sheet, animated: true)
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -111,10 +125,12 @@ final class GameController: UIViewController, WKScriptMessageHandler, WKNavigati
             UIImpactFeedbackGenerator(style: time > 40 ? .heavy : time > 18 ? .medium : .light).impactOccurred()
         case "share":
             guard let text = message.body as? String, let url = URL(string: text) else { return }
-            let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
-            sheet.popoverPresentationController?.sourceView = view
-            sheet.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
-            present(sheet, animated: true)
+            offer(url)
+        case "film":
+            guard let pair = message.body as? [String], pair.count == 2, let data = Data(base64Encoded: pair[1]) else { return }
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent((pair[0] as NSString).lastPathComponent)
+            guard (try? data.write(to: file)) != nil else { return }
+            offer(file)
         default: break
         }
     }
