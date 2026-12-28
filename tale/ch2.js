@@ -1,3 +1,4 @@
+'use strict'
 // Chapter 2. The road runs under the wagons: wagons stand still, the world slides (g.road, g.pace).
 {
 const base=(typeof SagaCast!=='undefined'?SagaCast:require('../saga-cast.js')).foes

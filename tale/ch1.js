@@ -1,3 +1,4 @@
+'use strict'
 // Chapter 1. How chapters are written: docs/CHAPTERS.md
 {
 const B=160,N=47,deck=Array.from({length:N},(_,i)=>[i*B,600,B+1,44,0])

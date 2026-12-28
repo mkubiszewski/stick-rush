@@ -1,3 +1,4 @@
+'use strict'
 // Pictures of chapter 2.
 {
 const {sin,cos,PI,min,max,abs,floor}=Math,ink='#1b2226'

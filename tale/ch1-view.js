@@ -1,3 +1,4 @@
+'use strict'
 // Pictures of chapter 1.
 {
 const {sin,cos,PI,min,max,abs,floor}=Math

@@ -1111,6 +1111,7 @@ rozwaga=>reason
 SZARFA: trzymaj=>SCARF: hold
 SZARFA: przytrzymaj i puść=>SCARF: hold, then let go
 Puść=>Let go
+Stój i trzymaj SZARFĘ=>Stand still and hold SCARF
 Popatrz=>Look
 Wieczór przed świętem=>The evening before the festival
 Nowa historia zaczyna się od herbaty na dachu.=>A new story begins with tea on a roof.
