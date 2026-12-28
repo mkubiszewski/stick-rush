@@ -18,8 +18,8 @@ const SagaStory=(()=>{
   evFly:[['tosia','Mistrz lata.']],evBack:[['mistrz','Miałem plany na te plecy.']],evTired:[['mistrz','Dość. Kolana proszą o przerwę.']],
   evRoof:[['mistrz','Herbata na dachu. Podaj mi szarfę.']],evEaves:[['mistrz','Stań pod okapem i trzymaj mocno.']],evSlip:[['mistrz','Trzymasz czy machasz?']],
   evUp:[['mistrz','Widzisz? Trzymać umiesz.']],evSelf:[['mistrz','Można i tak.']],
-  evCup:[['miko','Tosia przestawiła mu kubek. Patrz.']],evCup2:[['tosia','Zawsze odwraca.'],['mistrz','Herbata wie, z której strony ma ucho.']],
-  evList:[['mistrz','Masz listę na jutro. Święto samo się nie ugotuje.'],['miko','Rozwagi nie sprzedają.'],['mistrz','Dlatego jest na liście.']],
+  evCup:[['tosia','Odwróć mu kubek. Szarfą. Póki nie patrzy.']],evCup2:[['tosia','Zawsze odwraca.'],['mistrz','Herbata wie, z której strony ma ucho.']],
+  evList:[['mistrz','Lista na jutro. Święto samo się nie ugotuje.']],evList2:[['miko','Rozwagi nie sprzedają.'],['mistrz','Dlatego jest na liście.']],
   evKnot:[['mistrz','Szarfa ci wisi. Stój prosto.'],['mistrz','Mój węzeł. Sam się nie rozwiąże.']],
   evPhrase:[['mistrz','Kto trzyma, ten odpowiada.'],['miko','A cała sztuka to puścić w porę! Wiemy!'],['mistrz','…Za często to mówię.']],
   evCount:[['tosia','Sto czternaście… Sto piętnaście…']],evLamp:[['mistrz','Ten jest twój. Trzymaj.']],evNow:[['mistrz','Teraz.']],
@@ -77,12 +77,16 @@ const SagaStory=(()=>{
   c6last:[['mistrz','Kto trzyma, ten rządzi!'],['ja','Odpowiada. Kto trzyma, ten odpowiada.']],
   c6end:[['mistrz','…Lewa stopa. Nareszcie.'],['ja','Wstań. Zimno tu.'],['edge']],
   reka:[['mistrz','Kazałem ci puścić.'],['ja','Kiepsko słucham. Wracamy do domu.'],['mistrz','Domu nie ma. Spaliłem go.'],['ja','To go postawisz. Deska po desce.'],['do','reka2']],
-  rekaD:[['opis','Wiosną Kat stawia belki. W południe bije gong. Ekspres gwiżdże co do minuty.'],['opis','Stary człowiek zamiata schody. Tosia przestawia mu kubek. On go odwraca.'],['opis','Wieczorem drzwi zamyka ktoś inny. Raz.'],['end','dom']],
-  rekaM:[['opis','Dojo stoi. Kilka miejsc przy stole zostaje pustych. Wiesz dokładnie, czyje są.'],['opis','Mistrz codziennie nakrywa także dla nich.'],['end','stol']],
-  maska:[['opis','Szarfa jest lekka. Dopiero teraz czuć, ile ważyła.'],['opis','Na skale leży maska. Cieplejsza, niż powinna być żelazna rzecz.'],['do','maska2']],
-  maskaD:[['opis','Rzucasz ją za nim. Długo nie słychać, żeby spadła.'],['opis','Jesienią nad wzgórzem lecą lampiony. Tosia liczy. Wychodzi jeden więcej.'],['end','przepasc']],
-  maskaS:[['opis','Rzucasz ją za nim. Długo nie słychać, żeby spadła.'],['opis','Sokolica szukała go trzy dni. Znalazła filiżankę. Całą.'],['opis','Stała uchem w lewo.'],['end','przepasc']],
-  maskaG:[['opis','Pasuje.'],['opis','Dziesięć lat później w innym dojo śmieją się dzieci.'],['opis','Ktoś w żelaznej masce sprawdza zasuwę. Od środka. Dwa razy.'],['end','cesarz']],
+  rekaD:[['show','dom']],
+  rekaM:[['show','stol']],
+  maska:[['opis','Szarfa jest lekka. Dopiero teraz czuć, ile ważyła.'],['mask']],
+  maskaC:[['opis','Cieplejsza, niż powinna być żelazna rzecz.']],
+  // The last pictures. As few words as they can bear.
+  epDom1:[['opis','Wiosna. W południe gong.']],epDom2:[['tosia','Znowu odwrócił.']],epDom3:[['mistrz','Zamkniesz?']],epKlik:[['opis','Klik.']],epKlik2:[['opis','Klik.'],['opis','…Klik.']],
+  epStol1:[['mistrz','Siadaj.']],epStol2:[['tosia','A te puste?'],['mistrz','Też nakryte.']],
+  epPrz1:[['tosia','Jeden więcej.']],epPrz2:[['sokol','Znalazłam. Cała.']],
+  epCes1:[['cesarz','Widzisz ten rękaw?'],['dzieci','Złapię!']],
+  epLan1:[['mistrz','Czternaście. Więcej nie będzie.']],epLan2:[['miko','A gdzie zasuwa?'],['mistrz','Nie ma.']],
   hana1:[['hana','Pierogi! Gorące jak… przepraszam. Niezręcznie, po tym pożarze.'],['hana','Pierożek zniknął. Mój kot. Od nocy ognia siedzi gdzieś na dachach i nie schodzi.'],['ask',['Poszukam go','hana1y'],['Może później','cisza']]],
   hana1y:[['set','kotstart',1],['hana','Lubi wysokie półki. Pod neonem. I nie lubi, jak się na niego krzyczy.']],
   hana1b:[['hana','Pierożek dalej na dachach. Drabina jest obok, na prawo.'],['heal']],
@@ -149,7 +153,8 @@ const SagaStory=(()=>{
  const tips={
   base:'A A A bije. Zmieniaj ciosy: A A M albo A M A',launch:'M wybija w górę. Potem Unik i bij w powietrzu',silk:'Szarfa z daleka: stuknij, przyciągnij go i bij',whirl:'Przytrzymaj Szarfę, zakręć wrogiem i puść go w resztę',ring:'Obręcz: przytrzymaj Szarfę, puść w locie',shield:'Tarczownik blokuje ciosy. Podejdź i złap go: Szarfa',
   heavy:'Osiłek nie drgnie, dopóki nie pęknie jego żółty pasek',boss:'Unikaj czerwonych znaków. Zbij żółty pasek, wtedy boss jest odsłonięty',
-  arch:'Nóż można odbić: Unik tuż przed trafieniem',signal:'Uwaga na semafory! Skacz, gdy zobaczysz !',run:'BIEGNIJ W PRAWO!'
+  arch:'Nóż można odbić: Unik tuż przed trafieniem',signal:'Uwaga na semafory! Skacz, gdy zobaczysz !',run:'BIEGNIJ W PRAWO!',
+  wind:'Wiatr niesie rzuconych. Kręć i puszczaj z podmuchem',cargo:'Rzuć kogoś w słup z ładunkiem. Potem się odsuń',ladle:'Rzuć kogoś w słup pod kadzią. Potem się odsuń',tree:'Rzuć kogoś w ośnieżone drzewo. Śnieg spadnie na wszystkich',drum:'Rzuć kogoś w bęben. Straż na chwilę zgłupieje',bamboo:'Rzuć kogoś w napięty bambus. Odda z nawiązką'
  }
  // Names replace the slots; a pair of brackets holds the wording for one or two players.
  function tell(text,names){

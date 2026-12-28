@@ -16,7 +16,7 @@ function rules(){
   for(const z of c.zones)for(const k of [z.boss,z.half,z.last,z.after,z.say,z.prize])assert.ok(!k||L[k],id+' '+k)
  }
  for(const list of Object.values(L))for(const l of list){
-  assert.ok(l[0]==='ask'||G.story.people[l[0]]||['set','coins','xp','hp','heal','pay','shop','do','go','end','relic','take','stamp','edge'].includes(l[0]),l[0])
+  assert.ok(l[0]==='ask'||G.story.people[l[0]]||['set','coins','xp','hp','heal','pay','shop','do','go','end','relic','take','stamp','edge','mask','show'].includes(l[0]),l[0])
   if(l[0]==='ask')for(const o of l.slice(1))assert.ok(L[o[1]],o[1])
  }
  const at=(place,x,f={},more={})=>{
@@ -64,7 +64,7 @@ function rules(){
   s=at('las',2300);for(const n of order){const q=D.places.las.things.find(t=>t.n===n);Object.assign(s.players[0],{x:q.x,y:q.y,vy:0,inv:0});for(let i=0;i<4;i++)B.step(s,{});tap(s,B.bits.HIT,4)}
   assert.equal(s.world.f.dzwonki,ok,order.join())
  }
- evening();edges();people()
+ evening();edges();people();laws();lasts()
  // A clean win earns S, a defeat on the way at most B. A second journey keeps the hero. Broken saves are refused.
  for(const [hurt,tries,rank] of [[0,0,'S'],[80,0,'A'],[0,2,'B'],[900,0,'C']]){
   s=at('miasto',100,{prolog:1});s.world.at='pozar';Object.assign(s.saga,{on:true,zone:0,wave:1,pause:2,hurt});s.world.tries=tries;for(const p of s.players)if(p.team)p.dead=true
@@ -85,6 +85,7 @@ function evening(){
   const e=s.saga.eve,m=master(s),d=m?m.x-p().x:0,to=d>0?RIGHT:LEFT,c=t%60
   if(e.k==='catch'||e.k==='run'||e.k==='spin')return Math.abs(d)>270?to:c<3?to:c<(e.k==='spin'?54:8)?THROW:0
   if(e.k==='roof')return p().x<1380?RIGHT:p().x>1560?LEFT:s.saga.cue==='hold'?THROW:0
+  if(e.k==='tea')return s.saga.cue==='tap'&&t%30===0?THROW:0
   if(e.k==='mine')return s.saga.cue==='go'?0:THROW
   return e.k==='bye'&&e.go?LEFT:0
  }
@@ -95,6 +96,12 @@ function evening(){
  // Whoever only stands there is never stuck, and whoever has seen it may walk away.
  s=start();for(t=0;s.world.at==='wieczor'&&t<20000;t++)B.step(s,{0:{b:0}});assert.equal(s.world.at,'pozar')
  s=start(2);for(t=0;s.world.at==='wieczor'&&t<900;t++)B.step(s,{0:{b:LEFT},1:{b:LEFT}});assert.equal(s.world.at,'pozar')
+ // Leaving in the middle: the save knows the moment and comes back to it, without the first scene.
+ for(const k of ['run','spin','flew','roof','tea','dim','sky','mine','watch','bye']){
+  const w=JSON.parse(JSON.stringify({...G.fresh(),eve:k,x:900}));assert.ok(G.sound({world:w,cards:[[]]}))
+  s=B.create({roster:[{name:'a'}],mode:'saga',seed:2,world:w});for(t=0;t<200&&s.phase!=='fight';t++)B.step(s,{});assert.equal(s.phase,'fight');assert.equal(s.saga.eve.k,{flew:'spin',sky:'dim'}[k]||k)
+  for(t=0;s.world.at==='wieczor'&&t<20000;t++)B.step(s,{0:{b:0}});assert.equal(s.world.at,'pozar',k);assert.equal(s.world.eve,undefined)
+ }
  // Fists do nothing to the one who teaches.
  s=start();for(t=0;t<400;t++){const m=master(s);B.step(s,{0:{b:Math.abs(m.x-p().x)>60?(m.x>p().x?RIGHT:LEFT):t%9<3?HIT:0}});assert.equal(master(s).hp,master(s).max);assert.ok(!s.fx.some(e=>e.t==='hit'&&e.a===m.id))}
  // Saves from before the opening and finished prologues never see it.
@@ -106,7 +113,7 @@ function edges(){
  const B=require('../brawl.js'),G=require('../saga.js'),{THROW}=B.bits
  const fall=(f,hands,n=1)=>{
   const s=B.create({roster:Array.from({length:n},(_,i)=>({name:'a'+i})),mode:'saga',seed:3,world:{...G.fresh(),at:'szczyt',x:700,f:{prolog:1,'twierdza.3':1,...f}}})
-  let t=0,at=0;const run=stop=>{for(let i=0;i<4000&&!stop();i++,t++){const e=s.saga.edge,b=e?.k==='hang'?hands(at++,e):[0,0];B.step(s,Object.fromEntries(s.roster.map((r,k)=>[k,{b:b[k]?THROW:0}])));if(s.phase==='talk'&&s.talk)G.next(s)}}
+  let t=0,at=0;const run=stop=>{for(let i=0;i<6000&&!stop();i++,t++){const e=s.saga.edge,b=e?.k==='hang'?hands(at++,e):[0,0];B.step(s,Object.fromEntries(s.roster.map((r,k)=>[k,{b:b[k]?THROW:0}])));if(s.phase==='talk'&&s.talk)G.next(s)}}
   run(()=>s.players.some(p=>p.boss)&&s.phase==='fight')
   const boss=()=>s.players.find(p=>p.boss)
   // Skips the fight, not its turning points.
@@ -140,6 +147,37 @@ function people(){
  const s=B.create({roster:[{name:'a'}],mode:'saga',seed:3,world:{...G.fresh(),at:'dachy',x:1450,mate:'katA',f:{prolog:1,'seen.dachy':1,kat:'dar','dachy.0':1,'dachy.1':1}}});for(let i=0;i<120;i++)B.step(s,{})
  s.players=s.players.filter(p=>p.team===0);Object.assign(s.players[0],{x:1630,y:900});for(let i=0;i<30&&!s.saga.say;i++)B.step(s,{});assert.equal(s.saga.say?.k,'mam_katA');assert.equal(s.players.find(p=>p.kind==='katA').tie,0)
  console.log('Skutki OK')
+}
+ // One rule for each region: thrown bodies set it off, it is announced first and it spares nobody.
+function laws(){
+ const B=require('../brawl.js'),G=require('../saga.js'),D=G.data
+ const room=(id,x)=>{const s=B.create({roster:[{name:'a'}],mode:'saga',seed:3,world:{...G.fresh(),at:id,x,f:{prolog:1,ring:1,['seen.'+id]:1}}});for(let i=0;i<200&&!(s.phase==='fight'&&s.saga.on&&s.players.some(o=>o.team===1&&o.ground>=0));i++){if(s.talk)G.next(s);B.step(s,{})}return s}
+ for(const [id,c] of Object.entries(D.places))for(const q of c.rigs||[]){
+  assert.ok(G.story.tips[c.law],id);const z=c.zones.find(z=>q.x>z.l&&q.x<z.r);assert.ok(z,id+q.x);assert.ok(B.solids(room(id,q.x)).some(w=>w.y===q.y&&q.x>w.x+30&&q.x<w.x+w.w-30),id+q.x)
+ }
+ for(const id of ['ekspres','huta','przelecz','twierdza','las','port']){
+  const c=D.places[id],q=c.rigs[0],s=room(id,q.x-200);assert.ok(s.saga.on,id);const p=s.players[0],o=s.players.find(o=>o.team===1);s.players=s.players.filter(k=>k===p||k===o);p.inv=9
+  Object.assign(o,{x:q.x-60,y:q.y-50,vx:12,vy:-4,stun:46,flung:44,ground:-1,by:0,byAt:s.time,inv:0});const hp=o.hp;let set=0,mark=0,hurt=0
+  for(let i=0;i<120;i++){p.inv=0;p.x=q.x-280;s.saga.time=s.saga.time%200;B.step(s,{});if(s.saga.law[0]&&!set)set=i+1;if(s.saga.haz.some(h=>h.all&&h.age<h.warn))mark++;if(o.hp<hp-9)hurt=1}
+  assert.ok(set&&set<20,id+' set '+set);if(id==='twierdza')assert.equal(mark,0);else{assert.ok(mark>=24,id+' mark '+mark);assert.ok(hurt||o.dead,id+' hurt')}
+ }
+ // Wind carries a thrown body further with it than against it, and leaves whoever stands alone.
+ const fly=time=>{const s=room('dachy',800);s.saga.time=time;const o=s.players.find(o=>o.team===1);s.players=s.players.filter(k=>k===o||k.id===0);Object.assign(s.players[0],{x:300,inv:99});Object.assign(o,{x:850,y:560,vx:9,vy:-9,stun:60,flung:44,ground:-1});for(let i=0;i<34;i++)B.step(s,{});return o.x}
+ assert.ok(fly(280)>fly(0)+60);assert.ok(fly(700)<fly(0)-60);assert.equal(G.wind(room('dachy',800))?.warn??null,null)
+ // The first boss announces his first attacks longer, except for those who asked for more.
+ const tell=grade=>{const s=B.create({roster:[{name:'a'}],mode:'saga',seed:3,grade,world:{...G.fresh(),at:'pozar',x:4300,f:{'seen.pozar':1,'pozar.0':1,'pozar.1':1,'pozar.2':1}}});let n=0;for(let i=0;i<3000&&n<400;i++){B.step(s,{});if(s.phase==='talk')G.next(s);const b=s.players.find(p=>p.boss);s.players[0].inv=9;if(b?.ai.n===2&&b.ai.act?.k!=='leap')break;if(b?.ai.n===2&&b.warn>0)n++;else if(n)break}return n}
+ assert.ok(tell('normal')>tell('hard')*1.3)
+ console.log('Prawa krain OK')
+}
+// Every ending has its own picture, its own small deed, and finishes with or without a hand.
+function lasts(){
+ const B=require('../brawl.js'),G=require('../saga.js'),{LEFT,RIGHT,THROW,HIT}=B.bits,dar={kat:'dar',sokol:'dar',masz:'dar',kowal:'dar'}
+ for(const k of ['dom','stol','przepasc','cesarz','lancuch'])for(const n of [0,1,2]){
+  const s=B.create({roster:Array.from({length:n||1},(_,i)=>({name:'a'+i})),mode:'saga',seed:3,world:{...G.fresh(),at:'epilog',x:1120,f:{prolog:1,...dar,epi:k}}});let t=0,did=0
+  for(;!s.ending&&t<6000;t++){const e=s.saga.last,p=s.players[0],d=e?.ask?e.ask.x-p.x:0,b=!n?0:e?.ask?Math.abs(d)>40?d>0?RIGHT:LEFT:t%8<3?HIT:0:k==='przepasc'&&(s.saga.cue==='hold'||e?.glow>0&&e.glow<60&&!e.from)?THROW:0;B.step(s,{0:{b}});if(e?.done)did=1;if(t%50===0)assert.ok(B.pack(s).length<9000)}
+  assert.equal(s.ending,k);assert.ok(did,k);assert.equal(s.world.f.epi,undefined);assert.ok(t<(n?1900:2900),k+' '+t);assert.equal(s.world.at,'wzgorze')
+ }
+ console.log('Ostatnie obrazy OK')
 }
 function walk(){
  // The robots roll dice too. A fixed row of numbers makes every run the same.
@@ -175,7 +213,7 @@ function walk(){
    const near=s.players.some(o=>o.team===1&&!o.dead&&Math.abs(o.x-p?.x)<260&&Math.abs(o.y-p.y)<120)
    if(p&&!s.saga.on&&!near&&s.phase==='fight'&&(!lead||k===lead.id||Math.abs(lead.x-p.x)>90)){const to=k===lead?.id?s.aim:lead.x,d=Math.sign(to-p.x),m2=mem['w'+k]??={},ahead=Saga.floorAt(s,p.x+d*34);let b=Math.abs(to-p.x)<14?0:d>0?2:1
     const lava=x=>B.solids(s).some(q=>q.t===7&&x>q.x&&x<q.x+q.w)&&!B.solids(s).some(q=>q.t===0&&x>q.x&&x<q.x+q.w&&q.y>=p.y-30)
-    if(!m2.c&&(p.ground>=0&&(d&&p.wall===d||ahead===null||lava(p.x+d*34)||s.blocks.length&&B.solids(s).some(q=>q.t===2&&Math.abs(q.x+22-p.x-d*60)<40&&q.y<p.y-4&&q.y>p.y-130))||p.ground<0&&p.vy>1&&(Saga.floorAt(s,p.x)===null||lava(p.x)))){b|=16;m2.c=6}else if(m2.c>3){m2.c--;b|=16}else if(m2.c)m2.c--
+    if(!m2.c&&(p.ground>=0&&(d&&p.wall===d||ahead===null||lava(p.x+d*34)||s.blocks.length&&B.solids(s).some(q=>q.t===2&&Math.abs(q.x+22-p.x-d*60)<40&&q.y<p.y-4&&q.y>p.y-130))||p.ground<0&&p.vy>1&&(Saga.floorAt(s,p.x)===null||lava(p.x)))){b|=16;m2.c=p.wall===d&&p.ground>=0?16:6}else if(m2.c>3){m2.c--;b|=16}else if(m2.c)m2.c--
     i[k]={b,a:null}}
    if(tap&&lead&&k===lead.id&&t%6===0)i[k].b=32;else if(tap)i[k].b&=~32}
   B.step(s,i)

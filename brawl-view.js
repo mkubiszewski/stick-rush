@@ -193,7 +193,7 @@ const BrawlView=(()=>{
  const bones=[[0,1,15],[1,2,27],[1,11,5],[1,12,5],[11,3,14],[3,4,14],[12,5,14],[5,6,14],[2,7,18],[7,8,18],[2,9,18],[9,10,18]]
  // A fighter's headgear follows the player into every mode except the campaign.
  let looks=[],world=[]
- const hatOf=p=>p.kind?SagaData.foes[p.kind].hat:looks[p.id]||''
+ const hatOf=p=>p.mask?'crown':p.kind?SagaData.foes[p.kind].hat:looks[p.id]||''
  function rigFor(p){
   let r=rigs.get(p.id)
   if(r)return r
@@ -670,6 +670,7 @@ const BrawlView=(()=>{
   let x=(max(...xs)+min(...xs))/2
   if(near!==undefined&&reach<700)x=mid([near,...xs])
   else if(!talk)x+=max(-150,min(150,(at[0].vx||0)*26))+(v.wall?120:0)
+  if(v.last)x=x*.3+1430*.7
   if(talk&&v.who){const q=Saga.usable(s).find(o=>o.id===v.who);if(q&&abs(q.x-x)<300)x=(x+q.x)/2}
   const hw=W/z/2,side=aside()*(talk?0:v.on?.5:.4)/z,l=v.on?v.l-30:0,r=v.on?v.r+30:Arenas.maps[s.map].w
   x=r-l<hw*2?(l+r)/2+side:max(l+hw+min(0,side*2),min(r-hw+max(0,side*2),x+side))

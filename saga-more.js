@@ -6,7 +6,7 @@ const SagaMore=(()=>{
  const data=typeof SagaData!=='undefined'?SagaData:require('./saga-data.js')
  const arenas=typeof Arenas!=='undefined'?Arenas:require('./brawl-maps.js')
  const {S,O,B}=arenas.types,{foes,places}=data
- Object.assign(story.people,{jodla:['Jodła','#6fc2a0','straw'],rdza:['Kapitan Rdza','#c98a5a','horns'],latarnik:['Latarnik Bruno','#ffe08a','cap'],kurier:['Kurier','#8fd6ff','cap'],
+ Object.assign(story.people,{nowa:['Nowa','#ffb7a0','bun'],jodla:['Jodła','#6fc2a0','straw'],rdza:['Kapitan Rdza','#c98a5a','horns'],latarnik:['Latarnik Bruno','#ffe08a','cap'],kurier:['Kurier','#8fd6ff','cap'],
   dzieci:['Dzieciaki','#7fd069','kid'],muzyk:['Muzykant','#c9a0dc','straw'],szuler:['Pan Kubek','#e07b39','cap'],lotr:['Ktoś z ogłoszenia','#d8464f','mask'],skruszony:['Zbir Tomek','#9aa58f','mask']})
 
  // ---- Relics. Two can be worn at once, chosen at any lamp.
@@ -145,7 +145,7 @@ const SagaMore=(()=>{
   // The chain can end here
   miko4:[['miko','Tata mówi, że wie, czyj to medal. Że ten pan, zanim przegrał, trzy razy poprosił, żeby go NIE oddawać.'],['ja','A ty co myślisz?'],['miko','Że jak ktoś tak prosi, to chce odwrotnie. Zanieś mu go.'],['set','medal',3]],
   lancuch:[['mistrz','Kazałem ci puścić.'],['ja','Mam coś twojego.'],['opis','Czyta napis na medalu tak, jakby widział go pierwszy raz.'],['mistrz','…To pisała matka. Ojciec nigdy go nie nosił.'],['ja','Ty też nie. Tylko trzymałeś.'],['mistrz','Miałem dziewięć lat. Liczyłem, ile deska pali się do końca.'],['ja','Możesz już przestać liczyć.'],['do','lancuch2']],
-  lancuch2:[['opis','Wiosną uczniowie wieszają w lesie czternaście szarf. Każda ma imię. Nikt nie dopisuje roku.'],['opis','Nowe dojo nie ma zasuwy. Miko pyta, czy to nie niebezpieczne.'],['opis','„Trochę”, mówi stary człowiek. „I dobrze.”'],['end','lancuch']]
+  lancuch2:[['show','lancuch']]
  })
  for(const [k,id] of [['sokolN','pioro'],['maszN','zegarek'],['kowalN','owijki']])story.lines[k].push(['relic',id])
  story.endings.lancuch=['Zerwany łańcuch','Ktoś musiał być ostatni.']
@@ -154,21 +154,21 @@ const SagaMore=(()=>{
  const flat=(x,w,y=600,h=230)=>[x,y,w,h,S],ledge=(x,y,w=200)=>[x,y,w,16,O],crates=(...xs)=>xs.map(([x,y=600])=>[x,y-44,44,44,B])
  const z=(at,l,r,waves,more={})=>({at,l,r,waves,...more})
  const regions=[
-  {name:'Bambusowy las',id:'las',theme:3,sky:'grove',w:6500,solids:[flat(-400,2500),flat(2240,500,560),flat(2880,420,520),flat(3440,3500),ledge(700,440),ledge(1150,340,180),ledge(2380,410,200),ledge(3560,440),ledge(3900,330,180),ledge(5150,440,170),ledge(5850,440,170),...crates([1700],[1744],[2600,560],[4250])],
+  {name:'Bambusowy las',id:'las',law:'bamboo',hooks:[[1445,392],[2190,392],[3370,324],[4500,392]],rigs:data.rig('bamboo',[930],[4100],[5650]),theme:3,sky:'grove',w:6500,solids:[flat(-400,2500),flat(2240,500,560),flat(2880,420,520),flat(3440,3500),ledge(700,440),ledge(1150,340,180),ledge(2380,410,200),ledge(3560,440),ledge(3900,330,180),ledge(5150,440,170),ledge(5850,440,170),...crates([1700],[1744],[2600,560],[4250])],
    say:'c7start',lamp:240,foes:['ninja','luk','noz'],exits:[{x:0,to:'wzgorze',tx:2430}],
    things:[{id:'m6',k:'shrine',x:3990,y:330,talk:()=>'mem6'},{id:'s6',k:'chest',x:1240,y:340},{id:'kamien',k:'stone',x:2000,talk:()=>'kamien'},{id:'dz1',k:'bell',n:1,x:2300,y:560,when:w=>!w.f.dzwonki},{id:'dz2',k:'bell',n:2,x:2480,y:410,when:w=>!w.f.dzwonki},{id:'dz3',k:'bell',n:3,x:3100,y:520,when:w=>!w.f.dzwonki},
     {id:'jodlaL',k:'npc',look:'jodla',x:5300,when:w=>w.f.jodla==='las',talk:()=>'jodlaL'}],
-   zones:[z(420,200,1650,[['noz','luk'],['ninja','ninja'],['ninja','luk','luk']],{hz:{k:'spear',every:210,dmg:16}}),z(3700,3480,4750,[['elita','ninja'],['tarcza','luk','ninja'],['elita','elita']],{say:'c7mid',hz:{k:'spear',every:190,dmg:16}}),
+   zones:[z(420,200,1650,[['noz','luk'],['ninja','ninja'],['ninja','luk','luk']],{hz:{k:'spear',every:210,dmg:16}}),z(3700,3480,4750,[['tarcza','luk','ninja'],['elita','elita']],{say:'c7mid',hz:{k:'spear',every:190,dmg:16}}),
     z(5250,4950,6300,[['jodla']],{boss:'c7boss',half:'c7half',after:'c7end',tip:'wait'})]},
-  {name:'Port mgieł',id:'port',theme:4,sky:'harbor',w:6800,solids:[flat(-400,2200),[1860,570,150,22,S,[70,0,260]],flat(2130,900),flat(3160,1300,560),[4540,580,150,22,S,[60,0,240]],flat(4820,2400),ledge(620,440),ledge(980,330,180),ledge(2400,440),ledge(2750,320,190),ledge(3500,400),ledge(3950,290,180),ledge(5250,440,180),ledge(6150,440,180),...crates([1400],[1444],[1422,556],[2250],[3300,560],[3344,560],[4300,560])],
+  {name:'Port mgieł',id:'port',law:'cargo',hooks:[[1640,392],[2065,372],[3080,376],[4500,372],[5760,392]],rigs:data.rig('cargo',[1130],[3800,560],[5450]),theme:4,sky:'harbor',w:6800,solids:[flat(-400,2200),[1860,570,150,22,S,[70,0,260]],flat(2130,900),flat(3160,1300,560),[4540,580,150,22,S,[60,0,240]],flat(4820,2400),ledge(620,440),ledge(980,330,180),ledge(2400,440),ledge(2750,320,190),ledge(3500,400),ledge(3950,290,180),ledge(5250,440,180),ledge(6150,440,180),...crates([1400],[1444],[1422,556],[2250],[3300,560],[3344,560],[4300,560])],
    say:'c8start',lamp:240,foes:['zbir','bomba','noz','osil'],exits:[{x:0,to:'miasto',tx:4330}],
    things:[{id:'bruno',k:'npc',look:'latarnik',x:430,talk:w=>w.f.boje===2?'bruno4':w.f.boje?[1,2,3].every(i=>w.f['b'+i])?'bruno3':'bruno2':'bruno1'},{id:'b1',k:'beacon',x:1070,y:330,when:w=>w.f.boje,talk:()=>'boja'},{id:'b2',k:'beacon',x:2840,y:320,when:w=>w.f.boje,talk:()=>'boja'},{id:'b3',k:'beacon',x:4040,y:290,when:w=>w.f.boje,talk:()=>'boja'},
     {id:'s7',k:'chest',x:3600,y:400},{id:'rdzaN',k:'npc',look:'rdza',x:5100,when:w=>w.f.rdza==='dar',talk:()=>'rdzaN'}],
-   zones:[z(620,480,1750,[['zbir','noz','zbir'],['bomba','tarcza'],['osil','noz','noz']],{hz:{k:'crate',every:230,dmg:16}}),z(3400,3180,4430,[['bomba','bomba','zbir'],['elita','noz'],['osil','bomba','zbir']],{say:'c8mid',hz:{k:'crate',every:200,dmg:16}}),
+   zones:[z(620,480,1750,[['zbir','noz','zbir','bomba'],['osil','noz','noz']],{hz:{k:'crate',every:230,dmg:16}}),z(3400,3180,4430,[['bomba','bomba','zbir'],['elita','noz'],['osil','bomba','zbir']],{say:'c8mid',hz:{k:'crate',every:200,dmg:16}}),
     z(5300,4900,6500,[['rdza']],{boss:'c8boss',half:'c8half',after:'c8end'})]}
  ]
  for(const c of regions){
-  arenas.maps.push({name:c.name,theme:c.theme,sky:c.sky,w:c.w,level:9,spawn:[[150,590],[230,590],[90,590],[290,590]],solids:c.solids})
+  arenas.maps.push({name:c.name,theme:c.theme,sky:c.sky,w:c.w,level:9,spawn:[[150,590],[230,590],[90,590],[290,590]],solids:c.solids,hooks:c.hooks})
   data.spots[c.id]=arenas.maps.length-1;places[c.id]=c
  }
  places.wzgorze.things.push({id:'sciezka',k:'door',look:'gate',x:2430,label:'Ścieżka: bambusowy las',to:'las',tx:130,when:w=>w.f.prolog},{id:'jodlaN',k:'npc',look:'jodla',x:1380,when:w=>w.f.jodla==='dar'&&!w.f['twierdza.3'],talk:()=>'jodlaN'},{id:'tomekN',k:'npc',look:'skruszony',x:2020,when:w=>w.f.tomek===2,talk:()=>'tomekN'})

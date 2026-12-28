@@ -725,7 +725,8 @@ function countEvening(champ){
 // Who stands in the last picture. The winner fills it; alone against a rival you see yourself getting up.
 function castEnd(champ){
  const one=(r,mood,f)=>({col:colors[r.id],hat:Gear.fighters[r.fighter||0].hat,mood,f}),own=s.roster.filter(r=>roadOf(r.id)>=0)
- if(s.saga||s.ending)return hero()
+ if(s.ending)return SagaView.curtain(s.ending,hero(),mineNow('ease'))
+ if(s.saga)return hero()
  if(!champ)return {cast:'end',who:[one(s.roster[0],'kneel',1)],tie:0}
  const foe=[...s.roster].filter(r=>r!==champ).sort((a,b)=>b.wins-a.wins)[0],lost=own.length===1&&own[0]!==champ?own[0]:null
  const who=lost?[one(lost,'kneel',1),one(champ,'win',-1)]:[one(champ,'win',1),...foe&&s.roster.length===2?[one(foe,'kneel',-1)]:[]]

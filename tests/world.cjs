@@ -16,13 +16,13 @@ async function paint(browser,url,width,height){
    const d=g.getImageData(0,0,cv.width,cv.height).data,tones=new Set();for(let i=0;i<d.length;i+=4*97)tones.add(d[i]>>4<<8|d[i+1]>>4<<4|d[i+2]>>4)
    out.push({id:ch.id,night,tones:tones.size,drawn,same:solids===JSON.stringify(Arenas.maps[map]),left:g.globalAlpha===1&&g.globalCompositeOperation==='source-over'})
   }});return out})
- assert.equal(seen.length,26)
+ assert.equal(seen.length,28)
  for(const q of seen){assert.ok(q.tones>40,`${q.id} looks flat: ${q.tones}`);assert.ok(q.drawn>1,q.id+' has no ground');assert.ok(q.same,q.id+' changed');assert.ok(q.left,q.id+' leaves the brush dirty')}
  await c.close()
 }
 server.listen(0,'127.0.0.1',async()=>{
  const browser=await chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME}:{}),url=`http://127.0.0.1:${server.address().port}/index.html`
- try{await Promise.all([paint(browser,url,844,390),paint(browser,url,390,664)]);assert.deepEqual(errors,[]);console.log('PASS world: 13 places by day and night, upright and sideways')}
+ try{await Promise.all([paint(browser,url,844,390),paint(browser,url,390,664)]);assert.deepEqual(errors,[]);console.log('PASS world: 14 places by day and night, upright and sideways')}
  catch(e){console.error(e);process.exitCode=1}finally{await browser.close();server.close()}
 })
 // Every ring over a gap can be caught from the ground on its left side and thrown off again.

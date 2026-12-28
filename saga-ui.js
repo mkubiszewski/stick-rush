@@ -1,7 +1,7 @@
 // Page elements of the open world: dialogue, choices, the prompt, journal and map.
 const SagaUi=(()=>{
  const $=id=>document.getElementById(id)
- let answer=()=>{},sig='',badge='',single=0
+ let answer=()=>{},sig='',badge='',single=''
  function init(f){
   answer=f
   $('talkbox').onclick=()=>answer(-2)
@@ -16,8 +16,17 @@ const SagaUi=(()=>{
   if(now!==sig){sig=now;paint(s,on,line,m,coarse)}
   prompt(s,screen,me,coarse)
   // At the edge there is only one thing left to do.
-  const alone=s.saga.edge?s.saga.edge.k==='hang'?1:2:0;if(alone!==single){single=alone;for(const b of document.querySelectorAll('#touch [data-b]'))b.style.visibility=alone>1||alone&&b.dataset.b!=='THROW'?'hidden':''}
+  const only=few(s),mark=only?only.join():'';if(mark!==single){single=mark;for(const b of document.querySelectorAll('#touch [data-b]'))b.style.visibility=only&&!only.includes(b.dataset.b)?'hidden':''}
   document.querySelector('[data-b=THROW]').classList.toggle('hint',!screen&&(!!s.saga.cue&&s.saga.cue!=='go'||s.saga.edge?.k==='hang')||!screen&&s.phase==='fight'&&['silk','whirl','shield','ring'].includes(s.saga.tip)&&(s.saga.tip!=='silk'||s.players.some(p=>p.team===1&&!p.dead&&Math.abs(p.x-s.players[0].x)<330))&&s.saga.time<s.saga.tipAt)
+ }
+ // Quiet moments show only the buttons that do something there.
+ const evening={catch:['THROW','JUMP','HIT'],run:['THROW','JUMP','HIT'],spin:['THROW','JUMP','HIT'],flew:['JUMP'],roof:['THROW','JUMP'],tea:['THROW'],mine:['THROW'],bye:['JUMP']}
+ function few(s){
+  const g=s.saga;if(g.edge)return g.edge.k==='hang'?['THROW']:[]
+  if(g.eve)return evening[g.eve.k]||[]
+  const near=q=>q&&s.players.some(p=>s.roster[p.id]&&Math.abs(p.x-q.x)<58)
+  if(g.mask)return g.mask.k==='wait'&&near(g.mask)?['HIT']:[]
+  return g.last?near(g.last.ask)?['HIT']:g.cue||g.last.glow&&!g.last.from?['THROW']:[]:null
  }
  function paint(s,on,line,m,coarse){
   $('scenebox').hidden=!on
@@ -38,7 +47,7 @@ const SagaUi=(()=>{
    $('asks').children[m.at]?.scrollIntoView({block:'nearest'})
   }
  }
- const words={npc:'Rozmawiaj',shrine:'Przeczytaj',chest:'Otwórz',cat:'Zawołaj',site:'Obejrzyj',lamp:'Odpocznij',string:'Obejrzyj',ice:'Popatrz',stone:'Przeczytaj',bell:'Zadzwoń',beacon:'Zapal',board:'Czytaj'}
+ const words={npc:'Rozmawiaj',shrine:'Przeczytaj',chest:'Otwórz',cat:'Zawołaj',site:'Obejrzyj',lamp:'Odpocznij',string:'Obejrzyj',ice:'Popatrz',stone:'Przeczytaj',bell:'Zadzwoń',beacon:'Zapal',board:'Czytaj',mask:'Podnieś'}
  function prompt(s,screen,me,coarse){
   const p=Brawl.get(s,me),q=!screen&&s.phase==='fight'&&p&&!p.dead&&Saga.atHand(s,p)
   const t=q?(q.label||words[q.k]):''
