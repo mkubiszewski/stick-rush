@@ -1,6 +1,6 @@
 // Presentation only. Reads the state and its fx list, never changes them.
 const BrawlView=(()=>{
- const {PI,sin,cos,min,max,abs,hypot,atan2,random}=Math
+ const {PI,sin,cos,min,max,abs,hypot,atan2,random,sign}=Math
  const colors=['#ff5a3c','#43dcf0','#ffd23f','#b48cff']
  const ink='#170f21',cream='#fff0c4'
  const themes=[
@@ -190,67 +190,50 @@ const BrawlView=(()=>{
 
  // ---- Bodies: keyframed while alive, loose points once knocked out.
  // 0 head 1 neck 2 hip 3 elbowA 4 handA 5 elbowB 6 handB 7 kneeA 8 footA 9 kneeB 10 footB
- const bones=[[0,1,15],[1,2,27],[1,3,15],[3,4,14],[1,5,15],[5,6,14],[2,7,18],[7,8,18],[2,9,18],[9,10,18]]
+ const bones=[[0,1,15],[1,2,27],[1,11,5],[1,12,5],[11,3,14],[3,4,14],[12,5,14],[5,6,14],[2,7,18],[7,8,18],[2,9,18],[9,10,18]]
  // A fighter's headgear follows the player into every mode except the campaign.
- let looks=[]
+ let looks=[],world=[]
  const hatOf=p=>p.kind?SagaData.foes[p.kind].hat:looks[p.id]||''
  function rigFor(p){
   let r=rigs.get(p.id)
   if(r)return r
-  r={id:p.id,boss:p.boss,col:colorOf(p),hat:hatOf(p),arms:p.kind&&SagaData.foes[p.kind].arms,k:p.h/66,phase:0,recoil:0,roll:0,turn:0,land:0,air:0,cur:[...Poses.idle],trail:[],vel:Array(13).fill(0),from:Poses.idle,squash:0,bounce:0,ghosts:[],creep:0,scarf:Array.from({length:7},()=>({x:p.x,y:p.y-50})),
-   p:Poses.joints(Poses.idle,p,0,0).map(([x,y])=>({x,y,vx:0,vy:0}))}
+  const hat=hatOf(p),worn=p.id<4||Figure.scarfed(hat)
+  r=Object.assign(Poses.rig(p,hat,p.kind),{id:p.id,boss:p.boss,col:colorOf(p),hat,arms:p.kind&&SagaData.foes[p.kind].arms,recoil:0,trail:[],ghosts:[],beat:0,out:0,...worn?{tails:tails(p,p.id)}:{scarf:Cloth.strip(p.x,p.y-50,9,6.8)}})
+  r.p=Poses.joints(r.cur,p,0,0,0,0,0,r.st.body).map(([x,y])=>({x,y,vx:0,vy:0}))
   rigs.set(p.id,r)
   return r
  }
+  // Two ends of different length. The longer one also is the one that gets thrown.
+ const tails=(p,seed)=>[14,10].map((n,i)=>Object.assign(Cloth.strip(p.x,p.y-60,n,i?4.6:5.8),{seed:i*2.1+seed*1.7}))
+ function moodOf(s,p){
+  if(s.saga||p.id>3)return {}
+  if(s.phase==='intro'&&s.wait>22)return {mood:'enter',at:max(0,130-s.wait)}
+  if(s.phase!=='outro'&&s.phase!=='end'||!s.won.length)return {}
+  return {mood:s.won.includes(p.id)?'win':'lose',at:s.phase==='end'?999:max(0,96-s.wait)}
+ }
  function animate(r,p,s,hold){
-  const m=p.act&&Gear.moves[p.act.k],by=p.held>=0?Brawl.get(s,p.held):null
-  // A new blow starts from wherever the body is right now.
-  if(p.act&&(r.actK!==p.act.k||p.act.age<r.actAge-5))r.from=[...r.cur]
-  r.actK=p.act?.k;r.actAge=p.act?p.act.age:0
-  // During hit stop the blow keeps sinking in, slowly.
-  r.creep=hold&&p.act?min(1.6,(r.creep||0)+.14):max(0,(r.creep||0)-.5)
-  const q=Poses.target(p,r,ticks,m,by)
-  if(p.ground<0)r.air++
-  else{if(r.air>9){r.land=8;r.bounce+=.09}r.air=0}
-  r.bounce=(r.bounce-r.squash*.22)*.76;r.squash=max(-.2,min(.24,r.squash+r.bounce))
-  if(r.land&&!hold)r.land--
-  if(q.exact){const old=r.cur;r.cur=q.pose;r.cur[12]=Poses.hipOf(q.pose);r.vel=r.cur.map((v,i)=>max(-26,min(26,(v-old[i])*.55)))}
-  // In hit stop the struck body still creeps, a frozen one looks like cardboard.
-  else if(!hold||ticks%3===0)settle(r,q.pose,q.rate)
-  if(p.gun&&!p.act&&!p.stun&&!p.down&&p.held<0)aimArms(r,p)
-  if(q.roll===undefined||q.roll===null)r.roll=abs(r.roll)%360>4&&abs(r.roll)%360<356?r.roll*.55:0
-  else if(!hold||p.act)r.roll=q.roll
-  r.turn=q.turn||0
-  const at=m&&Poses.limb[p.act.k],far=q.exact&&at?.24*max(0,1-abs(p.act.age-m[0])/2.6):0
-  const pts=Poses.joints(r.cur,p,r.turn,r.roll,r.squash,far,at)
+  const m=p.act&&Gear.moves[p.act.k],ride=p.ground>=0&&p.ride>=0?world.find(q=>q.i===p.ride):null
+  const pts=Poses.move(r,p,{t:ticks,hold,m,by:p.held>=0?Brawl.get(s,p.held):null,carry:ride?.dx||0,...moodOf(s,p)})
   r.p.forEach((o,i)=>{o.vx=pts[i][0]-o.x;o.vy=pts[i][1]-o.y;o.x=pts[i][0];o.y=pts[i][1]})
+  if(r.slide&&!hold&&ticks%2)dust(p.x+sign(p.vx)*14*r.k,p.y-2,1)
   // Two fading copies of the body behind the big blows only.
-  const big=q.exact&&m[1]>10&&at&&p.act.age>2&&p.act.age<=m[0]+2
+  const at=r.at,big=r.exact&&m?.[1]>10&&at&&p.act.age>2&&p.act.age<=m[0]+2
   if(big&&!hold)r.ghosts.push(pts)
   if(r.ghosts.length>5||!big&&!hold)r.ghosts.shift()
   if(hold&&r.trail.length>2)return
-  if(q.exact&&at&&p.act.age>=m[0]-4&&p.act.age<=m[1]+3)smear(r,p,m,at,far)
+  if(r.exact&&at&&p.act.age>=m[0]-4&&p.act.age<=m[1]+3)smear(r,p,m,at,r.far)
   else r.trail.splice(0,4)
   r.lastX=p.x;r.lastY=p.y
- }
- // Loose springs carry the momentum of the last blow into the next stance.
- function settle(r,pose,rate){
-  const k=.1+rate*.42,d=rate>.7?.56:.64
-  r.cur=r.cur.map((v,i)=>{const to=i===12?Poses.hipOf(pose):pose[i];r.vel[i]=(r.vel[i]+(to-v)*k)*d;return v+r.vel[i]})
  }
  // Four samples per tick follow the true curve of the fist or foot. The inner edge runs along the limb.
  function smear(r,p,m,at,far){
   const x=r.lastX??p.x,y=r.lastY??p.y,near=at-1
   for(let i=1;i<5;i++){
    const u=i/4,age=max(0,p.act.age-1+u),w=Poses.whirl(p.act.k,m,age)
-   const q=Poses.joints(Poses.strike(p.act.k,m,age,r.from),{...p,x:x+(p.x-x)*u,y:y+(p.y-y)*u},w.turn,p.act.k==='slam'?r.roll:w.roll,r.squash,far,at)
+   const q=Poses.shape(r,{...p,x:x+(p.x-x)*u,y:y+(p.y-y)*u},Poses.strike(p.act.k,m,age,r.from,r.st,r.st.stand),w.turn+r.yaw,p.act.k==='slam'?r.roll:w.roll,far,at)
    r.trail.push([...q[at],q[near][0]+(q[at][0]-q[near][0])*-.1,q[near][1]+(q[at][1]-q[near][1])*-.1])
   }
   while(r.trail.length>22)r.trail.shift()
- }
- function aimArms(r,p){
-  const a=atan2(cos(p.aim)*p.f,sin(p.aim))*180/PI
-  r.cur[3]=a-24+r.recoil*3;r.cur[4]=a+5+r.recoil*5;r.cur[5]=a-46;r.cur[6]=a+20
  }
  function bend(r,pose,pull,s){
   r.p.forEach((q,i)=>{
@@ -261,7 +244,7 @@ const BrawlView=(()=>{
    q.x+=q.vx;q.y+=q.vy
   })
   for(let n=0;n<4;n++)for(const [a,b,l] of bones){
-   const u=r.p[a],v=r.p[b],dx=v.x-u.x,dy=v.y-u.y,d=hypot(dx,dy)||1,m=l*r.k*1
+   const u=r.p[a],v=r.p[b],dx=v.x-u.x,dy=v.y-u.y,d=hypot(dx,dy)||1,m=l*r.k*(b>6&&b<11?r.st.body[0]:1)
    if(pose&&d<m)continue
    const e=(d-m)/d*.5
    u.x+=dx*e;u.y+=dy*e;v.x-=dx*e;v.y-=dy*e
@@ -274,15 +257,13 @@ const BrawlView=(()=>{
    else{q.x=w.x+w.w;q.vx*=-.5}
   }
  }
- function trail(r){
-  const n=r.p[1]
-  r.scarf[0].x=n.x;r.scarf[0].y=n.y
-  for(let i=1;i<r.scarf.length;i++){
-   const q=r.scarf[i],o=r.scarf[i-1]
-   q.y+=1.4;q.x+=sin(ticks/9+i)*.5
-   const dx=q.x-o.x,dy=q.y-o.y,d=hypot(dx,dy)||1,l=8*r.k
-   if(d>l){q.x=o.x+dx/d*l;q.y=o.y+dy/d*l}
-  }
+  // What hangs from the neck. While the scarf is thrown its long end is away, afterwards it slides back out of the hand.
+ function trail(r,p){
+  const q=r.p,n=q[1],h=q[2],f=r.f,back=cos(r.turn*PI/180),e={t:ticks,f,k:r.k,calm,face:f*back*1.15,turn:abs(r.turn)>8?r.turn:0,floor:p&&p.ground>=0?p.y-(p.npc||p.id>3?7*r.k:0):1e9,neck:[n.x,n.y],hip:[h.x,h.y]}
+  const x=n.x-f*back*2.6*r.k,y=n.y-1.5*r.k,away=p&&(silkOut(p)||taut.has(p.id))
+  if(r.scarf)return Cloth.step(r.scarf,x,y,e)
+  r.out=away?1:max(0,r.out-.09);r.tails[0].grown=1-r.out*.96;r.tails[1].grown=away?.8:1
+  for(const c of r.tails)Cloth.step(c,x,y,e)
  }
  function paintRig(r,p,s){
   const q=r.p.map(a=>[a.x,a.y]),k=r.k,hurt=p&&s.freeze>2&&p.stun>5&&ticks%4<2,ice=p?.frozen
@@ -290,7 +271,7 @@ const BrawlView=(()=>{
   ghosts(r,k)
   ribbon(r)
   const f=p?p.f:1,swing=p?.vx||0
-  Figure.paint(g,q,{k,f,col:r.col,hat:r.hat,turn:r.turn,boss:r.boss,chain:silkOut(p)?null:r.scarf,ticks,vx:swing,id:r.id,dead:r.dead,calm:p?.npc,shut:p?.stun>5||p?.down>8,grit:!!p?.act,flat:ice?'#a9ecff':hurt?'#fff5df':null,
+  Figure.paint(g,q,{k,f,col:r.col,hat:r.hat,turn:r.turn,boss:r.boss,chain:r.scarf?.p,tails:r.tails,sole:r.feet&&p?r.feet.map(a=>a.flat):null,ticks,vx:swing,id:r.id,dead:r.dead,calm:p?.npc,shut:p?.stun>5||p?.down>8,grit:!!p?.act,flat:ice?'#a9ecff':hurt?'#fff5df':null,
    hatter:r.hat&&cos((r.turn||0)*PI/180)>-.4&&(()=>SagaView.hat(r.hat,q[0][0],q[0][1],f,k*.96,r.col,g))})
   if(ice)for(const i of [0,2,4]){g.globalAlpha=.5;circle(q[i][0],q[i][1],11*k,'#dff8ff');g.globalAlpha=1}
   if(r.arms&&p&&!p.act?.fake)paintGun(r.arms,r.p[4].x,r.p[4].y,atan2(r.p[4].y-r.p[3].y,r.p[4].x-r.p[3].x)-.5*f,k)
@@ -341,44 +322,129 @@ const BrawlView=(()=>{
   for(let i=n>>1;i<n;i++){g.globalAlpha=.7*i/n;line(core,12*r.k*(i/n)**2,q[i][0],q[i][1],q[i+1][0],q[i+1][1])}
   g.globalAlpha=1
  }
- // Townsfolk share the fighters' body and simply breathe.
+  // Townsfolk share the fighters' body and simply breathe. On the poster before a match a fighter shows the entrance pose.
  function person(x,y,col,hat,f,size,key){
-  const p={id:0,x,y,h:66*size,f,vx:0,vy:0},seed=String(key).length*7,b=sin((ticks+seed*9)/17)
-  const pose=[...Poses.idle];pose[1]=2+b;pose[3]=14+b*3;pose[4]=30+b*4;pose[5]=-10;pose[6]=8
-  const pts=Poses.joints(pose,p,0,0).map(([a,c])=>({x:a,y:c})),old=people.get(key)
-  const r=old||{k:size,col,hat,trail:[],turn:0,scarf:Array.from({length:4},()=>({x,y:y-50}))}
-  r.p=pts;people.set(key,r);paintRig(r,{f,inv:0,x,y,h:p.h,hp:1,max:1,rage:0,held:-1,dead:0,stun:0,npc:1},{freeze:0})
+  const p={id:0,x,y,h:66*size,f,vx:0,vy:0,ground:0},poster=String(key).startsWith('vs'),old=people.get(key),seed=String(key).length*7
+  const r=old||{...Poses.rig(p,hat),k:size,col,hat,trail:[],...poster?{tails:tails(p,seed)}:{}}
+  const st=r.st,pose=[...poster?Poses.clip(st.enter,ticks%150):st.stand],b=sin((ticks+seed*9)/st.beat)*st.sway
+  pose[1]+=b;pose[3]+=b*2;pose[4]-=b*3;pose[12]-=.5+b*.5
+  // Everybody looks out of the poster at the same height, also those who crouch.
+  if(poster){const y0=Poses.joints(pose,p,0,0,0,0,0,st.body)[0][1];p.y+=(y-74*size-y0)*.85}
+  r.p=Poses.joints(pose,p,0,0,0,0,0,st.body).map(([x,y])=>({x,y}));people.set(key,r)
+  if(poster&&r.at!==ticks){r.at=ticks;trail(r,p)}
+  paintRig(r,{f,inv:0,x,y,h:p.h,hp:1,max:1,rage:0,held:-1,dead:0,stun:0,npc:1,tie:-1},{freeze:0})
  }
  const people=new Map()
- // The thrown scarf: a wide wave while it flies, a tight string once it holds something.
- const taut=new Map()
+ // The thrown scarf speaks one language. Slack: curved and matte. Tension: straight, thin, bright, trembling. A clean release: one short bright arc.
+ const taut=new Map(),dyes=new Map()
+ const tone=(col,k)=>{const n=Math.round(k*6),key=col+n;if(!dyes.has(key))dyes.set(key,n<3?Figure.mix(col,'#15101b',.2-n*.06):Figure.mix(col,'#ffe9b8',(n-2)*.045));return dyes.get(key)}
+ function silkEnd(s,p){
+  const a=p.act,o=a&&['leash','whirl'].includes(a.k)?Brawl.get(s,a.to):p.tie>=0?Brawl.get(s,p.tie):null,rig=o&&rigs.get(o.id)
+  if(a?.k==='scarf'&&a.tip)return {mode:a.back?'back':'fly',end:a.tip}
+  if(a?.k==='swing')return {mode:'hook',end:a.at}
+  if(rig){const q=rig.p;return {mode:a?.k==='whirl'?'whirl':a?.k==='leash'?'load':'pull',end:[(q[1].x+q[2].x)/2,(q[1].y+q[2].y)/2],rig}}
+  return p.tie===-2&&p.at?{mode:'hook',end:p.at}:null
+ }
  function silk(s){
   for(const p of s.players){
-   const r=rigs.get(p.id),a=p.act;if(!r||p.dead)continue
-   const o=a&&['leash','whirl'].includes(a.k)?Brawl.get(s,a.to):p.tie>=0?Brawl.get(s,p.tie):null,rig=o&&rigs.get(o.id)
-   let end=null
-   if(a?.k==='scarf'&&a.tip)end=a.tip
-   else if(a?.k==='swing')end=a.at
-   else if(rig)end=[(rig.p[1].x+rig.p[2].x)/2,(rig.p[1].y+rig.p[2].y)/2]
-   else if(p.tie===-2&&p.at)end=p.at
-   if(!end){taut.delete(p.id);continue}
-   const loose=a?.k==='scarf'?1:max(.12,(taut.get(p.id)??1)*.72);taut.set(p.id,loose)
-   strip(r,r.p[4],end,loose,rig)
+   const r=rigs.get(p.id),t=taut.get(p.id);if(!r||p.dead||p.hide){if(t)taut.delete(p.id);continue}
+   const w=silkEnd(s,p);if(!w&&!t)continue
+   const q=t||{at:ticks,tense:0,crack:0,mode:'',age:0,mid:[],was:null,path:[],free:null};taut.set(p.id,q)
+   if(q.at!==ticks||!t){q.at=ticks;w?pulled(q,w,r,s):released(q,r,p,s)}
+   if(!taut.has(p.id))continue
+   if(q.arc)gleam(q,r)
+   cloth(q.free?q.free.p.flatMap(a=>[a.x,a.y]):q.mid,r,q.tense,q.free?1-q.free.age/16:1)
+   if(w?.rig)coil(q,r,w.rig);else if(w)tip(q,r,w)
+   if(q.crack>0)snap(q,r)
   }
  }
- function strip(r,from,[x,y],loose,rig){
-  const dx=x-from.x,dy=y-from.y,d=hypot(dx,dy)||1,nx=-dy/d,ny=dx/d,n=18,L=[],R=[],mid=[]
+ // While something holds the far end. tense goes from 0 (slack) to 1 (loaded).
+ function pulled(q,w,r,s){
+  const [x,y]=w.end,h=r.p[4],d=hypot(x-h.x,y-h.y)||1
+  if(w.mode!==q.mode){if(q.mode==='fly'){q.crack=7;q.tense=1}q.mode=w.mode;q.age=0;q.long=d;q.free=null}
+  q.age+=s.freeze?.4:1;if(q.crack)q.crack--
+  const goal={fly:.3,back:0,load:1,whirl:1,hook:1,pull:min(1,.35+d/max(60,q.long))*(q.age<6?1:.75)}[w.mode]
+  q.tense+=(goal-q.tense)*(w.mode==='back'&&q.age<4?.08:.4);q.end=w.end
+  if(w.mode==='whirl'){q.path.push([x,y]);if(q.path.length>9)q.path.shift()}else q.path.length=0
+  q.was=q.mid;q.mid=curve(q,h.x,h.y,x,y,d,r.f)
+ }
+ // The ripple runs from the hand to the tip when thrown and comes back from the tip when it returns.
+ function curve(q,hx,hy,x,y,d,f){
+  const n=22,nx=-(y-hy)/d,ny=(x-hx)/d,out=[],a=q.age,free=1-q.tense,still=calm?.4:1
   for(let i=0;i<=n;i++){
-   const u=i/n,wave=sin(u*9-ticks*.9)*sin(u*PI)*min(26,d*.1)*loose+sin(u*PI)*(loose<.5?-6:0),w=(2.2+4.2*sin(min(1,u*1.15)*PI*.8)+1.4*abs(sin(u*7-ticks*.6))*loose)*r.k
-   const px=from.x+dx*u+nx*wave,py=from.y+dy*u+ny*wave;mid.push(px,py);L.push([px+nx*w,py+ny*w]);R.unshift([px-nx*w,py-ny*w])
+   const u=i/n,arch=sin(PI*u);let w=0,sag=0
+   if(q.mode==='fly'){const c=(u-a/8)/.34;w=sin(u*10-a*1.25)*min(24,7+d*.1)*(Math.exp(-c*c)+.3*(1-u))*min(1,u*5)*min(1,(1-u)*6+.15)}
+   else if(q.mode==='back'){w=sin(u*8.5+a*.95)*min(30,d*.17)*u*free*min(1,(1-u)*7+.2);sag=arch*min(26,d*.12)*free}
+   else{w=(sin(ticks*2.7)*arch+.5*sin(ticks*4.1)*sin(2*PI*u))*(1+4.5*Math.exp(-a/7))*q.tense*still;sag=arch*min(46,d*.3)*free
+    if(q.mode==='whirl')w+=arch*-f*min(16,d*.1)}
+   out.push(hx+(x-hx)*u+nx*w,hy+(y-hy)*u+ny*w+sag)
   }
-  const shape=k=>{g.beginPath();[...L,...R].forEach(([a,b],i)=>i?g.lineTo(a,b+k):g.moveTo(a,b+k));g.closePath();g.fill()}
-  g.fillStyle=ink+'99';shape(3);g.fillStyle=r.col;shape(0)
-  g.globalAlpha=.55;line('#fff4e0',1.3,...mid);g.globalAlpha=1
-  // Two turns around the waist, and loose ends that show which way the body flies.
-  if(!rig){for(const v of [-1,1])line(r.col,4*r.k,x,y,x-dx/d*10+nx*v*9,y-dy/d*10+ny*v*9+sin(ticks*.8+v)*4);return}
-  const h=rig.p[2],m=rig.p[1],a=atan2(h.y-m.y,h.x-m.x)+PI/2
-  for(const u of [.42,.6]){const cx=m.x+(h.x-m.x)*u,cy=m.y+(h.y-m.y)*u;line(r.col,4.6*rig.k,cx-cos(a)*8*rig.k,cy-sin(a)*8*rig.k,cx+cos(a)*8*rig.k,cy+sin(a)*8*rig.k)}
+  return out
+ }
+ // Let go: the strip drops, still moving, and is rolled into the hand.
+ function released(q,r,p,s){
+  if(!q.free){
+   if(q.mid.length<8||q.mode==='back'&&hypot(q.end[0]-r.p[4].x,q.end[1]-r.p[4].y)<60)return taut.delete(p.id)
+   q.free=Cloth.loose(q.mid,q.was);q.mode='';q.path=q.path.slice();if(s.fx.some(e=>e.t==='fling'&&e.a===p.id&&e.n))q.arc=9
+  }
+  const c=q.free,h=r.p[4];if(q.arc)q.arc--
+  if(s.freeze){const x=h.x-c.p[0].x,y=h.y-c.p[0].y;for(const a of c.p){a.x+=x;a.y+=y;a.u+=x;a.v+=y}return}
+  if(++c.age>15)return taut.delete(p.id)
+  q.tense*=.5;c.l*=c.age<4?.97:.84;Cloth.step(c,h.x,h.y,{t:ticks,f:r.f,k:1,calm,floor:p.ground>=0?p.y:1e9})
+ }
+ function cloth(m,r,tense,left){
+  const n=m.length/2-1,L=[],R=[],long=hypot(m[0]-m[n*2],m[1]-m[n*2+1]),thin=(1-.6*tense)*(1-.25*min(1,long/330))*(.2+.8*left)*r.k
+  for(let i=0;i<=n;i++){
+   const a=max(0,i-1)*2,b=min(n,i+1)*2,dx=m[b]-m[a],dy=m[b+1]-m[a+1],d=hypot(dx,dy)||1,u=i/n
+   // Slack cloth turns its edge to us here and there, taut cloth is even.
+   const w=(2.2+3.6*sin(min(1,.12+u)*PI*.86)+(1-tense)*1.7*sin(u*8-ticks*.35))*thin+.5
+   L.push(m[i*2]-dy/d*w,m[i*2+1]+dx/d*w);R.unshift(m[i*2]+dy/d*w,m[i*2+1]-dx/d*w)
+  }
+  const all=[...L,...R],shape=k=>{g.beginPath();for(let i=0;i<all.length;i+=2)i?g.lineTo(all[i],all[i+1]+k):g.moveTo(all[i],all[i+1]+k);g.closePath();g.fill()}
+  g.globalAlpha=min(1,left*2);g.fillStyle=ink+'88';shape(2.6);g.fillStyle=tone(r.col,tense);shape(0)
+  // The light runs along the middle only when it is tight, otherwise a fold lies there.
+  if(tense>.45){g.globalAlpha=(tense-.35)*.85*left;line('#fff8e8',.6+tense*.5,...m)}
+  else{g.globalAlpha=.4*left;line(Figure.mix(r.col,'#15101b',.5),1.2,...m)}
+  g.globalAlpha=1
+ }
+ // Three turns around the body, laid one after another, and a loose end that shows which way it flies.
+ function coil(q,r,rig){
+  const m=rig.p[1],h=rig.p[2],a=atan2(h.y-m.y,h.x-m.x),k=rig.k,b=(rig.st.bulk||1)*8.4*k,ax=cos(a),ay=sin(a),turns=q.mode==='pull'?3:min(3,q.age/2.2),col=tone(r.col,.75),dark=tone(r.col,0)
+  for(let i=0;i<turns;i++){
+   const u=.3+i*.17,x=m.x+(h.x-m.x)*u,y=m.y+(h.y-m.y)*u,w=min(1,turns-i),s=i%2?1:-1,x0=x+ay*b*s,y0=y-ax*b*s,x1=x-ay*b*s*(w*2-1),y1=y+ax*b*s*(w*2-1)
+   for(const [c,t] of [[dark,6.2],[col,4]]){g.strokeStyle=c;g.lineWidth=t*k;g.lineCap='round';g.beginPath();g.moveTo(x0,y0);g.quadraticCurveTo(x+ax*4*k,y+ay*4*k,x1+ax*2.4*k*w,y1+ay*2.4*k*w);g.stroke()}
+  }
+  if(q.mode!=='pull'){const e=rig.p[3];line(col,3.6*k,e.x-4*k,e.y-2*k,e.x+4*k,e.y+2*k)}
+  const vx=bound(rig.p[2].vx,18),vy=bound(rig.p[2].vy,18),x=m.x+(h.x-m.x)*.62,y=m.y+(h.y-m.y)*.62,w=sin(ticks*.7)*4
+  line(col,2.8*k,x,y,x-vx*.8+w,y+7*k-vy*.7,x-vx*1.7-w,y+14*k-vy*1.5)
+ }
+ const bound=(v,m)=>max(-m,min(m,v))
+ // The free end while it flies: two points like a swallow's tail. On a wall or a beam: a knot.
+ function tip(q,r,w){
+  const m=q.mid,n=m.length,x=m[n-2],y=m[n-1],a=atan2(y-m[n-5],x-m[n-6]),k=r.k,col=tone(r.col,q.tense)
+  if(w.mode==='hook'){for(const i of [-1,0,1])line(col,4*k,x+i*5,y-6,x+i*5+3,y+6);return}
+  for(const v of [-1,1]){const z=a+v*(.34+.16*sin(ticks*.9+v));line(col,3.2*k,x,y,x+cos(z)*13*k,y+sin(z)*13*k)}
+ }
+ // Full reach: the crack of a whip, three short strokes at the very end.
+ function snap(q,r){
+  const [x,y]=q.end,m=q.mid,a=atan2(y-m[1],x-m[0]),u=(7-q.crack)/7
+  g.globalAlpha=1-u;for(const v of [-.9,0,.9])line('#fff8e8',3.4*(1-u)+.6,x+cos(a+v)*(8+u*16),y+sin(a+v)*(8+u*16),x+cos(a+v)*(15+u*34),y+sin(a+v)*(15+u*34));g.globalAlpha=1
+ }
+ function gleam(q,r){
+  const n=q.path.length;if(n<3)return
+  // The body went round the hand, so the arc is drawn round the hand as well: between two places the angle and the length grow evenly.
+  const h=r.p[4],m=[],polar=q.path.slice(-4).map(([x,y])=>[atan2(y-h.y,x-h.x),hypot(x-h.x,y-h.y)])
+  for(let i=1;i<polar.length;i++){
+   const [a,l]=polar[i-1],[b,o]=polar[i],turn=atan2(sin(b-a),cos(b-a))
+   for(let u=0;u<1;u+=.125){const w=a+turn*u,d=l+(o-l)*u;m.push([h.x+cos(w)*d,h.y+sin(w)*d])}
+  }
+  g.globalAlpha=q.arc/9*.9
+  // One shape, thin at the old end: overlapping strokes would show as beads.
+  for(const [c,w] of [[tone(r.col,1),7.5],['#fff8e8',3]]){
+   const edge=s=>([x,y],i)=>{const d=hypot(x-h.x,y-h.y)||1,o=s*w*(i/m.length)**1.5*q.arc/9;return [x+(x-h.x)/d*o,y+(y-h.y)/d*o]}
+   g.fillStyle=c;g.beginPath();for(const e of [...m.map(edge(1)),...m.map(edge(-1)).reverse()])g.lineTo(e[0],e[1]);g.fill()
+  }
+  g.globalAlpha=1
  }
  const silkOut=p=>p&&(p.act?.k==='scarf'&&p.act.tip||['leash','whirl','swing'].includes(p.act?.k)||p.tie!==-1)
  function overlays(p,r,s){
@@ -623,17 +689,16 @@ const BrawlView=(()=>{
  function update(s){
   resize();ticks++;looks=s.saga?[]:s.roster.map(r=>Gear.fighters[r.fighter||0].hat);wears=s.roster.map(r=>r.wear||[0,0,0])
   if(round!==s.round){round=s.round;rigs.clear();drops=[];parts=[];texts=[];cam.z=0}
-  const world=Brawl.solids(s)
+  world=Brawl.solids(s)
   // Hit stop freezes the simulation, but the blow still reaches full extension.
   const hold=s.freeze>0&&s.phase==='fight',slow=s.phase==='outro'&&s.wait>62&&ticks%3,k=hold?.3:slow?.35:1
   for(const p of s.players){
    if(p.dead)continue
    const r=rigFor(p)
-   if(p.ground>=0&&!hold)r.phase+=p.vx*p.f*.052
    if(r.recoil&&!hold)r.recoil--
    if(hypot(r.p[2].x-p.x,r.p[2].y-p.y)>260){rigs.delete(p.id);continue}
    animate(r,p,s,hold)
-   if(!hold)trail(r)
+   if(!hold)trail(r,p)
   }
   if(!slow&&!hold)for(const r of drops){bend(r,null,0,world);trail(r)}
   for(const q of parts){q.life-=q.star?1:k;q.x+=q.vx*k;q.y+=q.vy*k;q.vy+=(q.g||0)*k;q.vx*=1-.03*k}

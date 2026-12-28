@@ -1,0 +1,75 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stick Rush · motion bench</title>
+<!-- For developers only, never part of the offline cache. The real simulation and the real view play a plan of buttons; every drawn body is kept, so any tick can be looked at again. -->
+<style>
+ body{margin:0;background:#1d1a20;color:#eee;font:14px system-ui;display:flex;flex-direction:column;height:100vh}
+ header{display:flex;flex-wrap:wrap;gap:8px 14px;padding:8px;align-items:center}label{display:flex;gap:5px;align-items:center}
+ select,button{font:inherit;background:#332d38;color:#eee;border:1px solid #5a5060;border-radius:4px;padding:4px 8px}#at{flex:1;min-width:180px}
+ main{flex:1;min-height:0;position:relative}canvas{width:100%;height:100%;position:absolute;inset:0;object-fit:contain}main:not(.free) #game,main.free #desk{visibility:hidden}#say{font-family:monospace;padding:0 8px 6px;white-space:pre-wrap}
+</style>
+<header>
+ <label>Fighter <select id="who"></select></label><label>Against <select id="foe"></select></label><label>Motion <select id="what"></select></label>
+ <button id="play">Pause</button><button id="prev">&lt;</button><button id="next">&gt;</button><input id="at" type="range" min="0" value="0">
+ <label>Speed <select id="speed"><option>1<option>0.5<option selected>0.25<option>0.1</select></label>
+ <label><input type="checkbox" id="flat">silhouette</label><label><input type="checkbox" id="bones">skeleton</label><label><input type="checkbox" id="onion">onion skin</label><label><input type="checkbox" id="free">free run (arrows, Z X C V Space)</label>
+</header>
+<div id="say"></div><main><canvas id="desk"></canvas><canvas id="game"></canvas></main>
+<script>for(const f of ['lang','lang-en','look','brawl-road','brawl-gear','brawl-maps','brawl','saga-story','saga-data','saga-more','saga','brawl-bot','brawl-pose','brawl-decor','figure','saga-paint','saga-life','title','saga-view','brawl-impact','scarf-cloth','brawl-view'])document.write('<script src="../'+f+'.js"><\/script>')</script>
+<script>
+const $=id=>document.getElementById(id),{LEFT,RIGHT,UP,DOWN,JUMP,HIT,HEAVY,GUARD,THROW}=Brawl.bits,GAP=62
+// name: [ticks, buttons at tick i, distance to the other one, buttons of the other one]
+const tap=(b,n=2)=>i=>i<n?b:0,string=(...keys)=>i=>i%13<2?keys[i/13|0]||0:0
+const plans={idle:[400,()=>0,300],run:[90,()=>RIGHT,900],'run and stop':[110,i=>i<50?RIGHT:0,900],turn:[120,i=>i%60<30?RIGHT:LEFT,900],'jump and land':[90,i=>i<2||i>20&&i<23?JUMP|RIGHT:0,900],dodge:[60,i=>i<2?GUARD|RIGHT:0,900],guard:[60,i=>i<35?GUARD:0,GAP,tap(HIT)],
+ jab:[45,tap(HIT),GAP],'body blow':[50,tap(HIT|DOWN),GAP],launch:[140,tap(HEAVY),GAP],sweep:[130,tap(HEAVY|DOWN),GAP],'back blow':[130,tap(HEAVY|LEFT),GAP],'string JJJ':[120,string(HIT,HIT,HIT),GAP],'string JJK':[130,string(HIT,HIT,HEAVY),GAP],'string JKK':[130,string(HIT,HEAVY,HEAVY),GAP],
+ scarf:[110,tap(THROW),210],'scarf, missed':[80,tap(THROW),900],'is launched':[150,()=>0,GAP,tap(HEAVY)],'is swept':[150,()=>0,GAP,tap(HEAVY|DOWN)],win:[140,()=>0,120,()=>0,[0]],lose:[140,()=>0,120,()=>0,[1]],tired:[200,()=>0,300,()=>0,null,.1]}
+let s,frames=[],now=0,playing=true,due=0,catching=null
+const paint=Figure.paint;Figure.paint=(g,q,r)=>{if(catching&&r.id!==undefined)catching.push({q:q.map(a=>[...a]),r:{...r,hatter:null,chain:r.chain?.map(a=>({...a})),tails:r.tails?.map(c=>({p:c.p.map(a=>({...a}))}))}});if(g!==mute)paint(g,q,r)}
+// The recording needs the bodies only, so its scene is drawn with a pen that leaves no trace. Free run gets the real canvas.
+const mute=(()=>{const f=()=>p,p=new Proxy(f,{get:(t,k)=>k===Symbol.toPrimitive?()=>0:k===Symbol.iterator?function*(){}:p,set:()=>true});return p})(),blank={getContext:()=>mute}
+function begin(gap){
+ BrawlView.init($('free').checked?$('game'):blank,false)
+ // The view sizes its canvas only when the window changes, and it may have met the window with the other one.
+ const d=Math.min(devicePixelRatio||1,2);$('game').width=innerWidth*d;$('game').height=innerHeight*d
+ s=Brawl.create({roster:[{name:'A',fighter:+$('who').value},{name:'B',fighter:+$('foe').value}],mode:'ko',goal:3,seed:5});s.map=Arenas.maps.findIndex(m=>m.name==='Dojo');s.twist='';s.gift='';s.blocks=Arenas.maps[s.map].solids.map(()=>1);s.phase='fight';s.drop=1e9
+ s.players.forEach((p,i)=>Object.assign(p,{x:500+i*gap,y:600,gun:null,f:i?-1:1}));BrawlView.reset();for(let i=0;i<30;i++)tick(0,0)
+}
+function tick(a,b){Brawl.step(s,{0:{b:a},1:{b}});BrawlView.consume(s,()=>{});BrawlView.update(s)}
+function record(){
+ const [n,a,gap,b,won,hp]=plans[$('what').value];begin(gap);frames=[]
+ if(won){s.phase='outro';s.won=won;s.wait=n+9}
+ if(hp)s.players[0].hp=s.players[0].max*hp
+ for(let i=0;i<n;i++){tick(a(i),b?b(i):0);catching=[];BrawlView.draw(s,0,true);const p=s.players[0];frames.push({bodies:catching,x:p.x,y:p.y,text:(p.act?p.act.k+' '+p.act.age:p.down?'down '+p.down:p.stun?'stun '+p.stun:'-')+(s.freeze?'  hit stop '+s.freeze:'')+'  vx '+p.vx.toFixed(1)});catching=null}
+ now=0;$('at').max=n-1
+}
+const links=[[0,1],[1,11],[11,3],[3,4],[1,12],[12,5],[5,6],[1,2],[2,7],[7,8],[2,9],[9,10]]
+function skeleton(g,b){
+ g.lineWidth=1;for(const [i,j] of links){g.strokeStyle=[3,4,7,8].includes(j)?'#0a7':'#c36';g.beginPath();g.moveTo(...b.q[i]);g.lineTo(...b.q[j]);g.stroke()}
+ g.fillStyle='#222';for(const a of b.q)g.fillRect(a[0]-1.5,a[1]-1.5,3,3)
+}
+function show(){
+ const c=$('desk'),g=c.getContext('2d'),d=devicePixelRatio,W=c.clientWidth,H=c.clientHeight,F=frames[Math.floor(now)];if(!W||!H||!F)return
+ if(c.width!==W*d||c.height!==H*d){c.width=W*d;c.height=H*d}
+ const z=H/190;g.setTransform(d,0,0,d,0,0);g.fillStyle='#e9dfcc';g.fillRect(0,0,W,H);g.translate(W/2,H*.82);g.scale(z,z);g.translate(-F.x,-600)
+ // The ruler on the floor shows at once whether a foot slides.
+ g.fillStyle='#a8977c';g.fillRect(F.x-2000,600,4000,1);for(let x=Math.floor((F.x-700)/20)*20;x<F.x+700;x+=20)g.fillRect(x,600,1,x%100?4:9)
+ const one=(f,flat)=>{for(const b of f.bodies)paint(g,b.q,flat?{...b.r,flat}:b.r)}
+ if($('onion').checked)for(const o of [-9,-6,-3,3,6]){const f=frames[Math.floor(now)+o];if(f){g.globalAlpha=.16;one(f,o<0?'#2a5ea8':'#b5452e');g.globalAlpha=1}}
+ g.globalAlpha=$('bones').checked?.35:1;one(F,$('flat').checked?'#141216':null);g.globalAlpha=1
+ if($('bones').checked)for(const b of F.bodies)skeleton(g,b)
+ $('at').value=Math.floor(now);$('say').textContent='tick '+Math.floor(now)+' / '+(frames.length-1)+'   '+F.text
+}
+const held=new Set(),keys={ArrowLeft:LEFT,ArrowRight:RIGHT,ArrowDown:DOWN,ArrowUp:JUMP,Space:JUMP,KeyZ:HIT,KeyX:HEAVY,KeyC:THROW,KeyV:GUARD}
+addEventListener('keydown',e=>{if($('free').checked&&keys[e.code]){held.add(e.code);e.preventDefault()}});addEventListener('keyup',e=>held.delete(e.code))
+function live(){tick([...held].reduce((b,k)=>b|keys[k],0),0);const [p,o]=s.players;for(const q of [p,o])if(q.hp<q.max*.3)q.hp=q.max;BrawlView.draw(s,0,true);$('say').textContent='free run'}
+function loop(){
+ requestAnimationFrame(loop);const free=$('free').checked;due+=+$('speed').value
+ if(free){while(due>=1){due--;live()}return}
+ if(playing&&frames.length)now=(now+ +$('speed').value)%frames.length
+ due=0;show()
+}
+const pause=v=>{playing=v;$('play').textContent=v?'Pause':'Play'},go=n=>{pause(false);now=(Math.floor(now)+n+frames.length)%frames.length}
+$('play').onclick=()=>pause(!playing);$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);$('at').oninput=e=>{pause(false);now=+e.target.value}
+$('free').onchange=e=>{document.querySelector('main').className=e.target.checked?'free':'';e.target.blur();held.clear();e.target.checked?begin(300):record()}
+Gear.fighters.forEach((f,i)=>{for(const id of ['who','foe'])$(id).add(new Option(f.name,i))});for(const k in plans)$('what').add(new Option(k))
+for(const id of ['who','foe','what'])$(id).onchange=()=>$('free').checked?begin(300):record()
+record();loop()
+</script></html>

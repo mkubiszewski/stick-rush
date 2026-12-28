@@ -10,20 +10,21 @@ const Stage=(()=>{
  const make=o=>({x:0,y:0,f:1,k:1,col:'#ff5a3c',hat:'',id:0,cur:ease(),vel:Array(13).fill(0),act:null,mood:'ease',turn:0,face:null,roll:0,spin:0,nod:0,trail:[],pts:null,chain:null,...o})
  const moods={
   ease:(t,a)=>{const p=ease(),b=sin(t/24+a.id*2);p[1]+=b;p[2]+=a.nod-b*.8;p[3]+=b*2.4;p[4]+=b*3;p[5]-=b*1.5;return p},
-  guard:(t,a)=>{const p=[...Poses.idle],b=sin(t/15+a.id*2);p[1]+=b*1.8;p[2]+=a.nod;p[4]+=b*4;p[6]-=b*4;p[7]+=b*1.6;p[9]-=b*1.2;return p},
-  // One arm up, the other on the hip, the chest wide open.
-  win:(t,a)=>{const p=[...Poses.states.win],b=sin(t/17+a.id);p[1]-=3+b;p[2]-=6;p[3]+=b*5;p[4]+=b*7;p[5]=-46;p[6]=52;p[7]=17;p[8]=-3;p[9]=-15;p[10]=-20;return p},
+  guard:(t,a)=>{const p=[...a.st.stand],b=sin(t/15+a.id*2);p[1]+=b*1.8;p[2]+=a.nod;p[4]+=b*4;p[6]-=b*4;p[7]+=b*1.6;p[9]-=b*1.2;return p},
+  // Everybody wins and loses in their own way, the same as in a fight.
+  win:(t,a)=>{const p=[...Poses.clip(a.st.win,a.since)],b=sin(t/17+a.id);p[1]-=b;p[3]+=b*3;p[4]+=b*4;return p},
   proud:(t,a)=>{const p=ease(),b=sin(t/22);p[1]=-5+b;p[2]=-8;p[3]=46;p[4]=-34+b*2;p[5]=-46;p[6]=46;p[7]=17;p[9]=-15;return p},
-  kneel:(t,a)=>{const p=[...Poses.states.kneel],b=sin(t/20);p[1]+=b*2.4;p[2]+=b*2;return p}
+kneel:(t,a)=>{const p=[...Poses.clip(a.st.lose,a.since)],b=sin(t/20);p[1]+=b*2.4;p[2]+=b*2;return p}
  }
  function act(a,k,n=0){a.from=[...a.cur];a.act={k,age:-n}}
  // One tick of a body. wind pulls the loose cloth, floor lets a jump end.
  function step(a,t,wind=.3){
+  a.st=Poses.styleOf(a.hat);if(a.was!==a.mood){a.was=a.mood;a.since=0}a.since++
   let exact=false,roll=a.spin?a.roll:a.roll*.7;a.turn0=0
   if(a.act){
    const m=Gear.moves[a.act.k],q=++a.act.age
    if(q>=m[2]+4)a.act=null
-   else if(q>=0){const w=Poses.whirl(a.act.k,m,q);a.cur=Poses.strike(a.act.k,m,q,a.from);a.turn0=w.turn;roll=w.roll;exact=true;smear(a,m,q)}
+   else if(q>=0){const w=Poses.whirl(a.act.k,m,q);a.cur=Poses.strike(a.act.k,m,q,a.from,a.st,a.st.stand);a.turn0=w.turn;roll=w.roll;exact=true;smear(a,m,q)}
   }
   if(!exact){
    const to=typeof a.mood==='string'?(moods[a.mood]?.(t,a)||Poses.states[a.mood]||Poses.idle):a.mood
@@ -33,12 +34,12 @@ const Stage=(()=>{
   a.roll=roll
   // Turning round goes through the front view, so nobody is ever mirrored in one frame.
   if(a.face!==null){const n=a.look??a.f;a.face+=(n-a.face)*.16;if(abs(a.face)>.02)a.f=a.face>0?1:-1;a.turn=Math.acos(min(1,abs(a.face)))*180/PI}
-  a.pts=Poses.joints(a.cur,{x:a.x,y:a.y,h:66*a.k,f:a.f,vx:0,vy:0},a.turn0||(a.f<0?-1:1)*(a.turn||0),a.roll)
+  a.pts=Poses.joints(a.cur,{x:a.x,y:a.y,h:66*a.k,f:a.f,vx:0,vy:0},a.turn0||(a.f<0?-1:1)*(a.turn||0),a.roll,0,0,0,a.st.body)
   cloth(a,t,wind)
  }
  function smear(a,m,q){
   const at=Poses.limb[a.act.k];if(!at||q<m[0]-4||q>m[1]+3)return void a.trail.splice(0,5)
-  for(let i=1;i<5;i++){const u=max(0,q-1+i/4),w=Poses.whirl(a.act.k,m,u),j=Poses.joints(Poses.strike(a.act.k,m,u,a.from),{x:a.x,y:a.y,h:66*a.k,f:a.f,vx:0,vy:0},w.turn,w.roll);a.trail.push([...j[at],...j[at-1]])}
+  for(let i=1;i<5;i++){const u=max(0,q-1+i/4),w=Poses.whirl(a.act.k,m,u),j=Poses.joints(Poses.strike(a.act.k,m,u,a.from,a.st,a.st.stand),{x:a.x,y:a.y,h:66*a.k,f:a.f,vx:0,vy:0},w.turn,w.roll,0,0,0,a.st.body);a.trail.push([...j[at],...j[at-1]])}
   while(a.trail.length>24)a.trail.shift()
  }
  // The loose scarf: a chain of points hanging from the neck.
