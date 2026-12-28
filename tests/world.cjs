@@ -25,3 +25,12 @@ server.listen(0,'127.0.0.1',async()=>{
  try{await Promise.all([paint(browser,url,844,390),paint(browser,url,390,664)]);assert.deepEqual(errors,[]);console.log('PASS world: 13 places by day and night, upright and sideways')}
  catch(e){console.error(e);process.exitCode=1}finally{await browser.close();server.close()}
 })
+// Every ring over a gap can be caught from the ground on its left side and thrown off again.
+const swings=[]
+for(const [k,p] of Object.entries(require('../saga-data.js').places))for(const [hx,hy] of p.hooks||[]){
+ const B=require('../brawl.js'),S=require('../saga.js'),{RIGHT,UP,THROW}=B.bits,s=B.create({mode:'saga',roster:[{name:'a'}],world:{...S.fresh(),at:k,x:100,f:{prolog:1,...Object.fromEntries((p.zones||[]).map((_,i)=>[k+'.'+i,1]))}}})
+ s.phase='fight';s.saga.zone=99;const q=s.players[0];s.players=[q];q.x=hx-190;q.y=hy+150;let far=0,hung=0
+ for(let t=0;t<90;t++){const a=q.act,on=a?.k==='swing';if(on)hung=1;B.step(s,{0:{b:hung&&(!on||a.ang>.6)?RIGHT:RIGHT|UP|THROW}});far=Math.max(far,q.x)}
+ if(!hung||far<hx+150)swings.push(`${k} ${hx}: ${hung} ${Math.round(far-hx)}`)
+}
+require('node:assert/strict').deepEqual(swings,[]);console.log('Zaczepy OK')

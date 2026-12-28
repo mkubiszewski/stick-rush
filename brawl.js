@@ -794,12 +794,14 @@ const Brawl=(()=>{
  function swing(s,p,a){
   const b=s.pads[p.id].b,dir=(b&RIGHT?1:0)-(b&LEFT?1:0),[x,y]=a.at
   a.age++
-  // The rope draws in, so the feet clear the floor.
-  a.len+=(min(a.len,clamp(600-y-100,104,230))-a.len)*.12
+  // The rope draws in, so the feet clear the floor: rings hang about two hundred above it.
+  a.len+=(min(a.len,108)-a.len)*.12
   a.spin=clamp((a.spin-.85/a.len*sin(a.ang)+dir*.0016)*.997,-.085,.085);a.ang+=a.spin
   const nx=x+sin(a.ang)*a.len,ny=y+cos(a.ang)*a.len+p.h*.62
   const blocked=world.some(q=>hard(q)&&touching(q,nx,ny-3,p.w,p.h))||abs(a.ang)>1.75
   const v=a.spin*a.len;p.vx=cos(a.ang)*v;p.vy=-sin(a.ang)*v;p.ground=-1;if(abs(v)>1.5)p.f=sign(v)
+  // Feet still on the ground at the start: pull up first.
+  if(blocked&&a.age<30&&a.len>112){a.len-=6;a.ang-=a.spin;p.vx=p.vy=0;if(b&THROW)return}
   if(!blocked){p.x=nx;p.y=ny}
   if(kickThrough(s,p,a,v))return
   if(!blocked&&b&THROW&&!p.buf&&!p.want&&a.age<200)return
