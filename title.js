@@ -39,7 +39,7 @@ const Title=(()=>{
    if(n[0]===1&&a.act&&a.act.age===Gear.moves[a.act.k][0])Stage.flourish(fx,n[1],a.x+a.f*60*a.k,a.y-50*a.k,a.k*.62)
   }
  }
- let gaze=null
+ let gaze=null,hail=null
  function step(o,t,W,H){
   const b=wind(t)
   for(const [i,a] of cast.entries()){
@@ -54,7 +54,7 @@ const Title=(()=>{
  // A tap on somebody: they answer with a move.
  function poke(x,y){
   const i=cast.findIndex(a=>!a.ghost&&abs(a.x-x)<34*a.k&&y>a.y-100*a.k&&y<a.y+12);if(i<0)return false
-  const a=cast[i];if(a.act||a.mood==='kneel')return true
+  const a=cast[i];if(!i)hail?.();if(a.act||a.mood==='kneel')return true
   const list=['spin','flash','hook','back','launch'];a.pokes=(a.pokes??-1)+1;Stage.act(a,list[a.pokes%list.length]);return true
  }
  const nod=()=>{const a=cast[0];if(a&&!a.act&&a.mood!=='kneel')Stage.act(a,'jab2')}
@@ -64,8 +64,8 @@ const Title=(()=>{
   // On the road the ground is raised, so the rewards fit underneath.
   if(o.cast==='road'&&W>=H&&!o.up){g.save();g.translate(0,-H*.17);const c=paint(g,W,H,t,{...o,up:1});g.fillStyle=c;g.fillRect(0,H-2,W,H*.2);g.restore();return c}
   const tall=H>W,time=o.calm?0:t,cam={x:640+(o.calm?0:sin(t/1100)*150),y:355,z:1};World.backdrop(g,W,H,cam,o.sky,o.night,time,o.dpr,o.calm,tall,640)
-  const p=World.look();ground(g,W,H,time,tall,p)
-  enter(o,W,H);place(o,W,H,tall)
+  o.far?.(g,W,H,time,o.calm);const p=World.look();ground(g,W,H,time,tall,p)
+  hail=o.hail;enter(o,W,H);place(o,W,H,tall)
   for(let i=0;i<(o.lamps||0);i++){const x=W*(tall?[.12,.9,.27][i]:[.55,.985,.63][i]),k=H/520;World.stoneLamp(g,x,edge(x,W,H,tall)+4,46*k,World.mix(p.body,p.dark,.3),p.light,'#ffc46a')}
   const n=min(4,max(1,Math.round(t-last)));last=t
   if(!cast[0]?.pts||!o.calm)for(let i=0;i<(cast[0]?.pts?n:24);i++)step(o,time+i,W,H)
