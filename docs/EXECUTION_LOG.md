@@ -374,6 +374,20 @@ Uruchomienie: `python3 -m http.server 8000 --bind 127.0.0.1`, kampania → pierw
 
 **Nie wykonano:** fizyczny telefon, iPad, Safari, odsłuch, gracze spoza projektu. Stan i ocena: [STATE.md](STATE.md).
 
+## 2026-12-28 · Druga duża runda / integrator i agenci
+
+**Baza → integracja:** `6a9e3ea` → `claude/awesome-dirac-7xaihy` → `main` (polecenie właściciela). Cache 65, protokół online `v8`, więc starsza otwarta wersja nie połączy się z nową.
+
+**Zmiana:** szarfa na obręczach i odbijanie pocisków; dystans ciał; nowa animacja, materiał szarfy i menu; układy dotykowe; szkoła bez okienek; klip z walki; kampania: grany początek, zasady krain, pięć granych epilogów, zapis w połowie wieczoru; automatyczne obniżanie rozdzielczości.
+
+**Recenzje:** dwa osobne agenty na działającej grze, 15 i 14 uwag. Wyniki i to, co z nich zrobiono: [STATE.md](STATE.md).
+
+**Błąd znaleziony przy scalaniu:** w cichych scenach przyciski bez funkcji nie znikały, bo „żaden” i „wszystkie” miały ten sam znacznik. Pilnuje tego `brawl-touch.cjs endings`, które przechodzi też wszystkie zakończenia w przeglądarce.
+
+**Testy:** pełna regresja zielona (`lang`, `brawl`, `scarf`, `balance`, `motion`, `road`, `saga`, `world`, `solo`, `brawl-web`, `brawl-touch`).
+
+**Nie wykonano:** fizyczny telefon, Safari, odsłuch, gracze spoza projektu, ponowna ocena po poprawkach. Epilogi i zasady krain oglądane ze stanów przygotowanych, cała kampania przechodzona przez boty.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

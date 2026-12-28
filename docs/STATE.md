@@ -1,27 +1,32 @@
-# Stan · 27.12.2026
+# Stan · 28.12.2026
 
-Bez spoilerów. Ocena twórcy, nie graczy: nikt z zewnątrz jeszcze nie grał w tę wersję.
+Bez spoilerów. Nikt z zewnątrz jeszcze nie grał w tę wersję.
 
 ## Co jest
 
-- Dwa wejścia: **Kampania** i **PvP**. „Walcz” zaczyna mecz jednym dotknięciem, poziom bota dopasowuje się do wyników.
-- **Szarfa**, własna mechanika walki: przyciąganie, lot z kopniakiem, karuzela, węzeł, zaczep o ścianę, przechwycenie broni. Każdy z tych ruchów ma obronę.
-- Jeden silnik. Stary, razem z trybami klasycznymi, usunięty (ostatnio w `a7fbf1c`).
-- Polski i angielski, wykrywane automatycznie, przełącznik w Ustawieniach.
-- Aplikacja iOS w `ios/`, budowana i uruchamiana na symulatorze przez GitHub Actions.
+- Dwa wejścia: **Kampania** i **PvP**. Poziom bota dopasowuje się do wyników.
+- **Szarfa**: przyciąganie, lot z kopniakiem, karuzela, węzeł, huśtanie na obręczach, odbijanie pocisków, przechwycenie broni. Każdy z tych ruchów ma obronę.
+- **Kampania**: grany wieczór na początku, własna zasada walki w większości krain, pięć granych zakończeń, zapis także w trakcie pierwszego wieczoru.
+- **Telefon**: układ pełny, prosty i dla leworęcznych, kamera omija przyciski, szkoła z 11 lekcji, klip z walki do zapisania.
+- Polski i angielski, działanie offline, aplikacja iOS w `ios/`.
 
 ## Ocena
 
-| Obszar | /10 | Uzasadnienie |
+Oceny wystawiły dwa niezależne przeglądy agentów (28.12.2026) na podstawie działającej gry w emulacji telefonu, **przed** poprawkami z ich list. To nie są opinie graczy, a po poprawkach nikt nie ocenił gry ponownie.
+
+| Obszar | /10 | Co zrobiono po ocenie |
 |---|---|---|
-| Walka | 8 | Szarfa czytelna i głęboka, boty jej używają. Strojenie opiera się na botach, nie na ludziach |
-| Pierwsza minuta | 8 | Szarfa w pierwszej walce, podpowiedź znika po udanym ruchu |
-| Kampania | 8 | 11 miejsc, wybory, 5 zakończeń; robot przechodzi całość. Tempo niezbadane z graczami |
-| PvP | 7 | Bogate lokalnie. Online zależy od publicznego serwera PeerJS i bez serwera TURN część sieci komórkowych się nie połączy |
-| Obraz i animacja | 8 | Spójny styl, wszystko rysowane kodem |
-| Dźwięk | 6 | Efekty syntezowane, jeden utwór walki. Najsłabszy element, warto zatrudnić kompozytora i dźwiękowca |
-| Wydajność | ? | JavaScript ok. 1 ms na klatkę na serwerze bez karty graficznej. Na telefonie nie zmierzono |
-| Gotowość sklepowa | 5 | Projekt i materiały są, brakuje podpisu, testu na urządzeniu i decyzji o cenie |
+| Czucie walki | 6,5 | Dystans ramienia, lżejsze efekty w miejscu trafienia, pełna powtórka |
+| Animacja | 6,5 | Lepsze oddzielenie sylwetek |
+| Czytelność na telefonie | 5 | Bliższa kamera, kciuk nie zasłania bohatera, napisy poza paskami |
+| Wygląd menu | 7,5 | Czytelne ustawienia, lobby na cztery osoby |
+| Nauka gry | 5,5 | Uczciwa lekcja parady, bez broni w szkole, nauka obręczy w kampanii |
+| Chęć na kolejny mecz | 6 | Krótsze przerwy, pełna powtórka |
+| Otwarcie kampanii | 8 | Czynności na dachu zamiast czekania, zapis w połowie |
+| Fabuła | 8 | Usunięte powtórzone kwestie |
+| Różnorodność miejsc | 5,5 | Zasada krainy, obręcze, mniej zwykłych fal |
+| Czytelność kampanii | 6 | Pasek bossa po porażce, mówiący w kadrze |
+| Zakończenie | 6,5 | Pięć granych epilogów |
 
 ## Co blokuje wydanie
 
@@ -33,9 +38,11 @@ Bez spoilerów. Ocena twórcy, nie graczy: nikt z zewnątrz jeszcze nie grał w 
 
 ## Pomiary
 
-Chromium bez karty graficznej, 844×390, skala 2. Czas kodu, mediana / p95 na klatkę: symulacja 0 / 0,1 ms, rysowanie 0,9 / 1,5 ms (PvP) i 0,6 / 0,8 ms (kampania). Pamięć JavaScript 10 MB, stała przez 8 s. Start z serwera lokalnego 0,7 s. Pakiet gry 2,8 MB. Czas malowania przez GPU nie jest w tym ujęty.
+Chromium bez karty graficznej, 844×390, skala 2. Czas kodu na klatkę, mediana / p95: symulacja 0 / 0,2 ms, rysowanie 1,2 / 2,6 ms (poprzednia wersja na tej samej maszynie: 1,0 / 2,0 ms). Pamięć JavaScript 9–12 MB. Malowania przez GPU to nie obejmuje. Na wolnym urządzeniu gra sama obniża rozdzielczość: w tej próbie z 15 do 54 klatek/s.
 
-Symulator iPhone'a (GitHub Actions, Xcode 26.6): menu 59 klatek/s, walka 36 klatek/s i 186 z 240 kroków symulacji w 4 s. To wirtualny Mac bez pełnej grafiki, więc liczba nie mówi nic o telefonie, ale pokazuje, że płynność walki trzeba zmierzyć na urządzeniu jako pierwszą. Aplikacja Release: 4,3 MB. iPad: zbudowany, nieuruchomiony.
+Zapis kampanii z wersji sprzed przebudowy wczytuje się z miejscem, poziomem i monetami.
+
+Wcześniejszy pomiar z 27.12, symulator iPhone'a (GitHub Actions, Xcode 26.6): menu 59 klatek/s, walka 36 klatek/s i 186 z 240 kroków symulacji w 4 s. To wirtualny Mac bez pełnej grafiki, więc liczba nie mówi nic o telefonie, ale pokazuje, że płynność walki trzeba zmierzyć na urządzeniu jako pierwszą. Aplikacja Release: 4,3 MB. iPad: zbudowany, nieuruchomiony.
 
 ## Następne
 

@@ -54,9 +54,22 @@ async function phone(browser,name,url){
  const box=await p.locator('#furyBtn').boundingBox();await p.touchscreen.tap(box.x+box.width/2,box.y+box.height/2)
  await p.waitForFunction(()=>s.scene,null,{timeout:4000});assert.deepEqual(errors,[]);await c.close()
 }
+// Every ending plays on a phone without an error, and shows only the buttons that do something there.
+async function endings(browser,url){
+ const names=['dom','stol','przepasc','cesarz','lancuch']
+ await Promise.all(names.map(async k=>{
+  const c=await browser.newContext({...devices['iPhone 13 landscape'],locale:'pl-PL',serviceWorkers:'block'}),p=await c.newPage(),bad=[];p.on('pageerror',e=>bad.push(e.stack))
+  await p.goto(url);await p.evaluate(k=>{const real=Brawl.create;Brawl.create=o=>real(o.mode==='saga'?{...o,world:{...Saga.fresh(),at:'epilog',x:1120,f:{prolog:1,kat:'dar',epi:k}}}:o);openLobby(false,'solo');$('start').click()},k)
+  await p.waitForFunction(()=>s?.saga?.last&&s.phase==='fight'&&s.saga.last.t>20,null,{timeout:15000})
+  const seen=await p.evaluate(()=>[...document.querySelectorAll('#touch [data-b]')].filter(b=>b.offsetParent&&getComputedStyle(b).visibility!=='hidden').length);assert.ok(seen<2,k+' buttons '+seen)
+  // The rest runs at once, drawn every few steps.
+  await p.evaluate(()=>{for(let i=0;i<3000&&!s.ending;i++){Brawl.step(s,{});if(i%9===0)BrawlView.draw(s,0)}});assert.equal(await p.evaluate(()=>s.ending),k)
+  await p.waitForFunction(()=>screen==='end');assert.deepEqual(bad,[],k);await c.close()
+ }))
+}
 server.listen(0,'127.0.0.1',async()=>{
  const url='http://127.0.0.1:'+server.address().port+'/index.html',browser=await chromium.launch()
- try{await Promise.all(['iPhone SE landscape','iPhone 13 landscape','iPhone 13','Pixel 7'].map(n=>phone(browser,n,url)));console.log('Dotyk OK · 4 ekrany, 3 rozmiary, 6 przycisków')}
+ try{const part=process.argv[2];if(part!=='phones')await endings(browser,url);if(part!=='endings')await Promise.all(['iPhone SE landscape','iPhone 13 landscape','iPhone 13','Pixel 7'].map(n=>phone(browser,n,url)));console.log('Dotyk OK · 4 ekrany, 3 rozmiary, 6 przycisków, 5 zakończeń')}
  catch(e){console.error(e);process.exitCode=1}
  await browser.close();server.close()
 })

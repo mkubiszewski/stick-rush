@@ -16,7 +16,7 @@ const SagaUi=(()=>{
   if(now!==sig){sig=now;paint(s,on,line,m,coarse)}
   prompt(s,screen,me,coarse)
   // At the edge there is only one thing left to do.
-  const only=few(s),mark=only?only.join():'';if(mark!==single){single=mark;for(const b of document.querySelectorAll('#touch [data-b]'))b.style.visibility=only&&!only.includes(b.dataset.b)?'hidden':''}
+  const only=few(s),mark=only?'only '+only.join():'';if(mark!==single){single=mark;for(const b of document.querySelectorAll('#touch [data-b]'))b.style.visibility=only&&!only.includes(b.dataset.b)?'hidden':''}
   document.querySelector('[data-b=THROW]').classList.toggle('hint',!screen&&(!!s.saga.cue&&s.saga.cue!=='go'||s.saga.edge?.k==='hang')||!screen&&s.phase==='fight'&&['silk','whirl','shield','ring'].includes(s.saga.tip)&&(s.saga.tip!=='silk'||s.players.some(p=>p.team===1&&!p.dead&&Math.abs(p.x-s.players[0].x)<330))&&s.saga.time<s.saga.tipAt)
  }
  // Quiet moments show only the buttons that do something there.
