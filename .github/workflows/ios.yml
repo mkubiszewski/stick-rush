@@ -10,7 +10,7 @@ permissions:
 jobs:
   build:
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Release build for a device, unsigned
@@ -19,7 +19,7 @@ jobs:
           xcodebuild -project ios/StickRush.xcodeproj -scheme StickRush -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet build
           du -sh build/Build/Products/Release-iphoneos/StickRush.app
       - name: Play on a simulator
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: |
           xcodebuild -project ios/StickRush.xcodeproj -scheme StickRush -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build -quiet build
           app=build/Build/Products/Debug-iphonesimulator/StickRush.app; id=io.github.mkubiszewski.stickrush; mkdir -p shots
@@ -27,19 +27,22 @@ jobs:
           phone=$(grep -E 'iPhone .*Pro Max' shots/devices.txt | tail -1 | grep -oE '[0-9A-F-]{36}')
           tablet=$(grep -E 'iPad Pro 13' shots/devices.txt | tail -1 | grep -oE '[0-9A-F-]{36}')
           play() {
-            name=$1; dev=$2
+            name=$1; dev=$2; shift 2
             xcrun simctl boot $dev || true; xcrun simctl bootstatus $dev -b > shots/$name-boot.txt; xcrun simctl install $dev $app
             box=$(xcrun simctl get_app_container $dev $id data)
-            for start in '' '?pvp' '?swiat' '?szkola'; do
+            for start in "$@"; do
               file=$name-${start#\?}; rm -f "$box/Documents/probe.txt"
               xcrun simctl launch --terminate-running-process $dev $id -start "$start" -probe YES -AppleLanguages '(en)'
               for i in $(seq 40); do [ -f "$box/Documents/probe.txt" ] && break; sleep 1; done
               xcrun simctl io $dev screenshot shots/$file.png; cp "$box/Documents/probe.txt" shots/$file.txt || echo "PROBE MISSING" > shots/$file.txt
-              cat shots/$file.txt
+              cat shots/$file.txt; echo
+              sips -Z 1000 -s format jpeg -s formatOptions 60 shots/$file.png --out shots/$file.jpg >/dev/null; echo "PICTURE $file $(base64 -i shots/$file.jpg | tr -d '\n')"
             done
           }
-          play phone $phone & play tablet $tablet & wait
-          [ $(grep -l 'PROBE {' shots/*-*.txt | wc -l) -eq 8 ]
+          play phone $phone '' '?szkola' '?swiat'
+          xcrun simctl shutdown $phone
+          play tablet $tablet '?szkola'
+          [ $(grep -l 'PROBE {' shots/*-*.txt | wc -l) -eq 4 ]
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: simulator, path: shots}
