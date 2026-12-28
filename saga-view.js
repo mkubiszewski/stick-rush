@@ -211,14 +211,14 @@ const SagaView=(()=>{
   const a=quiet||s.saga.eve?0:max(0,min(1,(toldAt+520-t)/50))
   if(a){g.globalAlpha=a;L(`Poziom ${w.lvl}    ${w.coins} monet`,14,12+56*u,13*u,'#dcb871','left');if(!bosses.length&&!s.saga.on&&s.phase==='fight')L(goal,14,12+76*u,14*u,cream,'left');if(j&&!bosses.length)L(j.name+': '+SagaData.places[j.at].name+(j.night?', nocą':''),14,12+95*u,13*u,'#a9dcae','left');g.globalAlpha=1}
   bosses.slice(0,2).forEach((p,i)=>{
-   const d=SagaData.foes[p.kind],bw=min(W*.5,620*u)/(bosses.length>1?1.15:1),x=W/2-bw/2,y=(ui.touch?26*u+(s.roster.length>1?64*u:8):H-46*u)+(ui.touch?i:-i)*42*u,k=max(0,p.hp/p.max)
-   const bx=ui.touch&&s.roster.length<2?W*.62-bw/2+20:x
+   const d=SagaData.foes[p.kind],solo=ui.touch&&s.roster.length<2,bw=solo?min(W*.4,520*u):min(W*.5,620*u)/(bosses.length>1?1.15:1),x=W/2-bw/2,y=(ui.touch?26*u+(s.roster.length>1?64*u:8):H-46*u)+(ui.touch?i:-i)*42*u,k=max(0,p.hp/p.max)
+   const bx=solo?W-bw-16:x
    Look.bar(g,{x:bx,y,w:bw,h:10*u,k,col:d.col});for(let j=1;j<d.phases.length;j++)rect(ink,bx+bw*j/d.phases.length-1,y,2,10*u)
    rect(p.broken?(t%10<5?'#fff':'#dcb871'):'#dcb871',bx+7*u,y+14*u,(bw-7*u)*(p.broken?p.broken/210:max(0,p.poise/p.poiseMax)),3*u)
    L(p.broken?'Odsłonięty! Bij!':d.title,bx+2,y-9*u,(p.broken?19:22)*u,p.broken?'#dcb871':cream,'left')
   })
   const g0=s.saga
-  if(g0.tip&&g0.time<g0.tipAt&&s.phase==='fight'){const y=H*(ui.touch?.27:.8),m=max(22*u,17);Look.band(g,W*.5-W*.31,y-m*1.15,W*.62,m*1.75);L(SagaStory.tips[g0.tip],W/2,y,m,'#ffe08a')}
+  if(g0.tip&&!card&&g0.time<g0.tipAt&&s.phase==='fight'){const y=H*(ui.touch?.27:.8),m=max(22*u,17);Look.band(g,W*.5-W*.31,y-m*1.15,W*.62,m*1.75);L(SagaStory.tips[g0.tip],W/2,y,m,'#ffe08a')}
   if(g0.on&&!bosses.length&&!g0.wall){const n=s.players.filter(p=>p.team===1&&!p.dead).length;if(n)L('Przeciwnicy: '+n,W/2,kit.touch?max(70*u,66):64*u,16*u,cream)}
   if(!g0.on&&(!g0.eve||g0.eve.go)&&s.phase==='fight'&&!calm&&g0.time%90<60)compass(s,me,L,u)
   if(card&&!['talk','menu'].includes(s.phase)){

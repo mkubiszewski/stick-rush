@@ -289,12 +289,12 @@ const Saga=(()=>{
   if(z.chase)g.wall={x:z.l-420,v:z.chase*(s.grade==='easy'?.8:s.grade==='hard'?1.12:1)}
   const id=s.world.at+'.'+i,told=g.told===id
   g.told=id;g.hurt=0
-  if(z.boss){call(s,z,0);if(!told)speak(s,peaceful(s)?'c4peace':z.boss)}
+  if(z.boss){call(s,z,0);if(!told)speak(s,peaceful(s)?'c4peace':z.boss);else for(const p of rivals(s))p.named=1}
   else if(z.say&&!told)speak(s,z.say)
  }
  function hint(s,key){s.saga.tip=key;s.saga.tipAt=s.saga.time+(learnt[key]?1500:420)}
  // These two tips wait until the player has actually done it.
- const learnt={silk:'snag',whirl:'fling'}
+ const learnt={silk:'snag',whirl:'fling',ring:'letgo'}
  function call(s,z,n){
   const g=s.saga
   g.wave=n
@@ -714,7 +714,9 @@ const Saga=(()=>{
 
  // ---- Crates, food and the edges of the locked screen
  function pantry(s){
-  const g=s.saga
+  const g=s.saga,w=s.world
+  // The first ring on the way explains itself.
+  if(!w.f.ring&&!g.on&&s.phase==='fight'&&(chapter(s).hooks||[]).some(h=>abs(h[0]-s.players[0].x)<240)){w.f.ring=1;hint(s,'ring')}
   if(learnt[g.tip]&&s.fx.some(e=>e.t===learnt[g.tip]&&e.at===s.tick))g.tipAt=Math.min(g.tipAt,g.time+30)
   for(const e of s.fx)if(e.t==='crack'&&e.at===s.tick)kit.rnd(s)<.62?g.food.push({x:e.x,y:e.y,vy:-6,age:0}):s.items.push({x:e.x,y:e.y,vx:0,vy:-6,k:gear.names[kit.rnd(s)*gear.names.length|0],n:0,age:0,wait:20})
   for(const f of g.food){
@@ -1000,7 +1002,7 @@ const Saga=(()=>{
    if(!e.held&&e.slack===210)say(s,'edWait')
    const d=94-48*e.h/cliff.need+e.slip
    m.x=cliff.hang+sin(e.t/34)*5;m.y=600+d;m.f=-1;p.x=cliff.hold+e.slip*.24-e.h*.05+(n?sin(e.t/2)*.7:0);p.tie=m.id;p.tied=9999
-   e.pull=n;cue(s,n?'':'hold')
+   e.pull=n;cue(s,n||e.held?'':'hold')
    if(e.h>=cliff.need)Object.assign(e,{k:'up',t:0,from:[m.x,m.y,p.x]})
    else if(e.slip>cliff.lost)Object.assign(e,{k:'gone',t:0,from:[m.x,m.y,p.x]})
   },

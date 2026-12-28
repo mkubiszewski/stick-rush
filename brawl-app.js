@@ -856,7 +856,7 @@ $('myName').value=store.get('name','')
 labels()
 function openWorld(){
  const k=savedWorld()
- $('plus').hidden=!k?.world.f.koniec
+ $('plus').hidden=!k?.world.f.koniec;$('lede').textContent=k?.world.f.prolog?'Spłonęło dojo. Drzwi były zamknięte od środka.':'Święto lampionów. Herbata stygnie na dachu.'
  $('resumeText').textContent=k?`${SagaData.places[k.world.at].name}, ukończone ${Saga.progress(k.world)}%, poziom ${k.world.lvl}, monety: ${k.world.coins}${k.world.plus?', Nowa gra+ '+k.world.plus:''}`:'Nowa historia zaczyna się od herbaty na dachu.'
  $('solo').textContent=k?'Graj dalej':'Zacznij historię';$('wipe').hidden=!k
  $('grades').replaceChildren(...Object.entries(SagaData.grades).map(([v,g])=>{const b=document.createElement('button');b.textContent=g[0];b.classList.toggle('on',v===store.get('grade','normal'));b.onclick=()=>{store.set('grade',v);openWorld()};return b}))

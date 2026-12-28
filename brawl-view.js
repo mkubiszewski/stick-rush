@@ -659,7 +659,12 @@ const BrawlView=(()=>{
   if(s.scene)return closeUp(s)
   const v=s.saga.hunt===1?{...s.saga,on:true}:s.saga,all=s.players.filter(p=>s.roster[p.id]&&!p.dead),at=all.length?all:s.players.slice(0,1)
   if(!at.length)return
-  const xs=at.map(p=>p.x),spread=max(...xs)-min(...xs),talk=['talk','menu'].includes(s.phase)
+  const xs=at.map(p=>p.x),talk=['talk','menu'].includes(s.phase)
+  // Whoever speaks is in the picture, and so is whoever lies there and cannot get up.
+  const said=s.talk&&SagaStory.lines[s.talk.key]?.[s.talk.i]?.[0],lain=s.saga.edge?.m||s.saga.fallen
+  const other=talk||lain?s.players.find(p=>lain?p.id===lain:p.kind===said&&!p.dead)||s.players.find(p=>p.boss&&!p.dead):null
+  if(other&&abs(other.x-xs[0])<1100)xs.push(other.x)
+  const spread=max(...xs)-min(...xs)
   const boss=s.players.some(p=>p.boss&&!p.dead),z0=(talk?1.5:boss?1.26:v.on?1.6:thumb?1.16:1.04)*(H<480?1.42:1)*H/720,open=W-sideways(),near=v.on&&!v.wall?s.players.filter(p=>p.team===1&&!p.dead).map(p=>p.x).sort((a,b)=>abs(a-mid(xs))-abs(b-mid(xs)))[0]:undefined
   const reach=near===undefined?0:max(near,...xs)-min(near,...xs),z=max(W/1500,min(z0,(W-sideways()*.55)/(spread+520),open/(min(reach,560)+230)))
   let x=(max(...xs)+min(...xs))/2
@@ -723,7 +728,7 @@ const BrawlView=(()=>{
     for(const [m,c] of [[1.25,q.col],[.8,'#fff']]){g.fillStyle=c;g.globalAlpha=k;g.beginPath();for(let i=0;i<16;i++){const l=q.star*m*(i%2?.36:i%4?.8:1.25)*(1.25-k*.45);g.lineTo(cos(i*PI/8)*l,sin(i*PI/8)*l)}g.fill()}
     g.restore();continue
    }
-   if(q.ring){g.globalAlpha=q.life/q.max;g.strokeStyle=q.col;g.lineWidth=2+7*q.life/q.max;g.beginPath();g.arc(q.x,q.y,q.ring*(1-.8*q.life/q.max),0,PI*2);g.stroke();continue}
+   if(q.ring){const u=q.life/q.max;g.globalAlpha=u*.75;g.strokeStyle=q.col;g.lineWidth=1.5+4.5*u;g.beginPath();g.arc(q.x,q.y,q.ring*(1-.6*u**2.6),0,PI*2);g.stroke();continue}
    g.globalAlpha=min(1,q.life/10)
    if(q.sq){g.fillStyle=q.col;g.fillRect(q.x-5,q.y-5,10,10)}
    else circle(q.x,q.y,q.puff?q.r*min(1,q.life/14):q.r,q.col)

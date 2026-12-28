@@ -51,7 +51,7 @@ const SagaStory=(()=>{
   c2boss:[['masz','Raz w życiu spóźniłem się cztery minuty. Żona już nie czekała.'],['masz','Trzydzieści lat pilnuję, żeby to się nie powtórzyło. Zejdź z dachu!'],['ja','Kogo wieziesz w pierwszej klasie?']],
   c2half:[['masz','Więcej węgla! WIĘCEJ!']],
   c2end:[['opis','Pierwsza klasa. Pusto. Paruje jaśminowa herbata, ucho w lewo.'],['ja','Tosia by mu ją przestawiła.'],['masz','Jeździ co miesiąc. Od lat. Nikt go nie pilnował. To on pilnował nas.'],['opis','TROP: pasażer nie był więźniem.'],verdict('masz')],
-  maszdar:[['set','masz','dar'],['ja','Cztery minuty to nie koniec świata.'],['masz','…Trzydzieści lat czekałem, aż ktoś to powie.']],
+  maszdar:[['set','masz','dar'],['ja','Cztery minuty to nie koniec świata.'],['masz','…Cztery minuty. Zapiszę to.']],
   maszgniew:[['set','masz','gniew'],['set','karta',1],['opis','Zegarek pęka pod butem.'],['masz','Teraz już nigdy się nie dowiem, ile się spóźniam.']],
   c3start:[['opis','Huta. Tu kuje się broń dla całej północy.']],
   c3chase:[['opis','Pęka główna kadź.'],['ja','Lawa. BIEGIEM!']],
@@ -65,7 +65,7 @@ const SagaStory=(()=>{
   c4peace:[['wrona','Stój. Dalej idzie się tylko po mnie.'],['ja','Pismo, herbata, szarfa. Wiem, kim jest Cesarz. I ty też wiesz.'],['wrona','…Darowałeś im. Wszystkim. On tego nie przewidział.'],['ask',['Nie będę z tobą walczyć','c4skip'],['Pokaż, co umiesz','c4fight']]],
   c4fight:[['wrona','Z przyjemnością.']],
   c4half:[['wrona','Lewa stopa. Mnie też o nią męczył.']],
-  c4skip:[['set','pokoj',1],['wrona','Dziesięć lat czekałem, aż ktoś to powie.'],['do','c4end']],
+  c4skip:[['set','pokoj',1],['wrona','Tu jeszcze nikt nie przyszedł z pustymi rękami.'],['do','c4end']],
   c4end:[['wrona','Byłem pierwszym uczniem. Moje dojo też spłonęło. Mistrza też „porwano”.'],['ja','Spalił je… sam?'],['wrona','Wierzy, że bez gniewu nie przeżyjemy. Uciekłem oknem. Nikogo nie zawołałem.'],['wrona','Kto trzyma, ten odpowiada. Tylko tyle mi powiedział.'],['ja','A druga połowa? Puścić w porę.'],['wrona','…Tego mi nie mówił.'],['wrona','Zbierz trzy tropy, wtedy brama nie będzie miała wymówki. Pójdę z [tobą|wami].'],['set','wrona','dar']],
   zamknieta:[['opis','Brama twierdzy. Bez trzech tropów i człowieka, który zna hasło, nikt nie otworzy.']],
   c5start:[['wrona','Hasło brzmi „kto trzyma, ten rządzi”.'],['ja','To nie tak szło.'],['wrona','Wiem. Sam je poprawił.']],
@@ -147,7 +147,7 @@ const SagaStory=(()=>{
  const traces=w=>[[w.f.kat,'Drzwi dojo były zamknięte od środka.'],[w.f.sokol,'Rozkaz podpalenia napisano znajomym pismem.'],[w.f.masz,'Pasażer pierwszej klasy: jaśminowa herbata, ucho w lewo.'],[w.f.kowal,'Maska Cesarza i twoja szarfa: ten sam węzeł.'],[w.f.kot===2,'Mistrz kupił pierogi na drogę godzinę przed pożarem.']].filter(q=>q[0]).map(q=>q[1])
  const endings={dom:['Dom','Wszyscy wrócili. Nawet ci, którzy nie mieli dokąd.'],stol:['Puste miejsca','Przebaczenie przyszło. Nie dla każdego na czas.'],przepasc:['W porę','Nauczył cię trzymać. I tego drugiego.'],cesarz:['Nowy Cesarz','Lekcja trwa.']}
  const tips={
-  base:'A A A bije. Zmieniaj ciosy: A A M albo A M A',launch:'M wybija w górę. Potem Unik i bij w powietrzu',silk:'Szarfa z daleka: stuknij, przyciągnij go i bij',whirl:'Przytrzymaj Szarfę, zakręć wrogiem i puść go w resztę',shield:'Tarczownik blokuje ciosy. Podejdź i złap go: Szarfa',
+  base:'A A A bije. Zmieniaj ciosy: A A M albo A M A',launch:'M wybija w górę. Potem Unik i bij w powietrzu',silk:'Szarfa z daleka: stuknij, przyciągnij go i bij',whirl:'Przytrzymaj Szarfę, zakręć wrogiem i puść go w resztę',ring:'Obręcz: przytrzymaj Szarfę, puść w locie',shield:'Tarczownik blokuje ciosy. Podejdź i złap go: Szarfa',
   heavy:'Osiłek nie drgnie, dopóki nie pęknie jego żółty pasek',boss:'Unikaj czerwonych znaków. Zbij żółty pasek, wtedy boss jest odsłonięty',
   arch:'Nóż można odbić: Unik tuż przed trafieniem',signal:'Uwaga na semafory! Skacz, gdy zobaczysz !',run:'BIEGNIJ W PRAWO!'
  }
