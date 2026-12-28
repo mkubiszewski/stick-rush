@@ -20,15 +20,21 @@ const Look=(()=>{
  const font=size=>size>=22?`400 ${size}px ${big}`:`700 ${size*1.12}px ${small}`
  const ready=()=>typeof document==='undefined'||!document.fonts?Promise.resolve():Promise.all([`20px ${big}`,`700 20px ${small}`,`500 20px ${small}`].map(f=>document.fonts.load(f,'Zażółć VS 12'))).catch(()=>{})
 
- // ---- Health: a slim slanted channel, one shape for every mode.
- function slot(g,x,y,w,h,flip){const k=h*.7;g.beginPath();if(flip){g.moveTo(x+k,y);g.lineTo(x+w,y);g.lineTo(x+w-k,y+h);g.lineTo(x,y+h)}else{g.moveTo(x,y);g.lineTo(x+w-k,y);g.lineTo(x+w,y+h);g.lineTo(x+k,y+h)}g.closePath()}
+ // ---- Health: one long stroke of a wet brush. It frays where the life ends, in the middle of the screen side.
+ const frays=[0,.55,.12,.8,.3,1,.2,.62,0]
+ function stroke(g,x,y,w,h,flip,v){
+  const e=w*v,t=min(h*1.3,e*.5),at=u=>flip?x+w-u:x+u,n=frays.length-1
+  g.beginPath();g.moveTo(at(0),y+h*.55);g.quadraticCurveTo(at(min(h*.5,e*.2)),y-h*.04,at(min(h*2,e*.5)),y+h*.05)
+  for(let i=0;i<=n;i++)g.lineTo(at(e-t*(1-frays[i])*(i%n?1:.6)),y+h*i/n)
+  g.lineTo(at(min(h*1.6,e*.4)),y+h);g.quadraticCurveTo(at(h*.2),y+h*.96,at(0),y+h*.55);g.closePath()
+ }
  function bar(g,o){
-  const {x,y,w,h,k,old=k,rage=0,col,flip,hot,pulse}=o,fill=(v,c)=>{g.fillStyle=c;g.fillRect(flip?x+w*(1-v):x,y,w*v,h)}
-  g.save();slot(g,x-1.5,y-1.5,w+3,h+3,flip);g.fillStyle='#0b0e16c4';g.fill();g.strokeStyle='#f0e7d359';g.lineWidth=1;g.stroke();slot(g,x,y,w,h,flip);g.clip()
+  const {x,y,w,h,k,old=k,rage=0,col,flip,hot,pulse}=o,fill=(v,c)=>{if(v<=0)return;stroke(g,x,y,w,h,flip,v);g.fillStyle=c;g.fill()}
+  g.save();stroke(g,x,y-1.5,w,h+3,flip,1);g.fillStyle='#0b0e16b8';g.fill()
   fill(max(k,old),'#fff3da');fill(k,hot?'#ff4a3d':col);const q=g.createLinearGradient(0,y,0,y+h);q.addColorStop(0,'#ffffff66');q.addColorStop(.45,'#ffffff08');q.addColorStop(1,'#00000052');fill(k,q);g.restore()
   if(o.rage===undefined)return
   const m=w*.7,z=max(2.5,h*.24),v=y+h+z*1.6,s=flip?x+w-m:x+h*.7
-  g.fillStyle='#0b0e16a8';g.fillRect(s,v,m,z);g.fillStyle=rage>=1&&pulse?'#fff8e4':gold;g.fillRect(flip?s+m*(1-rage):s,v,m*rage,z)
+  stroke(g,s,v,m,z,flip,1);g.fillStyle='#0b0e16a8';g.fill();if(rage>0){stroke(g,s,v,m,z,flip,rage);g.fillStyle=rage>=1&&pulse?'#fff8e4':gold;g.fill()}
  }
  // Won rounds: a filled diamond when taken, an outline when not.
  function seals(g,x,y,size,won,goal,dir){

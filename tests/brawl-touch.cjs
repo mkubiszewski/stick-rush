@@ -8,7 +8,7 @@ async function phone(browser,name,url){
  p.on('pageerror',e=>errors.push(e.message))
  await p.goto(url)
  // Always the same flat arena, a random ledge would decide whether the fury connects.
- await p.evaluate(()=>{const real=Brawl.create;Brawl.create=o=>real({...o,arena:0})});await p.tap('#versus');await p.tap('#local');await p.tap('#start');await p.waitForFunction(()=>s?.phase==='intro');await p.evaluate(()=>{s.wait=1;s.drop=1e9});await p.waitForFunction(()=>s.phase==='fight')
+ await p.evaluate(()=>{const real=Brawl.create;Brawl.create=o=>real({...o,arena:0})});await p.tap('#versus');await p.tap('#friend');await p.tap('#local');await p.tap('#start');await p.waitForFunction(()=>s?.phase==='intro');await p.evaluate(()=>{s.wait=1;s.drop=1e9});await p.waitForFunction(()=>s.phase==='fight')
  // The rival stands still, so nothing but the finger decides.
  await p.evaluate(()=>{Bot.think=()=>({b:0,a:null})
   // Back to the middle of the floor, so a stray jump or throw never ends in the pit.

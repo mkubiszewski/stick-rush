@@ -54,7 +54,7 @@ async function main(){
  const open=async(name,hash='')=>{
   const p=await context.newPage()
   p.on('pageerror',e=>errors.push(name+': '+e.stack))
-  await p.goto(url+hash);if(!hash)await p.click('#versus');await p.fill('#myName',name);return p
+  await p.goto(url+hash);if(!hash){await p.click('#versus');await p.click('#friend')}await p.fill('#myName',name);return p
  }
  const shot=(p,n)=>shots&&p.screenshot({path:path.join(shots,n+'.png')})
  if(want('screen')){
@@ -132,7 +132,7 @@ async function main(){
  await guest.waitForTimeout(800);await guest.mouse.click(400,300);await guest.waitForSelector('#end:not([hidden])',{timeout:3000})
  await host.waitForSelector('#end:not([hidden])',{timeout:15000})
  // Both pages share one browser store here, so the second one adds to the record of the first.
- for(const p of [host,guest]){assert.match(await p.textContent('#feud'),/Host [12] : 0 Gość/);assert.match(await p.textContent('#gain'),/punktów/);assert.equal(await p.evaluate(()=>JSON.parse(localStorage['brawl.road']).matches)>0,true)}
+ for(const p of [host,guest]){assert.match(await p.textContent('#feud'),/Host [12] : 0 Gość/);assert.match(await p.textContent('#gain'),/punkt/);assert.equal(await p.evaluate(()=>JSON.parse(localStorage['brawl.road']).matches)>0,true)}
  assert.equal(await host.locator('#askMaps button').count(),0)
  await guest.waitForTimeout(1100);await shot(guest,'gain');await guest.locator('#askMaps button').nth(4).click();await host.waitForFunction(()=>s.ask>=0)
  // Naming the arena with the mouse already agrees to the rematch, then the button is off and there is nothing left to click.
