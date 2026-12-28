@@ -109,6 +109,7 @@ Imię gracza {}=>Name of player {}
 Sterowanie gracza {}=>Controls of player {}
 Usuń gracza {}=>Remove player {}
 Puszka=>Tin
+Śrubka=>Bolt
 Blaszak=>Rusty
 Skopiowano link=>Link copied
 Manekin=>Dummy
