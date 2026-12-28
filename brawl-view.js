@@ -631,12 +631,14 @@ const BrawlView=(()=>{
   const swung=new Set(s.players.filter(o=>o.held>=0&&Brawl.get(s,o.held)?.act?.k==='whirl').map(o=>o.id))
   const pts=s.players.filter(p=>!p.dead&&!swung.has(p.id)).map(p=>[p.x,p.y-40])
   for(const p of s.players)if(p.act?.k==='swing')pts.push([p.act.at[0],p.act.at[1]+90])
+ // The last blow: the frame goes with the body until it lies.
+  if(s.phase==='outro'||!s.players.some(p=>!p.dead&&p.team))for(const r of drops)pts.push([max(60,min(1220,r.p[2].x)),max(120,r.p[2].y)])
   if(s.ball)pts.push([s.ball.x,s.ball.y])
   if(s.crown)pts.push([s.crown.x,s.crown.y])
   if(!pts.length)pts.push([640,360])
   const map0=Arenas.maps[s.map],xs=pts.map(p=>max(0,min(1280,p[0]))),ys=pts.map(p=>max(40,min(700,p[1])))
-  const l=min(...xs)-(map0.arena?205:280),r=max(...xs)+(map0.arena?205:280),t=min(...ys)-(map0.arena?170:210),b=max(...ys)+150
-  const map=Arenas.maps[s.map],wide=s.phase==='intro'&&!map.arena,near=thumb&&!keep.tall&&map0.arena?80:0,z=wide?min(W/1300,H/740):max(near?max(W/1300,min(.66,H/560,W/(max(...xs)-min(...xs)+130))):min(W/1300,H/740),min((map.arena?thumb?2.05:1.75:1.2)*H/720,(W-sideways())/(r-l-near*2),H/(b-t)))
+  const edge=map0.arena?thumb&&keep.tall?105:205:280,l=min(...xs)-edge,r=max(...xs)+edge,t=min(...ys)-(map0.arena?thumb?125:170:210),b=max(...ys)+(thumb&&map0.arena?95:150)
+  const map=Arenas.maps[s.map],wide=s.phase==='intro'&&!map.arena,near=thumb&&!keep.tall&&map0.arena?80:0,z=wide?min(W/1300,H/740):max(near?max(W/1300,min(.66,H/560,W/(max(...xs)-min(...xs)+130))):min(W/1300,H/740),min((map.arena?thumb?2.8:1.9:1.2)*H/720,(W-sideways())/(r-l-near*2),H/(b-t)))
   if(s.scene)return closeUp(s)
   let x=wide?640:(l+r)/2,y=wide?355:(t+b)/2
   const hw=W/z/2,hh=H/z/2
@@ -650,7 +652,7 @@ const BrawlView=(()=>{
   cam.x+=(x-cam.x)*k;cam.y+=(y-cam.y)*k;cam.z+=(z-cam.z)*k
  }
  // Nobody who matters stands under the thumbs: the frame gives way before the fighters do.
- const clear=(xs,x,z,rim=46)=>{const w=aside(),l=(rim-W/2-min(0,w))/z,r=(W/2-rim-max(0,w))/z,a=max(...xs)-r,b=min(...xs)-l;return a>b?mid(xs):max(a,min(b,x))}
+ const clear=(xs,x,z,rim=46)=>{const w=aside(),hold=thumb&&!keep.tall?max(rim,W*.17):rim,l=((w<0?rim:hold)-W/2-min(0,w))/z,r=(W/2-(w<0?hold:rim)-max(0,w))/z,a=max(...xs)-r,b=min(...xs)-l;return a>b?mid(xs):max(a,min(b,x))}
  const mid=a=>(max(...a)+min(...a))/2
  // The open world: look ahead of the walk, stay inside a locked fight.
  function roam(s,snap){
@@ -774,11 +776,11 @@ const BrawlView=(()=>{
   if(s.flood)lavaPool(-300,Brawl.lava(s),1900,900)
   if(s.twist==='dark')darkness(s)
   for(const p of s.players)if(!p.dead&&!p.hide)upright(flipped,p.x,p.y-p.h-34,()=>{headBar(p,s,me);if(p.kind)SagaView.mind(p);else if(p.warn>0)label('!',p.x,p.y-p.h-30,46,'#ffd23f')})
-  for(const q of texts)upright(flipped,q.x,q.y,()=>{
-   g.globalAlpha=min(1,q.life/12)
-   label(q.t,q.x,q.y,q.size*(1+max(0,q.life-q.max+7)*.07),q.col);g.globalAlpha=1
-  })
+  // Small words stay with the body, below the bars. A big word has one place on the screen, and only the newest one is shown.
+  const top=cam.y+(78-H/2)/zoom;let big=null
+  for(const q of texts){if(q.size>=32&&!s.saga){big=q;continue}upright(flipped,q.x,max(top,q.y),()=>{g.globalAlpha=min(1,q.life/12);label(q.t,q.x,max(top,q.y),q.size*(1+max(0,q.life-q.max+7)*.07)*(W<900?1.15/max(1,zoom):1),q.col);g.globalAlpha=1})}
   g.setTransform(dpr,0,0,dpr,0,0)
+  if(big&&!pair){const u=min(1,max(.62,W/1100)),z=min(1.25,big.size/46);g.globalAlpha=min(1,big.life/12);label(big.t,W/2,max(134,H*.36),52*u*z*(1+max(0,big.life-big.max+7)*.09),big.col);g.globalAlpha=1}
   if(!flipped)Impact.bend(g,c,dpr,onScreen,zoom)
   if(painted(map)&&!pair)World.front(g,cam,true)
   if(s.saga&&!pair)SagaView.lens(s)
@@ -859,10 +861,10 @@ const BrawlView=(()=>{
   if(s.mode!=='coop')counters(s,u)
   const info=status(s);
   label(info,W/2,34*u+(n>2&&W<760?48*u:0),(info.length<3?38:n===2&&info.length>12?12:19)*u,s.flood?'#ffb45e':cream)
-  feed.forEach((q,i)=>{g.globalAlpha=min(1,q.life/30);label(q.t,W/2,((n===2?92:66)+i*23+(n>2&&W<760?48:0))*u,16*u,q.col);g.globalAlpha=1})
+  if(s.phase!=='outro')feed.forEach((q,i)=>{g.globalAlpha=min(1,q.life/30);label(q.t,W/2,((n===2?92:66)+i*23+(n>2&&W<760?48:0))*u,16*u,q.col);g.globalAlpha=1})
   if(s.phase==='intro')(s.round===1&&n===2&&!['lab','coop'].includes(s.mode)?versus:title)(s,u)
   if(s.scene?.tug!==undefined)tug(s,me,u)
-  if(s.phase==='outro'&&s.wait<96)result(s,u)
+  if(s.phase==='outro'&&s.wait<54)result(s,u)
  }
  function bigBar(s,r,i,me,u){
   const p=s.players.find(q=>q.id===r.id),w=W/2-62*u-12,h=20*u,x=i?W/2+62*u:12,y=12,hp=p&&!p.dead?max(0,p.hp/p.max):0,old=lag[r.id]??1
@@ -955,14 +957,12 @@ const BrawlView=(()=>{
  }
  function result(s,u){
   if(s.mode==='coop')return label(s.won.length?'FALA ODPARTA!':'KONIEC WALKI',W/2,H*.38,60*u,cream)
-  const names=s.won.map(id=>s.roster[id].name).join(' + ')
-  {const k=min(1,(96-s.wait)/9),wd=min(W*.96,(names.length*44+300)*u);Look.band(g,W/2-wd*k*.75,H*.36-68*u,wd*k*1.5,126*u)}
-  label(s.won.length?names:'Remis',W/2,H*.36,64*u,s.won.length?colors[s.won[0]]:cream)
-  if(s.won.length)label(s.won.length>1?'wygrywają rundę':'wygrywa rundę',W/2,H*.36+38*u,19*u,'#d8cfbb')
-  const p=s.won.length===1&&s.kind==='ko'&&s.players.find(q=>q.id===s.won[0])
-  if(!p||p.dead)return
-  const k=p.hp/p.max,t=k>=.995?'PERFEKCYJNIE!':k<.12?'O WŁOS!':''
-  if(t)label(t,W/2,H*.36+84*u,34*u,'#ffd23f')
+  const names=s.won.map(id=>s.roster[id].name).join(' + '),y=max(150*u,H*.27)
+  const p=s.won.length===1&&s.kind==='ko'&&s.players.find(q=>q.id===s.won[0]&&!q.dead),k=p?p.hp/p.max:.5,t=k>=.995?'PERFEKCYJNIE!':k<.12?'O WŁOS!':''
+  {const k=min(1,(54-s.wait)/8),wd=min(W*.96,(names.length*44+300)*u);Look.band(g,W/2-wd*k*.75,y-52*u,wd*k*1.5,(t?142:104)*u)}
+  label(s.won.length?names:'Remis',W/2,y,58*u,s.won.length?colors[s.won[0]]:cream)
+  if(s.won.length)label(s.won.length>1?'wygrywają rundę':'wygrywa rundę',W/2,y+34*u,19*u,'#d8cfbb')
+  if(t)label(t,W/2,y+72*u,30*u,'#ffd23f')
  }
   // Is a fighter under the buttons right now?
  const covered=(s,box)=>s.players.some(p=>{if(p.dead||p.hide||p.npc)return false;const x=W/2+(p.x-cam.x)*cam.z,y=H/2+(p.y-p.h/2-cam.y)*cam.z,r=30*cam.z;return x+r>box.left&&x-r<box.right&&y+r*1.4>box.top&&y-r*1.4<box.bottom})

@@ -205,7 +205,7 @@ const Brawl=(()=>{
    if(pad.tap&LEFT)q.at=(q.at+2)%3
    if(pad.tap&RIGHT)q.at=(q.at+1)%3
    if(q.age<45){pad.tap=0;continue}
-   if(pad.tap&(HIT|JUMP)||s.wait<=0||r.bot&&q.age>70+q.id*15)card(s,q.id,r.bot?rnd(s)*3|0:q.at)
+   if(pad.tap&(HIT|JUMP)||s.wait<=0||r.bot&&q.age>46+q.id*6)card(s,q.id,r.bot?rnd(s)*3|0:q.at)
    pad.tap=0
   }
   if(s.picks.every(q=>q.done>=0)&&s.wait>32)s.wait=32
@@ -237,6 +237,8 @@ const Brawl=(()=>{
   }
   s.round=s.wave=0
   nextRound(s)
+  // They know each other by now.
+  s.wait=min(s.wait,85)
  }
  function win(s,ids){
   if(s.phase!=='fight')return
@@ -1247,8 +1249,8 @@ const Brawl=(()=>{
    return
   }
   if(p.act)return
-  // Close by the hands do the work, from afar the scarf does.
-  if(!foes(s,p).some(o=>o.held<0&&abs(o.x-p.x)<104&&abs(o.y-p.y)<62)){if(!p.silk){p.silk=52;begin(s,p,'scarf')}return}
+  // Close by the hands do the work, from afar the scarf does. Reaching up at a ring is always the scarf.
+  if(s.pads[p.id].b&UP&&hookNear(s,p,0)||!foes(s,p).some(o=>o.held<0&&abs(o.x-p.x)<104&&abs(o.y-p.y)<62)){if(!p.silk){p.silk=52;begin(s,p,'scarf')}return}
   if(p.grab)return
   p.grab=26
   begin(s,p,'grab')

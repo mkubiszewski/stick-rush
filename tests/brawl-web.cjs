@@ -155,7 +155,7 @@ async function main(){
  await mate.waitForTimeout(500)
  await lead.evaluate(()=>{s.world.f.prolog=1;s.world.coins=77;s.world.f['seen.wzgorze']=1;Saga.travel(s,'wzgorze',1250)})
  await mate.waitForFunction(()=>s.world.at==='wzgorze');await mate.waitForSelector('#badge:not([hidden])')
- await mate.keyboard.press('KeyJ',{delay:50});await mate.waitForSelector('#askbox:not([hidden])');await shot(mate,'saga-guest')
+ await mate.keyboard.press('KeyJ',{delay:160});await mate.waitForSelector('#askbox:not([hidden])');await shot(mate,'saga-guest')
  await mate.waitForTimeout(400);await mate.locator('#asks button').first().click();await lead.waitForFunction(()=>s.phase==='fight')
  await mate.close();await lead.goto(url+'?swiat');await lead.reload();assert.match(await lead.textContent('#resumeText'),/77/)
  await lead.click('#solo');await lead.waitForFunction(()=>s?.world.at==='wzgorze'&&s.phase==='fight',null,{timeout:8000})

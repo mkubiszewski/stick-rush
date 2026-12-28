@@ -385,7 +385,7 @@ $('addMan').onclick=()=>{
  const free=['kb1','kb2','pad0','pad1','pad2','pad3'].find(d=>!seats.some(q=>q.dev===d))
  seats.push({name:'Gracz '+(seats.length+1),dev:free});renderLobby()
 }
-$('addBot').onclick=()=>{seats.push({name:['Robot','Puszka','Blaszak'][seats.length%3],dev:'bot1',fighter:Math.random()*6|0});renderLobby()}
+$('addBot').onclick=()=>{seats.push({name:Lang.t(['Robot','Puszka','Blaszak'][seats.length%3]),dev:'bot1',fighter:Math.random()*6|0});renderLobby()}
 $('local').onclick=()=>openLobby(false)
 $('online').onclick=()=>openLobby(true)
 $('leave').onclick=()=>goHome()
@@ -676,7 +676,7 @@ function sync(){
  if(coarse&&!s.saga&&!screen)$('touch').hidden=Replay.on()||s.phase==='intro'&&s.round===1
  const full=Math.min(100,Brawl.get(s,me<0?0:me)?.rage||0)|0
  $('furyBtn').classList.toggle('low',full<100);$('furyBtn').style.setProperty('--full',full+'%')
- if(coarse&&!screen&&frameNo++%6===0){const box=$('acts').getBoundingClientRect();if(box.width)$('touch').classList.toggle('ghost',BrawlView.covered(s,box))}
+ if(coarse&&!screen&&frameNo++%6===0){const box=$('acts').getBoundingClientRect();if(box.width)$('touch').classList.toggle('ghost',s.phase==='outro'||BrawlView.covered(s,box));$('menuBtn').style.opacity=s.phase==='outro'?0:''}
  const page=Replay.on()?'':paused?'pause':s.phase==='cards'&&s.picks.length?'cards':s.phase==='end'&&s.wait<=0?'end':''
  const sig=[page,s.round,pauseText,...s.picks.map(q=>[q.at,q.done,q.age>44]),...s.ready,s.ask,Replay.on()].join()
  if(screen==='settings'||sig===signature)return
@@ -934,7 +934,7 @@ $('clip')?.addEventListener('click',()=>{if(Clip.start(ok=>{if(ok)note('Klip got
 // ---- School
 function openSchool(){
  climb=-1;role='host';mode='lab';room='';me=0;seats=[{name:clean(store.get('name','')||'Ty'),dev:'me',fighter:0},{name:'Manekin',dev:'bot3',fighter:0}]
- Solo.start();begin()
+ Solo.start();begin();s.drop=1e9
 }
 const tips={HIT:'J',HEAVY:'K',GUARD:'L',JUMP:'spacja',THROW:'E',FURY:'U'},padKeys={HIT:'X',HEAVY:'Y',GUARD:'B',JUMP:'A',THROW:'RB',FURY:'LB'}
 // The button as the player knows it: the drawing under the thumb, a letter or a pad button.

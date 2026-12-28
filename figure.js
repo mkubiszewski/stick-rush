@@ -13,7 +13,7 @@ const Figure=(()=>{
  function outfit(hat,col,boss,calm){
   const key=hat+col+(boss?1:0)+(calm?2:0);let o=cache.get(key);if(o)return o
   const s=styles[hat]||styles[''],soft=s.folk||calm
-  o={bulk:1,limb:1,back:'',...s,boss,col,body:mix(ink,col,soft?.3:.09),deep:mix('#2b2434',col,soft?.3:.14),rim:mix(col,'#fff4e0',.45),shade:mix(col,ink,.42)}
+  o={bulk:1,limb:1,back:'',...s,boss,col,body:mix(ink,col,soft?.3:.2),deep:mix('#2b2434',col,soft?.3:.26),rim:mix(col,'#fff4e0',.45),shade:mix(col,ink,.42)}
   if(boss&&!o.back)o.back='cape'
   cache.set(key,o);return o
  }

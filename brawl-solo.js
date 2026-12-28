@@ -27,7 +27,7 @@ const Solo=(()=>{
   {t:'Zarzuć szarfę',keys:['THROW'],gap:230,tip:'Stuknij i puść. Rywal przyleci pod twoje pięści.',ok:e=>e.t==='reel'&&e.a===0},
   {t:'Przyciągnij i uderz',keys:['THROW','HIT'],gap:230,tip:'Uderz, gdy tylko wyląduje przed tobą.',ok:e=>mine(e,'jab1','body','hook','air')},
   {t:'Zakręć nim i puść',keys:['THROW'],hold:true,gap:190,tip:'Trzymaj szarfę. Puść, gdy leci tam, gdzie ma wylądować.',ok:e=>e.t==='fling'&&e.a===0},
-  {t:'Huśtawka',keys:['THROW'],hold:true,up:true,gap:380,tip:'Trzymaj kierunek w górę i szarfę. Złapie zaczep nad tobą.',ok:e=>e.t==='letgo'&&e.a===0},
+  {t:'Złap obręcz i puść',keys:['THROW'],hold:true,up:true,gap:380,tip:'Trzymaj kierunek w górę i szarfę. Złapie obręcz nad tobą.',ok:e=>e.t==='letgo'&&e.a===0},
   {t:'Trzy ciosy w rytmie',keys:['HIT','HIT','HIT'],tip:'Naciskaj w rytmie ciosów, nie jak najszybciej.',ok:e=>mine(e,'hook','finish')},
   {t:'Mocny na koniec serii',keys:['HIT','HIT','HEAVY'],tip:'Obrotówka wyrzuca rywala w górę.',ok:e=>mine(e,'spin','finish')},
   {t:'Wybij, dogoń, dobij',keys:['HEAVY','GUARD','HIT'],tip:'Po wybiciu Unik sam niesie cię za rywalem.',ok:e=>mine(e,'air','air2')},
@@ -78,7 +78,8 @@ const Solo=(()=>{
   if(!q?.hits||done||!p||!o||p.stun||p.down){if(p)p.warn=0;return p&&o&&q&&!done&&!p.stun&&!p.down&&p.held<0&&!o.act?keep(p,d,q.gap||70):0}
   if(Math.abs(d)>66)return d>0?RIGHT:LEFT
   // The mark appears about a quarter of a second before the press has to come.
-  const beat=s.time%130;p.warn=beat>=116?130-beat:0;p.f=d>0?1:-1
+  // Whoever answers the mark, early or late, has parried: the exact moment is learnt later.
+  o.st.parry=26;const beat=s.time%130;p.warn=beat>=116?130-beat:0;p.f=d>0?1:-1
   return beat<2?HEAVY:0
  }
  return {roof:18,met,next,stuck:()=>stuck>420,rivals,dev,stars,lessons,start,stop,lesson,saw,tick,dummy,at:()=>at,passed:()=>done>0,on:()=>at>=0&&at<lessons.length}
