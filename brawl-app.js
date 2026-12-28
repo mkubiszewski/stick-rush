@@ -21,16 +21,55 @@ let key=BrawlNet.random(8),newest=0,seq=0,pending=[],shift=new Map(),rejoin=0,co
 let serial=0
 // The title picture stands in for the fight until one begins.
 const poster=$('poster'),brushy=poster.getContext('2d')
-// The campaign opens on the place where the hero stopped, everything else on a duel over the city.
-function scene(){
- if(!['world','front'].includes(screen)&&mode!=='saga')return {sky:'roofs',night:false,duel:true}
- const w=savedWorld()?.world,sky=SagaData.places[w?.at]?.sky;return sky&&sky!=='dojo'?{sky,night:Saga.dark(w)&&['hill','town','snow','grove','harbor'].includes(sky)}:{sky:'hill',night:true}
+// The menus happen in the world of the campaign: where the hero stopped, at that hour, with whoever walks along.
+const homes={dojo:['hill',false],ring:['pit',false],neon:['roofs',false],forge:['forge',false],shrine:['grove',true],dock:['harbor',false]}
+const setOf=map=>{const q=map?.arena&&homes[map.decor];return q?{sky:q[0],night:q[1]}:{sky:'roofs',night:false}}
+let endCast=null,trying=[0,0]
+function hero(){
+ const w=savedWorld()?.world,sky=SagaData.places[w?.at]?.sky,out={cast:'hero',who:[{mood:'ease'}],lamps:0}
+ if(!w||!sky||sky==='dojo')return {...out,sky:'hill',night:false}
+ const all=Object.entries(SagaMore.mates).filter(([,m])=>m[1](w)).map(([k])=>k),near=w.f.koniec?all.slice(0,3):all.includes(w.mate)?[w.mate]:[]
+ for(const k of near){const f=SagaData.foes[k];if(f)out.who.push({col:f.col,hat:f.hat,mood:'ease',f:-1})}
+ return {...out,sky,night:Saga.dark(w)&&['hill','town','snow','grove','harbor'].includes(sky),lamps:Math.min(3,w.lit?.length||0)}
 }
+const mineNow=(mood,f=1)=>({col:colors[0],hat:Gear.fighters[look()].hat,mood,f})
+function scene(at=screen){
+ if(!$('gift').hidden)return {...(s?setOf(Arenas.maps[s.map]):{sky:'roofs'}),cast:'road',who:[mineNow('guard')],try:trying,wear:roads[0].wear}
+ if(at==='settings')return scene(settingsFrom)
+ if(at==='end'&&s)return {...setOf(Arenas.maps[s.map]),...endCast}
+ if(at==='front'||at==='world'||mode==='saga'&&at!=='home')return hero()
+ if(at==='road')return {sky:'roofs',night:false,cast:'road',who:[mineNow('guard')],try:trying,wear:roads[0].wear}
+ if(at==='home'){const q=rivalry();return {sky:'roofs',night:false,cast:'duel',who:[mineNow('guard'),{col:colors[1],hat:q?Gear.fighters[q.hat]?.hat||'':'',mood:'guard',f:-1,ghost:!q}]}}
+ return {...(at==='lobby'?setOf(Arenas.maps[field]):{sky:'roofs',night:false}),cast:'none',who:[]}
+}
+// The strip of silk is the loose end of a scarf wherever its owner stands in the picture.
+const tied=e=>e&&!poster.hidden&&e.matches('.main,.opt')&&['front','world','home','end'].includes(screen)&&$('gift').hidden
+let shaded=''
 function paint(){
- const w=innerWidth,h=innerHeight,k=Math.min(2,devicePixelRatio||1),W=Math.round(w*k)
+ const w=innerWidth,h=innerHeight,k=Math.min(2,devicePixelRatio||1),W=Math.round(w*k),q=scene(),e=Silk.hold()
  if(poster.width!==W||poster.height!==Math.round(h*k)){poster.width=W;poster.height=Math.round(h*k)}
- brushy.setTransform(k,0,0,k,0,0);Title.paint(brushy,w,h,count,{...scene(),calm:BrawlView.isCalm(),dpr:k,aside:1})
+ if(e!==paint.held){paint.held=e;if(e&&tied(e)){const b=e.getBoundingClientRect();Title.look(b.left+b.width/2,b.top+b.height/2)}}
+ brushy.setTransform(k,0,0,k,0,0);const dark=Title.paint(brushy,w,h,count,{...q,calm:BrawlView.isCalm(),dpr:k,tie:tied(e)?q.tie??0:-1})
+ if(dark!==shaded){shaded=dark;$('shade').style.setProperty('--d',dark)}
+ if(screen==='front')wordmark(k)
 }
+function wordmark(k){
+ const c=$('logo'),tall=innerHeight>innerWidth,w=c.clientWidth,h=Math.ceil(w*(tall?.98:.262));if(!w)return
+ if(c.width!==Math.round(w*k)||c.height!==Math.round(h*k)){c.width=Math.round(w*k);c.height=Math.round(h*k)}
+ const g=c.getContext('2d');g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,w,h);Logo.mark(g,w*.02,0,w*.96,{tall,t:count,calm:BrawlView.isCalm(),shade:1,dpr:k})
+}
+// Small bodies that move inside the page: fighters to pick, rivals on the ladder, moves in the pause.
+let living=[]
+function animateLiving(){
+ if(!living.length)return
+ const calm=BrawlView.isCalm()
+ for(const q of living){
+  if(calm){if(!q.stood){q.stood=1;q.still()}continue}
+  const b=q.c.getBoundingClientRect();if(b.bottom<0||b.top>innerHeight||!b.width)continue
+  q.tick();q.tick();q.draw()
+ }
+}
+function body(o){const c=el('canvas');c.setAttribute('aria-hidden','true');living.push(Stage.portrait(c,o));return c}
 
 function clean(n){return String(n??'').replace(/\s+/g,' ').trim().slice(0,12)||'Gracz'}
 function note(t,ms=2600){$('note').textContent=t;$('note').hidden=!t;clearTimeout(note.t);if(t&&ms)note.t=setTimeout(()=>{$('note').hidden=true},ms)}
@@ -38,6 +77,7 @@ function note(t,ms=2600){$('note').textContent=t;$('note').hidden=!t;clearTimeou
 const roads=['road','road2'].map(k=>Road.sound(store.get(k,null)))
 const keepRoad=i=>store.set(['road','road2'][i],roads[i])
 let feats=[],won0=-1,gains=[],feud=null
+let remark=''
 const bump=(id,k,n=1)=>{const q=feats[id]??={};q[k]=(q[k]||0)+n}
 const other=id=>s?.roster.length===2?1-id:-1
 // Which profile a player of this match belongs to, or -1.
@@ -62,7 +102,7 @@ function judge(){
  const p=s.won.length===1&&s.kind==='ko'&&Brawl.get(s,s.won[0]);if(!p||p.dead)return
  const k=p.hp/p.max;if(k>=.995)bump(p.id,'clean');if(k<.12)bump(p.id,'close')
 }
-function freshMatch(){feats=[];won0=-1;gains=[];feud=null;Replay.clear();showRecord()}
+function freshMatch(){feats=[];won0=-1;gains=[];feud=null;remark='';Replay.clear();showRecord()}
 function showRecord(){
  const two=s&&!s.saga&&s.roster.length===2&&s.roster.every((r,i)=>!r.bot),[a,b]=two?s.roster.map(r=>r.name):[]
  BrawlView.setRecord(two&&a!==b?Road.line(Road.duel(store.get('feud',{}),a,b),a,b):'')
@@ -70,73 +110,134 @@ function showRecord(){
 // Runs once, when the last round is over.
 function settle(){
  const top=Math.max(...s.roster.map(r=>r.wins)),best=s.roster.filter(r=>r.wins===top),champ=best.length===1?best[0]:null
- gains=[]
+ gains=[];remark=''
  if(s.mode==='lab'||s.saga)return
+ if(s.roster.length===2&&s.mode!=='coop')remark=judgement(champ||s.roster[0])
  for(const r of s.roster){
   const i=roadOf(r.id);if(i<0)continue
   gains.push({who:r.name,i,...Road.add(roads[i],Road.report(r,feats[r.id]||{},champ===r&&s.mode!=='coop',r.fighter||0),r.fighter||0)});keepRoad(i)
  }
  if(champ&&s.mode!=='coop'&&s.roster.length===2&&s.roster.every(r=>!r.bot)){
   const loser=s.roster.find(r=>r!==champ)
-  if(loser.name!==champ.name){const book=store.get('feud',{});feud={...Road.note(book,champ.name,loser.name),a0:champ.name,b0:loser.name};store.set('feud',book)}
+  if(loser.name!==champ.name){const book=store.get('feud',{});feud={...Road.note(book,champ.name,loser.name),a0:champ.name,b0:loser.name};store.set('feud',book);const i=roadOf(0)===0||role!=='guest'?0:me;store.set('foe',{a:s.roster[i].name,b:s.roster[1-i].name,hat:s.roster[1-i].fighter||0})}
  }
 }
-const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
-function meter(p){const b=el('div',undefined,'bar'),i=el('i'),u=el('u');b.append(el('b','Poziom '+p.lvl),i);i.append(u);return [b,u]}
-function renderGains(){
- $('gain').hidden=!gains.length
- $('gain').replaceChildren(...gains.flatMap(q=>{
-  const p=roads[q.i],[bar,fill]=meter(p),out=[el('p',(gains.length>1?q.who+': ':'')+'+'+q.xp+' punktów'+(q.ups?' · NOWY POZIOM!':''))]
-  fill.style.width=(q.ups?0:100*q.from[1]/Road.need(p.lvl))+'%';setTimeout(()=>{fill.style.width=100*p.xp/Road.need(p.lvl)+'%'},60)
-  out.push(bar,...q.done.map(t=>el('p','✓ Zadanie: '+t,'new')),...q.news.map(t=>el('p','Odblokowane: '+t,'new')))
-  const close=p.tasks.map((n,k)=>[Road.tasks[n],p.got[k]]).filter(t=>t[1]>0).sort((a,b)=>b[1]/b[0][1]-a[1]/a[0][1])[0],next=Road.ahead(p)
-  if(close)out.push(el('p',close[0][0]+': '+close[1]+' z '+close[0][1],'small'));if(next)out.push(el('p','Na poziomie '+next.lvl+': '+next.text,'small'))
-  return out
- }))
- $('feud').hidden=!feud
- if(feud)$('feud').textContent=`${feud.a0} ${feud.a} : ${feud.b} ${feud.b0}`+(feud.broke?` · koniec serii ${feud.broke}!`:feud.row>1?` · seria ${feud.row}`:'')
+// One true sentence about the match: what was best, or how little was missing.
+function judgement(champ){
+ const own=s.roster.filter(r=>roadOf(r.id)>=0),r=own.length===1?own[0]:champ,t=r.tally,foe=s.roster.find(q=>q!==r),q=feats[r.id]||{},best=store.get('bests',{})
+ let text=''
+ if(roadOf(r.id)===0&&t.combo>=4&&t.combo>(best.combo||0)){store.set('bests',{...best,combo:t.combo});text=`Twój rekord: seria ${t.combo} ciosów`}
+ if(champ!==r){
+  const p=Brawl.get(s,foe.id),left=p&&s.kind==='ko'?Math.ceil(100*p.hp/p.max):100
+  if(left>0&&left<=35)return `Rywalowi zostało ${left}% życia.`
+  if(r.wins===s.goal-1)return 'Zabrakło jednej rundy.'
+  return text||(!t.parry?'Spróbuj jednej parady: Unik tuż przed ciosem.':!t.throws?'Zarzuć szarfę z daleka i uderz, zanim rywal wstanie.':`Twoja najdłuższa seria: ${t.combo}`)
+ }
+ if(text)return text
+ if(own.length!==1)return t.combo>2?`Najdłuższa seria: ${r.name}, ${t.combo}`:''
+ return q.clean?'Runda bez zadrapania.':!foe.wins?'Ani jednej straconej rundy.':t.combo>2?`Twoja najdłuższa seria: ${t.combo}`:''
 }
+// The last person you fought and how it stands between you.
+function rivalry(){
+ const book=store.get('feud',{}),f=store.get('foe',null),up=n=>n.replace(/^./,c=>c.toLocaleUpperCase('pl'))
+ if(f?.a&&f?.b)return {a:f.a,b:f.b,hat:f.hat,...pick2(Road.duel(book,f.a,f.b))}
+ const last=Object.values(book).filter(q=>q?.won&&q.row).pop();if(!last)return null
+ const me0=store.get('name','').toLocaleLowerCase('pl'),names=[...new Set([...Object.keys(last.won),...Object.keys(book).find(k=>book[k]===last).split('\n')])].slice(0,2);if(names[1]===me0)names.reverse()
+ return {a:up(names[0]),b:up(names[1]||'?'),hat:0,...pick2(Road.duel(book,names[0],names[1]||'?'))}
+}
+const pick2=d=>({x:d.a,y:d.b,row:d.row,who:d.who,last:d.last})
+function renderRivals(){
+ const q=rivalry(),two=(t,b)=>{const e=el('b',t);return b?[el('i',b),e]:[e]}
+ $('score').replaceChildren(...q?[...two(q.a),...two(q.b,q.x+' : '+q.y)]:[])
+ $('rivalNote').textContent=!q?'Tu stanie twój pierwszy rywal.':q.row>1?`${q.who.replace(/^./,c=>c.toLocaleUpperCase('pl'))} wygrywa ${q.row} razy z rzędu`:q.x===q.y?'Remis. Ktoś musi go przełamać.':q.x<q.y?'Czas na rewanż.':'Broń prowadzenia.'
+}
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
+const points=n=>n===1?'punkt':n%10>1&&n%10<5&&(n%100<12||n%100>14)?'punkty':'punktów'
+function renderGains(){
+ $('gain').replaceChildren(...gains.map(q=>{
+  const p=roads[q.i],near=p.tasks.map((n,k)=>[Road.tasks[n],p.got[k]]).filter(t=>t[1]>0).sort((a,b)=>b[1]/b[0][1]-a[1]/a[0][1])[0]
+  const next=q.done.length?'Zadanie: '+q.done[0]:near?near[0][0]+': '+near[1]+' z '+near[0][1]:''
+  if(gains.length>1)return el('p',q.who+': +'+q.xp+' '+points(q.xp))
+  return el('p','+'+q.xp+' '+points(q.xp)+(q.ups?`, poziom ${p.lvl}`:'')+(next?'. '+next:''))
+ }))
+ $('gain').hidden=!gains.length
+ $('feud').hidden=!feud
+ if(feud)$('feud').textContent=`${feud.a0} ${feud.a} : ${feud.b} ${feud.b0}`+(feud.broke?`, koniec serii ${feud.broke}`:feud.row>1?`, seria ${feud.row}`:'')
+}
+// ---- Something new from the road: shown once, on the body that will wear it.
+let gifts=[]
+function unwrap(list){
+ gifts=list.map(t=>{const at=t.indexOf(': '),k=Road.kinds.indexOf(t.slice(0,at));return [k,Road.looks[k]?.findIndex(l=>l[0]===t.slice(at+2))]}).filter(q=>q[0]>=0&&q[1]>=0)
+ if(gifts.length)setTimeout(()=>{if(screen==='end')openGift()},900)
+}
+function openGift(){
+ const q=gifts.shift();$('gift').hidden=!q;if(!q)return shade()
+ trying=q;$('giftName').textContent=Road.looks[q[0]][q[1]][0];$('giftWear').textContent='Załóż';shade();Silk.sweep();BrawlSound.event({t:'grow'})
+}
+$('giftWear').onclick=()=>{roads[0].wear[trying[0]]=trying[1];keepRoad(0);openGift()}
+$('giftSkip').onclick=openGift
+$('gift').onclick=e=>{if(e.target===$('gift')||e.target.matches('main'))openGift()}
 // The loser may name the first arena of the return match.
 function renderAsk(){
  const low=Math.min(...s.roster.map(r=>r.wins)),lost=s.roster.filter(r=>r.wins===low),r=lost[0]
- const mineToo=lost.length===1&&(role==='guest'?r.id===me:seats[r.id]&&human(seats[r.id])),on=s.mode==='duel'&&s.only<0&&climb<0&&lost.length===1&&!r.bot
+ const mineToo=lost.length===1&&(role==='guest'?r.id===me:seats[r.id]&&human(seats[r.id])),on=s.mode==='duel'&&s.only<0&&climb<0&&s.roster.every(r=>!r.bot)&&lost.length===1
  $('askBox2').hidden=!on;if(!on)return
  $('askWho').textContent=s.ask>=0?`${r.name} wybiera: ${Arenas.maps[s.ask].name}`:mineToo?`${r.name}, przegrany wybiera arenę rewanżu:`:`${r.name} może wybrać arenę rewanżu.`
  $('askMaps').replaceChildren(...!mineToo?[]:Arenas.maps.map((m,i)=>[m,i]).filter(q=>q[0].arena).map(([m,i])=>{
   const b=el('button',m.name);b.classList.toggle('on',s.ask===i);b.onclick=()=>role==='guest'?BrawlNet.links()[0]?.send({k:'ask',n:i}):Brawl.ask(s,r.id,i);return b
  }))
 }
+let kind=0
+const along=k=>Road.looks[k].map((q,i)=>[i,q]).filter(q=>k<2||q[0]).sort((a,b)=>(+a[1][1]||99)-(+b[1][1]||99))
 function openRoad(){
- const p=roads[0],next=Road.ahead(p)
- $('roadLvl').textContent='Poziom '+p.lvl;$('roadFill').style.width=100*p.xp/Road.need(p.lvl)+'%'
- $('roadNext').textContent=`${p.xp} z ${Road.need(p.lvl)} punktów. Zebrane wyglądy: ${Road.owned(p)} z ${Road.total()}.`+(next?` Na poziomie ${next.lvl}: ${next.text}.`:'')
- $('tasks').replaceChildren(...p.tasks.map((n,k)=>{
-  const [text,goal]=Road.tasks[n],d=el('div',undefined,'task'),b=el('button','Zamień'),i=el('i'),u=el('u')
-  b.setAttribute('aria-label','Zamień zadanie: '+text);b.onclick=()=>{Road.bring(p,k);keepRoad(0);openRoad()}
-  u.style.width=100*p.got[k]/goal+'%';i.append(u);d.append(el('span',`${text} · ${p.got[k]} z ${goal}`),b,i);return d
- }))
- $('wear').replaceChildren(...Road.looks.flatMap((list,k)=>{
-  const row=el('div',undefined,'row')
-  row.append(...list.map(([name,how],i)=>{
-   const b=el('button',name),free=Road.open(p,k,i)
-   b.disabled=!free;b.classList.toggle('on',p.wear[k]===i);b.setAttribute('aria-pressed',p.wear[k]===i);if(!free)b.append(el('small',Road.how(how)))
-   b.onclick=()=>{p.wear[k]=i;keepRoad(0);openRoad()};return b
-  }))
-  return [el('h3',Road.kinds[k]),row]
- }))
- const book=Object.values(store.get('feud',{})).filter(q=>q?.won)
- $('feuds').replaceChildren(...book.length?book.slice(-6).map(q=>{const names=Object.entries(q.won).sort((a,b)=>b[1]-a[1]);return el('p',names.map(([n,v])=>n.toLocaleUpperCase('pl')+' '+v).join(' : ')+(q.best>1?' · najdłuższa seria: '+q.best:''))}):[el('p','Pierwszy mecz ze znajomym zacznie waszą historię.')])
- show('road')
+ const p=roads[0];trying=[kind,p.wear[kind]]
+ renderTasks();show('road');renderKinds()
+ const book=Object.values(store.get('feud',{})).filter(q=>q?.won&&Object.keys(q.won).length>1)
+ $('feuds').replaceChildren(...book.slice(-2).map(q=>el('p',Object.entries(q.won).sort((a,b)=>b[1]-a[1]).map(([n,v])=>n.replace(/^./,c=>c.toLocaleUpperCase('pl'))+' '+v).join(' : '))))
 }
+function renderTasks(){
+ const p=roads[0];$('roadLvl').replaceChildren('Poziom '+p.lvl,el('small',`${p.xp} z ${Road.need(p.lvl)}`))
+ $('tasks').replaceChildren(...p.tasks.map((n,k)=>{
+  const [text,goal]=Road.tasks[n],d=el('div',undefined,'task'),b=el('button'),t=el('span',goal>1?`${text}: ${p.got[k]} z ${goal}`:text),u=el('i')
+  b.innerHTML=Logo.sign('right');b.setAttribute('aria-label','Zamień zadanie: '+text);b.onclick=()=>{Road.bring(p,k);keepRoad(0);renderTasks()}
+  u.style.setProperty('--v',100*p.got[k]/goal+'%');t.append(u);d.append(t,b);return d
+ }))
+}
+function renderKinds(){
+ const p=roads[0]
+ $('kinds').replaceChildren(...Road.kinds.map((t,k)=>{const b=el('button',t);b.classList.toggle('on',k===kind);b.setAttribute('aria-pressed',k===kind);b.onclick=()=>{kind=k;trying=[k,p.wear[k]];renderKinds()};return b}))
+ $('wear').replaceChildren(...along(kind).map(([i,[name]])=>{
+  const b=el('button',undefined,'knot');b.append(el('span',name));b.dataset.i=i
+  // Looking is free. Only what is already yours stays on.
+  b.onclick=()=>tryOn(i,true);b.onfocus=()=>b.matches(':focus-visible')&&tryOn(i);return b
+ }))
+ tryOn(trying[1],false,true)
+}
+function tryOn(i,wear,jump){
+ const p=roads[0],q=Road.looks[kind][i],free=Road.open(p,kind,i);trying=[kind,i]
+ if(wear&&free&&p.wear[kind]!==i){p.wear[kind]=i;keepRoad(0)}
+ $('triedKind').textContent=kind===2?'':Road.kinds[kind];$('triedName').textContent=q[0]
+ $('triedHow').textContent=p.wear[kind]===i?'Nosisz':free?'Dotknij, żeby założyć':typeof q[1]==='number'?`Otworzy się na poziomie ${q[1]}`:'Żeby zdobyć: '+Road.how(q[1])
+ for(const b of $('wear').children){const n=+b.dataset.i,on=n===i;b.classList.toggle('shut',!Road.open(p,kind,n));b.classList.toggle('worn',p.wear[kind]===n);b.toggleAttribute('data-hold',on);b.setAttribute('aria-pressed',p.wear[kind]===n)
+  if(on)$('wear').scrollTo({left:b.offsetLeft-$('wear').clientWidth/2+b.offsetWidth/2,behavior:jump||BrawlView.isCalm()?'auto':'smooth'})}
+}
+// A swipe over the figure walks one reward further.
+{let x0=null
+ $('road').addEventListener('pointerdown',e=>{x0=e.target.closest('button,#wear')?null:e.clientX})
+ $('road').addEventListener('pointerup',e=>{const d=x0===null?0:e.clientX-x0;x0=null;if(Math.abs(d)<36)return;const list=along(kind).map(q=>q[0]),n=list[list.indexOf(trying[1])-Math.sign(d)];if(n!==undefined)tryOn(n)})}
 const roadLabel=()=>{
  const won=store.get('tour',[]),n=won.filter(Boolean).length
  $('roadNote').textContent='poziom '+roads[0].lvl
- $('tourNote').textContent=n?`${n} z ${Solo.rivals.length} pokonanych`:Solo.rivals.length+' rywali'
- $('schoolNote').textContent=store.get('school',0)?'ukończona':'zacznij tu'
+ $('tourNote').textContent=n?`${n} z ${Solo.rivals.length}`:''
+ $('schoolNote').textContent=store.get('school',0)?'':'zacznij tu'
 }
 $('roadBtn').onclick=openRoad;$('roadBack').onclick=()=>show('home')
 function show(id){
- screen=id;if(id==='home')roadLabel();if(id==='front')frontLabel()
+ if(id!==screen&&id)Silk.sweep()
+ screen=id;if(id==='home'){roadLabel();renderRivals();friends(false)}if(id==='front')frontLabel()
+ if(!['pick','tour','pause'].includes(id))living=[];if(id!=='end'){$('gift').hidden=true;gifts=[]}
+ document.body.classList.remove('sweep');if(id&&!BrawlView.isCalm()){void document.body.offsetWidth;document.body.classList.add('sweep')}
+ shade()
  for(const n of ['front','world','home','lobby','cards','end','pause','pick','tour','settings','road'])$(n).hidden=n!==id
  $('menuBtn').hidden=!!id
  $('touch').hidden=!!id||!coarse
@@ -144,6 +245,16 @@ function show(id){
  $('scenebox').hidden=true;SagaUi.reset()
  if(id)Pads.clear()
 }
+
+function shade(){
+ const at=!$('gift').hidden?'gift':screen;$('shade').className={front:'left front',world:'left',home:'left',settings:s||innerHeight>innerWidth?'pause':'left',end:'left',road:'road',gift:'gift',pause:'pause','':''}[at]??'deep'
+}
+// PvP starts with a friend: the first tap asks only whether you sit together.
+function friends(on){
+ $('with').hidden=!on;$('ways').hidden=on;$('rivals').hidden=on&&innerHeight>innerWidth;$('homeTitle').textContent=on?'Zagraj ze znajomym':'PvP';$('homeBack').setAttribute('aria-label',on?'Wróć':'Menu')
+}
+$('friend').onclick=()=>{friends(true);Silk.sweep()}
+$('homeBack').onclick=()=>$('with').hidden?show('front'):friends(false)
 
 // ---- Lobby
 const look=()=>Gear.fighters[store.get('fighter',0)]?store.get('fighter',0):0
@@ -188,6 +299,7 @@ function renderLobby(){
  $('roomBox').hidden=guest||!room
  $('share').hidden=!navigator.share
  for(const id of ['adders','options','start'])$(id).hidden=guest
+ $('rules').hidden=guest
  const free=Arenas.maps.map((m,i)=>[i,m.name,m]).filter(q=>q[2].arena)
  if(!free.some(q=>q[0]===field))field=-1
  chips('arenas',[[-1,'Losowa'],...free],field,v=>{field=v;store.set('arena',v)});$('arenaBox').hidden=!['duel','lab'].includes(mode)
@@ -198,11 +310,12 @@ function renderLobby(){
  chips('modes',Object.entries(modes).filter(m=>m[0]!=='saga').map(([k,v])=>[k,v[0]]),mode,v=>{mode=v;store.set('style',v)})
  chips('goals',[[1,'1'],[3,'3'],[5,'5'],[8,'8'],[12,'12']],goal,v=>{goal=v;store.set('goal',v)})
  $('goalBox').hidden=mode==='coop'||mode==='lab'
- $('options').hidden=guest||mode==='saga';$('help').hidden=mode==='saga'
+ $('options').hidden=guest||mode==='saga'
  if(mode==='saga'&&seats.length>2&&!guest)seats.length=2
  $('addMan').disabled=$('addBot').disabled=seats.length>(mode==='saga'?1:3)
  $('start').disabled=!['coop','lab','saga'].includes(mode)&&seats.length<2
  $('start').textContent=$('start').disabled?'Czekamy na drugiego gracza':'Start'
+ $('rules').hidden=guest||mode==='saga'
  if(guest)$('modeText').textContent='Gospodarz ustawia zasady i zaczyna.'
  if(!guest)for(const l of BrawlNet.links())tellLobby(l)
 }
@@ -214,20 +327,22 @@ function chips(id,items,now,pick){
   return b
  }))
 }
-function face(i,hat){const c=document.createElement('canvas');c.width=c.height=150;c.setAttribute('aria-hidden','true');SagaView.portrait(c,i<0?'#ffd23f':colors[i],hat);return c}
+function face(i,hat){const c=document.createElement('canvas');c.width=c.height=150;c.setAttribute('aria-hidden','true');Stage.bust(c,colors[i],hat);return c}
+const tempers=['Równy we wszystkim','Ciężki, rzuca najmocniej','Najszybszy, trzy skoki','Sięga najdalej','Furia szybciej, życia mniej','Parada, która leczy']
 function lookButton(q,i,locked){
  const b=document.createElement('button'),f=Gear.fighters[q.fighter||0]
  b.className='look';b.append(face(i,f.hat),f.name);b.disabled=!!locked;b.setAttribute('aria-label',`Wojownik gracza ${i+1}: ${f.name}`)
  b.onclick=()=>choose(i,'lobby')
  return b
 }
+const temperMoves=[['scarf','hook'],['hammer','grab'],['spin','flash'],['jab2','sweep'],['fury','upper'],['axe','body']]
 // The fighter picker serves a seat in the lobby, a guest in a room and the tournament.
 function choose(i,back){
  const guest=role==='guest',now=guest?lobby.seats[i].fighter:back==='tour'?look():seats[i].fighter
- pickFor=i;came=back
+ pickFor=i;came=back;living=[]
  $('fighters').replaceChildren(...Gear.fighters.map((f,n)=>{
   const b=document.createElement('button'),t=document.createElement('b'),d=document.createElement('i')
-  b.className='fighter';b.classList.toggle('on',n===(now||0));b.style.setProperty('--c',colors[i]);t.textContent=f.name;d.textContent=f.text;b.append(face(i,f.hat),t,d)
+  b.className='fighter';b.toggleAttribute('data-hold',n===(now||0));b.setAttribute('aria-pressed',n===(now||0));t.textContent=f.name;d.textContent=tempers[n];b.title=f.text;b.append(body({col:colors[i],hat:f.hat,id:n,mood:n===(now||0)?'win':'guard',acts:temperMoves[n],size:n===1?1.1:n===2?.94:1}),t,d)
   b.onclick=()=>chosen(n);return b
  }))
  show('pick')
@@ -260,7 +375,7 @@ function seatRow(q,i,guest){
  }
  if(!guest&&i){
   const x=document.createElement('button')
-  x.textContent='✕';x.setAttribute('aria-label','Usuń gracza '+(i+1))
+  x.textContent='×';x.setAttribute('aria-label','Usuń gracza '+(i+1))
   x.onclick=()=>{seats.splice(i,1);q.link?.send({k:'bye'});q.link?.drop();renderLobby()}
   row.append(x)
  }
@@ -556,7 +671,7 @@ function sync(){
  if(page==='cards')renderCards()
  if(page==='end')renderEnd()
  if(page==='pause'){
-  $('journal').hidden=!s.saga;if(s.saga)SagaUi.journal(s)
+  openGuide(s.saga?'journal':'scarf')
   $('pauseText').textContent=pauseText;$('quit').textContent=role==='guest'?'Wyjdź z pokoju':mode==='saga'?'Zapisz i wyjdź':'Zakończ mecz'}
  if(s.phase==='intro'&&s.round===1&&counted){counted=false;freshMatch()}
 }
@@ -572,65 +687,58 @@ function renderCards(){
   return box
  }))
  const own=s.picks.some(q=>mine(q.id)&&q.done<0)
- $('cardsHint').textContent=own?'Lewo / prawo i ATAK. Możesz też kliknąć. '+(s.mode==='saga'?'Karta zostaje na zawsze.':'Karta zostaje do końca meczu.'):s.picks.every(q=>q.done>=0)?'Zaraz gramy…':'Wygrany patrzy i się boi.'
+ $('cardsHint').textContent=own?(coarse?'':'Lewo / prawo i ATAK. ')+(s.mode==='saga'?'Karta zostaje na zawsze.':'Karta zostaje do końca meczu.'):s.picks.every(q=>q.done>=0)?'Zaraz gramy…':'Wygrany patrzy i się boi.'
 }
+// What a card touches: fist, boot, legs, shield, scarf or fire.
+const cardSigns=['GUARD','JUMP','FURY','JUMP','JUMP','HEAVY','THROW','HIT','FURY','THROW','HIT','FURY','THROW','GUARD','GUARD','GUARD','HIT','JUMP','JUMP','HEAVY','HIT','HIT','FURY','THROW']
 function cardButton(q,n,i){
  const b=document.createElement('button'),c=Gear.cards[n]
- b.className='card'+(q.at===i?' at':'')+(q.done===i?' done':'')
+ b.className='card'+(q.at===i?' at':'')+(q.done>=0&&q.done!==i?' gone':'')
  b.disabled=!mine(q.id)||q.done>=0
- for(const [tag,t] of [['span',c.name[0]],['b',c.name],['i',c.text]]){const e=document.createElement(tag);e.textContent=t;b.append(e)}
+ b.innerHTML=Look.sign(cardSigns[n]||'HIT','').replace('<span></span>','');b.append(el('b',c.name),el('i',c.text))
  b.onclick=()=>{
   if(role==='guest')BrawlNet.links()[0]?.send({k:'card',n:i,r:s.round})
   else Brawl.card(s,q.id,i)
  }
  return b
 }
-const titles=[
- ['dmg','Rzeźnik',v=>`${Math.round(v)} zadanych obrażeń`],['combo','Pianista',v=>`seria ${v} ciosów`],['parry','Mur nie do przejścia',v=>`parady: ${v}`],
- ['throws','Miotacz mebli',v=>`rzuty: ${v}`],['falls','Badacz przepaści',v=>`samobójcze loty: ${v}`],['goals','Napastnik',v=>`gole: ${v}`],['shots','Spust bez hamulca',v=>`strzały: ${v}`],['kills','Kat',v=>`nokauty: ${v}`]
-]
-function awards(){
- const out=[],used={}
- for(const [k,name,text] of titles){
-  const top=[...s.roster].sort((a,b)=>b.tally[k]-a.tally[k])[0]
-  if(!top.tally[k]||(used[top.id]||0)>=2)continue
-  used[top.id]=(used[top.id]||0)+1;out.push([top,name,text(top.tally[k])])
- }
- return out
-}
 function countEvening(champ){
  let ev=store.get('evening',null)
  if(!ev||Date.now()-ev.at>12*36e5)ev={wins:{}}
  if(!counted&&champ){ev.wins[champ.name]=(ev.wins[champ.name]||0)+1;ev.at=Date.now();store.set('evening',ev)}
- counted=true
- return Object.entries(ev.wins).sort((a,b)=>b[1]-a[1]).map(([n,v])=>n+': '+v).join('  ·  ')
+ return Object.entries(ev.wins).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([n,v])=>n+': '+v).join(', ')
+}
+// Who stands in the last picture. The winner fills it; alone against a rival you see yourself getting up.
+function castEnd(champ){
+ const one=(r,mood,f)=>({col:colors[r.id],hat:Gear.fighters[r.fighter||0].hat,mood,f}),own=s.roster.filter(r=>roadOf(r.id)>=0)
+ if(s.saga||s.ending)return hero()
+ if(!champ)return {cast:'end',who:[one(s.roster[0],'kneel',1)],tie:0}
+ const foe=[...s.roster].filter(r=>r!==champ).sort((a,b)=>b.wins-a.wins)[0],lost=own.length===1&&own[0]!==champ?own[0]:null
+ const who=lost?[one(lost,'kneel',1),one(champ,'win',-1)]:[one(champ,'win',1),...foe&&s.roster.length===2?[one(foe,'kneel',-1)]:[]]
+ return {cast:'end',who,tie:who.findIndex(q=>q.col===colors[0])}
 }
 function renderEnd(){
- if(!counted&&!s.saga){if(quick)adapt(s.roster[0].wins>s.roster[1].wins);settle();showRecord()}
- renderGains();renderAsk()
+ const first=!counted&&!s.saga
+ if(first){if(quick)adapt(s.roster[0].wins>s.roster[1].wins);settle();showRecord()}
  const coop=s.mode==='coop',champ=coop?null:[...s.roster].sort((a,b)=>b.wins-a.wins)[0],tale=s.ending&&SagaStory.endings[s.ending]
- $('again').hidden=!!tale;$('nextRival').hidden=true;$('evening').hidden=climb>=0||quick
+ renderGains();renderAsk();if(first||!endCast||renderEnd.of!==s.round+'.'+s.ending){renderEnd.of=s.round+'.'+s.ending;endCast=castEnd(champ)}
+ if(first)unwrap(gains.filter(q=>q.i===0).flatMap(q=>q.news))
+ $('again').hidden=!!tale;$('nextRival').hidden=true;$('remark').textContent=remark
  if(climb>=0){renderClimb();counted=true}
  else if(tale){
   boast('kampania');$('endTitle').textContent=tale[0];$('endText').textContent=tale[1]
-  $('evening').textContent=`Zakończenia odkryte: ${s.world.ends?.length||1} z ${Object.keys(SagaStory.endings).length}. Świat został zapisany, możesz do niego wrócić.`
+  $('remark').textContent=`Zakończenia odkryte: ${s.world.ends?.length||1} z ${Object.keys(SagaStory.endings).length}. Świat został zapisany, możesz do niego wrócić.`
  }else if(coop){
   counted=true
   const best=store.get('wave',0),now=s.wave
   if(now>best)store.set('wave',now)
   $('endTitle').textContent='Padliście na fali '+now
   $('endText').textContent=now>best?'Nowy rekord!':'Rekord: fala '+Math.max(best,now)
-  $('evening').textContent=''
  }else{
-  $('endTitle').textContent=champ.name+' wygrywa mecz!'
-  $('endText').textContent=[...s.roster].sort((a,b)=>b.wins-a.wins).map(r=>r.name+': '+r.wins).join('  ·  ')
-  $('evening').textContent='Wygrane mecze dziś wieczorem: '+countEvening(champ)
+  $('endTitle').textContent=champ.name+' wygrywa'
+  const evening=countEvening(champ),two=s.roster.length===2;counted=true
+  $('endText').textContent=two?`Rundy ${s.roster[0].wins} : ${s.roster[1].wins}`:'Dziś wieczorem: '+evening
  }
- $('awards').replaceChildren(...awards().map(([r,name,text])=>{
-  const d=document.createElement('div'),b=document.createElement('b')
-  d.style.setProperty('--c',colors[r.id]);b.textContent=name;d.append(b,r.name+' · '+text)
-  return d
- }))
  const ready=role==='guest'?s.ready.includes(me):seats.every((q,i)=>!human(q)||s.ready.includes(i))
  $('again').textContent=ready?'Czekamy na drugiego…':climb>=0?'Jeszcze raz':'Rewanż';$('again').disabled=ready
  $('toLobby').textContent=role==='guest'?'Wyjdź z pokoju':tale?'Do menu':climb>=0?'Drabinka':quick?'Do menu':'Zmień ustawienia'
@@ -666,29 +774,29 @@ $('lang').textContent=Lang.now==='pl'?'English':'Polski';$('lang').onclick=()=>L
 $('sound').onclick=()=>{BrawlSound.toggle();labels()}
 $('calm').onclick=()=>{BrawlView.setCalm(!BrawlView.isCalm());store.set('calm',BrawlView.isCalm());labels()}
 $('blood').onclick=()=>{blood=!blood;try{localStorage.rushRed=blood?'on':'off'}catch{};labels()}
-const helpText=[
- ['Serie',['','A A A',' sierpowy. ','A A M',' obrotówka w górę. ','A M A',' kolano i podbródkowy w górę. ','A M M',' topór. (A = Atak, M = Mocny)']],
- ['Pojedyncze',['','M',' wybicie. ','Dół + M',' podcięcie, potem ','M',' salto. ','Bieg + M',' dwie nogi. ','Tył + M',' obrót z pięścią. ','Dół + A',' wątroba.']],
- ['W powietrzu',['Po wybiciu ','Unik',' to pościg, potem ','A A M','. Meteor odbija rywala od ziemi i można bić dalej.']],
- ['Finiszer',['Pięć różnych ciosów w jednej serii. Powtarzanie tego samego słabnie.']],
- ['Ściana',['Mocny cios wbija w ścianę. Drugi raz ją przebija i walczycie dalej na następnej arenie.']],
- ['Furia',['Pełny żółty pasek: ','A + M',' naraz albo ','U / V / M',' na klawiaturze, ','LB',' na padzie.']],
- ['Obrona',['','Unik',' bez kierunku to blok, tuż przed ciosem parada. Po upadku naciśnij kierunek lub skok, żeby szybciej wstać.']],
- ['Szarfa',['','Stuknij',', żeby przyciągnąć rywala. ','Kierunek na rywala',': lecisz do niego z kopniakiem. ','Przytrzymaj',': kręcisz nim nad głową, puść w dobrej chwili. W skoku i w górę łapie ściany i półki.']],
- ['Rzut',['Szarfa z bliska chwyta rękami, nawet blokującego. Z kierunkiem do tyłu przerzuca. Złapany ucieka przyciskiem ','Szarfa',', a parada odbija ją do właściciela.']],
- ['Sam lub online',['','WASD',' ruch, ','J',' lub lewy przycisk atak, ','K',' lub prawy mocny, ','L',' unik, ','E',' szarfa.']],
- ['Jedna klawiatura',['','WASD + F G H R',' oraz ','strzałki + K L ; O',': atak, mocny, unik, szarfa. Drugi gracz może użyć ','1 2 3 5',' na bloku numerycznym.']],
- ['Pad',['','X',' atak, ','Y',' mocny, ','B',' unik, ','A',' skok, ','RB',' szarfa.']]
-]
-for(const id of ['help','help2'])$(id).replaceChildren(...helpText.map(([t,parts])=>{
- const p=document.createElement('p'),b=document.createElement('b')
- b.textContent=t+'. ';p.append(b)
- parts.forEach((x,i)=>{if(i%2){const k=document.createElement('kbd');k.textContent=x;p.append(k)}else p.append(x)})
- return p
-}))
+// The pause shows moves instead of describing them. Scarf first, the rest on request.
+const pressed={H:'HIT',V:'HEAVY',J:'JUMP',G:'GUARD',S:'THROW',F:'FURY'},arrows={'>':0,'^':-90,v:90}
+const letters={me:{H:'J',V:'K',J:'Spacja',G:'L',S:'E',F:'U'},kb1:{H:'F',V:'G',J:'W',G:'H',S:'R',F:'F+G'},kb2:{H:'K',V:'L',J:'↑',G:';',S:'O',F:'K+L'},pad:{H:'X',V:'Y',J:'A',G:'B',S:'RB',F:'LB'}}
+function keyRow(code){
+ const row=el('div',undefined,'keys'),dev=role==='guest'?'me':seats[0]?.dev||'me',names=dev.startsWith('pad')||dev==='me'&&Pads.pads().length?letters.pad:letters[dev]
+ for(const q of code){
+  if(q==='*'){row.lastChild.classList.add('wait');continue}
+  const e=el('span');e.innerHTML=q in arrows?Logo.sign('right',arrows[q]):Look.sign(pressed[q],'').replace('<span></span>','');if(names&&!coarse&&pressed[q])e.append(names[q]);row.append(e)
+ }
+ return row
+}
+function openGuide(tab){
+ const list=[...s?.saga?[['journal','Dziennik']]:[],['scarf','Najważniejsze'],['all','Wszystkie ruchy']],story=tab==='journal'
+ $('tabs').replaceChildren(...list.map(([k,t])=>{const b=el('button',t);if(k==='all')b.id='allMoves';b.classList.toggle('on',k===tab);b.setAttribute('aria-pressed',k===tab);b.onclick=()=>openGuide(k);return b}))
+ $('journal').hidden=!story;$('moves').hidden=story;living=[];if(story){SagaUi.journal(s);return void $('moves').replaceChildren()}
+ $('moves').replaceChildren(...[...Stage.order,...tab==='all'?Stage.rest:[]].map(k=>{
+  const [name,code]=Stage.moves[k],d=el('div',undefined,'move'),c=el('canvas');c.setAttribute('aria-hidden','true');living.push({c,...Stage.demo(c,k)});d.append(c,el('b',name),keyRow(code));return d
+ }))
+ $('moves').parentNode.scrollTop=0
+}
 
 // ---- Loop
-let last=performance.now(),acc=0,count=0,filmed=false,painted=-1
+let last=performance.now(),acc=0,count=0,filmed=false,painted=-1,posed=-1
 for(const t of ['pointerdown','keydown'])addEventListener(t,()=>{if(Replay.skip())signature=''},true)
 function tick(){
  count++
@@ -716,11 +824,17 @@ function loop(now){
  while(acc>=TICK){acc-=TICK;tick()}
  sync()
  const film=s&&Replay.on()&&Replay.state();if(film)$('menuBtn').hidden=true;$('film').hidden=!film
- poster.hidden=!!s;if(s)BrawlView.draw(film||smooth(s),me,!!film);else if(count>>1!==painted){painted=count>>1;paint()}
+ const page=screen==='end'||!$('gift').hidden;poster.hidden=!!s&&!page;if(!poster.hidden){if(count>>1!==painted){painted=count>>1;paint()}}else BrawlView.draw(film||smooth(s),me,!!film)
+ if(count>>1!==posed){posed=count>>1;animateLiving()}
+ Silk.pads(s&&!screen?[]:Pads.pads());Silk.frame(count)
  requestAnimationFrame(loop)
 }
 for(const b of document.querySelectorAll('[data-b]'))b.innerHTML=Look.sign(b.dataset.b,b.textContent)
-Lang.watch();Look.ready();frontLabel()
+for(const b of document.querySelectorAll('[data-sign]'))b.insertAdjacentHTML('afterbegin',Logo.sign(b.dataset.sign))
+for(const b of document.querySelectorAll('.back'))b.innerHTML=Logo.sign('back')
+Silk.init($('silk'),{calm:()=>BrawlView.isCalm(),wind:Title.wind,held:e=>tied(e)?Title.tie():null})
+addEventListener('pointerdown',e=>{if(!poster.hidden&&!e.target.closest?.('button,input,select,a,label'))Title.poke(e.clientX,e.clientY)})
+Lang.watch();Look.ready();frontLabel();shade()
 SagaUi.init(answer);BrawlView.init($('scene'),coarse)
 if(store.get('calm',null)!==null)BrawlView.setCalm(store.get('calm',false));Pads.setPlaying(()=>!!s&&screen==='')
 $('myName').value=store.get('name','')
@@ -728,7 +842,7 @@ labels()
 function openWorld(){
  const k=savedWorld()
  $('plus').hidden=!k?.world.f.koniec
- $('resumeText').textContent=k?`${SagaData.places[k.world.at].name} · ukończone ${Saga.progress(k.world)}% · poziom ${k.world.lvl} · monety: ${k.world.coins}${k.world.plus?' · Nowa gra+ '+k.world.plus:''}`:'Nowa historia zaczyna się w płonącym dojo.'
+ $('resumeText').textContent=k?`${SagaData.places[k.world.at].name}, ukończone ${Saga.progress(k.world)}%, poziom ${k.world.lvl}, monety: ${k.world.coins}${k.world.plus?', Nowa gra+ '+k.world.plus:''}`:'Nowa historia zaczyna się w płonącym dojo.'
  $('solo').textContent=k?'Graj dalej':'Zacznij historię';$('wipe').hidden=!k
  $('grades').replaceChildren(...Object.entries(SagaData.grades).map(([v,g])=>{const b=document.createElement('button');b.textContent=g[0];b.classList.toggle('on',v===store.get('grade','normal'));b.onclick=()=>{store.set('grade',v);openWorld()};return b}))
  show('world')
@@ -738,7 +852,7 @@ $('duo').onclick=()=>openLobby(false,'duo')
 $('duoNet').onclick=()=>openLobby(true,'net')
 // A new story starts at once, a saved one opens on the place where it stopped.
 $('tale').onclick=()=>savedWorld()?openWorld():openLobby(false,'solo')
-$('pair').onclick=()=>{openWorld();$('world').querySelector('main').classList.add('net')}
+$('pair').onclick=()=>{openWorld();$('duo').focus({focusVisible:true})}
 $('versus').onclick=()=>{mode='duel';show('home')}
 function frontLabel(){const w=savedWorld()?.world;$('taleNote').textContent=w?SagaData.places[w.at].name:''}
 // One tap to a fight. The rival is picked to match how the last fights went.
@@ -769,14 +883,15 @@ $('wipe').onclick=()=>{
 function openTour(){
  const won=store.get('tour',[]),open=won.findIndex(n=>!n)<0?won.length:won.findIndex(n=>!n),sum=won.reduce((a,n)=>a+n,0)
  mode='duel';role='';seats=[];show('tour')
- $('tourText').textContent=open>=Solo.rivals.length?`Turniej wygrany! Gwiazdki: ${sum} z ${Solo.rivals.length*3}.`:`Gwiazdki: ${sum} z ${Solo.rivals.length*3}. Za wygraną, za mecz bez straconej rundy i za paradę.`
+ $('tourText').textContent=open>=Solo.rivals.length?`Turniej wygrany! Gwiazdki: ${sum} z ${Solo.rivals.length*3}.`:`Gwiazdki: ${sum} z ${Solo.rivals.length*3}.`
+ living=[]
  $('tourWho').textContent='Twój wojownik: '+Gear.fighters[look()].name
  $('ladder').replaceChildren(...Solo.rivals.map((r,i)=>{
-  const b=document.createElement('button'),n=document.createElement('b'),d=document.createElement('i'),u=document.createElement('u'),shut=i>open
-  b.className='rival';b.disabled=shut;b.classList.toggle('next',i===open);n.textContent=(i+1)+'. '+(shut?'???':r.name);d.textContent=shut?'':`„${r.say}”`
-  u.textContent='★'.repeat(won[i]||0)+'☆'.repeat(3-(won[i]||0));b.append(face(1,shut?'mask':Gear.fighters[r.fighter].hat),n,d,u);b.onclick=()=>fightRival(i);return b
+  const b=document.createElement('button'),n=document.createElement('b'),u=document.createElement('u'),shut=i>open
+  b.className='rival';b.disabled=shut;b.toggleAttribute('data-hold',i===Math.min(open,Solo.rivals.length-1));n.textContent=shut?'?':r.name
+  u.textContent='★'.repeat(won[i]||0)+'☆'.repeat(3-(won[i]||0));b.append(body({col:shut?'#6b7690':colors[1],hat:shut?'':Gear.fighters[r.fighter].hat,id:i,mood:won[i]?'kneel':'guard',f:-1,ghost:shut,acts:i===open?['hook','spin']:null}),n,u);b.title=shut?'':r.say;b.onclick=()=>fightRival(i);return b
  }))
- $('ladder').children[Math.min(open,Solo.rivals.length-1)].focus({preventScroll:true})
+ const next=Solo.rivals[open];if(next)$('tourText').textContent=`${next.name}: „${next.say}”  `+$('tourText').textContent
 }
 function fightRival(i){
  const r=Solo.rivals[i]
@@ -819,8 +934,6 @@ function finishSchool(){store.set('school',1);BrawlSound.event({t:'grow'});goHom
 $('lesson').querySelector('button').onclick=()=>{store.set('school',1);goHome()}
 $('schoolBtn').onclick=openSchool
 roadLabel()
-// On the smallest screens the paper slip opens on demand, so the picture and the menu can breathe.
-for(const b of document.querySelectorAll('[data-more]'))b.onclick=()=>b.closest('main').classList.toggle('net')
 if(location.search==='?swiat')openWorld()
 if(location.search==='?pvp')show('home')
 if(location.search==='?turniej')openTour()
@@ -828,6 +941,6 @@ if(location.search==='?szkola')openSchool()
 // Asks the browser to keep the save when storage runs low.
 navigator.storage?.persist?.().catch(()=>{})
 const invited=location.hash.slice(1).toUpperCase()
-if(BrawlNet.valid(invited)){show('home');$('code').value=invited;history.replaceState(null,'',location.pathname);for(const m of document.querySelectorAll('.title main'))m.classList.add('net');$('error').textContent='Masz zaproszenie. Wpisz imię i kliknij „Dołącz”.'}
+if(BrawlNet.valid(invited)){show('home');$('code').value=invited;history.replaceState(null,'',location.pathname);friends(true);$('join').querySelector('button').dataset.hold='';$('error').textContent='Masz zaproszenie. Wpisz imię i kliknij „Dołącz”.'}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})
 requestAnimationFrame(loop)

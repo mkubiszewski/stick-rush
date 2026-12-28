@@ -3,12 +3,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0e16">
-<title>Stick Rush · Prywatność i pomoc</title>
+<title>Stick Rush, prywatność i pomoc</title>
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="look.css">
 <style>
 body{margin:0;background:var(--ink);color:var(--paper);font:500 20px/1.45 var(--text);padding:max(20px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 40px max(12px,env(safe-area-inset-left))}
-main{max-width:720px;margin:auto;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:20px clamp(16px,5vw,44px)}h1{font:400 clamp(28px,7vw,42px)/1.05 var(--big);margin:14px 0}h2{font:400 21px/1.15 var(--big);margin:30px 0 6px}a{color:var(--gold);display:inline-block;padding:8px 0}pre{white-space:pre-wrap;font-size:16px;color:var(--soft)}
+main{max-width:720px;margin:auto;padding:20px clamp(16px,5vw,44px)}h1{font:400 clamp(28px,7vw,42px)/1.05 var(--big);margin:14px 0}h2{font:400 21px/1.15 var(--big);margin:30px 0 6px}a{color:var(--gold);display:inline-block;padding:8px 0}pre{white-space:pre-wrap;font-size:16px;color:var(--soft)}
 [hidden]{display:none}</style>
 <main>
 <a href="./">Wróć do gry</a>
@@ -71,5 +71,5 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</pre>
 </main>
 <script src="lang.js"></script>
 <script>for(const a of document.querySelectorAll('[data-text]'))a.onclick=async e=>{e.preventDefault();const p=document.createElement('pre');p.textContent=await (await fetch(a.href)).text();a.replaceWith(p)}
-if(Lang.now==='en'){document.documentElement.lang='en';document.title='Stick Rush · Privacy and help';const [pl,en]=document.querySelectorAll('main');document.getElementById('mit').append(pl.querySelector('pre'));pl.hidden=true;en.hidden=false}</script>
+if(Lang.now==='en'){document.documentElement.lang='en';document.title='Stick Rush, privacy and help';const [pl,en]=document.querySelectorAll('main');document.getElementById('mit').append(pl.querySelector('pre'));pl.hidden=true;en.hidden=false}</script>
 </html>

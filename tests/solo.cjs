@@ -42,7 +42,7 @@ async function tour(browser,url){
  await p.fill('#volMusic','35');await p.click('#settingsBack');await p.waitForSelector('#pause:not([hidden])')
  assert.equal(await p.evaluate(()=>store.get('volume').music),.35)
  await p.click('#quit');await p.waitForSelector('#tour:not([hidden])');assert.equal(await p.locator('.rival:not([disabled])').count(),2)
- await p.click('#tourBack');await p.click('#local');assert.equal(await p.evaluate(()=>[climb,mode].join()),'-1,duel');await p.context().close()
+ await p.click('#tourBack');await p.click('#friend');await p.click('#local');assert.equal(await p.evaluate(()=>[climb,mode].join()),'-1,duel');await p.context().close()
 }
 // A broken save falls back to the spare copy, and a broken pair to a new story. Nothing crashes.
 async function saves(browser,url){

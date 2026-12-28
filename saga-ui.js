@@ -29,7 +29,7 @@ const SagaUi=(()=>{
    if(who)SagaView.portrait($('face'),line[0]==='ja'?BrawlView.colors[0]:col,hat)
   }
   if(m){
-   $('askTitle').textContent=m.k==='lamp'?'Latarnia. Dokąd?':m.k==='board'?m.note||'Tablica zleceń':m.k==='relics'?'Relikwie. Nosisz dwie':m.k==='mates'?'Kto idzie z tobą?':m.k==='shop'?(m.poor?'Za mało monet':'Handlarz')+' · masz '+s.world.coins:'Co robisz?'
+   $('askTitle').textContent=m.k==='lamp'?'Latarnia. Dokąd?':m.k==='board'?m.note||'Tablica zleceń':m.k==='relics'?'Relikwie. Nosisz dwie':m.k==='mates'?'Kto idzie z tobą?':m.k==='shop'?(m.poor?'Za mało monet':'Handlarz')+', masz '+s.world.coins:'Co robisz?'
    $('asks').replaceChildren(...m.items.map((it,i)=>{
     const b=document.createElement('button');b.textContent=it[0];b.classList.toggle('on',i===m.at);b.onclick=()=>answer(i);return b
    }))
@@ -50,7 +50,7 @@ const SagaUi=(()=>{
  function journal(s){
   const w=s.world,box=$('notes'),row=(t,x,done)=>{const p=document.createElement('p'),b=document.createElement('b');b.textContent=(done?'✓ ':'')+t+'. ';p.append(b,x);p.className=done?'done':'';return p}
   box.replaceChildren(row('Cel',SagaStory.goals(w)[0]),...SagaStory.side(w).map(q=>row(q.title,q.done?'Zrobione':q.text,q.done)),
-   ...SagaStory.traces(w).map((t,i)=>row('Trop '+(i+1),t)),row('Relikwie',w.relics?.length?w.relics.map(r=>(w.worn.includes(r)?'✓ ':'')+SagaMore.relics[r][0]).join(', ')+` (${w.relics.length} z ${Object.keys(SagaMore.relics).length})`:'Jeszcze żadnej. Szukaj u ludzi i na tablicy zleceń'),row('Zakończenia',(w.ends?.length||0)+' z '+Object.keys(SagaStory.endings).length),row('Oceny walk',['S','A','B','C'].map(k=>k+': '+Object.values(w.rank||{}).filter(r=>r===k).length).join(' · ')),row('Postać',`Poziom ${w.lvl}, doświadczenie ${w.xp}/${Saga.need(w.lvl)}, monety: ${w.coins}`))
+   ...SagaStory.traces(w).map((t,i)=>row('Trop '+(i+1),t)),row('Relikwie',w.relics?.length?w.relics.map(r=>(w.worn.includes(r)?'✓ ':'')+SagaMore.relics[r][0]).join(', ')+` (${w.relics.length} z ${Object.keys(SagaMore.relics).length})`:'Jeszcze żadnej. Szukaj u ludzi i na tablicy zleceń'),row('Zakończenia',(w.ends?.length||0)+' z '+Object.keys(SagaStory.endings).length),row('Oceny walk',['S','A','B','C'].map(k=>k+': '+Object.values(w.rank||{}).filter(r=>r===k).length).join(', ')),row('Postać',`Poziom ${w.lvl}, doświadczenie ${w.xp}/${Saga.need(w.lvl)}, monety: ${w.coins}`))
   chart($('chart'),w)
  }
  const spots={wzgorze:[250,205],miasto:[470,205],dachy:[470,85],krag:[470,325],ekspres:[690,85],huta:[690,205],przelecz:[250,85],twierdza:[250,325],szczyt:[60,325],las:[-15,205],port:[690,325]}
