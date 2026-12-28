@@ -408,6 +408,14 @@ const Saga=(()=>{
   }
   g.food=g.food.filter(f=>f.age<3000&&f.y<880)
  }
+ // A partner who stands still far behind is brought along after a moment, so nobody has to walk back.
+ function fetch(s,p,side){
+  if(!s.pads[p.id]?.b)return
+  const g=s.saga,q=alive(s).find(o=>o!==p&&(p.x-o.x)*side>1000&&!s.pads[o.id]?.b)
+  g.pull=q&&p.ground>=0&&!q.part&&!p.part?(g.pull||0)+1:0
+  if(g.pull<45)return
+  g.pull=0;Object.assign(q,{x:p.x-side*50,y:p.y-8,vx:0,vy:0,ground:-1,f:side,act:null});kit.emit(s,'snag',q.x,q.y-40,{a:p.id,b:q.id,n:1})
+ }
  function fence(s){
   const g=s.saga,lead=alive(s);if(!lead.length)return
   const slow=min(...lead.map(p=>p.x)),fast=max(...lead.map(p=>p.x))
@@ -419,6 +427,7 @@ const Saga=(()=>{
    if(p.x>=l&&p.x<=r)continue
    const side=p.x>r?1:-1
    p.x=clamp(p.x,l,r)
+   if(hero)fetch(s,p,side)
    if(g.on&&p.stun&&!p.splat&&p.vx*side>7&&!p.poise){
     Object.assign(p,{splat:1,stick:12,kd:0,f:-side,vx:0,vy:0,hp:max(1,p.hp-6)});p.stun=max(p.stun,40);s.freeze=max(s.freeze,7)
     kit.emit(s,'splat',p.x+side*p.w,brawl.chest(p),{a:p.id,n:1,d:side})
