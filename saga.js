@@ -45,7 +45,9 @@ const Saga=(()=>{
   for(let d=0;d<2600;d+=40)for(const X of d?[x+d,x-d]:[x]){const Y=ok(X)?floorAt(s,X,y-160)??floorAt(s,X):null;if(Y!==null&&Y<860)return [X,Y]}
   return null
  }
- const mind=minds({brawl,gear,bits:brawl.bits,def,alive,heroes,rivals,floorAt,factor,far,recruit:(s,k,x,y)=>recruit(s,k,x,y),kit:()=>kit})
+ const mind=minds({brawl,gear,bits:brawl.bits,def,alive,heroes,rivals,floorAt,factor,far,recruit:(s,k,x,y)=>recruit(s,k,x,y),kit:()=>kit,
+  // A chapter may bring moves of its own: moves:{name(t,p,q,foe,phase)} with q.age counting, true when finished.
+  moveOf:(s,k)=>{const f=tale(s)?.moves?.[k];return f&&((s,p,a,q,foe)=>{p.f=q.lock?p.f:sign(foe.x-p.x)||p.f;return f(use(s),p,q,foe,a.phase)})}})
 
  // ---- The save. s.world is what gets written down, s.saga only lives as long as the visit.
  const fresh=()=>({v:3,at:'ch1',beat:'',f:{},hab:{},done:[],ends:[],hp:0,falls:0,tries:0,clock:0,back:null})
@@ -408,7 +410,7 @@ const Saga=(()=>{
   const g=s.saga,lead=alive(s);if(!lead.length)return
   const slow=min(...lead.map(p=>p.x)),fast=max(...lead.map(p=>p.x))
   for(const p of s.players){
-   if(p.dead||p.npc||p.meek)continue
+   if(p.dead||p.npc||p.meek||p.car)continue
    const hero=!!s.roster[p.id]
    let l=g.l+p.w,r=g.r-p.w
    if(hero&&lead.length>1){r=min(r,slow+1050);l=max(l,fast-1050)}
@@ -503,7 +505,7 @@ const Saga=(()=>{
  if(node){
   module.exports=api
   const fs=require('node:fs'),dir=require('node:path').join(__dirname,'tale')
-  if(fs.existsSync(dir))for(const f of fs.readdirSync(dir).sort())if(/^[a-z]+\d+\.js$/.test(f))require('./tale/'+f)
+  if(fs.existsSync(dir))for(const f of fs.readdirSync(dir).sort())if(/^[a-z]+\d+\.js$/.test(f)&&(!process.env.TALE||process.env.TALE.split(',').includes(f.slice(0,-3))))require('./tale/'+f)
  }
  return api
 })()

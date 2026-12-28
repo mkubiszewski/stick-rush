@@ -14,7 +14,7 @@ const SagaView=(()=>{
  // Drawing tools of a chapter. rect and disc take the colour first, like everything here.
  function tools(){
   const half=W/cam.z/2
-  return {g,W,H,t:calm?0:t,now:t,cam,calm,touch:!!kit.touch,l:cam.x-half-40,r:cam.x+half+40,top:cam.y-H/cam.z/2,low:cam.y+H/cam.z/2,rect,poly,disc:(c,x,y,r)=>disc(x,y,r,c),line,soft:(c,x,y,rx,ry=rx,a=1)=>World.soft(g,x,y,rx,ry,c,a),glow:(c,x,y,r,a)=>glow(x,y,r,c,a),
+  return {g,W,H,t:calm?0:t,T:calm?0:t,now:t,cam,calm,touch:!!kit.touch,l:cam.x-half-40,r:cam.x+half+40,top:cam.y-H/cam.z/2,low:cam.y+H/cam.z/2,rect,poly,disc:(c,x,y,r)=>disc(x,y,r,c),line,soft:(c,x,y,rx,ry=rx,a=1)=>World.soft(g,x,y,rx,ry,c,a),glow:(c,x,y,r,a)=>glow(x,y,r,c,a),
    stars,holds,label:kit.label,person:kit.person,hash,mix:World.mix,ink,cream,at:spot,look:World.look,wind:typeof Title!=='undefined'?Title.wind(t):.3}
  }
  // The low lights over the water behind everything, always on the left. Whoever sees badly sees them blurred.
@@ -47,13 +47,15 @@ const SagaView=(()=>{
   tea([x,y],k){rect('#fff8e6',x-4*k,y-8*k,9*k,8*k)},
   lantern([x,y],k){World.soft(g,x,y+12*k,60*k,60*k,'#ffc46a',.6);rect('#7a2a22',x-7*k,y+2*k,14*k,3*k);rect('#ffe6a8',x-6*k,y+5*k,12*k,14*k);rect('#7a2a22',x-7*k,y+19*k,14*k,3*k)}
  }
- let world=null
+ let world=null,roll=0
  const add=(id,q)=>{tales[id]=q},own=s=>tales[s.world.at]||{}
  const prop=(s,k)=>own(s).props?.[k]||(typeof Props!=='undefined'&&typeof Props[k]==='function'?Props[k]:null)
  function backdrop(ctx,w,h,c,s,ticks,q){
   world=s;g=ctx;W=w;H=h;cam=c;t=ticks;kit={...kit,...q};v=tools()
   const m=Arenas.maps[s.map],sky=own(s).sky?.(s,s.saga.b)||{},k=typeof sky==='string'?sky:sky.k||m.sky,night=sky.night??!!m.night
-  World.backdrop(g,W,H,cam,k,night,t,kit.dpr,calm,kit.tall,m.w/2)
+  // A road that moves under everybody: the chapter tells how far the world has slid.
+  roll=sky.x||0
+  World.backdrop(g,W,H,roll?{...cam,x:cam.x+roll}:cam,k,night,t,kit.dpr,calm,kit.tall,m.w/2)
   own(s).far?.(v,s,s.saga.b)
  }
  const crowded=q=>q.k&&!q.small?[q.x,(q.w||80)]:null
@@ -69,7 +71,7 @@ const SagaView=(()=>{
   // What the scarf may take glints a little when a hero is close.
   if(q.silk&&!q.got&&!calm&&s.players.some(p=>s.roster[p.id]&&hypot(p.x-q.x,p.y-q.y)<330))World.soft(g,q.x,q.y-(q.high??18),(q.w||30)+18,(q.h||30)+14,'#ffd98a',.16+.1*sin(t/11))}
  // A floor of a chapter may bring its own look. True when it has been drawn.
- function solid(ctx,q,s){if(!q.look)return false;if(q.look==='none')return true;const f=prop(s,q.look);if(!f)return false;g=ctx;g.save();f(v,{...q.q,x:q.x,y:q.y},s);g.restore();g.globalAlpha=1;return true}
+ function solid(ctx,q,s){if(!q.look){const f=own(s).solid;if(!f)return false;g=ctx;g.save();const done=f(v,q,s);g.restore();g.globalAlpha=1;return !!done}if(q.look==='none')return true;const f=prop(s,q.look);if(!f)return false;g=ctx;g.save();f(v,{...q.q,x:q.x,y:q.y},s);g.restore();g.globalAlpha=1;return true}
  function beam(c){
   const seen=min(1,c.n/30),col=seen>.5?'#ff9a5a':'#ffe6a0',q=g.createRadialGradient(c.x,c.y,8,c.x,c.y,c.len);q.addColorStop(0,col+'aa');q.addColorStop(.7,col+'44');q.addColorStop(1,col+'00')
   g.fillStyle=q;g.beginPath();g.moveTo(c.x,c.y);g.arc(c.x,c.y,c.len,c.a-c.half,c.a+c.half);g.closePath();g.fill()
@@ -122,7 +124,7 @@ const SagaView=(()=>{
  function palm(p){const c=kit.colors?.[p.id]||'#ff5a3c',x=p.x+p.f*24,y=p.y-p.h*.62,w=calm?0:sin(t/12)*3;World.soft(g,x,y,30,24,c,.35);line('#5a1420',7,x-p.f*10,y-2,x+p.f*4,y+1,x+p.f*16,y+13+w);line(c,4.4,x-p.f*10,y-3,x+p.f*4,y,x+p.f*16,y+12+w)}
  // Nothing stands before the lens while anybody could be hit behind it.
  const danger=s=>s.saga.on||own(s).clear||!!s.scene||s.roster.length>1||s.players.some(p=>p.team===1&&!p.dead&&abs(p.x-cam.x)<1100)
- const lens=s=>World.front(g,cam,danger(s))
+ const lens=s=>World.front(g,roll?{...cam,x:cam.x+roll}:cam,danger(s))
  // Marks over a foe that is about to strike, a cracked boss, someone hiding.
  function mind(p){
   if(p.npc)return
@@ -241,5 +243,5 @@ const SagaView=(()=>{
   if(e.t==='place'&&s.world.beat&&s.world.beat!==c.first)card={t:Lang.t(c.name),s:'',life:150,max:150,land:1}
   if(e.t==='name'){const d=Saga.def(s,{kind:e.k});if(d?.title)card={t:Lang.t(d.title),s:d.sub?Lang.t(d.sub):'',life:150,max:150,land:1}}
  }
- return {add,dress,backdrop,behind,front,solid,lens,mind,hat,portrait,hud,event,spot,setCalm:v=>{calm=v;World.calm(v)},clear:()=>{card=null;fade=0;shownCard=-1}}
+ return {add,tools:()=>v,dress,backdrop,behind,front,solid,lens,mind,hat,portrait,hud,event,spot,setCalm:v=>{calm=v;World.calm(v)},clear:()=>{card=null;fade=0;shownCard=-1}}
 })()

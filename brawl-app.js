@@ -10,6 +10,7 @@ const coarse=matchMedia('(pointer:coarse)').matches
 const devices={me:coarse?'Ten telefon':'Mysz + klawiatura lub pad',kb1:'Klawiatura: WASD + F G H R',kb2:'Klawiatura: strzałki + K L ; O',pad0:'Pad 1',pad1:'Pad 2',pad2:'Pad 3',pad3:'Pad 4',
  bot0:'Bot: spokojny',bot1:'Bot: normalny',bot2:'Bot: wredny',bot4:'Bot: mistrz',bot3:'Manekin (stoi)'}
 const modes={duel:['Bijatyka','Duże areny ze ścianami, kombosy i mało broni. Nie ma gdzie spaść.'],lab:['Trening','Bez końca i bez wyniku. Życie samo wraca, Furia szybko się ładuje.'],mix:['Miks','Broń i łagodne mapy. Co trzecia runda to bomba, korona albo mecz piłki.'],ko:['Szaleństwo','Trudne mapy, pułapki i dużo broni.'],saga:['Świat','Otwarty świat z fabułą.'],coop:['Razem na boty','Gracie w jednej drużynie. Co piąta fala to szef.']}
+let ended=0 // Whether an ending has been seen: the title music knows.
 let screen='front',s=null,me=0,role='',seats=[],mode=store.get('style','duel'),goal=store.get('goal',5),paused=false,why='',minds={}
 let room='',lobby=null,signature='',counted=false,blood=true
 const heroes=['Ren','Kai']
@@ -591,7 +592,7 @@ function hints(){
  const rows=lab?drills.map(t=>[t]):role==='guest'?[[legend.me,me]]:seats.map((q,i)=>[legend[q.dev]||q.dev.startsWith('pad')&&legend.pad,i]).filter(r=>r[0])
  box.replaceChildren(...rows.map(([t,i])=>{
   const e=document.createElement('span'),b=document.createElement('b')
-  if(i>=0){b.style.setProperty('--c',colors[i]);b.textContent=s.roster[i].name+': ';e.append(b)}
+  if(i>=0){b.style.setProperty('--c',colors[i]);b.textContent=(s.saga?i?'2':Saga.look(s,'ja').name:s.roster[i].name)+': ';e.append(b)}
   e.append(t);return e
  }))
 }
@@ -768,7 +769,7 @@ function renderEnd(){
 function heard(e){
  if(e.t==='save')return keep()
  if(e.t==='card'&&s?.saga)setTimeout(keep,900)
- BrawlSound.event(e);Solo.saw(e);witness(e)
+ BrawlSound.event(e);if(s?.saga)SagaSound.play(e,s);Solo.saw(e);witness(e)
  if(e.t!=='hit'&&e.t!=='ko')return
  if(role==='guest'){if(e.a===me){Pads.rumble('me',e.t==='ko'?1:.5);Pads.buzz(e.t==='ko'?60:e.big?30:10)}}
  else if(seats[e.a]&&human(seats[e.a])){Pads.rumble(seats[e.a].dev,e.t==='ko'?1:.5);if(seats[e.a].dev==='me')Pads.buzz(e.t==='ko'?60:e.big?30:10)}
@@ -823,6 +824,7 @@ for(const t of ['pointerdown','keydown'])addEventListener(t,()=>{if(Replay.skip(
 function tick(){
  count++
  if(!s){
+  SagaMusic.menu(ended?'menu2':'menu',BrawlSound.isOn()&&document.hasFocus()&&!!navigator.userActivation?.hasBeenActive)
   return
  }
  if(s.saga)SagaMusic.tick(s,BrawlSound.isOn()&&!paused)
@@ -876,7 +878,7 @@ $('duoNet').onclick=()=>openLobby(true,'net')
 $('tale').onclick=()=>savedWorld()?openWorld():openLobby(false,'solo')
 $('pair').onclick=()=>{openWorld();$('duo').focus({focusVisible:true})}
 $('versus').onclick=()=>{mode='duel';show('home')}
-function frontLabel(){const w=savedWorld()?.world;$('taleNote').textContent=w?Saga.tales[w.at].name:''}
+function frontLabel(){const w=savedWorld()?.world;ended=w?.ends.length||0;$('taleNote').textContent=w?Saga.tales[w.at].name:''}
 // One tap to a fight. The rival is picked to match how the last fights went.
 $('quick').onclick=()=>{
  const level=store.get('quick',0),near=Solo.rivals.filter(r=>Math.abs(ladder.indexOf(r.level)-level)<2),r=near[Math.random()*near.length|0]

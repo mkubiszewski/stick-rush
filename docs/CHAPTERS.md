@@ -64,3 +64,36 @@ SagaView.add('ch0',{sky?(s,b),behind(v,s,b){},front(v,s,b){},screen(v,s,b){},pro
 
 ## Zasady jakości
 Jeden rozdział = jedna nowa zabawka. Gracz rusza się najdalej po 8 dymkach. Pominięcie rozmów niczego nie psuje. Każda pułapka jest zapowiedziana. Nikt nie czeka na przycisk, o którym nie wie: jeśli gracz nic nie robi, scena i tak pójdzie dalej albo pokaże gest. Najwyżej trzech napastników naraz.
+
+## Uzupełnienia
+Zestaw `t`, ciąg dalszy:
+
+| | |
+|---|---|
+| `t.y(x,od?)` `t.w` | podłoga pod x (od wysokości `od` w dół), zapisany świat |
+| `t.goal(x)` `t.goal(null)` | cel: gdy gracz stoi bezczynnie, pojawia się strzałka |
+| `t.keys('THROW',...)` `t.keys()` | na dotyku widać tylko te przyciski |
+| `t.ask(tytuł,[['Odpowiedź'],...])`, potem `t.answer()` w `step` | pytanie z odpowiedziami; numer wybranej albo `null` |
+| `t.mute()` `t.shown(i)` | ucisza dymek; czy podłoga mapy `i` jest widoczna |
+| `t.crew(n)` | ilu naraz atakuje (domyślnie 1, najwyżej 3) |
+| `t.heal(k)` `t.beat(p)` `t.hurt(p,{dmg,kx,ky})` `t.shake(n)` `t.hold()` | leczenie, pokonaj, uderz, wstrząs, zatrzymaj bohaterów |
+| `t.drop1(p,o)` | osoba, która stała, zaczyna spadać |
+| `t.cone(id,x,y,kąt,len,half)` | kąt w radianach |
+| `t.g.still=1` | gracz nie steruje (tylko krótko) |
+| `t.g.l`, `t.g.r` | miękkie granice bez blokady walki |
+| `t.g.bare=1` | bez pasków i jedzenia ze skrzyń; `t.g.nosafe=1` nie zapamiętuj miejsca powrotu |
+
+- Osoba (`npc`, `fall`, `ladder`): `tag,pose,hold,luggage,shoes,hide,flat,size,speed,f,wet`. `part.stop=1` zatrzymuje na drabinie. `t.who` szuka po `tag` albo rodzaju.
+- Przeciwnik: `meek` (nie atakuje), `sees` (z jakiej odległości), `hp,wait,inv,team,tag,npc,pose,quiet,f`. `team:0` bije po stronie gracza.
+- Rzecz: `silk` (da się ściągnąć), `keep` (szarpnięcie, ale zostaje), `high,w,h,front,small,who`.
+- Podłoga: `look:'nazwa'` rysuje ją rzecz o tej nazwie, `look:'none'` niewidoczna.
+- `b.k` i `b.t` należą do silnika. Numery osób w `b` zaczynaj od -1, bo 0 to bohater.
+- Własne ruchy bossa: `moves:{nazwa(t,p,q,foe,faza){...return true, gdy koniec}}`, `q.age` liczy klatki, `q.lock` trzyma kierunek. Wzór: `tale/ch2.js`.
+- Dymek musi mieć mówiącego, który stoi na scenie (podaj `by`, gdy jest kilku). Rozdział może mieć `tune`, `notes(w)` → [['tytuł','tekst']] do dziennika, `knot:false` (bez karty po rozdziale), a poboczny `side:1, near:'ch3', open(w)`.
+
+Rysunek, ciąg dalszy: `sky(s,b)` zwraca nazwę albo `{k,night,x}` (`x`: o ile odjechał krajobraz). Pola: `far, behind, front, screen, solid(v,q,s)` (true, gdy sam narysował podłogę mapy), `props, holds, bare, still, noedge, clear, nobars, wall`. Rzecz `haz_<k>` rysuje zagrożenie `k`. `v.stars(n,{wink,which,k,sharp,cols})`, `v.T` czas, `v.calm` (ograniczony ruch: bez migotania). Pozy: `sit,sleep,doze,wave,cheer,dance,flail,climb,carry,hold,kneel,point,bow,arms,lean`. `Props[nazwa](v,q,s)` w `saga-props.js` rysuje gotowe przedmioty z podstawą w (q.x,q.y).
+
+## Praca nad jednym rozdziałem
+- Tylko własne pliki: `tale/<id>.js`, `tale/<id>-view.js`, `tale/<id>-en.js`. `TALE=ch1,<id> node tests/saga.cjs` wczytuje wybrane rozdziały i szuka luźnych końców.
+- `tests/play.cjs`: gracz z samych klawiszy. `tests/film.cjs run.cjs arkusz.jpg --every 200`: przechodzi rozdział botem i składa zdjęcia w arkusz.
+- Angielski: `Lang.add(String.raw\`…\`)`, w każdym wierszu `polski tekst=>English text`, dokładnie ten sam polski tekst co w grze. Dotyczy kwestii, podpowiedzi, nazw, etykiet, napisów w rysunku (`Lang.t(...)`).

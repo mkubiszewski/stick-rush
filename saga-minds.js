@@ -1,7 +1,7 @@
 // How foes think: they take turns, warn before a blow, and bosses run a list of announced specials. Also hazards with a mark first.
 // Pure functions over the shared state; saga.js hands in the tools.
 const SagaMinds=tools=>{
- const {brawl,gear,bits,def,alive,heroes,rivals,floorAt,factor,recruit,far,kit}=tools
+ const {brawl,gear,bits,def,alive,heroes,rivals,floorAt,factor,recruit,far,kit,moveOf}=tools
  const {LEFT,RIGHT,UP,JUMP,GUARD}=bits,{abs,sign,min,max,atan2,hypot}=Math
  const clamp=(v,a,b)=>max(a,min(b,v))
  function press(s,p,b){const q=s.pads[p.id];q.tap|=b&~q.b;q.b=b}
@@ -95,7 +95,7 @@ const SagaMinds=tools=>{
   }
   if(a.act){
    a.act.age++
-   if(specials[a.act.k](s,p,a,a.act,foe,d))Object.assign(a,{act:null,seq:null,t:(a.phase?34:56)*(s.grade==='hard'?.7:1)|0,mode:'idle'})
+   if((moveOf(s,a.act.k)||specials[a.act.k])(s,p,a,a.act,foe,d))Object.assign(a,{act:null,seq:null,t:(a.phase?34:56)*(s.grade==='hard'?.7:1)|0,mode:'idle'})
    return
   }
   hover(s,p,a,d,foe)

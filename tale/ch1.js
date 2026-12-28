@@ -59,7 +59,7 @@ const crowd=(t,l,r,n,o={})=>{for(let i=0;i<n;i++){const p=t.npc(['monter','sasia
   kluska2:[['olek','Dziewiąty raz, panie Kluska!'],['kluska','…Dziękuję.'],['ja','Zagapiłam się. Zdradliwa ta drabina.'],['kluska','Drabina zachowała się bez zarzutu.'],['ja','Spadał pan z firanką?'],['kluska','Lubię być przygotowany.'],['ja','I z krzakiem?'],['kluska','Bożena to grusza. W trudnej sytuacji.']],
   tysiac:[['sasiadka','Tysiąc dni i nikogo nie zgubiła!'],['sasiad','Brawo, Iga!']],
   straz:[['bronia','Siadaj, dziecko. Nogi masz jeszcze na wczorajszej desce.']],
-  medal:[['bronia','Przyszedł list z Czoła. Chcą ci przypiąć medal.'],['ja','Na Czole? Tam, gdzie kładą nowe deski?'],['bronia','Dwadzieścia kilometrów. Jadę z tobą, bo ktoś musi klaskać.'],['ja','A kto tu będzie łapał?'],['bronia','Olek. Od tygodnia łapie krzesła.'],['bronia','Jedno pamiętaj: w nocy nikogo się nie puszcza. Do śniadania trzyma się każdego.']],
+  medal:[['bronia','Przyszedł list z Czoła. Chcą ci przypiąć medal.'],['ja','Na Czole? Tam, gdzie kładą nowe deski?'],['bronia','Dwadzieścia kilometrów. Jadę z tobą, bo ktoś musi klaskać.'],['ja','A kto tu będzie łapał?'],['bronia','Nocna zmiana. Olek jedzie z nami, ćwiczył klaskanie.'],['bronia','Jedno pamiętaj: w nocy nikogo się nie puszcza. Do śniadania trzyma się każdego.']],
   medal2:[['bronia','Wóz stoi na końcu. Konie nie lubią czekać, a ja nie lubię koni.']],
   kubki:[['ja','Bronia zawsze stawia dwa kubki.'],['ja','Drugi zawsze pusty.']],
   sciana:[['ja','Każda kreska to ktoś, kto został na górze.'],['ja','Pipa znowu coś dorysowała. Buciki?']],
