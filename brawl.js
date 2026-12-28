@@ -535,14 +535,15 @@ const Brawl=(()=>{
   emit(s,'hit',p.x,p.y-20,{a:p.id,n:24,k:kind,big:1})
   if(p.hp<=0)perish(s,p,kind)
  }
+ // Bodies keep an arm's length, so a blow is thrown at somebody and not through them. Whoever is reeling stays, the other one makes room.
+ const loose=p=>!p.dead&&!p.dash&&p.held<0&&!p.down&&!['leash','whirl','hold','swing'].includes(p.act?.k)
  function crowd(s){
   for(const p of s.players)for(const o of s.players){
-   if(p.id>=o.id||p.dead||o.dead||p.dash||o.dash||p.held>=0||o.held>=0||p.stun||o.stun||saga(s)&&p.team===o.team&&!p.team)continue
-   const gap=o.x-p.x,room=(p.w+o.w)*.95
-   if(abs(gap)<room&&p.y>o.y-o.h&&o.y>p.y-p.h){
-    const push=(room-abs(gap))*.12*(gap<0?-1:1)
-    p.x-=push;o.x+=push
-   }
+   if(p.id>=o.id||!loose(p)||!loose(o)||p.stun&&o.stun||saga(s)&&p.team===o.team&&!p.team)continue
+   const low=p.ground>=0&&o.ground>=0,gap=o.x-p.x,room=(p.w+o.w)*(low&&p.team!==o.team?1.55:.95)
+   if(abs(gap)>=room||p.y<=o.y-o.h||o.y<=p.y-p.h||!low&&(p.stun||o.stun))continue
+   const push=(room-abs(gap))*.16*(gap<0?-1:1),a=p.stun?0:o.stun?2:1
+   p.x-=push*a;o.x+=push*(2-a)
   }
  }
 
