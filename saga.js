@@ -6,7 +6,7 @@ const Saga=(()=>{
  const story=typeof SagaStory!=='undefined'?SagaStory:require('./saga-story.js')
  const more=typeof SagaMore!=='undefined'?SagaMore:require('./saga-more.js')
  const gear=typeof Gear!=='undefined'?Gear:require('./brawl-gear.js')
- const {LEFT,RIGHT,UP,DOWN,JUMP,HIT,HEAVY,GUARD}=brawl.bits,{abs,sign,min,max,atan2,hypot,PI}=Math
+ const {LEFT,RIGHT,UP,DOWN,JUMP,HIT,HEAVY,GUARD,THROW}=brawl.bits,{abs,sign,min,max,atan2,hypot,sin,PI}=Math
  const clamp=(v,a,b)=>max(a,min(b,v))
  let kit
  const chapter=s=>data.places[s.world.at]
@@ -19,9 +19,9 @@ const Saga=(()=>{
  const factor=s=>data.grades[s.grade]||data.grades.normal
 
  // ---- Places. s.world is what gets saved, s.saga only lives as long as the visit.
- const fresh=()=>({at:'pozar',f:{},coins:0,xp:0,lvl:1,hp:0,lit:[],clock:0,trips:0,rank:{},plus:0,relics:[],worn:[],mate:'',job:'',ends:[]})
+ const fresh=()=>({at:'wieczor',x:760,f:{},coins:0,xp:0,lvl:1,hp:0,lit:[],clock:0,trips:0,rank:{},plus:0,relics:[],worn:[],mate:'',job:'',ends:[]})
  // A second journey keeps the hero and wakes the world up stronger.
- const again=w=>({...fresh(),coins:w.coins,xp:w.xp,lvl:w.lvl,hp:w.hp,plus:(w.plus||0)+1,relics:w.relics||[],worn:w.worn||[],ends:w.ends||[],f:{charms:w.f.charms||0,bought:w.f.bought||0}})
+ const again=w=>({...fresh(),at:'pozar',x:0,coins:w.coins,xp:w.xp,lvl:w.lvl,hp:w.hp,plus:(w.plus||0)+1,relics:w.relics||[],worn:w.worn||[],ends:w.ends||[],f:{charms:w.f.charms||0,bought:w.f.bought||0}})
  // Anything a broken or foreign save could contain is refused here, before it reaches the game.
  const num=v=>Number.isFinite(v)&&v>=0
  const sound=k=>!!(k&&k.world&&data.places[k.world.at]&&k.world.f&&typeof k.world.f==='object'&&['coins','xp','lvl','hp','clock','trips'].every(n=>num(k.world[n]))&&Array.isArray(k.world.lit)&&['relics','worn'].every(n=>(k.world[n]||[]).every?.(r=>more.relics[r]))&&Array.isArray(k.cards)&&k.cards.every(c=>Array.isArray(c)&&c.every(n=>gear.cards[n])))
@@ -29,8 +29,11 @@ const Saga=(()=>{
  function begin(s){
   const c=chapter(s),w=s.world
   s.saga={zone:0,wave:-1,on:false,l:0,r:c.w,haz:[],food:[],tip:'',tipAt:0,wall:null,time:0,told:'',entry:s.players[0].x,npc:-1}
+  // The last fight waits for whoever comes back after an ending.
+  if(w.at==='szczyt'&&w.f.koniec)delete w.f['szczyt.0']
   s.talk=s.menu=null;w.rank??={};w.relics??=[];w.worn??=[];w.ends??=[];w.mate??='';w.job??=''
   for(const kind of c.allies?.(w)||[])recruit(s,kind,s.players[0].x-40-kit.rnd(s)*80,400)
+  if(w.at==='wieczor')dusk(s)
   if(!w.f.prolog)return
   company(s);post(s)
   // Cleared ground does not stay empty: small patrols walk it, more of them at night.
@@ -46,7 +49,7 @@ const Saga=(()=>{
   }
  }
  // ---- A companion walks along everywhere except the ring, the summit and places where they already fight.
- const lonely=['krag','szczyt','pozar']
+ const lonely=['krag','szczyt','pozar','wieczor']
  function company(s){
   const w=s.world,k=w.mate
   if(!k||!more.mates[k]?.[1](w)||lonely.includes(w.at)||s.players.some(p=>p.kind===k))return
@@ -130,7 +133,8 @@ const Saga=(()=>{
  }
  function save(s){kit.emit(s,'save',0,0)}
  function open(s){
-  if(!s.world.f['seen.pozar']){s.world.f['seen.pozar']=1;speak(s,'pozar')}
+  const at=s.world.at,first=chapter(s).say
+  if(first&&(at==='wieczor'||!s.world.f['seen.'+at])){s.world.f['seen.'+at]=1;speak(s,first)}
   else if(s.saga.raid)speak(s,'napad')
   else kit.emit(s,'place',s.players[0].x,300,{k:s.world.at})
  }
@@ -271,6 +275,7 @@ const Saga=(()=>{
   const p=kit.person(s.next++,d.ally?0:1,x,y,st)
   Object.assign(p,{kind,boss:!!d.boss,inv:26,f:x<alive(s)[0]?.x?1:-1,warn:0,broken:0,hide:0,ai:{mode:'idle',t:40+kit.rnd(s)*50|0,phase:0,n:0}})
   if(d.poise)p.poise=p.poiseMax=d.poise
+  if(d.last)p.revive=1
   s.players.push(p);s.pads[p.id]={b:0,tap:0,a:null}
   return p
  }
@@ -313,7 +318,7 @@ const Saga=(()=>{
   s.world.coins+=prizes[rank]
   Object.assign(g,{on:false,wall:null,haz:[],l:0,r:chapter(s).w,told:''})
   for(const p of alive(s)){p.hp=min(p.max,p.hp+p.max*.25);s.world.x=g.entry=p.x}
-  kit.emit(s,'clear',(z.l+z.r)/2,300,{k:rank,n:prizes[rank]})
+  if(!z.last)kit.emit(s,'clear',(z.l+z.r)/2,300,{k:rank,n:prizes[rank]})
   const key=z.after||z.prize
   if(key)speak(s,key)
   save(s)
@@ -330,9 +335,13 @@ const Saga=(()=>{
   const g=s.saga,z=zone(s)
   g.time++;s.world.clock++
   if(s.echo)return // A guest only guesses movement, the host decides where the story goes.
+  voice(s)
+  if(g.eve)return evening(s)
+  g.hush=silent(s)
   if(!g.on){
    const i=chapter(s).zones.findIndex((q,n)=>!s.world.f[s.world.at+'.'+n]&&alive(s).some(p=>p.x>=q.at&&p.x<=q.r-130))
    if(i>=0)return enter(s,chapter(s).zones[i],i)
+   if(s.world.at==='szczyt')return speak(s,'c6end')
    if(hunt(s))return
    chat(s)
    if(g.raid&&!rivals(s).length){g.raid=0;return speak(s,'napadok')}
@@ -342,7 +351,7 @@ const Saga=(()=>{
    if(alive(s).every(p=>p.x>z.r-190))cleared(s,z)
    return
   }
-  if(rivals(s).length)return
+  if(rivals(s).length)return second(s,z)
   if(g.wave<waves(s,z).length-1){if(!g.pause)g.pause=28;else if(!--g.pause||g.pause===1){g.pause=0;call(s,z,g.wave+1)}return}
   if(!g.pause)g.pause=z.boss?110:50
   else if(--g.pause<=1){g.pause=0;cleared(s,z)}
@@ -370,7 +379,7 @@ const Saga=(()=>{
   const boss=rivals(s).find(p=>p.boss&&!p.named)
   if(boss){for(const p of rivals(s))p.named=1;kit.emit(s,'name',boss.x,300,{k:boss.kind})}
  }
- const ends={reka2:s=>data.wrath(s.world)?'rekaM':'rekaD',maska2:s=>data.wrath(s.world)>1?'maskaG':'maskaD'}
+ const ends={reka2:s=>data.wrath(s.world)?'rekaM':'rekaD',maska2:s=>data.wrath(s.world)>1?'maskaG':s.world.f.sokol==='dar'?'maskaS':'maskaD'}
  // Commands inside a scene. A truthy result means the scene has been replaced.
  const orders={
   set(s,f,v){
@@ -385,6 +394,7 @@ const Saga=(()=>{
   relic(s,id){earn(s,id)},take(s,n){s.world.coins=max(0,s.world.coins-n)},stamp(s,f){s.world.f[f]=s.world.trips},
   shop(s){s.talk=null;s.menu={k:'shop',at:0,age:0,items:wares(s)};s.phase='menu';return true},
   do(s,key){speak(s,ends[key]?ends[key](s):key);return true},
+  edge(s){return brink(s)},
   go(s,key){s.talk=null;s.world.f.prolog=1;s.phase='fight';travel(s,'wzgorze',1750);speak(s,key);return true},
   end(s,k){s.talk=null;s.world.f.koniec=k;s.world.ends=[...new Set([...s.world.ends,k])];s.world.at='wzgorze';s.world.x=1300;s.ending=k;save(s);kit.finale(s);return true}
  }
@@ -432,6 +442,7 @@ const Saga=(()=>{
  // ---- Minds. Only a few foes may attack at once, the rest circle and wait.
  function before(s){
   if(s.phase!=='fight')return
+  if(s.saga.eve)reach(s)
   if(!s.echo)touch(s)
   if(s.phase!=='fight')return
   for(const p of [...s.players])if(p.kind&&!p.dead)think(s,p)
@@ -439,6 +450,8 @@ const Saga=(()=>{
  function press(s,p,b){const q=s.pads[p.id];q.tap|=b&~q.b;q.b=b}
  function think(s,p){
   const a=p.ai,d=def(p)
+  if(d.tutor)return tutor(s,p)
+  if(p.leaving)return runOff(s,p)
   if(p.broken&&!--p.broken){p.poise=p.poiseMax;p.inv=max(p.inv,24);a.t=10}
   if(p.hide)p.hide--
   if(s.scene||p.stun||p.down||p.held>=0||p.frozen||p.broken){a.mode='idle';a.t=max(a.t,18);a.seq=a.act=null;p.warn=0;p.hide=0;press(s,p,0);return}
@@ -524,6 +537,7 @@ const Saga=(()=>{
    a.phase++;a.act=a.seq=null;a.n=0;p.poise=p.poiseMax;p.inv=60;s.saga.haz=[]
    kit.emit(s,'roar',p.x,brawl.chest(p),{a:p.id})
    const z=zone(s),key=g1(s)&&z?.boss&&!z.dread&&(a.phase===1?z.half:z.last)
+   if(key===z?.half&&p.kind==='cesarz'){unmask(s,p);smoke(s,p)}
    if(key)speak(s,key)
    return
   }
@@ -732,6 +746,8 @@ const Saga=(()=>{
   if(s.phase!=='fight'){fence(s);return}
   for(const p of alive(s))if(p.ground>=0&&[0,4].includes(kit.kindAt(p.ground)))p.safe=[Math.round(p.x),Math.round(p.y)]
   fence(s);pantry(s);ambient(s);hazards(s);chase(s)
+  if(s.saga.eve)lesson(s)
+  downfall(s);rescue(s)
   // Bodies leave the list once the view has picked them up.
   for(const p of s.players)if(p.dead&&p.team===1&&p.hp<=0)reward(s,p)
   s.players=s.players.filter(p=>!p.kind||!p.dead||(p.gone=(p.gone||0)+1)<20)
@@ -742,8 +758,281 @@ const Saga=(()=>{
   if(boss)for(const p of rivals(s))kit.perish(s,p,'other')
   flow(s)
  }
+
+ // ---- Lines said over the play. They never stop it, one bubble at a time.
+ function say(s,k,by=-1){s.saga.say={k,i:0,t:0,by}}
+ function voice(s){
+  const q=s.saga.say,list=q&&story.lines[q.k]
+  if(!list||++q.t<=50+list[q.i][1].length*1.8)return
+  q.t=0;if(++q.i>=list.length)s.saga.say=null
+ }
+ const now=(s,t)=>s.fx.find(e=>e.t===t&&e.at===s.tick)
+ // Places where even the music holds its breath.
+ const silent=s=>+(s.world.at==='przelecz'&&!s.saga.on&&alive(s).every(p=>p.x>3640&&p.x<4840))
+
+ // ---- What people heard about you. After a few spared or broken bosses the last one standing may not want to fight.
+ const plain=['zbir','noz','luk','bomba','tarcza']
+ function second(s,z){
+  const g=s.saga,w=s.world,left=rivals(s),p=left[0],kind=data.mercy(w)>1?'daruj':data.wrath(w)>1?'strach':''
+  if(!kind||z.boss||left.length>1||g.spared===w.at+g.zone||!plain.includes(p.kind)||p.hp>p.max*.7||p.stun||p.down||p.held>=0||p.ground<0)return
+  g.spared=w.at+g.zone;reward(s,p)
+  Object.assign(p,{team:2,leaving:kind==='daruj'?150:95,act:null,warn:0,inv:999,hp:p.max});p.ai.seq=null
+  say(s,kind+(s.round+g.zone)%2,p.id)
+ }
+ function runOff(s,p){
+  const foe=alive(s)[0]
+  p.warn=0;if(p.leaving>110)return press(s,p,0)
+  walk(s,p,sign(p.x-(foe?.x??0))||1)
+  if(s.echo||--p.leaving>0)return
+  smoke(s,p);s.players=s.players.filter(o=>o!==p)
+ }
+ // A companion who saw you fall throws the scarf.
+ function rescue(s){
+  const g=s.saga,m=g.mate>=0&&s.players.find(p=>p.id===g.mate),e=m&&now(s,'back')
+  if(!e||s.echo)return
+  const p=s.players.find(o=>o.id===e.a),side=floorAt(s,p.x-70)===null?1:-1
+  Object.assign(m,{x:p.x+side*70,y:(floorAt(s,p.x+side*70)??p.y)-2,vx:0,vy:0,act:null,f:-side,tie:p.id,tied:34})
+  p.hp=min(p.max,p.hp+p.max*.08);say(s,'mam_'+m.kind,m.id)
+ }
+
+ // ---- The evening before. A handful of small games with someone who is here only to be caught.
+ const yard={under:1400,seat:1470,door:1500,roof:374,left:300,right:2150}
+ function dusk(s){
+  const m=recruit(s,'mistrz',985,596);m.named=1;s.time=max(s.time,151)
+  const kid=(k,x)=>({k,x,y:600,f:-1})
+  s.saga.eve={k:'catch',t:0,n:0,foot:0,got:'',goal:null,cup:1,veil:0,kids:[kid('miko',1130),kid('tosia',1190)]}
+ }
+ const teacher=s=>s.players.find(p=>p.kind==='mistrz')
+ function turn(s,k,line){Object.assign(s.saga.eve,{k,t:0,n:0});s.saga.cue=null;if(line)say(s,line)}
+ const cue=(s,k)=>{s.saga.cue=k||null}
+ // He walks where the lesson needs him and looks at whoever is learning.
+ function tutor(s,p){
+  const e=s.saga.eve,foe=alive(s)[0]
+  if(!e||!foe||p.held>=0||p.stun||p.down)return press(s,p,0)
+  const d=(e.goal??p.x)-p.x
+  if(abs(d)<16){press(s,p,0);p.f=sign(foe.x-p.x)||p.f;return}
+  if(e.hop&&p.ground>=0)Object.assign(p,{vy:e.hop,ground:-1,y:p.y-2});e.hop=0
+  press(s,p,d>0?RIGHT:LEFT);if(p.ground<0)s.pads[p.id].b|=JUMP
+  // Old knees, except when nobody is chasing him.
+  if(abs(d)>90&&p.ground>=0&&e.k!=='run')p.vx=sign(d)*6.4
+ }
+ // Under the eaves a held scarf lifts you. The same gesture comes back once more, much later and the other way round.
+ function reach(s){
+  const e=s.saga.eve,m=teacher(s);e.hang=0
+  for(const p of alive(s)){
+   const pad=s.pads[p.id]
+   if(p.held>=0&&p.held===m?.id)p.held=-1
+   if(['catch','run','spin','flew'].includes(e.k))continue
+   pad.tap&=~THROW
+   if(e.k!=='roof'||!m||m.y>yard.roof+6||m.ground<0||p.y<yard.roof+2&&p.ground>=0||abs(p.x-m.x)>250)continue
+   if(!(pad.b&THROW||e.auto||e.up===p.id&&p.vy<0&&p.y<yard.roof+70)||p.y<yard.roof-4){if(e.up===p.id&&p.y>yard.roof+70&&!(pad.b&THROW)){e.up=-1;e.slip=1}continue}
+   e.up=p.id;e.hang=p.id;Object.assign(p,{act:null,dash:0,stun:0,ground:-1,vy:-2.9,vx:(m.x-46-p.x)*.05,tie:m.id,tied:4,f:sign(m.x-p.x)||1})
+  }
+ }
+ // What the scarf did this very moment, and the hits he pretends not to notice.
+ function lesson(s){
+  const e=s.saga.eve,m=teacher(s);if(!m)return
+  m.hp=m.max;m.burn=0
+  const mine=q=>q.a===m.id&&q.at===s.tick,fists=s.fx.some(q=>q.t==='hit'&&mine(q)&&!['scarf','whirl','scarfkick','grab'].includes(q.k))
+  s.fx=s.fx.filter(q=>!(q.t==='hit'&&mine(q)))
+  if(fists&&!m.inv){m.inv=40;m.stun=m.down=m.kd=0;const p=alive(s)[0];if(p&&m.ground>=0)Object.assign(m,{vx:sign(p.x-m.x)*8,vy:-8,ground:-1,y:m.y-2});if(!s.saga.say)say(s,'evFoot'+e.foot++%3)}
+  const snag=now(s,'snag')
+  if(now(s,'fling'))e.got='fling';else if(now(s,'reel'))e.got='reel';else if(snag?.b===m.id&&!e.got)e.got='snag'
+  if(e.hang){const p=s.players.find(o=>o.id===e.hang);if(p)p.held=m.id}
+ }
+ const steps={
+  // Stand still, be caught, and pretend to mind.
+  catch(s,e,p,m,got,quiet){
+   const d=m.x-p.x;e.goal=abs(d)>290?p.x+(sign(d)||1)*220:abs(d)<120?m.x+(sign(d)||1)*150:m.x
+   if(e.goal>yard.right||e.goal<yard.left)e.goal=p.x-sign(d)*220
+   if(e.t>70&&m.held<0)cue(s,'tap')
+   if(e.t%420===300&&quiet)say(s,'evHelp')
+   if(got==='reel'||got==='fling')turn(s,'run','evGot')
+   else if(e.t>2100)turn(s,'roof','evTired')
+  },
+  run(s,e,p,m,got,quiet){
+   const d=m.x-p.x,side=sign(d)||1
+   if(e.t<110)return
+   if(abs(d)<270&&m.ground>=0)e.goal=m.x+side*170
+   if(e.goal>yard.right||e.goal<yard.left){e.goal=m.x-side*420;if(abs(d)<130)e.hop=-11}
+   if(m.held<0)cue(s,'tap')
+   if(got==='reel'||got==='fling')turn(s,'spin','evSpin')
+   else if(e.t>900)turn(s,'spin','evSpin')
+  },
+  spin(s,e,p,m,got,quiet){
+   steps.stay(e,p,m);cue(s,m.held>=0?'hold':'spin')
+   if(got==='fling')return turn(s,'flew','evFly')
+   if(got==='reel'&&quiet)say(s,'evHold')
+   if(e.t>960)turn(s,'roof','evTired')
+  },
+  stay(e,p,m){const d=m.x-p.x;e.goal=abs(d)>300?p.x+(sign(d)||1)*220:m.x},
+  flew(s,e,p,m,got,quiet){
+   e.goal=null
+   if(!e.n&&quiet&&m.ground>=0&&!m.stun&&!m.down){e.n=1;say(s,'evBack')}
+   else if(e.n&&quiet||e.t>600)turn(s,'roof','evRoof')
+  },
+  roof(s,e,p,m,got,quiet){
+   const up=m.y<yard.roof+6&&m.ground>=0,under=p.y>yard.roof+20
+   m.team=0;for(const [i,q] of e.kids.entries())q.to=[1582+i*44,yard.roof]
+   if(!up){if(m.ground>=0)e.goal=yard.under;if(abs(m.x-yard.under)<22&&m.ground>=0){e.goal=yard.seat;e.hop=-18.2}return}
+   e.goal=yard.seat
+   if(e.slip){e.slip=0;if(quiet)say(s,'evSlip')}
+   cue(s,under&&abs(p.x-m.x)<250?'hold':'')
+   if(under&&e.t%460===300&&quiet)say(s,'evEaves')
+   if(e.t>1300)e.auto=1
+   const top=alive(s).some(o=>o.y<yard.roof+6&&o.ground>=0)
+   if(top||e.t>2400)turn(s,'tea',e.up===undefined?'evSelf':'evUp')
+  },
+  tea(s,e,p,m,got,quiet){
+   e.goal=e.n===4&&abs(p.y-m.y)<40?p.x+(p.x>yard.seat?-30:30):yard.seat
+   if(e.n===2&&!quiet&&s.saga.say.t===26)e.cup=-1
+   if(!quiet)return
+   if(e.n===3)e.paper=0
+   if(e.n===4)e.knot=1
+   const k=['evCup','evCup2','evList','evKnot','evPhrase'][e.n++]
+   if(!k)return turn(s,'dim')
+   if(k==='evList')e.paper=1
+   say(s,k)
+  },
+  // Night falls behind a closed curtain.
+  dim(s,e,p,m){
+   e.veil=e.t<50?e.t/50:max(0,(110-e.t)/50)
+   if(e.t===50){e.night=s.saga.time;s.saga.hush=1}
+   if(e.t>=110)turn(s,'sky')
+  },
+  sky(s,e,p,m,got,quiet){
+   e.up=0
+   if(e.t===230)say(s,'evCount')
+   if(e.t===420){e.glow=0;turn(s,'mine','evLamp')}
+  },
+  mine(s,e,p,m,got,quiet){
+   const q=alive(s).find(o=>s.pads[o.id].b&THROW)
+   e.by=q?.id??e.by??p.id;cue(s,!q&&!e.glow?'hold':e.glow>=75?'go':'')
+   if(q){if(++e.glow===75)say(s,'evNow');if(e.glow===250)say(s,'evLate')}
+   if(!q&&!e.glow&&e.t<640||q&&e.glow<420)return
+   turn(s,'watch',!e.glow?'evAlone':e.glow<75?'evEarly':'')
+   const o=s.players.find(o=>o.id===e.by)||p;e.from=[Math.round(o.x+o.f*18),Math.round(o.y-70)];e.flown=s.saga.time
+  },
+  watch(s,e,p,m,got,quiet){if(e.t>300&&quiet)turn(s,'bye','evBye')},
+  bye(s,e,p,m,got,quiet){
+   for(const [i,q] of e.kids.entries())q.to=[p.x+(p.x>yard.door?-1:1)*(56+i*42),0]
+   if(m&&!quiet)return
+   if(m){
+    e.goal=yard.door
+    if(abs(m.x-yard.door)<20&&m.y<yard.roof+6)s.pads[m.id].tap|=DOWN,s.pads[m.id].b|=DOWN
+    if(m.y>590&&abs(m.x-yard.door)<26||e.t>900){s.players=s.players.filter(o=>o!==m);e.shut=1;e.t=0;say(s,'evLatch')}
+    return
+   }
+   const i=s.saga.say?.k==='evLatch'?s.saga.say:null
+   if(i?.i<2&&i.t===2)kit.emit(s,'latch',yard.door,540)
+   if(!quiet)return
+   e.go=1
+   if(p.x<960||e.t>1500){e.veil=min(1,(e.veil||0)+.022);if(e.veil>=1)travel(s,'pozar',150)}
+  }
+ }
+ function evening(s){
+  const e=s.saga.eve,p=alive(s)[0],m=teacher(s),got=e.got;e.got='';e.t++
+  // Whoever has been here before may simply walk away down the hill.
+  if(p.x<48){if(++e.away===12&&!s.saga.say)say(s,'evHome');if(e.away>70)return travel(s,'pozar',150)}else e.away=0
+  if(!m&&e.k!=='bye')return turn(s,'bye')
+  steps[e.k](s,e,p,m,got,!s.saga.say)
+  if(s.saga.eve!==e)return
+  e.kids.forEach((q,i)=>play(s,q,i,p,m,e))
+ }
+ // Children keep close to the fun and never stand quite still.
+ function play(s,q,i,p,m,e){
+  const [x,y]=q.to||[clamp((m||p).x+(i?150:104),200,2200),600],d=x-q.x,far=abs(d)>12,want=y&&abs(d)<70?y:y&&q.y>590?600:(q.y<590&&abs(q.x-yard.door)<220&&p.y<yard.roof+6?yard.roof:600)
+  q.x+=far?sign(d)*min(abs(d)*.09+.6,5.2):0;q.y+=clamp(want-q.y,-7,9);q.run=far?1:0
+  q.f=far?sign(d):sign((m||p).x-q.x)||1
+ }
+
+ // ---- The summit. No menu: the ground goes, he hangs on your scarf, and there is one button.
+ const cliff={hold:1016,rim:1060,hang:1090,need:400,lost:72}
+ // A new face needs a new number, because the picture of a fighter is made once.
+ function unmask(s,p,kind='cesarz2'){
+  const id=s.next++;s.pads[id]=s.pads[p.id];delete s.pads[p.id];p.id=id;p.kind=kind
+  for(const o of heroes(s))Object.assign(o,{chase:-1,tie:-1,tied:0,act:null})
+ }
+ // The last blow does not kill him.
+ function downfall(s){
+  const g=s.saga,p=s.players.find(o=>data.foes[o.kind]?.last&&!o.dead),e=p&&now(s,'revive')
+  if(e&&e.a===p.id&&!s.echo){
+   s.fx=s.fx.filter(q=>q!==e)
+   if(p.ai.phase<1){p.revive=1;return}
+   reward(s,p);unmask(s,p,'mistrz');Object.assign(p,{boss:false,team:2,poise:0,broken:0,warn:0,hide:0,stance:0,act:null,hp:p.max});p.ai.act=p.ai.seq=null
+   g.haz=[];g.fallen=p.id;g.hush=1;s.shots=[]
+  }
+  const m=g.fallen&&s.players.find(o=>o.id===g.fallen)
+  if(m){m.down=999;m.inv=9;m.x+=(1130-m.x)*.05}
+ }
+ function brink(s){
+  const g=s.saga,p=alive(s).sort((a,b)=>b.x-a.x)[0],m=teacher(s)||recruit(s,'mistrz',1130,600)
+  Object.assign(m,{team:2,boss:false,vx:0,vy:0,down:999,inv:999,held:-1})
+  g.edge={k:'crack',t:0,by:p.id,m:m.id,h:0,slip:0,slack:0,held:0,from:[m.x,m.y,...heroes(s).map(o=>o.x)]}
+  for(const o of heroes(s))o.chain={n:0,fam:[],ttl:0,to:-1}
+  g.hush=1;g.say=null;g.fallen=0;s.talk=null;s.time=max(s.time,151);m.hp=m.max
+  return true
+ }
+ const ease=(a,b,k)=>a+(b-a)*(1-(1-k)**3)
+ // Real hands decide; machines only when nobody else is there.
+ function grips(s){
+  const people=s.roster.filter(r=>!r.bot)
+  return people.length?people.filter(r=>s.pads[r.id].b&THROW).length:s.robot===1?0:1
+ }
+ const falls={
+  crack(s,e,p,m){
+   if(e.t===1)kit.emit(s,'quake',cliff.rim+90,600)
+   if(e.t===44){s.blocks[1]=s.blocks[3]=0;m.down=0;kit.emit(s,'quake',cliff.rim+60,600)}
+   heroes(s).forEach((o,i)=>{if(!o.dead&&(o===p||o.x>930)){const to=o===p?cliff.hold:900-i*50;o.x=ease(e.from[2+i],to,clamp((e.t-30)/36,0,1));o.y=600;o.f=1;o.vx=0}})
+   const k=clamp((e.t-44)/32,0,1);m.x=ease(e.from[0],cliff.hang,k);m.y=e.from[1]+(694-e.from[1])*k*k
+   if(e.t===58){kit.emit(s,'lash',p.x,p.y-50,{a:p.id});p.tie=m.id;p.tied=9999}
+   if(e.t<76)return
+   kit.emit(s,'grip',m.x,m.y-50,{a:p.id});m.held=p.id;p.act={k:'leash',age:0,hits:[],hit:false,ang:0,to:m.id};Object.assign(e,{k:'hang',t:0})
+  },
+  hang(s,e,p,m){
+   const n=grips(s),g=s.saga
+   if(n){e.h+=n>1?1.6:1;e.held=1;e.slack=0;e.slip=max(0,e.slip-.5)}
+   // Silence is an answer too, but it is given a lot of time.
+   else if(++e.slack>(e.held?45:540))e.slip+=e.held?1.25:.55
+   if(e.jerk===undefined&&e.h>140||e.jerk===1&&e.h>285){e.jerk=(e.jerk||0)+1;e.slip+=24;kit.emit(s,'grip',p.x,560,{a:p.id})}
+   if(e.h>=26&&!e.told){e.told=1;say(s,'edPull')}
+   if(e.h>=235&&e.told===1){e.told=2;say(s,'edNow')}
+   if(!e.held&&e.slack===210)say(s,'edWait')
+   const d=94-48*e.h/cliff.need+e.slip
+   m.x=cliff.hang+sin(e.t/34)*5;m.y=600+d;m.f=-1;p.x=cliff.hold+e.slip*.24-e.h*.05+(n?sin(e.t/2)*.7:0);p.tie=m.id;p.tied=9999
+   e.pull=n;cue(s,n?'':'hold')
+   if(e.h>=cliff.need)Object.assign(e,{k:'up',t:0,from:[m.x,m.y,p.x]})
+   else if(e.slip>cliff.lost)Object.assign(e,{k:'gone',t:0,from:[m.x,m.y,p.x]})
+  },
+  up(s,e,p,m){
+   const k=clamp(e.t/34,0,1);cue(s,'')
+   m.x=ease(e.from[0],1000,k);m.y=e.from[1]+(600-e.from[1])*min(1,k*1.5)-sin(k*PI)*26;p.x=ease(e.from[2],940,k)
+   if(e.t===34){kit.emit(s,'thud',m.x,600);m.held=-1;m.down=999;Object.assign(p,{tie:-1,tied:0,act:null,down:12})}
+   if(e.t>190)settle(s,1)
+  },
+  gone(s,e,p,m){
+   cue(s,'')
+   if(e.t===1)Object.assign(p,{tie:-1,tied:0,act:null})
+   m.x=e.from[0];m.y=e.from[1]+e.t*e.t*.2
+   if(e.t===60){m.hide=99999;p.down=12}
+   if(e.t>230)settle(s,0)
+  }
+ }
+ function hang(s){
+  const e=s.saga.edge,p=s.players.find(o=>o.id===e.by),m=s.players.find(o=>o.id===e.m)
+  e.t++;voice(s)
+  for(const id in s.pads)s.pads[id].tap=0
+  falls[e.k](s,e,p,m)
+ }
+ // What the hands did becomes what is told.
+ function settle(s,up){
+  const g=s.saga,f=s.world.f;g.edge=g.say=g.cue=null
+  for(const p of alive(s))p.down=0
+  if(!up)s.players=s.players.filter(p=>p.kind!=='mistrz')
+  speak(s,!up?'maska':f.prawda&&f.medal===3?'lancuch':'reka')
+ }
  function wound(s,o,dmg){if(s.roster[o.id]&&s.saga)s.saga.hurt=(s.saga.hurt||0)+dmg}
- function phase(s){if(s.phase==='talk')talk(s);else if(s.phase==='menu')menu(s);else if(s.phase==='lost')lost(s)}
+ function phase(s){if(s.phase==='talk')s.saga.edge?hang(s):talk(s);else if(s.phase==='menu')menu(s);else if(s.phase==='lost')lost(s)}
  brawl.plug(k=>{kit=k;return {wear,begin,open,before,after,phase,resume,wound,fresh,map:s=>data.spots[s.world.at],bad:['Klątwa mydła','Głębokie kieszenie','Zbrojownia','Szybki palec','Rykoszet','Dwa w cenie jednego','Gruby kaliber','Wybuchowy charakter','Samonaprowadzanie','Kurnik','Pożegnalny prezent']}})
  return {more,again,sound,progress,chapter,zone,def,floorAt,data,story,fresh,atHand,usable,choose,next,dark,need,travel}
 })()

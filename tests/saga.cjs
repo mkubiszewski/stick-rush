@@ -16,7 +16,7 @@ function rules(){
   for(const z of c.zones)for(const k of [z.boss,z.half,z.last,z.after,z.say,z.prize])assert.ok(!k||L[k],id+' '+k)
  }
  for(const list of Object.values(L))for(const l of list){
-  assert.ok(l[0]==='ask'||G.story.people[l[0]]||['set','coins','xp','hp','heal','pay','shop','do','go','end','relic','take','stamp'].includes(l[0]),l[0])
+  assert.ok(l[0]==='ask'||G.story.people[l[0]]||['set','coins','xp','hp','heal','pay','shop','do','go','end','relic','take','stamp','edge'].includes(l[0]),l[0])
   if(l[0]==='ask')for(const o of l.slice(1))assert.ok(L[o[1]],o[1])
  }
  const at=(place,x,f={},more={})=>{
@@ -64,8 +64,7 @@ function rules(){
   s=at('las',2300);for(const n of order){const q=D.places.las.things.find(t=>t.n===n);Object.assign(s.players[0],{x:q.x,y:q.y,vy:0,inv:0});for(let i=0;i<4;i++)B.step(s,{});tap(s,B.bits.HIT,4)}
   assert.equal(s.world.f.dzwonki,ok,order.join())
  }
- // The new way out exists only for those who learned enough.
- for(const [f,n] of [[{},2],[{prawda:1,medal:3},3]]){s=at('szczyt',300,f);s.talk={key:'c6end',i:0,age:20};s.phase='talk';G.next(s,true);assert.equal(s.menu.items.length,n);assert.ok(s.menu.items.every(q=>q.length===2))}
+ evening();edges();people()
  // A clean win earns S, a defeat on the way at most B. A second journey keeps the hero. Broken saves are refused.
  for(const [hurt,tries,rank] of [[0,0,'S'],[80,0,'A'],[0,2,'B'],[900,0,'C']]){
   s=at('miasto',100,{prolog:1});s.world.at='pozar';Object.assign(s.saga,{on:true,zone:0,wave:1,pause:2,hurt});s.world.tries=tries;for(const p of s.players)if(p.team)p.dead=true
@@ -75,6 +74,72 @@ function rules(){
  const save={world:next,cards:[[0,2]]};assert.ok(G.sound(save))
  for(const bad of [null,'x',{},{...save,cards:[[999]]},{...save,world:{...next,at:'nigdzie'}},{...save,world:{...next,coins:null}}])assert.ok(!G.sound(bad))
  console.log('Zasady świata OK')
+}
+// Steps a new story: the opening is played with the same three gestures a person would use.
+function evening(){
+ const B=require('../brawl.js'),G=require('../saga.js'),{LEFT,RIGHT,THROW,HIT}=B.bits
+ const start=(n=1)=>{const s=B.create({roster:Array.from({length:n},(_,i)=>({name:'a'+i})),mode:'saga',seed:4});for(let i=0;i<200&&s.phase!=='talk';i++)B.step(s,{0:{b:0}});while(s.phase==='talk')G.next(Object.assign(s,{talk:{...s.talk,age:20}}));return s}
+ const master=s=>s.players.find(p=>p.kind==='mistrz')
+ let s=start(),t=0;const seen=[],p=()=>s.players.find(q=>q.id===0);assert.equal(s.world.at,'wieczor');assert.equal(s.phase,'fight')
+ const drive=()=>{
+  const e=s.saga.eve,m=master(s),d=m?m.x-p().x:0,to=d>0?RIGHT:LEFT,c=t%60
+  if(e.k==='catch'||e.k==='run'||e.k==='spin')return Math.abs(d)>270?to:c<3?to:c<(e.k==='spin'?54:8)?THROW:0
+  if(e.k==='roof')return p().x<1380?RIGHT:p().x>1560?LEFT:s.saga.cue==='hold'?THROW:0
+  if(e.k==='mine')return s.saga.cue==='go'?0:THROW
+  return e.k==='bye'&&e.go?LEFT:0
+ }
+ let caught=0,long=0
+ for(;s.world.at==='wieczor'&&t<9000;t++){const e=s.saga.eve;if(seen.at(-1)!==e.k){seen.push(e.k);if(e.k==='run')caught=t}B.step(s,{0:{b:drive()}});assert.ok(B.pack(s).length<12000);assert.ok(master(s)?.hp!==0)}
+ assert.deepEqual(seen,['catch','run','spin','flew','roof','tea','dim','sky','mine','watch','bye']);assert.equal(s.world.at,'pozar');assert.equal(s.talk.key,'pozar');assert.ok(!s.players.some(q=>q.kind==='mistrz'))
+ long=t; assert.ok(caught<20*60,'first catch '+caught);assert.ok(t>50*60&&t<100*60,'length '+t)
+ // Whoever only stands there is never stuck, and whoever has seen it may walk away.
+ s=start();for(t=0;s.world.at==='wieczor'&&t<20000;t++)B.step(s,{0:{b:0}});assert.equal(s.world.at,'pozar')
+ s=start(2);for(t=0;s.world.at==='wieczor'&&t<900;t++)B.step(s,{0:{b:LEFT},1:{b:LEFT}});assert.equal(s.world.at,'pozar')
+ // Fists do nothing to the one who teaches.
+ s=start();for(t=0;t<400;t++){const m=master(s);B.step(s,{0:{b:Math.abs(m.x-p().x)>60?(m.x>p().x?RIGHT:LEFT):t%9<3?HIT:0}});assert.equal(master(s).hp,master(s).max);assert.ok(!s.fx.some(e=>e.t==='hit'&&e.a===m.id))}
+ // Saves from before the opening and finished prologues never see it.
+ for(const f of [{'seen.pozar':1},{prolog:1}]){const w={...G.fresh(),at:'pozar',x:0,f};s=B.create({roster:[{name:'a'}],mode:'saga',seed:1,world:w});for(t=0;t<200;t++)B.step(s,{});assert.equal(s.world.at,'pozar');assert.ok(!s.saga.eve)}
+ console.log(`Otwarcie OK: ${(long/60).toFixed(0)} s, pierwszy chwyt po ${(caught/60).toFixed(0)} s`)
+}
+// The last gesture: held, let go, never touched, held by either of two, and every ending it leads to.
+function edges(){
+ const B=require('../brawl.js'),G=require('../saga.js'),{THROW}=B.bits
+ const fall=(f,hands,n=1)=>{
+  const s=B.create({roster:Array.from({length:n},(_,i)=>({name:'a'+i})),mode:'saga',seed:3,world:{...G.fresh(),at:'szczyt',x:700,f:{prolog:1,'twierdza.3':1,...f}}})
+  let t=0,at=0;const run=stop=>{for(let i=0;i<4000&&!stop();i++,t++){const e=s.saga.edge,b=e?.k==='hang'?hands(at++,e):[0,0];B.step(s,Object.fromEntries(s.roster.map((r,k)=>[k,{b:b[k]?THROW:0}])));if(s.phase==='talk'&&s.talk)G.next(s)}}
+  run(()=>s.players.some(p=>p.boss)&&s.phase==='fight')
+  const boss=()=>s.players.find(p=>p.boss)
+  // Skips the fight, not its turning points.
+  for(const k of ['cesarz2','cesarz2']){boss().hp=boss().max*(boss().kind==='cesarz'?.6:.3);for(const p of s.players)if(!p.boss)p.inv=99;const n=boss().ai.phase;run(()=>boss()?.ai.phase>n&&s.phase==='fight');assert.equal(boss().kind,k)}
+  Object.assign(boss(),{hp:1,poise:0,broken:99,inv:0,burn:12});run(()=>s.saga.edge);assert.ok(s.saga.edge,'edge');assert.equal(s.menu,null)
+  const from=t;run(()=>s.saga.edge?.k==='hang'&&s.saga.edge.t===1);const pack=B.pack(s);assert.ok(B.unpack(JSON.parse(pack)).saga.edge)
+  run(()=>s.ending);return {end:s.ending,hang:at,t:t-from,s}
+ }
+ const hold=()=>[1,1],dar={kat:'dar',sokol:'dar',masz:'dar',kowal:'dar'},wild={...dar,kat:'gniew',masz:'gniew'}
+ for(const [f,h,end] of [[dar,hold,'dom'],[{...dar,kat:'gniew'},hold,'stol'],[{...wild,prawda:1,medal:3},hold,'lancuch'],[dar,i=>[i<60,0],'przepasc'],[wild,i=>[i<60,0],'cesarz'],[dar,()=>[0,0],'przepasc']])assert.equal(fall(f,h).end,end)
+ // A few seconds of effort, a mistake is forgiven, silence gets long to think, a friend may be the one who holds.
+ const full=fall(dar,hold);assert.ok(full.hang>300&&full.hang<600,'hold '+full.hang)
+ assert.equal(fall(dar,i=>[i%120>35,0]).end,'dom');assert.ok(fall(dar,()=>[0,0]).hang>480)
+ const two=fall(dar,()=>[0,1],2);assert.equal(two.end,'dom');assert.ok(fall(dar,()=>[1,1],2).hang<two.hang)
+ // Leaving in the middle does not lose the scene, and a finished world can climb again.
+ const again=f=>{const s=B.create({roster:[{name:'a'}],mode:'saga',seed:3,world:{...G.fresh(),at:'szczyt',x:700,f:{prolog:1,...f}}});for(let i=0;i<400&&!s.saga.edge&&!s.players.some(p=>p.boss);i++){B.step(s,{});if(s.phase==='talk'&&s.talk)G.next(s)}return s}
+ assert.ok(again({'szczyt.0':1}).saga.edge);assert.ok(again({'szczyt.0':1,koniec:'dom'}).players.some(p=>p.boss))
+ console.log('Krawędź OK')
+}
+// How you treat people comes back: some give up, some run, and a companion catches whoever falls.
+function people(){
+ const B=require('../brawl.js'),G=require('../saga.js')
+ const last=f=>{
+  const s=B.create({roster:[{name:'a'}],mode:'saga',seed:3,world:{...G.fresh(),at:'dachy',x:700,f:{prolog:1,'seen.dachy':1,...f}}});for(let i=0;i<120;i++)B.step(s,{})
+  s.talk=null;s.phase='fight';for(let i=0;i<4000&&s.saga.wave<1;i++){for(const p of s.players)if(p.team===1){p.dead=true;p.hp=0}s.players[0].inv=9;B.step(s,{})}
+  const q=s.players.filter(p=>p.team===1&&!p.dead);q.slice(1).forEach(p=>{p.dead=true;p.hp=0});for(let i=0;i<60;i++){s.players[0].inv=9;q[0].hp=Math.min(q[0].hp,q[0].max*.5);B.step(s,{})}
+  const left=q[0].team===2,k=s.saga.say?.k;for(let i=0;i<400&&!s.world.f['dachy.0'];i++){s.players[0].inv=9;B.step(s,{})}return [left,k?.slice(0,6),left&&s.world.f['dachy.0']]
+ }
+ assert.deepEqual(last({kat:'dar',sokol:'dar'}),[true,'daruj'+last({kat:'dar',sokol:'dar'})[1].at(-1),1]);assert.equal(last({kat:'gniew',masz:'gniew'})[1],'strach');assert.equal(last({kat:'dar'})[0],false)
+ for(const k in G.more.mates)assert.ok(G.story.lines['mam_'+k],k)
+ const s=B.create({roster:[{name:'a'}],mode:'saga',seed:3,world:{...G.fresh(),at:'dachy',x:1450,mate:'katA',f:{prolog:1,'seen.dachy':1,kat:'dar','dachy.0':1,'dachy.1':1}}});for(let i=0;i<120;i++)B.step(s,{})
+ s.players=s.players.filter(p=>p.team===0);Object.assign(s.players[0],{x:1630,y:900});for(let i=0;i<30&&!s.saga.say;i++)B.step(s,{});assert.equal(s.saga.say?.k,'mam_katA');assert.equal(s.players.find(p=>p.kind==='katA').tie,0)
+ console.log('Skutki OK')
 }
 function walk(){
  // The robots roll dice too. A fixed row of numbers makes every run the same.

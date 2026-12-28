@@ -589,7 +589,7 @@ const BrawlView=(()=>{
   if(talk&&v.who){const q=Saga.usable(s).find(o=>o.id===v.who);if(q&&abs(q.x-x)<300)x=(x+q.x)/2}
   const hw=W/z/2,side=sideways()*(talk?0:v.on?.5:.4)/z,l=v.on?v.l-30:0,r=v.on?v.r+30:Arenas.maps[s.map].w
   x=r-l<hw*2?(l+r)/2+side:max(l+hw,min(r-hw+side*2,x+side))
-  const y0=max(...at.map(p=>min(640,p.y))),low=v.on?max(y0,...s.players.filter(p=>p.team===1&&!p.dead&&abs(p.x-x)<hw&&p.y<=640&&p.y-y0<H/z*.55).map(p=>p.y)):y0
+  const y0=max(...at.map(p=>min(640,p.y)))+(s.saga.edge?90:0),low=v.on?max(y0,...s.players.filter(p=>p.team===1&&!p.dead&&abs(p.x-x)<hw&&p.y<=640&&p.y-y0<H/z*.55).map(p=>p.y)):y0
   // Fighting from a ledge: whoever stands below stays in the picture.
   const y=lift(low,max(min(y0-(talk?70:130),600-H/z*(v.on||talk?.27:.29)),low+34-H/z/2),z)
   const k=snap?1:.075
@@ -808,7 +808,7 @@ const BrawlView=(()=>{
    const c=p.chain,m=p.act&&Gear.titles[p.act.k]
    if(p.id>3||!two)continue
    const left=p.id===0,x=left?22*u:W-22*u,y=thumb&&!keep.tall&&!left?H*.21+20*u:H*.36,side=left?'left':'right'
-   if(m)names[p.id]={t:m,life:50}
+   if(m&&!s.saga?.edge)names[p.id]={t:m,life:50}
    if(names[p.id]?.life>0){names[p.id].life--;g.globalAlpha=min(1,names[p.id].life/14);label(names[p.id].t,x,y+56*u,17*u,Look.gold,side);g.globalAlpha=1}
    if(c.n>1&&c.ttl){
     g.globalAlpha=min(1,c.ttl/18)

@@ -1,7 +1,7 @@
 // Page elements of the open world: dialogue, choices, the prompt, journal and map.
 const SagaUi=(()=>{
  const $=id=>document.getElementById(id)
- let answer=()=>{},sig='',badge=''
+ let answer=()=>{},sig='',badge='',single=0
  function init(f){
   answer=f
   $('talkbox').onclick=()=>answer(-2)
@@ -15,7 +15,9 @@ const SagaUi=(()=>{
   const now=[on,s.phase==='intro',s.talk?.key,s.talk?.i,m?.k,m?.at,m?.poor,m?.items.map(q=>q[0]).join('|')].join()
   if(now!==sig){sig=now;paint(s,on,line,m,coarse)}
   prompt(s,screen,me,coarse)
-  document.querySelector('[data-b=THROW]').classList.toggle('hint',!screen&&s.phase==='fight'&&['silk','whirl','shield'].includes(s.saga.tip)&&(s.saga.tip!=='silk'||s.players.some(p=>p.team===1&&!p.dead&&Math.abs(p.x-s.players[0].x)<330))&&s.saga.time<s.saga.tipAt)
+  // At the edge there is only one thing left to do.
+  const alone=s.saga.edge?s.saga.edge.k==='hang'?1:2:0;if(alone!==single){single=alone;for(const b of document.querySelectorAll('#touch [data-b]'))b.style.visibility=alone>1||alone&&b.dataset.b!=='THROW'?'hidden':''}
+  document.querySelector('[data-b=THROW]').classList.toggle('hint',!screen&&!!s.saga.cue&&s.saga.cue!=='go'||!screen&&s.phase==='fight'&&['silk','whirl','shield'].includes(s.saga.tip)&&(s.saga.tip!=='silk'||s.players.some(p=>p.team===1&&!p.dead&&Math.abs(p.x-s.players[0].x)<330))&&s.saga.time<s.saga.tipAt)
  }
  function paint(s,on,line,m,coarse){
   $('scenebox').hidden=!on
@@ -36,7 +38,7 @@ const SagaUi=(()=>{
    $('asks').children[m.at]?.scrollIntoView({block:'nearest'})
   }
  }
- const words={npc:'Rozmawiaj',shrine:'Przeczytaj',chest:'Otwórz',cat:'Zawołaj',site:'Obejrzyj',lamp:'Odpocznij',stone:'Przeczytaj',bell:'Zadzwoń',beacon:'Zapal',board:'Czytaj'}
+ const words={npc:'Rozmawiaj',shrine:'Przeczytaj',chest:'Otwórz',cat:'Zawołaj',site:'Obejrzyj',lamp:'Odpocznij',string:'Obejrzyj',ice:'Popatrz',stone:'Przeczytaj',bell:'Zadzwoń',beacon:'Zapal',board:'Czytaj'}
  function prompt(s,screen,me,coarse){
   const p=Brawl.get(s,me),q=!screen&&s.phase==='fight'&&p&&!p.dead&&Saga.atHand(s,p)
   const t=q?(q.label||words[q.k]):''

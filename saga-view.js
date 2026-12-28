@@ -11,8 +11,9 @@ const SagaView=(()=>{
  // ---- The painted world does the scenery; this file adds what belongs to the story.
  function backdrop(ctx,w,h,c,s,ticks,tools){
   g=ctx;W=w;H=h;cam=c;t=ticks;kit=tools
-  const k=Arenas.maps[s.map].sky,night=Saga.dark(s.world)&&['hill','town','snow','grove','harbor'].includes(k)
+  const k=Arenas.maps[s.map].sky,night=k==='dusk'?!!s.saga.eve?.night:Saga.dark(s.world)&&['hill','town','snow','grove','harbor'].includes(k)
   World.backdrop(g,W,H,cam,k,night,t,kit.dpr,calm,kit.tall,Arenas.maps[s.map].w/2)
+  if(s.saga.eve?.night)release(s.saga.time-s.saga.eve.night,W,kit.tall?H*.57:H)
  }
  const landmarks={
   pit(){for(const x of [60,1330]){rect('#2a1518',x-13,430,26,170);rect('#c4302a',x-13,430,26,22);rect('#ffce8c',x+8,452,3,146)}for(const [y,c] of [[470,'#c4302a'],[512,'#e8d0a8'],[554,'#c4302a']]){kit.line('#1a0c10',9,60,y,700,y+7,1330,y);kit.line(c,5,60,y,700,y+6,1330,y);kit.line('#ffffff44',1.5,60,y-2,700,y+4,1330,y-2)}},
@@ -21,7 +22,7 @@ const SagaView=(()=>{
    rect('#1d1a2c',6350,430,460,170);rect('#5a2630',6350,470,460,12);rect('#1d1a2c',6660,310,70,130);rect('#c99a4a',6650,310,90,8)
    for(let i=0;i<9;i++)World.soft(g,6690-i*46-t*3%46,300-i*20,34+i*17,28+i*13,'#c9d4e6',.5-i*.045)
   },
-  peak(){World.torii(g,750,604,560,'#a5283a','#ffd9e6');for(const x of [330,1170]){World.stoneLamp(g,x,602,130,'#453868','#ffd9e6','#ffd9a0')}}
+  peak(l,r,s){World.torii(g,750,604,560,'#a5283a','#ffd9e6');for(const x of s.blocks[1]>0?[330,1170]:[330]){World.stoneLamp(g,x,602,130,'#453868','#ffd9e6','#ffd9a0')}}
  }
  function lantern(x,y,c){const d=calm?0:sin(t/50+x)*3;glow(x+d,y+14,46,c,.4);g.fillStyle=c;g.beginPath();g.ellipse(x+d,y+14,10,13,0,0,PI*2);g.fill()}
  function behind(s){
@@ -29,7 +30,9 @@ const SagaView=(()=>{
   const sky=Arenas.maps[s.map].sky,busy=[...Saga.usable(s).map(q=>[q.x,q.look==='gate'||q.k==='site'?230:110]),...Saga.chapter(s).exits.map(e=>[e.x?e.x-150:150,90])]
   World.behind(g,l,r,x=>Saga.floorAt(s,x),(x,half)=>busy.some(([a,m])=>abs(a-x)<m+half*.5))
   Life.behind(g,s,sky,l,r,t,calm)
-  landmarks[sky]?.(l,r)
+  landmarks[sky]?.(l,r,s)
+  if(s.saga.eve)yard(s,s.saga.eve)
+  if(s.saga.edge)slab(s.saga.edge)
   for(const q of Saga.usable(s))if(q.x>l-200&&q.x<r+200)thing(s,q,q.y??Saga.floorAt(s,q.x)??600)
   for(const e of Saga.chapter(s).exits)signpost(s,e)
  }
@@ -38,7 +41,7 @@ const SagaView=(()=>{
   const b=(c,m)=>poly(c,x-56-m,y-94-m,x+56+m,y-97-m,x+56+(d>0?24:0)+m,y-77,x+56+m,y-58+m,x-56-m,y-60+m,x-56-(d<0?24:0)-m,y-77)
   poly('#20141a',x-6,y+3,x-4,y-104,x+5,y-104,x+7,y+3);kit.line('#ffe0b055',2,x+3,y-2,x+2,y-100)
   b('#20141a',3);b('#6d4631',0);for(let i=0;i<4;i++)kit.line('#2a181866',1.5,x-52,y-88+i*8,x+52,y-90+i*8);kit.line('#ffd9a0aa',2,x-55,y-93,x+55,y-96)
-  kit.label(SagaData.places[e.to].name,x,y-71,12,cream,'center',null)
+  kit.label(SagaData.places[e.quiet||e.to].name,x,y-71,12,cream,'center',null)
  }
  const rung={}
  function thing(s,q,y){
@@ -51,6 +54,8 @@ const SagaView=(()=>{
   if(q.k==='bell'){const d=t-(rung[q.n]??-99),a=d<70?sin(d/3)*.4*(1-d/70):0;rect('#6d4a38',x-26,y-96,6,96);rect('#6d4a38',x+20,y-96,6,96);rect('#c4102f',x-36,y-102,72,9);g.save();g.translate(x,y-94);g.rotate(a);poly(ink,-15,42,-10,6,10,6,15,42);poly('#d9b36a',-12,39,-8,8,8,8,12,39);disc(0,43,5,'#8a5a44');g.restore();if(d<40){g.globalAlpha=1-d/40;g.strokeStyle='#ffe9a0';g.lineWidth=3;g.beginPath();g.arc(x,y-66,20+d*2,0,PI*2);g.stroke();g.globalAlpha=1}return}
   if(q.k==='stone'){glow(x,y-34,80,'#9fd8b0',.35);poly('#4d5a5e',x-30,y,x-24,y-62,x-4,y-76,x+20,y-66,x+30,y);for(let j=0;j<4;j++)rect('#a8c4b4',x-15,y-54+j*11,24-j*3,3);return}
   if(q.k==='beacon'){rect(ink,x-3,y-60,6,60);rect('#5a6470',x-15,y-78,30,22);disc(x,y-67,6+sin(t/10)*2,'#8a97a5');kit.label('?',x,y-90,18,'#ffd23f');return}
+  if(q.k==='string')return garland(x,y,w)
+  if(q.k==='ice')return
   if(q.k==='board'){rect('#5a3f35',x-44,y-96,8,96);rect('#5a3f35',x+36,y-96,8,96);rect(ink,x-52,y-122,104,68);rect('#a5774f',x-48,y-118,96,60);for(let j=0;j<3;j++){g.save();g.translate(x-32+j*32,y-90);g.rotate((j-1)*.08);rect('#fff0c4',-12,-18,24,36);rect('#c4102f',-3,-20,6,5);rect('#8a7a6a',-8,-6,16,2);rect('#8a7a6a',-8,0,16,2);g.restore()}kit.label('ZLECENIA',x,y-128,15,w.job?'#a9dcae':'#ffd23f');return}
   if(q.look==='gate'){World.soft(g,x,y-60,120,120,'#9fd8b0',.5);World.torii(g,x,y+3,140,'#b52c2e','#ffd9a0');kit.label('Bambusowy las',x,y-150,14,cream);return}
   if(q.k==='door'){rect('#170d14',x-40,y-112,80,113);rect('#5a3540',x-33,y-104,66,104);for(let i=1;i<4;i++)rect('#2a161e88',x-33+i*16,y-104,2,104);World.soft(g,x,y-66,70,60,'#ffc46a',.55);rect('#ffd691',x-22,y-90,44,40);for(const d of [-8,7])rect('#3a2028',x+d,y-90,3,40);rect('#3a2028',x-22,y-72,44,3);disc(x+22,y-38,4,'#e8b84a');rect('#8a2a2c',x-46,y-122,92,12);rect('#ffce8c66',x-46,y-122,92,2);kit.label(q.label.split(':').pop().trim(),x,y-130,14,cream);return}
@@ -64,6 +69,50 @@ const SagaView=(()=>{
   if(n>2){for(let i=0;i<3;i++){rect('#f3dcb5',x-150+i*108,y-150,84,138);for(let j=1;j<3;j++)rect('#8a5a44',x-150+i*108+j*28,y-150,3,138)}disc(x,y-90,22,'#ff5a3c')}
   poly('#33222e',x-240,y-166,x-170,y-226,x+170,y-226,x+240,y-166);rect('#c4102f',x-226,y-172,452,8)
   if(n>2){lantern(x-190,y-150,'#ffcf6a');lantern(x+190,y-150,'#ffcf6a')}
+ }
+
+ // ---- The evening: the house as it was, the small things on the roof, children and paper lights.
+ function candle(x,y,k,a=1){World.soft(g,x,y,34*k,34*k,'#ffb45a',.5*a);g.globalAlpha=a;poly('#ffcf8a',x-6*k,y-8*k,x+6*k,y-8*k,x+7.5*k,y+4*k,x+4*k,y+9*k,x-4*k,y+9*k,x-7.5*k,y+4*k);poly('#fff2c8',x-3*k,y+1*k,x+3*k,y+1*k,x+2.4*k,y+8*k,x-2.4*k,y+8*k);g.globalAlpha=1}
+ // Hundreds of lights leave the town below. Far ones are only sparks.
+ function release(age,w,h){
+  const u=h/720,n=min(140,floor(age*age/520))
+  for(let i=0;i<n;i++){
+   const born=22.8*Math.sqrt(i),life=age-born,deep=hash(i+3),k=.22+deep*deep*.95,v=(.2+k*.4)*u,y=h*(.7-.05*k)-life*v
+   if(y<-30)continue
+   const x=w*(.3+hash(i+50)*.78)-(cam.x-900)*.05*k*u+sin(life/110+i)*16*k*u-life*.05*u;candle(x,y,k*u*1.15,min(1,life/60)*(.55+.45*deep))
+  }
+ }
+ function yard(s,e){
+  dojo(1500,600,3);const night=!!e.night
+  if(night&&!e.shut)World.soft(g,1500,530,260,130,'#ffb45a',.5*World.flicker(1500))
+  if(e.shut){rect('#241826',1350,450,300,138);rect('#4a3040',1458,452,84,136);kit.line('#8a6a5a',5,1470,524,1530,524)}
+  const y=374;rect('#3a2430',1512,y-15,46,5);rect('#3a2430',1516,y-10,4,10);rect('#3a2430',1550,y-10,4,10);cup(1535,y-15,.5,e.cup)
+  for(const q of e.kids)kit.person(q.x,q.y-(q.run&&!calm?abs(sin(t/5+q.x*.01))*7:0),SagaStory.people[q.k][1],SagaStory.people[q.k][2],q.f,q.k==='miko'?.7:.62,'eve'+q.k)
+ }
+ // One of the lights is yours.
+ function gift(s,e){
+  if(e.glow!==undefined&&!e.from&&e.k==='mine'){const p=s.players.find(o=>o.id===e.by)||s.players[0];candle(p.x+p.f*18,p.y-66,1.1+min(1,e.glow/75)*.9,.75+min(.25,e.glow/300))}
+  if(e.from){const v=s.saga.time-e.flown;candle(e.from[0]+sin(v/60)*14-v*.12,e.from[1]-v*1.05-v*v*.0012,2)}
+ }
+ // The handle is the point: 1 to the right, -1 to the left.
+ function cup(x,y,k,d){
+  poly('#e9ddc6',x-17*k,y-24*k,x+17*k,y-24*k,x+13*k,y,x-13*k,y);rect('#7a2f2a',x-16*k,y-17*k,32*k,3*k)
+  g.strokeStyle='#e9ddc6';g.lineWidth=4*k;g.beginPath();g.arc(x+d*17*k,y-13*k,7*k,0,PI*2);g.stroke()
+  if(!calm)for(let i=0;i<3;i++){const v=(t*.35+i*17)%50;World.soft(g,x+sin(t/22+i*2)*4*k,y-(28+v)*k,7*k,9*k,'#fff4e0',.35*(1-v/50))}
+ }
+ // Four lights for four people you have beaten. The dark ones stay up as well.
+ function garland(x,y,w){
+  for(const d of [-1,1])kit.line('#3a2430',7,x+d*92,y+3,x+d*88,y-150)
+  g.strokeStyle='#e0c090';g.lineWidth=2;g.beginPath();g.moveTo(x-88,y-146);g.quadraticCurveTo(x,y-96,x+88,y-146);g.stroke()
+  ;['kat','sokol','masz','kowal'].forEach((k,i)=>{const u=(i+.7)/4.4,X=x-88+176*u,Y=y-146+4*u*(1-u)*25+13;if(w.f[k]==='dar'){candle(X,Y,1.35,.85+.15*sin(t/14+i))}else if(w.f[k])poly('#4b4550',X-8,Y-11,X+8,Y-11,X+10,Y+5,X+5,Y+12,X-5,Y+12,X-10,Y+5)})
+ }
+ // The part of the summit that breaks away.
+ function slab(e){
+  const d=e.k==='crack'?e.t-44:e.k==='hang'?32+e.t:999
+  if(d<0){const k=min(1,(e.t+8)/44);kit.line('#0c081c',5,1060,600,1066,600+22*k,1056,600+60*k,1068,600+110*k);return}
+  if(d>110)return
+  g.save();g.translate(1280,700+d*d*.13);g.rotate(d*.0032);poly('#2a2046',-220,-100,220,-100,196,40,90,130,-60,96,-190,150);poly('#6a5890',-220,-100,220,-100,220,-90,-220,-90);for(let i=0;i<7;i++)poly('#4a3a6c',-200+i*62,-60+hash(i)*90,-172+i*62,-70+hash(i)*90,-180+i*62,-40+hash(i)*90);g.restore()
+  for(let i=0;i<8;i++)poly('#4a3a6c',1050+i*50,590+d*d*(.1+hash(i)*.1),1064+i*50,584+d*d*(.1+hash(i)*.1),1060+i*50,604+d*d*(.1+hash(i)*.1))
  }
 
  // ---- Hazards and telegraphs in front of the scenery
@@ -93,11 +142,15 @@ const SagaView=(()=>{
  function front(s){
   const v=s.saga
   for(const h of v.haz)hazard(h)
+  if(v.eve)gift(s,v.eve)
+  if(s.world.at==='przelecz'&&cam.x>3200&&cam.x<5000)drowned()
   for(const f of v.food){glow(f.x,f.y-14,46,'#ffd691',.5);disc(f.x,f.y-10,15,ink);g.fillStyle='#fff3d8';g.beginPath();g.arc(f.x,f.y-10,13,PI,0);g.fill();rect('#ffb45e',f.x-13,f.y-10,26,7)}
   if(v.wall){const x=v.wall.x;glow(x,520,320,'#ff6a24',.6);g.fillStyle='#ff5a1f';g.beginPath();g.moveTo(x-1400,900);g.lineTo(x-1400,-300);for(let y=-300;y<900;y+=40)g.lineTo(x+sin(y/50+t/6)*14+(y+300)*.05,y);g.lineTo(x+60,900);g.fill();g.strokeStyle='#ffe07a';g.lineWidth=7;g.beginPath();for(let y=-300;y<900;y+=40)g.lineTo(x+sin(y/50+t/6)*14+(y+300)*.05,y);g.stroke()}
   if(v.on||v.hunt===1)for(const [x,d] of [[v.l,1],[v.r,-1]])for(let i=0;i<5;i++){g.globalAlpha=.3+.2*sin(t/9+i);rect('#ff3b4e',x-(d<0?6:0),-200+i*170,6,120)}
   g.globalAlpha=1
  }
+ // Lanterns from that evening, caught in the lake.
+ function drowned(){for(let i=0;i<17;i++){const x=3775+i*42+hash(i+4)*26,y=613+hash(i+20)*9,k=.75+hash(i+9)*.5;World.soft(g,x,y,60*k,26*k,'#ffb45a',.5+(calm?0:.16*sin(t/38+i*1.7)));g.globalAlpha=.85;poly('#ffd89a',x-9*k,y-4*k,x+9*k,y-4*k,x+11*k,y+3*k,x+6*k,y+7*k,x-6*k,y+7*k,x-11*k,y+3*k);g.globalAlpha=1}}
  // Light, weather and the blurred foreground between the camera and the world.
  // Nothing stands before the lens while anybody could be hit behind it.
  const danger=s=>s.saga.on||!!s.scene||s.roster.length>1||s.players.some(p=>p.id>=4&&!p.dead&&abs(p.x-cam.x)<1100)
@@ -155,7 +208,7 @@ const SagaView=(()=>{
   // The view belongs to the world: level, coins and the goal appear when they change and then step aside.
   const j=!quiet&&s.phase==='fight'&&!s.saga.on&&SagaMore.job(w),goal=SagaStory.goals(w)[0],now=[w.lvl,w.coins,goal,w.at,j?.name].join()
   if(now!==told){told=now;toldAt=t}
-  const a=quiet?0:max(0,min(1,(toldAt+520-t)/50))
+  const a=quiet||s.saga.eve?0:max(0,min(1,(toldAt+520-t)/50))
   if(a){g.globalAlpha=a;L(`Poziom ${w.lvl}    ${w.coins} monet`,14,12+56*u,13*u,'#dcb871','left');if(!bosses.length&&!s.saga.on&&s.phase==='fight')L(goal,14,12+76*u,14*u,cream,'left');if(j&&!bosses.length)L(j.name+': '+SagaData.places[j.at].name+(j.night?', nocą':''),14,12+95*u,13*u,'#a9dcae','left');g.globalAlpha=1}
   bosses.slice(0,2).forEach((p,i)=>{
    const d=SagaData.foes[p.kind],bw=min(W*.5,620*u)/(bosses.length>1?1.15:1),x=W/2-bw/2,y=(ui.touch?26*u+(s.roster.length>1?64*u:8):H-46*u)+(ui.touch?i:-i)*42*u,k=max(0,p.hp/p.max)
@@ -167,7 +220,7 @@ const SagaView=(()=>{
   const g0=s.saga
   if(g0.tip&&g0.time<g0.tipAt&&s.phase==='fight'){const y=H*(ui.touch?.27:.8),m=max(22*u,17);Look.band(g,W*.5-W*.31,y-m*1.15,W*.62,m*1.75);L(SagaStory.tips[g0.tip],W/2,y,m,'#ffe08a')}
   if(g0.on&&!bosses.length&&!g0.wall){const n=s.players.filter(p=>p.team===1&&!p.dead).length;if(n)L('Przeciwnicy: '+n,W/2,kit.touch?max(70*u,66):64*u,16*u,cream)}
-  if(!g0.on&&s.phase==='fight'&&!calm&&g0.time%90<60)compass(s,me,L,u)
+  if(!g0.on&&(!g0.eve||g0.eve.go)&&s.phase==='fight'&&!calm&&g0.time%90<60)compass(s,me,L,u)
   if(card&&!['talk','menu'].includes(s.phase)){
    const k=card.life/card.max,a=min(1,k*6,(1-k)*8);card.life--
    g.globalAlpha=a
@@ -176,9 +229,53 @@ const SagaView=(()=>{
    g.globalAlpha=1
    if(card.life<=0)card=null
   }
-  if(s.phase==='intro'){g.globalAlpha=min(1,s.wait/46);rect(ink,0,0,W,H);const z=min(72*u,W*.085);L('Czerwona szarfa',W/2,H*.46,z,cream,'center',null);Look.rule(g,W*.2,H*.46+16*u,W*.6);L(s.world.f.prolog?SagaData.places[w.at].name:'Noc, która zmieniła wszystko',W/2,H*.46+44*u,21*u,cream);g.globalAlpha=1}
+  if(s.phase==='intro'){g.globalAlpha=min(1,s.wait/46);rect(ink,0,0,W,H);const z=min(72*u,W*.085);L('Czerwona szarfa',W/2,H*.46,z,cream,'center',null);Look.rule(g,W*.2,H*.46+16*u,W*.6);L(s.world.f.prolog?SagaData.places[w.at].name:g0.eve?'Wieczór przed świętem':'Noc, która zmieniła wszystko',W/2,H*.46+44*u,21*u,cream);g.globalAlpha=1}
   if(s.phase==='lost'){rect('#12060ecc',0,0,W,H);Look.rule(g,W*.25,H*.47+14*u,W*.5,2,Look.red);L('Wstań',W/2,H*.47-4*u,80*u,cream,'center',null);L('To jeszcze nie koniec.',W/2,H*.47+44*u,20*u,cream);const z=Saga.zone(s);if(g0.on)L(SagaStory.tips[z.boss?'boss':z.tip]||SagaStory.tips.base,W/2,H*.47+92*u,17*u,'#ffd23f')}
   if(['talk','menu'].includes(s.phase)){rect(ink,0,0,W,H*.055);rect(ink,0,H*.945,W,H*.055)}
+  if(g0.eve)props(g0,u)
+  if(g0.eve?.veil){g.globalAlpha=g0.eve.veil;rect('#05060d',0,0,W,H);g.globalAlpha=1}
+  if(g0.say)bubble(s,g0.say,u)
+  if(g0.cue)press(s,me,g0.cue,L,u)
+ }
+ // ---- What is said over the play sits above whoever says it.
+ const spot=(x,y)=>{const c=BrawlView.cam();return [W/2+(x-c.x)*c.z,H/2+(y-c.y)*c.z]}
+ function mouth(s,who,by){
+  const e=s.saga.eve?.kids.find(k=>k.k===who),p=e?{x:e.x,y:e.y,h:46}:s.players.find(q=>by>=0?q.id===by:who==='mistrz'?q.kind==='mistrz':who==='ja'&&s.roster[q.id])
+  return p&&spot(p.x,p.y-p.h-16)
+ }
+ function wrap(text,w){const out=[''];for(const q of text.split(' ')){const n=(out.at(-1)+' '+q).trim();if(g.measureText(n).width>w&&out.at(-1))out.push(q);else out[out.length-1]=n}return out}
+ function bubble(s,q,u){
+  const [who,text]=SagaStory.lines[q.k][q.i]||[];if(!text)return
+  const names=s.roster.map(r=>r.name),at=who==='opis'?null:mouth(s,who,q.by),size=max(16,19*u)
+  g.font=Look.font(size);const rows=wrap(Lang.t(SagaStory.tell(text,names)),min(W*.5,330*u)),w=max(...rows.map(r=>g.measureText(r).width))+30*u,h=rows.length*size*1.22+16*u
+  // Over the edge the words stand beside him, or under him on an upright phone: never on the scarf.
+  const under=at&&s.saga.edge&&W<H;if(under)at[1]+=100*BrawlView.cam().z+h;else if(at&&s.saga.edge){at[0]+=w*.5+26*u;at[1]+=(kit.touch?4:30)*u}
+  const room=kit.touch&&W>H&&!s.saga.edge?W*.62:W-10,x=at?max(w/2+10,min(room-w/2,at[0])):W/2,y=at?max(h+52*u,min(H*.72,at[1]-12*u)):H*.3,k=calm?1:min(1,q.t/7)
+  g.save();g.globalAlpha=k;g.translate(x,y);g.scale(.9+.1*k,.9+.1*k)
+  if(!at){World.soft(g,0,-h/2,w*.7,h,'#0a0612',.7)}
+  else{g.fillStyle='#0a061288';g.beginPath();g.roundRect(-w/2+2,-h+4,w,h,10*u);g.fill();g.fillStyle='#fbf0d8';g.beginPath();g.roundRect(-w/2,-h,w,h,10*u);g.fill();const d=max(-w/2+18*u,min(w/2-18*u,at[0]-x));if(under)poly('#fbf0d8',d-8*u,1-h,d+8*u,1-h,d,-h-10*u);else poly('#fbf0d8',d-8*u,-1,d+8*u,-1,d,10*u)}
+  g.font=Look.font(size);g.textAlign='center';g.fillStyle=at?'#2a1a22':'#fff0c4';rows.forEach((r,i)=>g.fillText(r,0,-h+size*1.05+7*u+i*size*1.22));g.restore();g.globalAlpha=1
+ }
+ // One short word at the hero says which gesture is wanted. The button on a phone breathes along.
+ const gestures={tap:'SZARFA',hold:'SZARFA: trzymaj',spin:'SZARFA: przytrzymaj i puść',go:'Puść'}
+ function press(s,me,k,L,u){
+  const p=s.players.find(q=>q.id===max(0,me)&&!q.dead)||s.players[0],[x,y]=spot(p.x-(s.saga.edge?64:0),p.y+36),b=calm?0:sin(t/9)*2*u
+  L(gestures[k],max(110*u,min(W-110*u,x)),y+b,max(15,17*u),'#ffe08a')
+  if(!kit.touch){const X=max(110*u,min(W-110*u,x)),Y=y+b+18*u;g.fillStyle='#fbf0d8';g.beginPath();g.roundRect(X-12*u,Y-12*u,24*u,24*u,5*u);g.fill();L('E',X,Y+6*u,16*u,'#2a1a22','center',null)}
+ }
+ // Two things worth seeing up close: which way the cup stands, and how he writes.
+ let shown=0
+ function props(q,u){
+  const e=q.eve,k=e.paper?'list':['evCup','evCup2'].includes(q.say?.k)?'cup':'';shown=k?min(1,shown+.08):0;if(!k)return
+  const x=W-92*u-(kit.touch?20*u:0),y=112*u;g.save();g.translate(x,y);g.globalAlpha=shown
+  if(k==='cup'){World.soft(g,0,0,120*u,120*u,'#0a0612',.55);g.fillStyle='#6a4a4a';g.beginPath();g.arc(0,0,62*u,0,PI*2);g.fill();g.save();g.clip();rect('#4a2f38',-70*u,24*u,140*u,60*u);World.soft(g,0,0,70*u,60*u,'#ffc588',.6);cup(0,26*u,1.75*u,e.cup);g.restore();g.strokeStyle='#dcb871';g.lineWidth=3*u;g.beginPath();g.arc(0,0,62*u,0,PI*2);g.stroke()}
+  else{g.rotate(-.05);g.fillStyle='#0a061266';g.fillRect(-66*u,-62*u,138*u,136*u);g.fillStyle='#f6e8c8';g.fillRect(-70*u,-68*u,138*u,136*u);script(Lang.t('Na jutro'),-56*u,-40*u,17*u,'#8a5a44');['ryż','rzodkiew','rozwaga'].forEach((v,i)=>script(Lang.t(v),-52*u,(-8+i*28)*u,24*u,'#2a1a22'))}
+  g.restore();g.globalAlpha=1
+ }
+ // His hand: every r drags a tail behind it.
+ function script(text,x,y,size,col){
+  g.font='italic 400 '+size+'px "Segoe Script","Bradley Hand","Snell Roundhand",Georgia,serif';g.textAlign='left';g.fillStyle=col;g.fillText(text,x,y);g.strokeStyle=col;g.lineWidth=size*.07;g.lineCap='round'
+  ;[...text].forEach((c,i)=>{if(c!=='r')return;const a=x+g.measureText(text.slice(0,i)).width+size*.12;g.beginPath();g.moveTo(a,y);g.quadraticCurveTo(a-size*.05,y+size*.42,a-size*.42,y+size*.3);g.stroke()})
  }
  // The name of a place settles over the view like the title of a chapter.
  function landing(L,u,k){
