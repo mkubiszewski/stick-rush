@@ -28,6 +28,16 @@ Kat stawia domy, za które nikt nie płaci. Sokolica zarabia na lekarza siostry.
 
 Trzymać: `reka` (Dom lub Stół zależnie od gniewu) albo `lancuch` przy medalu i pełnej prawdzie. Puścić: `maska`, dalej W porę przy łasce i Cesarz przy gniewie. Puszczenie nie jest karą: bywa drugą połową lekcji. Sam gest nie rozstrzyga, co znaczy, robi to droga gracza.
 
+## Ostatnie obrazy
+
+| Klucz | Gest gracza | Ostatni obraz |
+|---|---|---|
+| `dom` | zamyka drzwi, raz | noc, cienie wszystkich na papierze |
+| `stol` | siada przy stole | noc, świece, ciemne miejsca tych, którym zabrakło łaski |
+| `przepasc` | puszcza lampion | jeden lampion więcej, znaleziona filiżanka |
+| `cesarz` | zamyka drzwi, dwa kliknięcia | ten sam dom co pierwszego wieczoru, papier robi się czerwony |
+| `lancuch` | wiąże czternastą szarfę | drzwi otwarte, bez zasuwy |
+
 ## Zasady kwestii
 
 Do około 90 znaków. Konkret zamiast pojęcia. Bez form rodzajowych dla gracza, `[jedna|dwie osoby]` w nawiasach. Po ważnej chwili cisza, nie komentarz.

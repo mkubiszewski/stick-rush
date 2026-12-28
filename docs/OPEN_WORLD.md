@@ -25,8 +25,12 @@ Bez spoilerów. Treść scen jest tylko w `saga-story.js`.
 
 **Nowe miejsce:** wpis w `chapters`, przejście w obie strony, punkt w `spots` w `saga-ui.js`, tło w `far` i `near`. `tests/saga.cjs` sprawdza, czy drogi i sceny istnieją.
 
-**Otwarcie (`wieczor`):** grane, bez walki. Kroki są w `steps` w `saga.js`, stan w `s.saga.eve`, kwestia nad postacią w `s.saga.say`, podpowiedź gestu w `s.saga.cue` (`tap`, `hold`, `spin`, `go`). Każdy krok kończy się sam po czasie, a wyjście w lewo pomija całość. Nie widzą go stare zapisy i nowa gra+.
+**Otwarcie (`wieczor`):** grane, bez walki. Kroki są w `steps` w `saga.js`, stan w `s.saga.eve`, kwestia nad postacią w `s.saga.say`, podpowiedź gestu w `s.saga.cue` (`tap`, `hold`, `spin`, `go`). Każdy krok kończy się sam po czasie, a wyjście w lewo pomija całość. Nie widzą go stare zapisy i nowa gra+. Etap zapisuje się w `s.world.eve`, więc wyjście w połowie wraca do tego samego miejsca.
 
 **Krawędź (`szczyt`):** po ostatniej walce polecenie `edge` uruchamia `falls` w `saga.js`. Decyduje przytrzymanie bitu THROW, liczy się każdy żywy gracz, boty tylko bez ludzi. Stan w `s.saga.edge`. Robot testowy ustawia `s.robot`: 0 trzyma, 1 puszcza. Przerwana scena wraca po wczytaniu.
+
+**Ostatnie obrazy (`epilog`):** polecenie `show` zapisuje klucz w `w.f.epi` i przenosi do miejsca `epilog`. Ustawienia są w `acts`, przebieg w `plays` w `saga.js`, stan w `s.saga.last`, rysunek w `stage` w `saga-view.js`. Każdy obraz ma jeden mały gest i kończy się także bez niego.
+
+**Prawo krainy:** `law` w danych miejsca, słupy w `rigs`. Rzucone ciało albo koniec szarfy uruchamia słup (`laws`, `sets`), potem 460 klatek przerwy w `s.saga.law`. Szkoda ma najpierw znak na ziemi i trafia też wrogów. Na dachach zamiast słupów wieje `wind`, tylko na tych, którzy są w powietrzu. Słup musi stać w strefie walki, pilnuje tego `tests/saga.cjs`.
 
 **Skutki:** łaska i gniew wobec bossów decydują, czy ostatni zwykły wróg się podda (`daruj`), czy ucieknie (`strach`). Towarzysz łapie szarfą spadającego (`mam_<id>`).

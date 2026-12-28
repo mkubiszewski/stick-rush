@@ -921,7 +921,7 @@ const Saga=(()=>{
     if(!e.tug&&quiet&&++e.idle<420)return cue(s,'tap')
     if(!e.tug&&!quiet)return
     if(e.n===1)e.cup=1;else e.paper=1
-    cue(s,'');e.tugged=e.tug?s.saga.time:0;s.saga.say=null;e.rest=34;e.n++;kit.emit(s,'pick',e.n>3?m.x:1535,yard.roof-30,{a:p.id});return
+    cue(s,'');e.tugged=e.tug?s.saga.time:0;s.saga.say=null;e.rest=34;e.n++;kit.emit(s,'grip',e.n>3?m.x:1535,yard.roof-30,{a:p.id});return
    }
    e.tug=0;e.idle=0
    if(!quiet||e.rest-->0)return
@@ -1075,7 +1075,7 @@ const Saga=(()=>{
   e.grip=alive(s).filter(p=>s.pads[p.id].b&THROW).map(p=>p.id)
  }
  const idle=s=>s.roster.every(r=>r.bot)?60:900
- function lift(s,p){Object.assign(s.saga.mask,{k:s.world.f.maskG?'wear':'throw',t:0,by:p.id});p.f=1;kit.emit(s,'pick',p.x,p.y-60,{a:p.id});say(s,'maskaC')}
+ function lift(s,p){Object.assign(s.saga.mask,{k:s.world.f.maskG?'wear':'throw',t:0,by:p.id});p.f=1;kit.emit(s,'grip',p.x,p.y-60,{a:p.id});say(s,'maskaC')}
  function farewell(s){
   const m=s.saga.mask,p=s.players.find(o=>o.id===m.by)||alive(s)[0];m.t++
   if(m.k==='wait'){if(m.t>idle(s))lift(s,p);return}
