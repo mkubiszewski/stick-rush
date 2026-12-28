@@ -687,11 +687,19 @@ const BrawlView=(()=>{
   const dx=aside()*.42/z,dy=thumb&&keep.tall?keep.h*.45/z:0
   cam.x+=((a.x+b.x)/2+dx-cam.x)*.14;cam.y+=((a.y+b.y)/2-62+dy-cam.y)*.14;cam.z+=(z-cam.z)*.1
  }
+ // A device that cannot keep up gets a softer picture instead of a slower fight. It never goes back within a visit, so nothing flickers.
+ let sharp=1,slowest=0,before=0
+ function pace(){
+  const now=performance.now(),d=now-before;before=now
+  if(d>200)return
+  slowest=d>23?slowest+1:max(0,slowest-1)
+  if(slowest>90&&sharp>.55){sharp*=.78;slowest=0}
+ }
  function resize(){
-  const d=min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight
+  const d=max(1,min(devicePixelRatio||1,2)*sharp),w=innerWidth,h=innerHeight
   if(w===W&&h===H&&d===dpr)return
+  if(w!==W||h!==H)cam.z=0
   W=w;H=h;dpr=d;c.width=w*d;c.height=h*d
-  cam.z=0
  }
  function update(s){
   resize();ticks++;looks=s.saga?[]:s.roster.map(r=>Gear.fighters[r.fighter||0].hat);wears=s.roster.map(r=>r.wear||[0,0,0])
@@ -744,7 +752,7 @@ const BrawlView=(()=>{
   for(const h of map.hooks||[])lantern(s,h)
  }
  function draw(s,me,quiet){
-  resize()
+  pace();resize()
   if(!cam.z)follow(s,true)
   const map=Arenas.maps[s.map]
   g.setTransform(dpr,0,0,dpr,0,0)
