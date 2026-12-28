@@ -658,7 +658,7 @@ const BrawlView=(()=>{
   const v=s.saga.hunt===1?{...s.saga,on:true}:s.saga,all=s.players.filter(p=>s.roster[p.id]&&!p.dead),at=all.length?all:s.players.slice(0,1)
   if(!at.length)return
   const xs=at.map(p=>p.x),spread=max(...xs)-min(...xs),talk=['talk','menu'].includes(s.phase)
-  const boss=s.players.some(p=>p.boss&&!p.dead),z0=(talk?1.5:boss?1.26:v.on?1.6:thumb?1.16:1.04)*H/720,open=W-sideways(),near=v.on&&!v.wall?s.players.filter(p=>p.team===1&&!p.dead).map(p=>p.x).sort((a,b)=>abs(a-mid(xs))-abs(b-mid(xs)))[0]:undefined
+  const boss=s.players.some(p=>p.boss&&!p.dead),z0=(talk?1.5:boss?1.26:v.on?1.6:thumb?1.16:1.04)*(H<480?1.42:1)*H/720,open=W-sideways(),near=v.on&&!v.wall?s.players.filter(p=>p.team===1&&!p.dead).map(p=>p.x).sort((a,b)=>abs(a-mid(xs))-abs(b-mid(xs)))[0]:undefined
   const reach=near===undefined?0:max(near,...xs)-min(near,...xs),z=max(W/1500,min(z0,(W-sideways()*.55)/(spread+520),open/(min(reach,560)+230)))
   let x=(max(...xs)+min(...xs))/2
   if(near!==undefined&&reach<700)x=mid([near,...xs])

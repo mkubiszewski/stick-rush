@@ -241,7 +241,7 @@ const SagaView=(()=>{
  const spot=(x,y)=>{const c=BrawlView.cam();return [W/2+(x-c.x)*c.z,H/2+(y-c.y)*c.z]}
  function mouth(s,who,by){
   const e=s.saga.eve?.kids.find(k=>k.k===who),p=e?{x:e.x,y:e.y,h:46}:s.players.find(q=>by>=0?q.id===by:who==='mistrz'?q.kind==='mistrz':who==='ja'&&s.roster[q.id])
-  return p&&spot(p.x,p.y-p.h-16)
+  return p&&spot(p.x,p.y-p.h-34)
  }
  function wrap(text,w){const out=[''];for(const q of text.split(' ')){const n=(out.at(-1)+' '+q).trim();if(g.measureText(n).width>w&&out.at(-1))out.push(q);else out[out.length-1]=n}return out}
  function bubble(s,q,u){
