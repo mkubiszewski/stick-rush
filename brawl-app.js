@@ -479,13 +479,23 @@ function hints(){
   e.append(t);return e
  }))
 }
-const sizes=[['normalne',1],['duże',1.15],['małe',.85]]
+const sizes=[['normalne',1],['duże',1.18],['małe',.86]]
+// full: a button for everything · simple: three buttons, the stick jumps and a swipe up on Attack strikes hard · left: mirrored
+const plans=[['pełny',''],['prosty','simple'],['dla leworęcznych','lefty']]
+function layButtons(step=0){
+ const i=(store.get('plan',0)+step)%plans.length;store.set('plan',i)
+ for(const [,c] of plans)if(c)$('touch').classList.toggle(c,plans[i][1]===c)
+ $('plan').textContent='Układ: '+plans[i][0];$('plan').hidden=!coarse;Pads.setSimple(plans[i][1]==='simple')
+}
+const wideSide=k=>innerWidth<=560?0:246*k
 function resizeButtons(step=0){
  const i=(store.get('size',0)+step)%sizes.length
- const k=sizes[i][1]*Math.min(1,innerHeight/360,innerWidth/390),tall=innerWidth<=560
- store.set('size',i);$('touch').style.setProperty('--k',k);BrawlView.setButtons({w:(tall?212:312)*k+12,h:(tall?318:216)*k+10,tall});$('size').textContent='Przyciski: '+sizes[i][0];$('size').hidden=!coarse
+ const k=sizes[i][1]*Math.min(1,innerHeight/360,innerWidth/(innerWidth<=560?390:740)),tall=innerWidth<=560,plan=plans[store.get('plan',0)][1]
+ store.set('size',i);$('touch').style.setProperty('--k',k);document.body.style.setProperty('--taken',(tall||plan==='lefty'?0:wideSide(k))+'px');layButtons();const inset=parseFloat(getComputedStyle($('acts')).getPropertyValue('width'))||0,wide=plan==='simple'?184:tall?212:246
+ BrawlView.setButtons({w:Math.max(wide*k+12,inset),h:(tall?300:206)*k+10,tall,left:plan==='lefty'});$('size').textContent='Przyciski: '+sizes[i][0];$('size').hidden=!coarse
 }
 $('size').onclick=()=>resizeButtons(1)
+$('plan').onclick=()=>{layButtons(1);resizeButtons()}
 addEventListener('resize',()=>resizeButtons())
 resizeButtons()
 // Story answers from a click: -2 turns the page, -3 skips the scene, anything else picks a line of the menu.
@@ -534,7 +544,7 @@ function backToLobby(){
 addEventListener('keydown',e=>{
  if((e.code==='Escape'||e.code==='KeyP')&&s&&['','pause'].includes(screen)&&!e.repeat)askPause(!paused)
 })
-let startHeld=false
+let startHeld=false,frameNo=0
 function padPause(){
  const down=Pads.pads().some(p=>p.buttons[9]?.pressed)
  if(down&&!startHeld&&s&&['','pause'].includes(screen))askPause(!paused)
@@ -548,6 +558,7 @@ function sync(){
  if(coarse&&!s.saga&&!screen)$('touch').hidden=Replay.on()||s.phase==='intro'&&s.round===1
  const full=Math.min(100,Brawl.get(s,me<0?0:me)?.rage||0)|0
  $('furyBtn').classList.toggle('low',full<100);$('furyBtn').style.setProperty('--full',full+'%')
+ if(coarse&&!screen&&frameNo++%6===0){const box=$('acts').getBoundingClientRect();if(box.width)$('touch').classList.toggle('ghost',BrawlView.covered(s,box))}
  const page=Replay.on()?'':paused?'pause':s.phase==='cards'&&s.picks.length?'cards':s.phase==='end'&&s.wait<=0?'end':''
  const sig=[page,s.round,pauseText,...s.picks.map(q=>[q.at,q.done,q.age>44]),...s.ready,s.ask,Replay.on()].join()
  if(screen==='settings'||sig===signature)return
@@ -803,16 +814,26 @@ function openSchool(){
  climb=-1;role='host';mode='lab';room='';me=0;seats=[{name:clean(store.get('name','')||'Ty'),dev:'me',fighter:0},{name:'Manekin',dev:'bot3',fighter:0}]
  Solo.start();begin()
 }
+const letters={HIT:'J',HEAVY:'K',GUARD:'L',JUMP:'spacja',THROW:'E',FURY:'U'},padKeys={HIT:'X',HEAVY:'Y',GUARD:'B',JUMP:'A',THROW:'RB',FURY:'LB'}
+// The button as the player knows it: the drawing under the thumb, a letter or a pad button.
+function cap(k){
+ const e=document.createElement('kbd')
+ if(coarse)e.append(document.querySelector(`[data-b=${k}] svg`).cloneNode(true));else e.textContent=(Pads.pads().length?padKeys:letters)[k]
+ return e
+}
 function teach(){
- const box=$('lesson'),q=Solo.lesson(),on=!screen&&!!q&&s.phase==='fight'&&!s.scene,sig=on&&Solo.at()+'.'+Solo.passed()
+ const box=$('lesson'),q=Solo.lesson(),on=!screen&&!!q&&s.phase==='fight'&&!s.scene,sig=on&&[Solo.at(),Solo.passed(),Solo.stuck()].join()
  box.hidden=!on
+ const next=on?Solo.next(s):''
+ if(q||teach.next)for(const b of document.querySelectorAll('#acts [data-b]')){if(q)b.hidden=!Solo.met().has(b.dataset.b);b.classList.toggle('hint',b.dataset.b===next)}
+ if(!q&&teach.met)for(const b of document.querySelectorAll('#acts [data-b]')){b.hidden=false;b.classList.remove('hint')}
+ teach.next=next;teach.met=!!q
  if(!on||teach.sig===sig)return
  teach.sig=sig;box.classList.toggle('ok',Solo.passed())
- const keys={ATAK:'J',MOCNY:'K',UNIK:'L',SKOK:'spacja',SZARFA:'E',FURIA:'U'}
- box.querySelector('small').textContent=`Lekcja ${Solo.at()+1} z ${Solo.lessons.length}`
- box.querySelector('b').textContent=Solo.passed()?'✓ Dobrze!':q.t
- box.querySelector('kbd').textContent=coarse?q.how:q.how.replace(/[A-Z]{4,}/g,w=>keys[w]?`${w} (${keys[w]})`:w)
- box.querySelector('p').textContent=q.tip
+ box.querySelector('small').replaceChildren(...Solo.lessons.map((_,i)=>{const e=document.createElement('i');e.className=i<Solo.at()+Solo.passed()?'did':i===Solo.at()?'now':'';return e}))
+ box.querySelector('b').textContent=Solo.passed()?'Dobrze!':q.t
+ const keys=box.querySelector('kbd');keys.replaceChildren(...Solo.passed()?[]:[...q.up?[coarse||Pads.pads().length?'↑':'W']:[],...q.keys.map(cap)]);if(q.hold&&!Solo.passed())keys.append(' przytrzymaj')
+ box.querySelector('p').textContent=Solo.stuck()&&!Solo.passed()?q.tip:''
 }
 function boast(name){const news=Road.deed(roads[0],name);if(news.length){keepRoad(0);note('Odblokowane: '+news.join(', '),5000)}}
 function finishSchool(){store.set('school',1);BrawlSound.event({t:'grow'});goHome();note('Szkoła ukończona. Czas na Turniej.',4200)}

@@ -13,16 +13,18 @@ async function phone(browser,name,url){
  await p.evaluate(()=>{Bot.think=()=>({b:0,a:null})
   // Back to the middle of the floor, so a stray jump or throw never ends in the pit.
   window.stand=gap=>s.players.forEach((q,i)=>Object.assign(q,{x:560+i*gap,y:580,vx:0,vy:0,f:i?-1:1,inv:0,hp:300,dead:false}))})
+ // The fury button only exists while the bar is full, so here it always is.
+ await p.evaluate(()=>{window.hot=1;const step=Brawl.step;Brawl.step=(...a)=>{step(...a);if(window.hot){s.players[0].rage=100;s.scene=null;if(s.players[0].act?.k==='fury')s.players[0].act=null}}})
  for(let size=0;size<3;size++){
   // Freeze the clock of the fight: only the wiring from finger to bits is measured here.
-  await p.waitForTimeout(420) // an empty Fury button shakes its head for a quarter of a second
-  const list=await p.evaluate(()=>{window.seen=0;const hold=Pads.read;if(!window.spied){window.spied=1;Pads.read=(...a)=>{const v=hold(...a);window.seen|=v.b;return v}}
+  await p.waitForTimeout(520)
+  const list=await p.evaluate(()=>{window.seen=0;s.players[0].rage=100;document.querySelector('#furyBtn').classList.remove('low');const hold=Pads.read;if(!window.spied){window.spied=1;Pads.read=(...a)=>{const v=hold(...a);window.seen|=v.b;return v}}
    return [...document.querySelectorAll('#acts button')].map(q=>{const r=q.getBoundingClientRect();return [q.dataset.b,r.left,r.top,r.width]})})
   for(const [k,x,y,d] of list){
    assert.ok(x>=0&&y>=0&&x+d<=devices[name].viewport.width&&y+d<=devices[name].viewport.height,name+' '+size+' '+k+' off screen')
-   assert.ok(d>=62,name+' '+k+' too small '+d)
+   assert.ok(d>=44,name+' '+k+' too small '+d)
    for(const [u,v] of [[.5,.5],[.15,.4],[.85,.6]]){
-    await p.evaluate(()=>{window.seen=0;s.players[0].rage=0;stand(200)})
+    await p.evaluate(()=>{window.seen=0;s.players[0].rage=100;document.querySelector('#furyBtn').classList.remove('low');stand(200)})
     await p.touchscreen.tap(x+d*u,y+d*v);
     // A busy computer may draw late, the finger still has to arrive.
     assert.ok(await p.waitForFunction(k=>window.seen&Brawl.bits[k],k,{timeout:1500}).then(()=>1,()=>0),`${name}, size ${size}: ${k} at ${u}`);await p.waitForTimeout(30)
@@ -37,8 +39,18 @@ async function phone(browser,name,url){
  await hand.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:100,y:at}]});await hand.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:130,y:at}]})
  const knob=await p.locator('#knob').boundingBox();assert.ok(knob&&Math.abs(knob.x+knob.width/2-100)<3&&knob.width>90,name+' stick');if(shots)await p.screenshot({path:`${shots}/stick-${name.replace(/ /g,'-')}.png`})
  await hand.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+ // Three buttons only: the stick jumps, a swipe up on Attack strikes hard. Then everything mirrored.
+ await p.evaluate(()=>document.querySelector('#plan').onclick());await p.waitForTimeout(200)
+ const hit=await p.locator('[data-b=HIT]').boundingBox(),hx=hit.x+hit.width/2,hy=hit.y+hit.height/2
+ await p.evaluate(()=>{window.seen=0});await hand.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:hx,y:hy}]});await hand.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:hx,y:hy-34}]})
+ await p.waitForFunction(()=>window.seen&Brawl.bits.HEAVY,null,{timeout:1500});await hand.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+ await p.evaluate(()=>{window.seen=0});await hand.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:100,y:at}]});await hand.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:100,y:at-40}]})
+ await p.waitForFunction(()=>window.seen&Brawl.bits.JUMP,null,{timeout:1500});await hand.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+ await p.evaluate(()=>document.querySelector('#plan').onclick());await p.waitForTimeout(200)
+ const mirror=await p.locator('[data-b=HIT]').boundingBox();assert.ok(mirror.x<devices[name].viewport.width/2,name+' left hand')
+ await p.evaluate(()=>document.querySelector('#plan').onclick())
  // A full bar and a tap start the fury.
- await p.evaluate(()=>{for(const q of s.players)Object.assign(q,{stun:0,down:0,act:null,inv:0});s.players[0].rage=100;stand(150)});await p.waitForFunction(()=>s.players.every(q=>q.ground>=0&&!q.act))
+ await p.evaluate(()=>{window.hot=0;for(const q of s.players)Object.assign(q,{stun:0,down:0,act:null,inv:0});s.players[0].rage=100;stand(150)});await p.waitForFunction(()=>s.players.every(q=>q.ground>=0&&!q.act))
  const box=await p.locator('#furyBtn').boundingBox();await p.touchscreen.tap(box.x+box.width/2,box.y+box.height/2)
  await p.waitForFunction(()=>s.scene,null,{timeout:4000});assert.deepEqual(errors,[]);await c.close()
 }

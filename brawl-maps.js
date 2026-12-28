@@ -51,10 +51,10 @@ const Arenas=(()=>{
  ]
  // Walled arenas: nothing to fall into, and a cracked wall leads to the next one.
  const calm=[
-  {name:'Dojo',theme:0,decor:'dojo'},{name:'Klub walki',theme:4,decor:'ring'},{name:'Neonowy dach',theme:1,decor:'neon'},
-  {name:'Stara fabryka',theme:2,decor:'forge',more:[[540,430,200,16,O]]},{name:'Leśna świątynia',theme:3,decor:'shrine'},{name:'Nabrzeże',theme:0,decor:'dock',more:[[170,440,170,16,O],[940,440,170,16,O]]}
+  {name:'Dojo',theme:0,decor:'dojo',hooks:[[400,392],[880,392]]},{name:'Klub walki',theme:4,decor:'ring',hooks:[[640,392]]},{name:'Neonowy dach',theme:1,decor:'neon',hooks:[[360,392],[640,392],[920,392]]},
+  {name:'Stara fabryka',theme:2,decor:'forge',hooks:[[330,392],[950,392]],more:[[540,430,200,16,O]]},{name:'Leśna świątynia',theme:3,decor:'shrine',hooks:[[640,392]]},{name:'Nabrzeże',theme:0,decor:'dock',hooks:[[520,392],[760,392]],more:[[170,440,170,16,O],[940,440,170,16,O]]}
  ]
- for(const c of calm)maps.push({name:c.name,theme:c.theme,decor:c.decor,arena:true,spawn:ring,solids:box(...c.more||[])})
+ for(const c of calm)maps.push({name:c.name,theme:c.theme,decor:c.decor,hooks:c.hooks,arena:true,spawn:ring,solids:box(...c.more||[])})
  const pitch={name:'Boisko',theme:3,pitch:true,spawn:[[330,580],[950,580],[200,580],[1080,580]],
   solids:[[-60,600,1400,130,S],[-60,-400,60,1100,S],[1280,-400,60,1100,S],[0,400,96,18,S],[1184,400,96,18,S],[420,440,130,16,O],[730,440,130,16,O]]}
  maps.push(pitch)

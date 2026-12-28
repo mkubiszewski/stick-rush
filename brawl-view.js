@@ -88,6 +88,10 @@ const BrawlView=(()=>{
   whirl(s,e){if(e.n>1){ring(e.x,e.y,60+e.n*22,colors[e.a]||cream,14);shake=max(shake,2+e.n)}},
   fling(s,e){const c=colors[e.a]||cream;ring(e.x,e.y,e.n?150:80,c,18);if(e.n){say('CZYSTY RZUT!',e.x,e.y-90,34,Look.gold,56);heavy(s,e,1,c)}},
   hook(s,e){burst(e.x,e.y,16,cream);spark(e.x,e.y,8,'#ffe6a1',5)},
+  letgo(s,e){ring(e.x,e.y,70,colors[e.a]||cream,14);const r=rigs.get(e.a);if(r)r.whoosh=9},
+  whip(s,e){burst(e.x,e.y,30,'#ffe9a0');spark(e.x,e.y,16,colors[e.a]||cream,10,{g:.04});say('ODESŁANE!',e.x,e.y-50,26,Look.gold);shake=max(shake,5)},
+  bowl(s,e){burst(e.x,e.y,46,cream);ring(e.x,e.y,110,colors[e.a]||cream,16);say('KRĘGLE!',e.x,e.y-80,32,Look.gold,54);shake=max(shake,10);heavy(s,{...e,d:1},1,colors[e.a]||cream)},
+  comeback(s,e){flash=3;ring(e.x,e.y,150,colors[e.a]||cream,20);say('NIE TAK SZYBKO!',e.x,e.y-70,32,colors[e.a]||cream,56);punch=max(punch,.05)},
   knot(s,e){say('WĘZEŁ!',e.x,e.y-60,38,'#fff',50);ring(e.x,e.y,110,Look.gold,18);spark(e.x,e.y,22,'#ffe9a0',10,{g:.05});shake=max(shake,9)},
   grip(s,e){ring(e.x,e.y,40,cream,9)},
   fury(s,e){say('FURIA!',e.x,e.y-100,50,colors[e.a]||cream,60);ring(e.x,e.y,190,colors[e.a]||cream,26);flash=5;punch=.08},
@@ -354,6 +358,7 @@ const BrawlView=(()=>{
    const o=a&&['leash','whirl'].includes(a.k)?Brawl.get(s,a.to):p.tie>=0?Brawl.get(s,p.tie):null,rig=o&&rigs.get(o.id)
    let end=null
    if(a?.k==='scarf'&&a.tip)end=a.tip
+   else if(a?.k==='swing')end=a.at
    else if(rig)end=[(rig.p[1].x+rig.p[2].x)/2,(rig.p[1].y+rig.p[2].y)/2]
    else if(p.tie===-2&&p.at)end=p.at
    if(!end){taut.delete(p.id);continue}
@@ -375,7 +380,7 @@ const BrawlView=(()=>{
   const h=rig.p[2],m=rig.p[1],a=atan2(h.y-m.y,h.x-m.x)+PI/2
   for(const u of [.42,.6]){const cx=m.x+(h.x-m.x)*u,cy=m.y+(h.y-m.y)*u;line(r.col,4.6*rig.k,cx-cos(a)*8*rig.k,cy-sin(a)*8*rig.k,cx+cos(a)*8*rig.k,cy+sin(a)*8*rig.k)}
  }
- const silkOut=p=>p&&(p.act?.k==='scarf'&&p.act.tip||['leash','whirl'].includes(p.act?.k)||p.tie!==-1)
+ const silkOut=p=>p&&(p.act?.k==='scarf'&&p.act.tip||['leash','whirl','swing'].includes(p.act?.k)||p.tie!==-1)
  function overlays(p,r,s){
   if(p.npc)return
   if(p.guard){
@@ -551,29 +556,35 @@ const BrawlView=(()=>{
  // Screen space the touch buttons take: a block on the right, or the bottom of an upright phone.
  let keep={w:0,h:0,tall:false}
  const sideways=()=>thumb&&!keep.tall?keep.w:0
+ // The hand may be the left one: everything moves to the other side.
+ const aside=()=>sideways()*(keep.left?-1:1)
  const lift=(floor,y,z)=>thumb&&keep.tall?floor-(H/2-keep.h-70)/z:y
  function follow(s,snap){
   if(s.saga)return roam(s,snap)
   // Whoever is swung overhead must not drag the camera round with them.
   const swung=new Set(s.players.filter(o=>o.held>=0&&Brawl.get(s,o.held)?.act?.k==='whirl').map(o=>o.id))
   const pts=s.players.filter(p=>!p.dead&&!swung.has(p.id)).map(p=>[p.x,p.y-40])
+  for(const p of s.players)if(p.act?.k==='swing')pts.push([p.act.at[0],p.act.at[1]+90])
   if(s.ball)pts.push([s.ball.x,s.ball.y])
   if(s.crown)pts.push([s.crown.x,s.crown.y])
   if(!pts.length)pts.push([640,360])
   const map0=Arenas.maps[s.map],xs=pts.map(p=>max(0,min(1280,p[0]))),ys=pts.map(p=>max(40,min(700,p[1])))
   const l=min(...xs)-(map0.arena?205:280),r=max(...xs)+(map0.arena?205:280),t=min(...ys)-(map0.arena?170:210),b=max(...ys)+150
-  const map=Arenas.maps[s.map],wide=s.phase==='intro'&&!map.arena,z=wide?min(W/1300,H/740):max(min(W/1300,H/740),min((map.arena?thumb?2.05:1.75:1.2)*H/720,(W-sideways()*.55)/(r-l),H/(b-t)))
+  const map=Arenas.maps[s.map],wide=s.phase==='intro'&&!map.arena,near=thumb&&!keep.tall&&map0.arena?80:0,z=wide?min(W/1300,H/740):max(near?max(W/1300,min(.66,H/560,W/(max(...xs)-min(...xs)+130))):min(W/1300,H/740),min((map.arena?thumb?2.05:1.75:1.2)*H/720,(W-sideways())/(r-l-near*2),H/(b-t)))
   if(s.scene)return closeUp(s)
   let x=wide?640:(l+r)/2,y=wide?355:(t+b)/2
   const hw=W/z/2,hh=H/z/2
   // On a phone the fight stays clear of the buttons on the right.
-  const side=sideways()*.45/z
-  x=hw>=650?640+side:max(hw-10,min(1290+side*2-hw,x+side));y=hh>=370?355:max(hh-20,min(745-hh,y))
+  const side=aside()*.5/z
+  x=hw>=650?640+side:max(hw-10+min(0,side*2),min(1290+max(0,side*2)-hw,x+side));if(!wide)x=clear(pts.map(p=>p[0]),x,z)
+  y=hh>=370?355:max(hh-20,min(745-hh,y))
   if(map.arena)y=max(y,600-H/z*.3-0)
   y=lift(min(610,max(...ys)+40),y,z)
   const k=snap?1:.045
   cam.x+=(x-cam.x)*k;cam.y+=(y-cam.y)*k;cam.z+=(z-cam.z)*k
  }
+ // Nobody who matters stands under the thumbs: the frame gives way before the fighters do.
+ const clear=(xs,x,z,rim=46)=>{const w=aside(),l=(rim-W/2-min(0,w))/z,r=(W/2-rim-max(0,w))/z,a=max(...xs)-r,b=min(...xs)-l;return a>b?mid(xs):max(a,min(b,x))}
  const mid=a=>(max(...a)+min(...a))/2
  // The open world: look ahead of the walk, stay inside a locked fight.
  function roam(s,snap){
@@ -587,8 +598,9 @@ const BrawlView=(()=>{
   if(near!==undefined&&reach<700)x=mid([near,...xs])
   else if(!talk)x+=max(-150,min(150,(at[0].vx||0)*26))+(v.wall?120:0)
   if(talk&&v.who){const q=Saga.usable(s).find(o=>o.id===v.who);if(q&&abs(q.x-x)<300)x=(x+q.x)/2}
-  const hw=W/z/2,side=sideways()*(talk?0:v.on?.5:.4)/z,l=v.on?v.l-30:0,r=v.on?v.r+30:Arenas.maps[s.map].w
-  x=r-l<hw*2?(l+r)/2+side:max(l+hw,min(r-hw+side*2,x+side))
+  const hw=W/z/2,side=aside()*(talk?0:v.on?.5:.4)/z,l=v.on?v.l-30:0,r=v.on?v.r+30:Arenas.maps[s.map].w
+  x=r-l<hw*2?(l+r)/2+side:max(l+hw+min(0,side*2),min(r-hw+max(0,side*2),x+side))
+  if(!talk&&!keep.tall)x=clear(near!==undefined&&reach<700?[near,...xs]:xs,x,z)
   const y0=max(...at.map(p=>min(640,p.y))),low=v.on?max(y0,...s.players.filter(p=>p.team===1&&!p.dead&&abs(p.x-x)<hw&&p.y<=640&&p.y-y0<H/z*.55).map(p=>p.y)):y0
   // Fighting from a ledge: whoever stands below stays in the picture.
   const y=lift(low,max(min(y0-(talk?70:130),600-H/z*(v.on||talk?.27:.29)),low+34-H/z/2),z)
@@ -599,7 +611,7 @@ const BrawlView=(()=>{
   const a=Brawl.get(s,s.scene.by),b=Brawl.get(s,s.scene.to)
   if(!a||!b)return
   const z=min(2.3*H/720,W/420)
-  const dx=sideways()*.42/z,dy=thumb&&keep.tall?keep.h*.45/z:0
+  const dx=aside()*.42/z,dy=thumb&&keep.tall?keep.h*.45/z:0
   cam.x+=((a.x+b.x)/2+dx-cam.x)*.14;cam.y+=((a.y+b.y)/2-62+dy-cam.y)*.14;cam.z+=(z-cam.z)*.1
  }
  function resize(){
@@ -657,6 +669,7 @@ const BrawlView=(()=>{
   else if(map.arena)Decor.back(g,map,ticks,{line,circle,ink,cream})
   for(const q of Brawl.solids(s))if(q.x<cam.x+W/zoom&&q.x+q.w>cam.x-W/zoom)paintSolid(q,s,map)
   if(map.arena)cracks(s)
+  for(const h of map.hooks||[])lantern(s,h)
  }
  function draw(s,me,quiet){
   resize()
@@ -713,6 +726,15 @@ const BrawlView=(()=>{
   if(s.saga){g.fillStyle='#00000055';g.beginPath();g.ellipse(p.x,p.y+2,26*p.h/66,5,0,0,PI*2);g.fill();return}
   const h=max(0,600-p.y),w=30*(1-min(.6,h/500))
   g.fillStyle='#00000055';g.beginPath();g.ellipse(p.x,603,w,5,0,0,PI*2);g.fill()
+ }
+ // An iron ring on a chain. It warms up when the scarf of a fighter can reach it.
+ function lantern(s,[x,y]){
+  const near=s.players.some(p=>p.id<4&&!p.dead&&!p.act&&hypot(p.x-x,p.y-p.h*.62-y)<330),used=s.players.find(p=>p.act?.k==='swing'&&p.act.at[0]===x)
+  const lean=used?max(-1,min(1,(used.x-x)/170))*7:sin(ticks/50+x)*2
+  line(ink,4,x,y-900,x,y-26);line(ink,4,x,y-26,x+lean,y-12)
+  if(!calm&&near||used)World.soft(g,x+lean,y,70,70,Look.gold,used?.5:.22+.08*sin(ticks/12))
+  g.lineWidth=7;g.strokeStyle=ink;g.beginPath();g.arc(x+lean,y,12,0,PI*2);g.stroke()
+  g.lineWidth=2.5;g.strokeStyle=near||used?Look.gold:'#8d7a63';g.beginPath();g.arc(x+lean,y,12,0,PI*2);g.stroke()
  }
  function cracks(s){
   for(const [i,x,d] of [[0,120,-1],[1,1160,1]]){
@@ -877,5 +899,7 @@ const BrawlView=(()=>{
   const k=p.hp/p.max,t=k>=.995?'PERFEKCYJNIE!':k<.12?'O WŁOS!':''
   if(t)label(t,W/2,H*.36+84*u,34*u,'#ffd23f')
  }
- return {setRecord:t=>{record=t},init,reset,consume,update,draw,colors,setBlood:v=>{blood=v},setButtons:v=>{keep=v},setCalm,isCalm:()=>calm,cam:()=>cam}
+  // Is a fighter under the buttons right now?
+ const covered=(s,box)=>s.players.some(p=>{if(p.dead||p.hide||p.npc)return false;const x=W/2+(p.x-cam.x)*cam.z,y=H/2+(p.y-p.h/2-cam.y)*cam.z,r=30*cam.z;return x+r>box.left&&x-r<box.right&&y+r*1.4>box.top&&y-r*1.4<box.bottom})
+ return {covered,setRecord:t=>{record=t},init,reset,consume,update,draw,colors,setBlood:v=>{blood=v},setButtons:v=>{keep=v},setCalm,isCalm:()=>calm,cam:()=>cam}
 })()

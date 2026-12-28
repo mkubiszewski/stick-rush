@@ -31,7 +31,7 @@ const Pads=(()=>{
  addEventListener('contextmenu',e=>{if(playing())e.preventDefault()})
  const from=map=>{let b=0;for(const set of [keys,recent])for(const k of set)b|=map[k]||0;return b}
  // ---- Touch: a stick under the left thumb. On the right the nearest button answers, so a near miss still counts.
- let origin=null,stickBits=0
+ let origin=null,stickBits=0,simple=false
  stick.addEventListener('pointerdown',e=>{
   e.preventDefault();stick.setPointerCapture(e.pointerId)
   origin={id:e.pointerId,x:e.clientX,y:e.clientY};knob.hidden=false;tilt(e)
@@ -47,7 +47,9 @@ const Pads=(()=>{
   knob.style.left=origin.x-r.left+'px';knob.style.top=origin.y-r.top+'px'
   knob.style.setProperty('--x',dx+'px');knob.style.setProperty('--y',dy+'px')
   const side=Math.abs(dx)>11&&Math.abs(dx)>Math.abs(dy)*.45,tall=Math.abs(dy)>24&&Math.abs(dy)>Math.abs(dx)*.8
-  stickBits=(side?dx>0?RIGHT:LEFT:0)|(tall?dy>0?DOWN:UP:0)
+  const was=stickBits&JUMP
+  stickBits=(side?dx>0?RIGHT:LEFT:0)|(tall?dy>0?DOWN:UP:0)|(simple&&dy<-30?JUMP:0)
+  if(stickBits&JUMP&&!was)touch.recent|=JUMP
  }
  function release(e){if(origin?.id===e.pointerId){origin=null;stickBits=0;knob.hidden=true}}
  for(const t of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(t,release)
@@ -55,25 +57,27 @@ const Pads=(()=>{
  function nearest(x,y){
   let best=null,gap=80
   for(const btn of buttons){
+   if(!btn.offsetWidth||btn.style.visibility==='hidden')continue
    const r=btn.getBoundingClientRect(),d=Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2)-r.width/2
    if(d<gap){best=btn;gap=d}
   }
   return best
  }
+ const starts=new Map()
  function hold(id,btn){
   const old=touch.held.get(id)
   if(old===btn)return
   if(btn){
    touch.held.set(id,btn);touch.recent|=Brawl.bits[btn.dataset.b]
    buzz(12)
-   if(btn.classList.contains('low')){btn.classList.remove('no');void btn.offsetWidth;btn.classList.add('no')}
   }else touch.held.delete(id)
   const down=[...touch.held.values()]
   for(const q of buttons)q.classList.toggle('on',down.includes(q))
  }
- acts.addEventListener('pointerdown',e=>{e.preventDefault();acts.setPointerCapture(e.pointerId);hold(e.pointerId,nearest(e.clientX,e.clientY))})
+ acts.addEventListener('pointerdown',e=>{e.preventDefault();acts.setPointerCapture(e.pointerId);starts.set(e.pointerId,e.clientY);hold(e.pointerId,nearest(e.clientX,e.clientY))})
  acts.addEventListener('pointermove',e=>{
   if(!touch.held.has(e.pointerId))return
+  if(simple){if(touch.held.get(e.pointerId).dataset.b==='HIT'&&starts.get(e.pointerId)-e.clientY>22)hold(e.pointerId,buttons.find(q=>q.dataset.b==='HEAVY'));return}
   // Rolling the thumb onto another button presses it without lifting.
   const btn=nearest(e.clientX,e.clientY),r=btn?.getBoundingClientRect()
   if(btn&&Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)<r.width*.42)hold(e.pointerId,btn)
@@ -120,5 +124,5 @@ const Pads=(()=>{
   const i=dev==='me'?0:dev.startsWith('pad')?+dev[3]:-1
   navigator.getGamepads?.()[i]?.vibrationActuator?.playEffect?.('dual-rumble',{duration:90+power*110,strongMagnitude:power,weakMagnitude:power}).catch?.(()=>{})
  }
- return {buzz,buzzing:()=>buzzes,setBuzz:v=>{buzzes=v},flush,claim:list=>{taken=list},read,clear,rumble,pads:()=>[...navigator.getGamepads?.()||[]].filter(Boolean),setPlaying:f=>{playing=f}}
+ return {setSimple:v=>{simple=v},buzz,buzzing:()=>buzzes,setBuzz:v=>{buzzes=v},flush,claim:list=>{taken=list},read,clear,rumble,pads:()=>[...navigator.getGamepads?.()||[]].filter(Boolean),setPlaying:f=>{playing=f}}
 })()

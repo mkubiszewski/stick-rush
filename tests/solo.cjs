@@ -16,15 +16,16 @@ async function school(browser,url){
  const p=await open(browser,url+'?szkola',null,{width:640,height:360}),tap=async(k,n=0)=>{await p.keyboard.press(k);if(n)await till(p,n)}
  await p.waitForFunction(()=>s?.phase==='fight')
  const near=gap=>p.evaluate(gap=>{const [a,b]=s.players;for(const q of [a,b])Object.assign(q,{stun:0,down:0,act:null,inv:0,vx:0,vy:0,y:599,hp:q.max,str:'',held:-1,kd:0,grab:0,silk:0});a.x=500;b.x=500+gap;a.f=1;b.f=-1},gap)
+ const hold=async(n,...k)=>{for(const q of k)await p.keyboard.down(q);await till(p,n);for(const q of k.reverse())await p.keyboard.up(q)}
  const steps=[
-  async()=>{await tap('KeyJ')},async()=>{await tap('KeyJ',12);await tap('KeyJ',12);await tap('KeyJ')},async()=>{await tap('KeyJ',12);await tap('KeyJ',12);await tap('KeyK')},
-  async()=>{await tap('KeyK')},async()=>{await tap('KeyK',26);await tap('KeyL',12);await tap('KeyJ',8);await tap('KeyJ')},async()=>{await tap('Space',12);await tap('KeyK')},
-  async()=>{await tap('KeyE')},async()=>{await p.keyboard.down('KeyE');await till(p,52);await p.keyboard.up('KeyE')},async()=>{await tap('KeyE')},
+  async()=>{await tap('KeyE')},async()=>{await tap('KeyE');await p.waitForFunction(()=>s.players[1].stun>6&&s.players[1].x-s.players[0].x<80);await tap('KeyJ',6);await tap('KeyJ')},async()=>hold(52,'KeyE'),async()=>hold(70,'KeyW','KeyE'),
+  async()=>{await tap('KeyJ',12);await tap('KeyJ',12);await tap('KeyJ')},async()=>{await tap('KeyJ',12);await tap('KeyJ',12);await tap('KeyK')},
+  async()=>{await tap('KeyK',26);await tap('KeyL',12);await tap('KeyJ',8);await tap('KeyJ')},async()=>{await tap('Space',12);await tap('KeyK')},async()=>{await tap('KeyE')},
   async()=>{await p.waitForFunction(()=>s.players[1].warn>0);await p.waitForFunction(()=>s.players[1].act?.k==='launch'&&s.players[1].act.age>=1&&s.players[1].act.age<7);await tap('KeyL')},async()=>{await tap('KeyU')}
  ]
  for(let i=0;i<steps.length;i++){
   let ok=false
-  for(let n=0;n<6&&!ok;n++){await near(i===5?20:i===6||i===7?190:52);await steps[i]();ok=await p.waitForFunction(i=>Solo.at()>i||Solo.passed()||Solo.at()<0,i,{timeout:2600}).then(()=>true,()=>false)}
+  for(let n=0;n<6&&!ok;n++){await near(i===7?20:i<3?190:i===3?380:52);await steps[i]();ok=await p.waitForFunction(i=>Solo.at()>i||Solo.passed()||Solo.at()<0,i,{timeout:2600}).then(()=>true,()=>false)}
   assert.ok(ok,'lesson '+(i+1));if(i<10)await p.waitForFunction(i=>Solo.at()>i,i)
  }
  await p.waitForSelector('#home:not([hidden])');assert.equal(await p.evaluate(()=>store.get('school',0)),1);await p.context().close()

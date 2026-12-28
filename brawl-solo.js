@@ -20,23 +20,37 @@ const Solo=(()=>{
   return me.wins<=foe.wins?0:1+(foe.wins===0)+(me.tally.parry>0)
  }
 
- // ---- School. Each lesson names the buttons and waits until the move really lands.
+ // ---- School. Teaches with the hands: one button lights up, the move lands, the next thing appears.
+ // t: what to do · keys: the buttons in order · tip: shown only to someone who is stuck
  const mine=(e,...k)=>e.t==='hit'&&e.b===0&&k.includes(e.k)
  const lessons=[
-  {t:'Podejdź i uderz',how:'ATAK',tip:'Każdy cios ładuje żółty pasek Furii.',ok:e=>mine(e,'jab1')},
-  {t:'Sierpowy',how:'ATAK → ATAK → ATAK',tip:'Naciskaj w rytmie ciosów, nie jak najszybciej.',ok:e=>mine(e,'hook','finish')},
-  {t:'Obrotówka',how:'ATAK → ATAK → MOCNY',tip:'Mocny na końcu serii wyrzuca rywala w górę.',ok:e=>mine(e,'spin','finish')},
-  {t:'Wybicie',how:'MOCNY',tip:'Lecący rywal nie może się bronić.',ok:e=>mine(e,'launch')},
-  {t:'Pościg',how:'MOCNY → UNIK → ATAK',tip:'Po wybiciu Unik sam niesie cię za rywalem.',ok:e=>mine(e,'air','air2')},
-  {t:'Meteor',how:'SKOK → MOCNY',tip:'W powietrzu Mocny wbija rywala w ziemię.',ok:e=>mine(e,'slam')},
-  {t:'Szarfa',how:'SZARFA z daleka',tip:'Odejdź o kilka kroków i stuknij. Rywal przyleci pod twoje pięści.',ok:e=>e.t==='reel'&&e.a===0},
-  {t:'Karuzela',how:'przytrzymaj SZARFA i puść',tip:'Puść, gdy rywal leci w stronę, w którą chcesz go rzucić.',ok:e=>e.t==='fling'&&e.a===0},
-  {t:'Rzut',how:'SZARFA z bliska',tip:'Chwyt łapie nawet kogoś, kto się zasłania.',ok:e=>e.t==='grip'&&e.a===0},
-  {t:'Parada',how:'UNIK, gdy zobaczysz !',tip:'Manekin teraz bije. Puść kierunek i naciśnij Unik w chwili ciosu.',ok:e=>e.t==='parry'&&e.a===0,hits:true},
-  {t:'Furia',how:'FURIA',tip:'Pasek jest pełny. Odpal ją blisko rywala.',ok:e=>e.t==='scene'&&e.a===0,rage:true}
+  {t:'Zarzuć szarfę',keys:['THROW'],gap:230,tip:'Stuknij i puść. Rywal przyleci pod twoje pięści.',ok:e=>e.t==='reel'&&e.a===0},
+  {t:'Przyciągnij i uderz',keys:['THROW','HIT'],gap:230,tip:'Uderz, gdy tylko wyląduje przed tobą.',ok:e=>mine(e,'jab1','body','hook','air')},
+  {t:'Zakręć nim i puść',keys:['THROW'],hold:true,gap:190,tip:'Trzymaj szarfę. Puść, gdy leci tam, gdzie ma wylądować.',ok:e=>e.t==='fling'&&e.a===0},
+  {t:'Huśtawka',keys:['THROW'],hold:true,up:true,gap:380,tip:'Trzymaj kierunek w górę i szarfę. Złapie zaczep nad tobą.',ok:e=>e.t==='letgo'&&e.a===0},
+  {t:'Trzy ciosy w rytmie',keys:['HIT','HIT','HIT'],tip:'Naciskaj w rytmie ciosów, nie jak najszybciej.',ok:e=>mine(e,'hook','finish')},
+  {t:'Mocny na koniec serii',keys:['HIT','HIT','HEAVY'],tip:'Obrotówka wyrzuca rywala w górę.',ok:e=>mine(e,'spin','finish')},
+  {t:'Wybij, dogoń, dobij',keys:['HEAVY','GUARD','HIT'],tip:'Po wybiciu Unik sam niesie cię za rywalem.',ok:e=>mine(e,'air','air2')},
+  {t:'Spadnij z góry',keys:['JUMP','HEAVY'],gap:40,tip:'W powietrzu Mocny wbija w ziemię.',ok:e=>mine(e,'slam')},
+  {t:'Chwyć z bliska',keys:['THROW'],gap:50,tip:'Chwyt łapie nawet kogoś, kto się zasłania.',ok:e=>e.t==='grip'&&e.a===0},
+  {t:'Odbij jego cios',keys:['GUARD'],gap:60,tip:'Gdy zobaczysz !, puść kierunek i naciśnij Unik.',ok:e=>e.t==='parry'&&e.a===0,hits:true},
+  {t:'Odpal Furię',keys:['FURY'],gap:80,tip:'Pasek jest pełny. Podejdź blisko.',ok:e=>e.t==='scene'&&e.a===0,rage:true}
  ]
- let at=-1,done=0
- const start=()=>{at=0;done=0}
+ // Only the buttons met so far are on the screen.
+ const met=()=>new Set(['HIT',...lessons.slice(0,at+1).flatMap(q=>q.keys)])
+ // Which button comes next, judged by what the body is doing.
+ function next(s){
+  const q=lessons[at],p=s.players[0],o=s.players[1];if(!q||done||!p||!o)return ''
+  const k=p.act?.k
+  if(q.keys[0]==='THROW'&&q.keys[1])return o.stun>6&&Math.abs(o.x-p.x)<110?'HIT':'THROW'
+  if(q.keys[0]==='JUMP')return p.ground<0?'HEAVY':'JUMP'
+  if(q.keys[0]==='HEAVY')return p.chase>=0||p.ground<0&&o.stun?'HIT':o.ground<0&&o.stun?'GUARD':'HEAVY'
+  if(q.keys[1]==='HIT')return k==='jab2'?q.keys[2]:'HIT'
+  if(q.hits)return o.warn>0?'GUARD':''
+  return q.keys[0]
+ }
+ let at=-1,done=0,stuck=0
+ const start=()=>{at=0;done=0;stuck=0}
  const stop=()=>{at=-1}
  const lesson=()=>lessons[at]
  function saw(e){if(at>=0&&at<lessons.length&&!done&&lessons[at].ok(e))done=1}
@@ -44,20 +58,28 @@ const Solo=(()=>{
  function tick(s){
   const q=lessons[at]
   if(!q)return false
+  stuck++
   if(q.rage&&!s.scene&&!s.players[0].act)s.players[0].rage=100
   if(!done||s.scene||++done<70)return false
-  done=0;at++
+  done=0;stuck=0;at++
   return at===lessons.length
+ }
+ // It also walks to where the lesson works, so nobody has to measure steps.
+ function keep(p,d,gap){
+  const {LEFT,RIGHT}=Brawl.bits,far=Math.abs(d)
+  if(far>gap+50)return d>0?RIGHT:LEFT
+  if(gap>100&&far<gap-50&&p.x>190&&p.x<1090)return d>0?LEFT:RIGHT
+  return 0
  }
  // The dummy only fights back while the parry is being taught.
  function dummy(s,id){
   const {LEFT,RIGHT,HEAVY}=Brawl.bits,p=Brawl.get(s,id),o=s.players[0]
-  if(!lessons[at]?.hits||done||!p||!o||p.stun||p.down){if(p)p.warn=0;return 0}
-  const d=o.x-p.x
+  const q=lessons[at],d=o&&p?o.x-p.x:0
+  if(!q?.hits||done||!p||!o||p.stun||p.down){if(p)p.warn=0;return p&&o&&q&&!done&&!p.stun&&!p.down&&p.held<0&&!o.act?keep(p,d,q.gap||70):0}
   if(Math.abs(d)>66)return d>0?RIGHT:LEFT
   // The mark appears about a quarter of a second before the press has to come.
   const beat=s.time%130;p.warn=beat>=116?130-beat:0;p.f=d>0?1:-1
   return beat<2?HEAVY:0
  }
- return {rivals,dev,stars,lessons,start,stop,lesson,saw,tick,dummy,at:()=>at,passed:()=>done>0,on:()=>at>=0&&at<lessons.length}
+ return {met,next,stuck:()=>stuck>420,rivals,dev,stars,lessons,start,stop,lesson,saw,tick,dummy,at:()=>at,passed:()=>done>0,on:()=>at>=0&&at<lessons.length}
 })()

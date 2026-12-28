@@ -2,7 +2,8 @@
 const Bot=(()=>{
  const brawl=typeof Brawl!=='undefined'?Brawl:require('./brawl.js')
  const gear=typeof Gear!=='undefined'?Gear:require('./brawl-gear.js')
- const {LEFT,RIGHT,DOWN,JUMP,HIT,GUARD,THROW,HEAVY,FURY}=brawl.bits
+ const arenas=typeof Arenas!=='undefined'?Arenas:require('./brawl-maps.js')
+ const {LEFT,RIGHT,UP,DOWN,JUMP,HIT,GUARD,THROW,HEAVY,FURY}=brawl.bits
  const skill=[{wait:16,miss:.3,guard:.12,hit:.13},{wait:10,miss:.15,guard:.3,hit:.24},{wait:5,miss:.06,guard:.6,hit:.42},{wait:9,miss:1,guard:0,hit:0},{wait:3,miss:.03,guard:.78,hit:.6}]
  const near=(list,p)=>list.slice().sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]
  function goal(s,p,m){
@@ -56,6 +57,8 @@ const Bot=(()=>{
   if(p.gun&&d>170&&d<420&&Math.random()<.01)return THROW
   // The scarf: pull a careless rival in, or keep holding and whirl.
   if(!p.gun&&!p.silk&&d>130&&d<310&&Math.abs(dy)<120&&!foe.guard&&!foe.down&&!foe.inv&&Math.random()<k.hit*.08){m.whirl=Math.random()<.45?24+Math.random()*34|0:0;return THROW}
+  // A lantern between the two: swing across, feet first.
+  if(!p.gun&&!p.silk&&d>190&&d<430&&p.ground>=0&&hooked(s,p,dx)&&Math.random()<k.hit*.05){m.hang=1;return UP|THROW}
   if(d>(g?.move?105:82)||Math.abs(dy)>80)return 0
   if(foe.guard)return Math.random()<.3?THROW:0
   if(p.str&&p.act&&Math.random()<k.hit)return Math.random()<.5?HEAVY:HIT
@@ -64,6 +67,12 @@ const Bot=(()=>{
   if(Math.random()>k.hit*.45)return 0
   if(Math.random()<.06)return THROW
   return Math.random()<.7?HIT:Math.random()<.6?HEAVY:HEAVY|DOWN
+ }
+ const hooked=(s,p,dx)=>(arenas.maps[s.map].hooks||[]).some(h=>(h[0]-p.x)*dx>0&&Math.abs(h[0]-p.x)<200)
+ // Pump towards the rival and let go on the way up.
+ function swing(s,p,m){
+  const foe=near(s.players.filter(o=>!o.dead&&o.team!==p.team),p),d=foe&&foe.x<p.x?-1:1,a=p.act
+  return {b:a.age>14&&a.ang*d>.45&&a.spin*d>0||a.age>110?0:THROW|(d>0?RIGHT:LEFT),a:null}
  }
  function threat(s,p){
   return s.shots.some(q=>q.team!==p.team&&Math.hypot(q.x-p.x,q.y-p.y+40)<130&&(p.x-q.x)*q.vx>0)
@@ -75,6 +84,9 @@ const Bot=(()=>{
   const k=skill[level],world=brawl.solids(s)
   // On the leash: hold to whirl, let go to throw. Caught by one: sometimes slip out in time.
   if(['leash','whirl'].includes(p.act?.k))return {b:m.whirl-->0?THROW:0,a:null}
+  if(p.act?.k==='swing')return swing(s,p,m)
+  // Thrown: the better ones sometimes catch the thrower with their own scarf.
+  if(p.snap&&p.snap<=24&&p.rage>=25&&Math.random()<k.guard*.035)return {b:THROW,a:null}
   if(p.held>=0){m.slip=!m.slip;return {b:m.slip&&Math.random()<k.guard*.09?THROW:0,a:null}}
   // Pushing in a struggle: a quick human thumb manages six to eight presses a second.
   if(s.scene?.tug!==undefined)return {b:s.scene.age%2&&Math.random()<.08+k.hit*.38?HIT:0,a:null}
@@ -87,7 +99,7 @@ const Bot=(()=>{
   else{b&=~JUMP;if(m.rest)m.rest--}
   const foe=near(s.players.filter(o=>!o.dead&&o.team!==p.team),p)
   if(m.block>0&&!(p.gun&&gear.weapons[p.gun.k].shot==='rocket')){m.block--;return {b:GUARD,a:null}}
-  if(p.act?.k==='scarf')return {b:m.whirl?THROW:0,a:null}
+  if(p.act?.k==='scarf')return {b:m.whirl||p.act.ang<-.4?THROW:0,a:null}
   let act=foe?fight(s,p,foe,m,k):0
   if(s.ball&&m.to?.ball&&Math.hypot(s.ball.x-p.x,s.ball.y-p.y+40)<80&&Math.random()<k.hit)act|=Math.random()<.4?HEAVY:HIT
   // Release between presses, otherwise a held button counts as a single tap.

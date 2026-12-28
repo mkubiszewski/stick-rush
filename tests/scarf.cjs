@@ -32,6 +32,23 @@ for(const gap of [130,200,300]){
  assert.ok(Math.max(...out)>Math.min(...out)+6,'timing matters '+out.map(Math.round));assert.ok(Math.max(...out)<48,'never half a life')
  const s=duel(200);until(s,()=>s.players[0].act?.k==='whirl',THROW);run(s,150,THROW);assert.equal(s.players[1].held,-1,'nobody spins forever')
 }
+// A lantern: a tap pulls up, holding swings, and the feet go through whoever stands there.
+{
+ const s=duel(700),p=s.players[0];p.x=300;run(s,1,UP|RIGHT|THROW);run(s,30,0);assert.ok(seen.has('hook'));assert.ok(p.act?.k!=='swing','a tap does not hang')
+ const s2=duel(700),[q,o]=s2.players;q.x=300;o.x=430;until(s2,()=>q.act?.k==='swing',UP|RIGHT|THROW)
+ let low=0;for(let i=0;i<60&&q.act?.k==='swing';i++){run(s2,1,RIGHT|THROW);low=Math.max(low,q.y)}
+ assert.ok(low<600,'feet clear the floor '+low);assert.ok(hp(s2)>8,'kicked through '+hp(s2))
+ const s3=duel(900);const w=s3.players[0];w.x=260;s3.players[1].x=1100;until(s3,()=>w.act?.k==='swing',UP|RIGHT|THROW);until(s3,()=>w.act?.ang>.5&&w.act.spin>0,RIGHT|THROW);run(s3,3,RIGHT);assert.equal(w.act,null);assert.ok(w.vx>6,'momentum stays '+w.vx)
+ const s4=duel(900);until(s4,()=>s4.players[0].act?.k==='swing',UP|THROW);run(s4,260,THROW);assert.notEqual(s4.players[0].act?.k,'swing','nobody hangs forever')
+}
+// Caught weapons, returned shots, living skittles, the last second way back.
+{
+ const s=duel(220),[p,o]=s.players;o.gun={k:'pistol',n:5};run(s,1,THROW);run(s,22);assert.equal(p.gun?.k,'pistol','the weapon changes hands');assert.equal(o.gun,null)
+ const s2=duel(500);s2.shots.push({k:'knife',x:700,y:560,vx:-8,vy:0,r:6,life:90,age:5,owner:1,team:1,dmg:11,kb:4,seen:[],open:0,g:0,bounce:0});run(s2,1,THROW);run(s2,26);assert.ok(seen.has('whip'),'a shot goes back');assert.equal(s2.shots.find(q=>q.k==='knife')?.team??0,0)
+ const s3=duel(200,3);s3.players[2].x=1000;until(s3,()=>s3.players[0].act?.k==='whirl',THROW);for(let i=0;i<90&&!seen.has('bowl');i++){const a=s3.players[0].act;const go=a?.k==='whirl'&&a.age>20&&s3.players[1].x-s3.players[0].x>110;if(go)s3.players[2].x=s3.players[1].x+130;run(s3,1,go||s3.players[0].act?.k!=='whirl'?0:THROW)}assert.ok(seen.has('bowl'),'one body knocks over the next')
+ const back=(rage,at)=>{const s=duel(200),[p,o]=s.players;until(s,()=>p.act?.k==='whirl',THROW);run(s,20,THROW);until(s,()=>o.snap>0);o.rage=rage;until(s,()=>o.snap===at||!o.snap);run(s,1,0,THROW);run(s,30);return hp(s,0)}
+ assert.ok(back(60,20)>8,'back in the last second');assert.equal(back(10,20),0,'not for free');assert.equal(back(60,30),0,'too early is a miss')
+}
 // The one on the leash knocks others over.
 {const s=duel(200,3);s.players[2].x=1000;until(s,()=>s.players[0].act?.k==='whirl',THROW);s.players[2].x=s.players[0].x-95;for(let i=0;i<60&&!hp(s,2);i++){run(s,1,THROW)};assert.ok(hp(s,2)>5,'a living flail')}
 // Counterplay: slip out, parry pulls the owner instead, a block holds, a dash passes through.
