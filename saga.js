@@ -110,7 +110,7 @@ const Saga=(()=>{
   now=s
   g.rage=heroes(s).map(p=>p.rage)
   s.map=spots[c.id+'.'+b.map];s.blocks=kit.blocksOf(s);s.shots=[];s.items=[];s.scene=null;s.freeze=0;s.time=0
-  Object.assign(g,{on:false,l:0,r:arenas.maps[s.map].w,haz:[],food:[],props:[],solids:[],ties:[],cones:[],uses:[],say:null,cue:null,tip:'',wall:null,wind:0,cam:null,hush:0,mood:0,bpm:0,crew:1,goal:null,keys:null,near:-1,palm:null,used:null,uses0:[]})
+  Object.assign(g,{on:false,l:0,r:arenas.maps[s.map].w,haz:[],food:[],props:[],solids:[],ties:[],cones:[],uses:[],say:null,cue:null,tip:'',wall:null,wind:0,cam:null,hush:0,mood:0,bpm:0,crew:1,goal:null,keys:null,near:-1,palm:null,used:null,uses0:[],still:0,nosafe:0})
   const [x,y]=Array.isArray(at)?at:[at]
   heal(s);for(const id in s.pads)if(!s.roster[id])delete s.pads[id];else s.pads[id].tap=0
   b.set?.(use(s))
@@ -214,6 +214,7 @@ const Saga=(()=>{
   st.size=o.size||(Array.isArray(q)?q[3]:q.size)||1;st.speed=o.speed||.8
   const p=kit.person(s.next++,0,x,y,st)
   Object.assign(p,{kind,npc:1,warn:0,f:o.f||1,go:null,pose:o.pose||'',ai:{mode:'idle',t:0,phase:0,n:0}})
+  if(q[4])p.look=q[4]
   for(const k of ['part','tag','hold','luggage','shoes','hide','flat'])if(o[k]!==undefined)p[k]=o[k]
   s.players.push(p);s.pads[p.id]={b:0,tap:0,a:null}
   return p
@@ -281,7 +282,7 @@ const Saga=(()=>{
  }
  const useful=(s,p)=>{
   const g=s.saga
-  if(p.dead||p.ground<0||g.veil||rivals(s).some(o=>!o.meek&&!o.npc&&far(o,p)<(g.on?1e4:260)))return null
+  if(p.dead||p.ground<0||g.veil||g.still||rivals(s).some(o=>!o.meek&&!o.npc&&far(o,p)<(g.on?1e4:260)))return null
   return (g.uses0||[]).filter(q=>abs(q.x-p.x)<q.r&&abs(q.y-p.y)<70).sort((a,b)=>abs(a.x-p.x)-abs(b.x-p.x))[0]||null
  }
  function touch(s){
@@ -297,11 +298,12 @@ const Saga=(()=>{
   for(const p of alive(s)){
    const pad=s.pads[p.id],gift=pad.tap&THROW&&s.players.find(o=>o.give&&!o.dead&&abs(o.x-p.x)<130&&abs(o.y-p.y)<150)
    if(gift){pad.tap&=~THROW;gift.took=s.tick;gift.give=0;kit.emit(s,'took',gift.x,gift.y-40,{a:p.id,b:gift.id});continue}
-   if(abs(p.vx)>1.2||p.ground<0||p.act||p.stun)continue
+   if(p.ground<0||p.act||p.stun)continue
    const o=s.players.find(o=>o.npc&&!o.dead&&o.open>=g.time-1&&abs(o.x-p.x)<(o.wide||105)&&abs(o.y-p.y)<(o.wide||105))
    if(!o)continue
-   g.near=o.id
-   if(!(pad.b&THROW))continue
+   // Whoever reaches out while still walking stops first; an open hand is never a throw by accident.
+   if(!(pad.b&THROW)){if(abs(p.vx)<=1.2)g.near=o.id;continue}
+   g.near=o.id;p.vx=0
    pad.tap&=~THROW;p.f=sign(o.x-p.x)||p.f;p.palm=2
    any={to:o.id,n:g.palm?.to===o.id?g.palm.n+1:1,by:p.id};if(any.n===1)kit.emit(s,'offer',p.x,p.y-40,{a:p.id,b:o.id})
   }

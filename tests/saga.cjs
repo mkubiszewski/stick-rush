@@ -41,6 +41,7 @@ for(const c of Object.values(S.tales)){
  for(const [,f,k] of src.matchAll(/\bt\.(say|talk)\('([^'+]+)'[,)]/g))assert.ok(c.lines[k],c.id+' line '+k)
  for(const [,k] of src.matchAll(/\bt\.(?:go|cut)\('([^'+]+)'[,)]/g))assert.ok(c.beats[k],c.id+' beat '+k)
  for(const [,k] of src.matchAll(/\bt\.tip\('([^'+]+)'[,)]/g))assert.ok(c.tips[k],c.id+' tip '+k)
+ for(const f of [c.id,c.id+'-view'])try{assert.ok(/^'use strict'/m.test(require('node:fs').readFileSync(__dirname+'/../tale/'+f+'.js','utf8').slice(0,400)),f+' needs use strict, or its helpers leak into the page')}catch(e){if(e.code!=='ENOENT')throw e}
  assert.ok(!/Math\.random|Date\.now|document\./.test(src),c.id+' must stay deterministic')
  assert.ok(!/\bb\.[kt](\+\+|=[^=])/.test(src),c.id+' b.k and b.t belong to the engine')
  const g=start(c.id);g.wait(30).sane()

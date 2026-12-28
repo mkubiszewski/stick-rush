@@ -786,6 +786,7 @@ const BrawlView=(()=>{
   for(const p of [...s.players].sort((a,b)=>(a.act?1:0)-(b.act?1:0)))if(!p.dead&&!p.hide){
    // While the world holds its breath, the one who got hit shudders.
    const j=s.freeze>1&&(p.stun>5||p.held>=0)&&!calm?(ticks%2?1:-1)*min(5,s.freeze*.55):0
+   if(p.look){SagaView.beast(p);continue}
    g.save();g.translate(j,0);shadow(p,s);paintRig(rigFor(p),p,s);g.restore()
   }
   silk(s)

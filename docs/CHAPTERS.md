@@ -94,6 +94,7 @@ Zestaw `t`, ciąg dalszy:
 Rysunek, ciąg dalszy: `sky(s,b)` zwraca nazwę albo `{k,night,x}` (`x`: o ile odjechał krajobraz). Pola: `far, behind, front, screen, solid(v,q,s)` (true, gdy sam narysował podłogę mapy), `props, holds, bare, still, noedge, clear, nobars, wall`. Rzecz `haz_<k>` rysuje zagrożenie `k`. `v.stars(n,{wink,which,k,sharp,cols})`, `v.T` czas, `v.calm` (ograniczony ruch: bez migotania). Pozy: `sit,sleep,doze,wave,cheer,dance,flail,climb,carry,hold,kneel,point,bow,arms,lean`. `Props[nazwa](v,q,s)` w `saga-props.js` rysuje gotowe przedmioty z podstawą w (q.x,q.y).
 
 ## Praca nad jednym rozdziałem
+- Pierwszy wiersz pliku przebiegu i rysunku to `'use strict'`, a całość w `{ … }`. Bez tego funkcje pomocnicze trafiają do całej strony i psują inne skrypty.
 - Tylko własne pliki: `tale/<id>.js`, `tale/<id>-view.js`, `tale/<id>-en.js`. `TALE=ch1,<id> node tests/saga.cjs` wczytuje wybrane rozdziały i szuka luźnych końców.
 - `tests/play.cjs`: gracz z samych klawiszy. `tests/film.cjs run.cjs arkusz.jpg --every 200`: przechodzi rozdział botem i składa zdjęcia w arkusz.
 - Angielski: `Lang.add(String.raw\`…\`)`, w każdym wierszu `polski tekst=>English text`, dokładnie ten sam polski tekst co w grze. Dotyczy kwestii, podpowiedzi, nazw, etykiet, napisów w rysunku (`Lang.t(...)`).

@@ -62,7 +62,7 @@ const SagaView=(()=>{
  function behind(s){
   v=tools();const busy=s.saga.props.map(crowded).filter(Boolean)
   if(!own(s).bare)World.behind(g,v.l,v.r,x=>Saga.floorAt(s,x),(x,half)=>busy.some(([a,m])=>abs(a-x)<m+half*.5))
-  if(!own(s).still)Life.behind(g,s,Arenas.maps[s.map].sky,v.l,v.r,t,calm)
+  if(!(typeof own(s).still==='function'?own(s).still(s,s.saga.b):own(s).still))Life.behind(g,s,Arenas.maps[s.map].sky,v.l,v.r,t,calm)
   own(s).behind?.(v,s,s.saga.b)
   for(const c of s.saga.cones)beam(c)
   for(const q of s.saga.props)if(!q.front&&q.x>v.l-300&&q.x<v.r+300)thing(q,s)
@@ -70,6 +70,8 @@ const SagaView=(()=>{
  function thing(q,s){const f=prop(s,q.k);if(!f)return;g.save();f(v,q,s);g.restore();g.globalAlpha=1
   // What the scarf may take glints a little when a hero is close.
   if(q.silk&&!q.got&&!calm&&s.players.some(p=>s.roster[p.id]&&hypot(p.x-q.x,p.y-q.y)<330))World.soft(g,q.x,q.y-(q.high??18),(q.w||30)+18,(q.h||30)+14,'#ffd98a',.16+.1*sin(t/11))}
+ // Whoever is no person: drawn from the shared shelf of things, by the pose it is in.
+ function beast(p){Props[p.look]?.(v,{x:p.x,y:p.y,f:p.f,s:1.15,run:abs(p.vx)>.5||p.ground<0,st:p.pose})}
  // A floor of a chapter may bring its own look. True when it has been drawn.
  function solid(ctx,q,s){if(!q.look){const f=own(s).solid;if(!f)return false;g=ctx;g.save();const done=f(v,q,s);g.restore();g.globalAlpha=1;return !!done}if(q.look==='none')return true;const f=prop(s,q.look);if(!f)return false;g=ctx;g.save();f(v,{...q.q,x:q.x,y:q.y},s);g.restore();g.globalAlpha=1;return true}
  function beam(c){
@@ -243,5 +245,5 @@ const SagaView=(()=>{
   if(e.t==='place'&&s.world.beat&&s.world.beat!==c.first)card={t:Lang.t(c.name),s:'',life:150,max:150,land:1}
   if(e.t==='name'){const d=Saga.def(s,{kind:e.k});if(d?.title)card={t:Lang.t(d.title),s:d.sub?Lang.t(d.sub):'',life:150,max:150,land:1}}
  }
- return {add,tools:()=>v,dress,backdrop,behind,front,solid,lens,mind,hat,portrait,hud,event,spot,setCalm:v=>{calm=v;World.calm(v)},clear:()=>{card=null;fade=0;shownCard=-1}}
+ return {add,beast,tools:()=>v,dress,backdrop,behind,front,solid,lens,mind,hat,portrait,hud,event,spot,setCalm:v=>{calm=v;World.calm(v)},clear:()=>{card=null;fade=0;shownCard=-1}}
 })()

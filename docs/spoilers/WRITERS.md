@@ -15,7 +15,7 @@ Read in order: BIBLE.md (REVISION 2 and your contract row win over everything ea
 - Presentation calm mode (v.calm): nothing may depend on motion only.
 
 ## Flags (exact names)
-door 1 taken back · 2 let go | zofia 1 tea finished | letter 1 got (readable once glasses=1) | dyszel 1 race won | bec 6, later 8, 10 | wed 1 pulled him · 2 pulled her · 3 held both | under 1 hid them · 0 not | told 1 town knows · 0 kept | glasses 1 | offer 1 (open palm learned) | light 1 (light ahead seen) | supper 1 | olek 1 the catch is his · 0 yours | kl9 caught/let/offered | side stone/bridge | pipa 1 lantern given | goose 1 made friends (s1). Planks: `find.p1`..`find.p8`.
+door 1 let go (they have the door) · 2 taken back (they hang a blanket) [corrected] | zofia 1 tea finished | letter 1 got (readable once glasses=1) | dyszel 1 race won | bec 6, later 8, 10 | wed 1 pulled him · 2 pulled her · 3 held both | under 1 hid them · 0 not | told 1 town knows · 0 kept | glasses 1 | offer 1 (open palm learned) | light 1 (light ahead seen) | supper 1 | olek 1 the catch is his · 0 yours | kl9 caught/let/offered | side stone/bridge | pipa 1 lantern given | goose 1 made friends (s1). Planks: `find.p1`..`find.p8`.
 Never read a flag without a default; every combination must play well.
 hab: catches, lost, kl (array of delays in ticks, -1 = Olek caught), spins, turns, moves{}, kos.
 
