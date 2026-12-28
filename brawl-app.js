@@ -409,12 +409,15 @@ function begin(){
  BrawlSound.unlock()
  if(mode==='lab'&&seats.length<2)seats.push({name:'Manekin',dev:'bot3'})
  const kept=mode==='saga'?savedWorld():null
- s=Brawl.create({world:kept?.world,grade:store.get('grade','normal'),arena:climb>=0?Solo.rivals[climb].arena:quick?-1:field,roster:seats.map((q,i)=>({name:q.name,fighter:q.fighter,wear:q.dev==='net'?q.wear:roadOf(i)>=0?roads[roadOf(i)].wear:[0,0,0],cards:kept?.cards?.[i]||kept?.cards?.[0],bot:q.dev.startsWith('bot'),level:+q.dev[3]||0})),mode,goal:climb>=0?Solo.rivals[climb].goal:quick?2:goal,seed:crypto.getRandomValues(new Uint32Array(1))[0]})
+ s=Brawl.create({world:kept?.world,grade:store.get('grade','normal'),arena:climb>=0?Solo.rivals[climb].arena:Solo.on()?Solo.roof:quick?-1:field,roster:seats.map((q,i)=>({name:q.name,fighter:q.fighter,wear:q.dev==='net'?q.wear:roadOf(i)>=0?roads[roadOf(i)].wear:[0,0,0],cards:kept?.cards?.[i]||kept?.cards?.[0],bot:q.dev.startsWith('bot'),level:+q.dev[3]||0})),mode,goal:climb>=0?Solo.rivals[climb].goal:quick?2:goal,seed:crypto.getRandomValues(new Uint32Array(1))[0]})
  Pads.claim(seats.map(q=>q.dev))
  minds={};paused=false;counted=false;signature=''
  for(const q of seats){q.queue=[];q.now={b:0,a:null};q.ack=0;q.last=0}
  me=Math.max(0,seats.length===1||room?0:-1)
  if(!room&&seats.filter(human).length>1)me=-1
+ BrawlSound.cast(s.saga?[]:s.roster.map(r=>r.fighter||0))
+ // The words under the buttons go away once the hand knows them.
+ const begun=store.get('begun',0)+1;if(begun<9)store.set('begun',begun);document.body.classList.toggle('known',begun>6)
  BrawlView.reset();freshMatch();tellAll()
  sync()
 }

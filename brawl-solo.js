@@ -81,5 +81,5 @@ const Solo=(()=>{
   const beat=s.time%130;p.warn=beat>=116?130-beat:0;p.f=d>0?1:-1
   return beat<2?HEAVY:0
  }
- return {met,next,stuck:()=>stuck>420,rivals,dev,stars,lessons,start,stop,lesson,saw,tick,dummy,at:()=>at,passed:()=>done>0,on:()=>at>=0&&at<lessons.length}
+ return {roof:18,met,next,stuck:()=>stuck>420,rivals,dev,stars,lessons,start,stop,lesson,saw,tick,dummy,at:()=>at,passed:()=>done>0,on:()=>at>=0&&at<lessons.length}
 })()

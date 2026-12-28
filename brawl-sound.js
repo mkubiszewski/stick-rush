@@ -68,11 +68,15 @@ const BrawlSound=(()=>{
   if(music){tape.gain.value=base()*.2;setTimeout(()=>{tape.gain.value=base()},300+power*160)}
   setTimeout(()=>{if(on&&ctx){tone('sine',150,22,.45+power*.2,1.2);wash(240+power*60,35,.4+power*.25,1.2,.4)}},90+power*85)
  }
+ // Every fighter strikes with their own material: cloth, horn, claw, bamboo, spark, iron. By the order of Gear.fighters.
+ let cast=[]
+ const voices=[[1,()=>wash(3000,700,.09,.28,1.2)],[.8,()=>tone('sawtooth',92,44,.2,.4)],[1.22,()=>wash(6200,3000,.05,.42,2)],[1.06,()=>{tone('square',880,520,.045,.12);tone('triangle',1320,700,.07,.24)}],[1.12,()=>{tone('sawtooth',1800,240,.08,.12);wash(5200,7400,.06,.24,3)}],[.9,()=>{tone('triangle',620,610,.32,.16);tone('sine',1490,1480,.2,.09)}]]
  const play={
   hit(e){
    const w=e.w||1
    if(w>2)blast(e.k==='fury'?3:1)
-   sample(w>1?w-1:0,[0,1.12,.92,.7][w]+Math.random()*.08,[0,.6,1,1][w])
+   const who=voices[cast[e.b]];if(who&&w>1)who[1]()
+   sample(w>1?w-1:0,([0,1.12,.92,.7][w]+Math.random()*.08)*(who?who[0]:1),[0,.6,1,1][w])
    // A low body under the slap of the recording.
    tone('sine',[0,150,125,105][w],[0,60,38,28][w],[0,.09,.2,.38][w],[0,.45,.9,1.1][w])
    wash([0,1700,1100,800][w],[0,500,180,90][w],[0,.05,.12,.24][w],[0,.3,.6,.9][w])
@@ -108,5 +112,5 @@ const BrawlSound=(()=>{
   // What the speakers play, for the recorder of a clip.
  let copy
  function stream(){if(!ctx||!on)return null;if(!copy){copy=ctx.createMediaStreamDestination();out.connect(copy);tape?.connect(copy)}return copy.stream}
- return {stream,volume,wake,level:()=>on?vol.music:0,unlock,toggle,event,tune,isOn:()=>on}
+ return {cast:list=>{cast=list},stream,volume,wake,level:()=>on?vol.music:0,unlock,toggle,event,tune,isOn:()=>on}
 })()
