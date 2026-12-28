@@ -88,26 +88,26 @@ const SagaMore=(()=>{
   c7mid:[['opis','Między pniami wiszą drewniane tabliczki. Na każdej imię i rok. Najstarsza ma ponad pół wieku.']],
   c7boss:[['jodla','Czerwona szarfa. Znowu przysłał kogoś, kto nie wie, po co przyszedł.'],['ja','Nikt mnie nie przysłał.'],['jodla','To gorzej. Stań prosto. Uderzysz, kiedy ja się ruszę, nie kiedy ty masz ochotę.']],
   c7half:[['jodla','Szybko. Teraz spróbuj wolno. To trudniejsze.']],
-  c7end:[['jodla','Dobrze. Usiądź. Należy ci się pierwsze dojo, nie ostatnie.'],['ja','Są ich trzy?'],['jodla','Cztery. Najstarsze spaliło się, gdy wasz mistrz miał dziewięć lat. Podpalił je jego ojciec. Z tego samego powodu.'],
-   ['ja','On był… uczniem.'],['jodla','Był synem. Matka kazała wtedy wygrawerować ojcu medal: „Nie hartuj go za mocno”. Mistrz nosił go całe życie, a potem przegrał. Myślę, że celowo.'],
+  c7end:[['jodla','Dobrze. Usiądź. Należy ci się pierwsze dojo, nie ostatnie.'],['ja','Są ich trzy?'],['jodla','Cztery. Najstarsze spłonęło, gdy wasz mistrz miał dziewięć lat.'],['jodla','Podpalił je jego ojciec. Żeby syn stwardniał.'],
+   ['ja','A matka?'],['jodla','Kazała wygrawerować ojcu medal: „Nie hartuj go za mocno”.'],['jodla','Mistrz nosił go całe życie. Potem przegrał go w Kręgu. Myślę, że celowo.'],
    ['opis','TROP: ktoś w tym łańcuchu był pierwszy. Ktoś może być ostatni.'],['set','prawda',1],['ask',['Chodź z nami','jodladar'],['Zostań i pilnuj imion','jodlazos']]],
   jodladar:[['set','jodla','dar'],['jodla','Dwadzieścia lat czekałam, aż ktoś zapyta, a nie rozkaże.'],['relic','korzen']],
   jodlazos:[['set','jodla','las'],['jodla','Ktoś musi. Weź to. Rośnie na wszystkim, nawet na popiele.'],['relic','korzen']],
   jodlaN:[['jodla','Ładny dach. Poprzednie miały ładniejsze. Ten jest pierwszy, który ktoś postawił po namyśle.'],['heal']],
   jodlaL:[['jodla','Dopisałam dziś imię na tabliczce. Twoje. Bez roku. Niech zostanie bez roku.'],['heal']],
   mem6:[['opis','„Dzień 160. Znalazłem las. Znalazłem też imiona. Moje już tu wisiało, zanim uciekłem.” W.'],['hp',25]],
-  kamien:[['opis','Kamień z napisem: „Trzy dzwonki pamiętają dzień. Najpierw zadzwoń temu, który widzi słońce pierwszy. Potem temu, który widzi je ostatni. Środkowy dzwoni, gdy wszyscy śpią”. Słońce wschodzi tu z prawej.']],
+  kamien:[['opis','„Trzy dzwonki pamiętają dzień. Najpierw ten, który widzi słońce pierwszy.'],['opis','Potem ten, który widzi je ostatni. Środkowy dzwoni, gdy wszyscy śpią”.'],['opis','Słońce wschodzi tu z prawej.']],
   dzwon0:[['opis','Dzwonki milkną. To nie ta kolejność.']],
   dzwon1:[['opis','Ostatni dźwięk nie cichnie. Z pnia obok wypada mały, zimny dzwonek.'],['relic','dzwonek'],['xp',60]],
   // Port
   c8start:[['opis','Port mgieł. Skrzynie bez nadawcy, statki bez nazwy, pytania bez sensu.']],
   c8mid:[['zbir','Kapitan mówiła: żadnych szarf na pokładzie!'],['ja','To zawiążę na czole.']],
-  c8boss:[['rdza','Ty jesteś ta przesyłka, która sama chodzi?'],['ja','Szukam ładunku z huty.'],['rdza','Wszyscy szukają. Najpierw zmieść się w drzwiach, kiedy ja w nich stoję.']],
+  c8boss:[['rdza','Ty jesteś ta przesyłka, która sama chodzi?'],['ja','Szukam ładunku z huty.'],['rdza','Załoga od wiosny nie widziała pensji. Ta skrzynia ją zapłaci. Ani kroku.']],
   c8half:[['rdza','Dobra! Dawno nikt mnie nie obudził! CAŁA BURTA, OGNIA!']],
   c8end:[['rdza','Pas. Kotwica w dół. Otwieraj skrzynię, zasłużona.'],['opis','W środku leżą maski. Czternaście takich samych. Każda owinięta w czerwony materiał.'],['ja','Czternaście… Po co mu czternaście?'],
-   ['rdza','Nie jemu. Zamówienie stare jak ta łajba. Jedna na każdego ucznia, który się uda. Mówił: „Kiedyś któryś ją założy”.'],['opis','TROP: maska nigdy nie miała należeć do jednego człowieka.'],['set','maski',1],verdict('rdza')],
+   ['rdza','Jedna na każdego ucznia, który się uda. Mówił: „Kiedyś któryś ją założy”.'],['opis','TROP: maska nigdy nie miała należeć do jednego człowieka.'],['set','maski',1],verdict('rdza')],
   rdzadar:[['set','rdza','dar'],['ja','Zatop je. Wszystkie.'],['rdza','Najdroższy ładunek mojego życia. PLUSK. Ha! Lekko się zrobiło.'],['relic','kastet']],
-  rdzagniew:[['set','rdza','gniew'],['set','karta',1],['opis','Zostawiasz kapitan na pokładzie i zabierasz jedną maskę. Tylko na dowód. Tak sobie mówisz.'],['relic','maska']],
+  rdzagniew:[['set','rdza','gniew'],['set','karta',1],['opis','Zabierasz jedną maskę. Tylko na dowód. Tak sobie mówisz.'],['relic','maska']],
   rdzaN:[['rdza','Skrzynie z jabłkami. Uczciwe. Straszna nuda. Polecam.'],['heal']],
   bruno1:[['latarnik','Mgła przyszła w noc pożaru i nie chce odejść. Trzy boje zgasły, a moja córka pływa nocą.'],['ask',['Zapalę boje','bruno1y'],['Może później','cisza']]],
   bruno1y:[['set','boje',1],['latarnik','Wiszą wysoko, na dźwigach i masztach. Wystarczy iskra i trochę uporu.']],
@@ -123,7 +123,7 @@ const SagaMore=(()=>{
   j_duch:[['lotr','R A M E N. Czytaj powoli. To twoje ostatnie słowo.']],j_duch2:[['opis','Neon gaśnie i zapala się jeszcze raz. Tym razem po prostu świeci.']],
   j_dzwonnik:[['lotr','Słyszysz? Góra bierze oddech.']],j_dzwonnik2:[['opis','Dzwon stacza się w dolinę. Góra wydycha. Nic nie spada.']],
   j_zbieracz:[['lotr','Piękny splot. Mam czternaście takich. Każdy właściciel mówił, że nie odda.'],['ja','Ja nie mówię.']],j_zbieracz2:[['opis','W jego walizce leżą szarfy. Każda ma wyszyte imię. Zawieziesz je do lasu, kiedyś.']],
-  j_odbicie:[['opis','Stoi tam, gdzie kiedyś były drzwi. Ta sama szarfa. Ta sama postawa. Nawet lewa stopa.'],['ja','Kim jesteś?'],['lotr','Tobą, gdyby nikt nie zadał ci pytania.']],j_odbicie2:[['opis','Rozwiewa się jak dym. Zostaje tylko kieł na rzemieniu. Taki sam gubi się w dzieciństwie.']],
+  j_odbicie:[['opis','Stoi tam, gdzie kiedyś były drzwi. Ta sama szarfa. Ta sama postawa. Nawet lewa stopa.'],['ja','Kim jesteś?'],['lotr','Kimś, kto nigdy nie puścił.']],j_odbicie2:[['opis','Rozwiewa się jak dym. Zostaje tylko kieł na rzemieniu. Taki sam gubi się w dzieciństwie.']],
   j_bez:[['lotr','Nie mam imienia. Ty też nie będziesz.']],j_bez2:[['opis','Następne ogłoszenie już wisi na tablicy.']],
   // Road
   kurier1:[['kurier','Stój, ja tylko… usiądę. Napadli mnie. Paczka cała, nogi mniej.'],['ask',['Daj 20 monet na lekarza','kurier2'],['Życz zdrowia','kurier0']]],
@@ -141,12 +141,12 @@ const SagaMore=(()=>{
   muzyk2:[['pay',10,'muzyk',1],['muzyk','„Był las, co znał imiona, i dom, co cztery razy spłonął. Kto pierwszy zamknął drzwi? Zapytaj tej, co liczy pnie.”'],['heal'],['opis','Ścieżka do lasu zaczyna się na wzgórzu.']],
   kot5:[['opis','Pierożek idzie przodem, ogląda się i znowu idzie. Prowadzi cię za beczki. Tam, pod szmatą, brzęczy.'],['coins',60],['hana','Pierożek! Oddaj pa… a, to ty. To w porządku.']],
   grob1:[['opis','Przy drodze stoi kopczyk bez napisu. Ktoś tu kiedyś układał kwiaty. Dawno.'],['ask',['Zostań chwilę i posprzątaj','grob2'],['Idź dalej','cisza']]],grob2:[['opis','Wyrywasz chwasty. Pod mchem jest napis: „Tu pochowano pierwszą maskę”. Ktoś już raz próbował.'],['hp',20]],
+  mam_jodlaA:[['jodla','Trzymam. Oddychaj.']],mam_rdzaA:[['rdza','Człowiek za burtą! Mam!']],
   // The chain can end here
   miko4:[['miko','Tata mówi, że wie, czyj to medal. Że ten pan, zanim przegrał, trzy razy poprosił, żeby go NIE oddawać.'],['ja','A ty co myślisz?'],['miko','Że jak ktoś tak prosi, to chce odwrotnie. Zanieś mu go.'],['set','medal',3]],
-  lancuch:[['ja','Mam coś twojego.'],['opis','Kładziesz medal na jego dłoni. Czyta napis tak, jakby widział go pierwszy raz.'],['mistrz','…To pisała matka. Ojciec nigdy go nie nosił.'],['ja','Ty też nie. Tylko trzymałeś.'],['mistrz','Miałem dziewięć lat. Stałem przed drzwiami i liczyłem, ile deska pali się do końca.'],['ja','Wiem. Możesz już przestać liczyć.'],['do','lancuch2']],
-  lancuch2:[['opis','Wiosną uczniowie wieszają w lesie czternaście szarf. Każda ma imię. Pod spodem nikt nie dopisuje roku.'],['opis','Nowe dojo nie ma zamka. Miko pyta, czy to nie niebezpieczne. „Trochę”, mówi stary człowiek. „I dobrze.”'],['end','lancuch']]
+  lancuch:[['mistrz','Kazałem ci puścić.'],['ja','Mam coś twojego.'],['opis','Czyta napis na medalu tak, jakby widział go pierwszy raz.'],['mistrz','…To pisała matka. Ojciec nigdy go nie nosił.'],['ja','Ty też nie. Tylko trzymałeś.'],['mistrz','Miałem dziewięć lat. Liczyłem, ile deska pali się do końca.'],['ja','Możesz już przestać liczyć.'],['do','lancuch2']],
+  lancuch2:[['opis','Wiosną uczniowie wieszają w lesie czternaście szarf. Każda ma imię. Nikt nie dopisuje roku.'],['opis','Nowe dojo nie ma zasuwy. Miko pyta, czy to nie niebezpieczne.'],['opis','„Trochę”, mówi stary człowiek. „I dobrze.”'],['end','lancuch']]
  })
- story.lines.c6end.at(-1).push(['Oddaj mu medal ojca','lancuch',w=>w.f.prawda&&w.f.medal===3])
  for(const [k,id] of [['sokolN','pioro'],['maszN','zegarek'],['kowalN','owijki']])story.lines[k].push(['relic',id])
  story.endings.lancuch=['Zerwany łańcuch','Ktoś musiał być ostatni.']
 

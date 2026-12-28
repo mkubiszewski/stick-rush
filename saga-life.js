@@ -107,6 +107,7 @@ const Life=(()=>{
   grove(){every(640,5,.8,(x,y,i)=>{if(y!==null){const b=beast('d'+i,x,y,.5,190);deer(b,ground(b.x)??y)}});every(1700,15,1,(x,y)=>y!==null&&wheel(x,y,84));every(560,27,.7,(x,y,i)=>{if(y!==null){const b=beast('h'+i,x,y,.9,130);hare(b,ground(b.x)??y,Figure.mix(p.body,p.tone[2],.5))}});if(!p.stars)butterflies()},
   harbor(){gulls(6,p.stars?'#a8b8cc':'#fbf8f0');for(let i=floor(L/170)-1;i*170<R+170;i++){const x=i*170+60;if(x>0&&ground(x)===null&&ground(x-60)===null&&ground(x+60)===null)boat(x,706,i)}every(330,9,.8,(x,y,i)=>{if(y===null)leap(x,712,i)});passers(5,[['cap','#4a6a8a'],['straw','#8a7a5a'],['beard','#7a8a8a']]);every(780,19,.8,(x,y)=>y!==null&&pole(x,y,210,72,36,'#2f6a86',x,'#f2ead8'))}
  }
+ scenes.dusk=scenes.hill
  // Only solid earth counts: nobody grazes on a ledge or a moving board.
  const earth=()=>{const a=Arenas.maps[s.map].solids.filter(q=>q[4]===0&&q[3]>60);return x=>{let y=null;for(const q of a)if(x>=q[0]&&x<q[0]+q[2]&&(y===null||q[1]<y))y=q[1];return y}}
  function behind(ctx,state,k,l,r,ticks,quiet){

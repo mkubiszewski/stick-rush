@@ -24,3 +24,9 @@ Bez spoilerów. Treść scen jest tylko w `saga-story.js`.
 **Zlecenia:** jeden wpis w `jobs` i dwie sceny `j_<id>`, `j_<id>2`. **Relikwia:** wpis w `relics`, działa przez statystyki gracza, nosi się dwie. **Towarzysz:** wpis w `mates` i `barks`, zmienia się go przy latarni.
 
 **Nowe miejsce:** wpis w `chapters`, przejście w obie strony, punkt w `spots` w `saga-ui.js`, tło w `far` i `near`. `tests/saga.cjs` sprawdza, czy drogi i sceny istnieją.
+
+**Otwarcie (`wieczor`):** grane, bez walki. Kroki są w `steps` w `saga.js`, stan w `s.saga.eve`, kwestia nad postacią w `s.saga.say`, podpowiedź gestu w `s.saga.cue` (`tap`, `hold`, `spin`, `go`). Każdy krok kończy się sam po czasie, a wyjście w lewo pomija całość. Nie widzą go stare zapisy i nowa gra+.
+
+**Krawędź (`szczyt`):** po ostatniej walce polecenie `edge` uruchamia `falls` w `saga.js`. Decyduje przytrzymanie bitu THROW, liczy się każdy żywy gracz, boty tylko bez ludzi. Stan w `s.saga.edge`. Robot testowy ustawia `s.robot`: 0 trzyma, 1 puszcza. Przerwana scena wraca po wczytaniu.
+
+**Skutki:** łaska i gniew wobec bossów decydują, czy ostatni zwykły wróg się podda (`daruj`), czy ucieknie (`strach`). Towarzysz łapie szarfą spadającego (`mam_<id>`).

@@ -83,6 +83,7 @@ const BrawlSound=(()=>{
   },
   break(){blast(1.6);sample(2,.55,1);tone('sawtooth',240,60,.5,.35);wash(2400,200,.4,.8)},quake(){wash(300,40,.5,1.2,.4);tone('sine',80,22,.6,1)},strike(e){if(e.k==='bolt'){wash(3000,200,.5,.7);tone('sine',90,30,.5,.6)}else wash(700,120,.22,.6)},smoke(){wash(500,2200,.2,.35)},
   roar(){tone('sawtooth',130,48,.8,.5);wash(600,80,.8,.7,.5)},coin(){tone('square',880,880,.06,.08);setTimeout(()=>ctx&&tone('square',1320,1320,.12,.08),60)},eat(){tone('triangle',440,880,.25,.25)},grow(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>ctx&&tone('triangle',f,f,.25,.2),i*90))},
+  latch(){wash(3400,1500,.03,.7,2);tone('square',310,150,.05,.16);setTimeout(()=>ctx&&tone('sine',190,90,.08,.4),45)},
   bell(e){const f=[0,988,784,587][e.n];tone('sine',f,f*.995,1.6,.5);tone('sine',f*2.76,f*2.7,.5,.16)},relic(){[523,784,1047,1568].forEach((f,i)=>setTimeout(()=>ctx&&tone('triangle',f,f,.5,.2),i*110))},done(){[392,587,784].forEach((f,i)=>setTimeout(()=>ctx&&tone('triangle',f,f,.3,.25),i*120))},
   name(){tone('sawtooth',73,70,1.2,.4);wash(200,60,1,.8)},place(){tone('sine',196,196,1.4,.35);tone('sine',294,294,1.4,.2)},clear(){[392,523,659].forEach((f,i)=>setTimeout(()=>ctx&&tone('triangle',f,f,.3,.2),i*80))},
   splat(){sample(2,.75,1);wash(900,60,.4,1.1,.5);tone('sine',95,26,.45,1)},shift(){wash(1500,50,.9,1.3,.4);tone('sine',80,22,.8,1)},bound(){tone('sine',120,34,.22,.9);wash(400,80,.18,.6)},

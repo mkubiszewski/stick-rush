@@ -25,11 +25,14 @@ const SagaData=(()=>{
    phases:[['combo','blink','fan'],['clones','blink','rush','combo','fan','blink']],plans:[['katana','katana'],['jab1','knee','upper'],['sweep','flash']],calls:['cien','cien']},
   cesarz:{boss:true,title:'CESARZ',sub:'Żelazny Księżyc',hp:1180,speed:.9,size:1.2,dmg:.92,col:'#ffd23f',hat:'crown',arms:'katana',poise:92,gap:240,
    phases:[['combo','fan','leap','blink'],['rush','rain','combo','blink','beam','leap'],['blink','fire','fan','rush','rain','combo','leap','beam']],plans:[['katana','back'],['jab1','jab2','spin'],['sweep','flash'],['knee','upper']]},
+  // The one who teaches. He never fights here, he only gets out of the way.
+  mistrz:{hp:9999,speed:.86,size:1,dmg:0,col:'#e8dcc0',hat:'beard',plans:[['jab1']],gap:200,tutor:true},
   druh:{ally:true,hp:9999,speed:1,size:1.05,dmg:1,col:'#8f9bff',hat:'crow',arms:'katana',plans:[['katana'],['jab1','jab2','spin'],['drop']],gap:120,far:['drop']}
  }
  // Persistent world w: f holds every flag. Three bosses carry clues, each can be spared or broken.
  const clues=w=>['sokol','masz','kowal'].filter(k=>w.f[k]).length
  const wrath=w=>['kat','sokol','masz','kowal'].filter(k=>w.f[k]==='gniew').length
+ const mercy=w=>['kat','sokol','masz','kowal'].filter(k=>w.f[k]==='dar').length
  const worth={zbir:[8,4],noz:[9,5],luk:[9,5],tarcza:[12,6],bomba:[10,6],ninja:[12,7],osil:[26,14],elita:[22,12],cien:[0,0]}
  const crates=(...xs)=>xs.map(([x,y=600])=>[x,y-44,44,44,B])
  const flat=(x,w,y=600,h=230)=>[x,y,w,h,S]
@@ -39,7 +42,7 @@ const SagaData=(()=>{
  const z=(at,l,r,waves,more={})=>({at,l,r,waves,...more})
  const chapters=[
   {name:'Płonące dojo',id:'pozar',theme:0,sky:'dojo',w:5400,solids:[flat(-400,6200),ledge(760,440),ledge(1120,350,180),ledge(2150,440,240),ledge(4300,430),ledge(4850,430),...crates([1540],[1584],[1562,556],[2980],[3560],[3604])],
-   exits:[],lamp:0,zones:[z(420,200,1450,[['zbir'],['zbir','zbir']],{say:'pozar2',tip:'silk'}),z(1900,1700,2900,[['zbir','zbir'],['zbir','zbir','noz']],{tip:'whirl',hz:{k:'ember',every:170,dmg:14}}),
+   say:'pozar',exits:[],lamp:0,zones:[z(420,200,1450,[['zbir'],['zbir','zbir']],{say:'pozar2',tip:'silk'}),z(1900,1700,2900,[['zbir','zbir'],['zbir','zbir','noz']],{tip:'whirl',hz:{k:'ember',every:170,dmg:14}}),
     z(3050,2850,3950,[['tarcza','zbir'],['osil'],['zbir','noz','tarcza']],{tip:'shield'}),z(4250,4080,5340,[['kat']],{boss:'c0boss',half:'c0half',after:'c0end',tip:'boss',hz:{k:'ember',every:260,dmg:14}})]},
   {name:'Dachy w ulewie',id:'dachy',theme:1,sky:'roofs',w:7000,solids:[flat(-400,1950),flat(1720,1250,560),flat(3130,520,620),flat(3820,1380,580),flat(5370,2100),ledge(650,430,220),ledge(1980,400,220),ledge(2480,300,180),ledge(4100,420,220),ledge(4650,330,200),ledge(5800,420),ledge(6450,420),...crates([1400],[2850,560],[3340,620],[3384,620],[4950,580])],
    say:'c1start',lamp:260,foes:['zbir','noz','luk','ninja'],exits:[{x:0,to:'miasto',tx:1560}],
@@ -56,14 +59,14 @@ const SagaData=(()=>{
     z(4000,3800,7050,[],{chase:4.1,say:'c3chase',tip:'run'}),z(7450,7150,8500,[['kowal']],{boss:'c3boss',half:'c3half',after:'c3end',hz:{k:'ember',every:300,dmg:16}})]},
   {name:'Biała przełęcz',id:'przelecz',theme:3,sky:'snow',w:6300,solids:[flat(-400,1900),...Array.from({length:9},(_,i)=>[1500+i*110,600,110,24,C]),flat(2490,1250),[3740,600,380,40,I],[4120,600,380,40,I],flat(4500,2300),ledge(700,440),ledge(2800,430),ledge(3250,330),...crates([1350],[2600],[3600],[4600],[4644])],
    say:'c4start',lamp:240,foes:['ninja','luk','noz','elita'],exits:[{x:0,to:'wzgorze',tx:200},{x:6300,to:'twierdza',tx:120,need:w=>w.f['przelecz.2']&&clues(w)>2,shut:'zamknieta'}],
-   things:[{id:'m4',k:'shrine',x:3340,y:330,talk:()=>'mem4'},{id:'s4',k:'chest',x:800,y:440}],zones:[z(420,200,1480,[['ninja','ninja'],['ninja','luk','luk']],{hz:{k:'icicle',every:210,dmg:16}}),z(2700,2500,3720,[['elita','ninja'],['osil','ninja','ninja']],{hz:{k:'icicle',every:210,dmg:16}}),
+   things:[{id:'m4',k:'shrine',x:3340,y:330,talk:()=>'mem4'},{id:'lod',k:'ice',x:4110,talk:()=>'lod'},{id:'s4',k:'chest',x:800,y:440}],zones:[z(420,200,1480,[['ninja','ninja'],['ninja','luk','luk']],{hz:{k:'icicle',every:210,dmg:16}}),z(2700,2500,3720,[['elita','ninja'],['osil','ninja','ninja']],{hz:{k:'icicle',every:210,dmg:16}}),
     z(5150,4850,6200,[['wrona']],{boss:'c4boss',half:'c4half',after:'c4end'})]},
   {name:'Żelazna twierdza',id:'twierdza',theme:4,sky:'fort',w:7200,solids:[flat(-400,3200),flat(2800,1300,560),flat(4100,3500,520),ledge(700,440),ledge(1250,340),ledge(2000,440),ledge(3200,400),ledge(4700,360),ledge(5300,360),ledge(6100,360),...crates([1650],[1694],[2650],[3900,560],[5700,520])],
    say:'c5start',lamp:240,foes:['elita','ninja','osil'],exits:[{x:0,to:'przelecz',tx:6150}],allies:w=>['druh',w.f.sokol==='dar'&&'sokolA',w.f.masz==='dar'&&'maszA',w.f.kowal==='dar'&&'kowalA',w.f.kat==='dar'&&'katA'].filter(Boolean),
-   things:[{id:'m5',k:'shrine',x:4800,y:360,talk:()=>'mem5'},{id:'szczyt',k:'door',x:6900,label:'Schody na szczyt',to:'szczyt',tx:330,when:w=>w.f['twierdza.3']}],zones:[z(420,200,1600,[['zbir','zbir','zbir','zbir'],['zbir','zbir','noz','noz','luk'],['tarcza','tarcza','osil','zbir']],{}),z(2000,1800,2790,[['elita','elita'],['ninja','ninja','bomba','bomba']],{say:'c5mid'}),
+   things:[{id:'m5',k:'shrine',x:4800,y:360,talk:()=>'mem5'},{id:'napis',k:'stone',x:330,talk:()=>'napis'},{id:'szczyt',k:'door',x:6900,label:'Schody na szczyt',to:'szczyt',tx:330,when:w=>w.f['twierdza.3']}],zones:[z(420,200,1600,[['zbir','zbir','zbir','zbir'],['zbir','zbir','noz','noz','luk'],['tarcza','tarcza','osil','zbir']],{}),z(2000,1800,2790,[['elita','elita'],['ninja','ninja','bomba','bomba']],{say:'c5mid'}),
     z(3100,2810,4090,[['osil','osil','elita'],['elita','elita','ninja','luk']],{hz:{k:'bolt',every:260,dmg:18}}),z(5000,4700,6000,w=>[[w.f.kat==='dar'?'osil':'kat2',w.f.sokol==='dar'?'elita':'sokol2',w.f.kat==='dar'&&w.f.sokol==='dar'?'osil':'elita']],{boss:'c5boss',after:'c5end',dread:true})]},
   {name:'Wzgórze dojo',id:'wzgorze',theme:0,sky:'hill',w:2900,solids:[flat(-400,3700),ledge(620,450,160)],lamp:1250,foes:['zbir','noz'],exits:[{x:0,to:'przelecz',tx:200},{x:2900,to:'miasto',tx:180}],
-   things:[{id:'dojo',k:'site',x:1650,talk:w=>['dojo0','dojo1','dojo2','dojo3'][w.f.dojo||0]},{id:'katN',k:'npc',look:'kat',x:1880,when:w=>w.f.kat==='dar'&&!w.f['twierdza.3'],talk:w=>w.f.dojo>1?'katN2':'katN'},
+   things:[{id:'sznur',k:'string',x:1010,when:w=>w.f.prolog,talk:w=>wrath(w)?'sznur2':'sznur1'},{id:'dojo',k:'site',x:1650,talk:w=>['dojo0','dojo1','dojo2','dojo3'][w.f.dojo||0]},{id:'katN',k:'npc',look:'kat',x:1880,when:w=>w.f.kat==='dar'&&!w.f['twierdza.3'],talk:w=>w.f.dojo>1?'katN2':'katN'},
     {id:'miko2',k:'npc',look:'miko',x:1450,when:w=>w.f.medal===2&&w.f.dojo>1,talk:()=>'miko9'},{id:'wronaN',k:'npc',look:'wrona',x:2150,when:w=>w.f['przelecz.2']&&!w.f['twierdza.3'],talk:w=>clues(w)>2?'wronaN2':'wronaN'},{id:'s0',k:'chest',x:700,y:450}],zones:[]},
   {name:'Dolne Miasto',id:'miasto',theme:1,sky:'town',w:4700,solids:[flat(-400,5500),ledge(900,440,200),ledge(1180,330,160),ledge(2500,440,220),ledge(3500,440,180),...crates([2150],[3900])],lamp:700,foes:['zbir','noz'],raid:true,
    exits:[{x:0,to:'wzgorze',tx:2750},{x:4700,to:'huta',tx:120}],
@@ -75,9 +78,14 @@ const SagaData=(()=>{
     {id:'kowalN',k:'npc',look:'kowal',x:4150,when:w=>w.f.kowal==='dar'&&!w.f['twierdza.3'],talk:w=>w.f.ostrze?'kowalN2':'kowalN'}],zones:[]},
   {name:'Krąg',id:'krag',theme:4,sky:'pit',w:1400,solids:[flat(-400,2200),ledge(300,440),ledge(900,440)],lamp:0,exits:[{x:0,to:'miasto',tx:2300}],
    things:[{id:'bukmacher',k:'npc',look:'kupiec',x:260,talk:w=>w.f['krag.0']?'krag2':'krag1'}],zones:[z(420,60,1340,[['zbir','zbir','noz'],['tarcza','ninja'],['elita','elita'],['osil','osil']],{prize:'medal'})]},
-  {name:'Szczyt',id:'szczyt',theme:5,sky:'peak',w:1500,solids:[flat(0,1500),ledge(280,440,190),ledge(1030,440,190)],exits:[],lamp:0,
-   zones:[z(0,60,1440,[['cesarz']],{boss:'c6start',half:'c6half',last:'c6last',after:'c6end',hz:{k:'bolt',every:420,dmg:18}})]}
+  {name:'Szczyt',id:'szczyt',theme:5,sky:'peak',w:1500,solids:[flat(0,1060),flat(1060,440),ledge(280,440,190),ledge(1060,440,190)],exits:[],lamp:0,
+   zones:[z(0,60,1440,[['cesarz']],{boss:'c6start',half:'c6half',last:'c6last',after:'c6end',hz:{k:'bolt',every:420,dmg:18}})]},
+  // The evening before everything. Its little games live in saga.js.
+  {name:'Dojo, wieczór',id:'wieczor',theme:0,sky:'dusk',w:2300,solids:[flat(-400,3100),ledge(1330,374,340)],say:'wieczor',exits:[{x:0,to:'pozar',tx:150,quiet:'miasto'}],lamp:0,things:[],zones:[]}
  ]
+ Object.assign(foes.cesarz,{last:true})
+ // The same fight goes on without the mask.
+ foes.cesarz2={...foes.cesarz,title:'MISTRZ JESION',sub:'Bez maski',col:'#e8dcc0',hat:'beard'}
  foes.kat2={...foes.kat,hp:420,title:'KAT',phases:[['combo','leap','rush']]}
  foes.sokol2={...foes.sokol,hp:380,title:'SOKOLICA',phases:[['fan','rush','combo']]}
  for(const [k,of] of [['sokolA','sokol'],['maszA','masz'],['kowalA','kowal'],['katA','kat']])foes[k]={...foes[of],boss:false,ally:true,hp:9999,poise:0,dmg:.9}
@@ -87,6 +95,6 @@ const SagaData=(()=>{
   spots[c.id]=arenas.maps.length-1;places[c.id]=c
  }
  const grades={easy:['Łatwy',.55,.8],normal:['Normalny',1,1],hard:['Trudny',1.25,1.15]}
- return {foes,places,spots,grades,clues,wrath,worth}
+ return {foes,places,spots,grades,clues,wrath,mercy,worth}
 })()
 if(typeof module!=='undefined')module.exports=SagaData
