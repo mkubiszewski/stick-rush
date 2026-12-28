@@ -69,7 +69,7 @@ SagaView.add('ch9',{
   if(id(s)==='b')v.stars(8,{sharp:true,k:1})
  },
  behind(v,s,b){
-  if(b?.k==='latarnia'){v.g.fillStyle='#04060f90';v.g.fillRect(v.l-40,-900,v.r-v.l+80,3200);if(s.world.f.side!=='bridge'){stone(v,s,1);smallTree(v,ST+430,600,1,1)}else for(let i=0;i<4;i++){const x=1180-i*300;beam(v,wood[2],6,x,600,x,474);lamp(v,x,470,70,.45)}return}
+  if(b?.k==='latarnia'){if(s.world.f.side!=='bridge'){stone(v,s,1);smallTree(v,ST+430,600,1,1)}else for(let i=0;i<4;i++){const x=1180-i*300;beam(v,wood[2],6,x,600,x,474);lamp(v,x,470,70,.45)}return}
   if(b?.k==='lata')return years(v,s,b)
   stone(v,s);works(v,s,id(s)==='b')
  },

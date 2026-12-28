@@ -1,5 +1,6 @@
 // English over the Polish original. One line, one text: Polish=>English.
 Lang.add(String.raw`
+Odsłania się!=>Wide open!
 ATAK=>ATTACK
 MOCNY=>HEAVY
 SKOK=>JUMP

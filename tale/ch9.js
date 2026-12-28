@@ -38,6 +38,7 @@ function begin(t,b,c){
  if(c.how==='fall')b.w=t.fall(c.k==='monterka'?'monterka':'monter',x+110,300,{tag:'sprawa',v:1.9,to:960}).id
  else if(c.how==='stand'){const p=t.npc(c.k,x-70,undefined,{tag:'sprawa',f:1,pose:'arms'});b.w=p.id}
  else{const p=t.ladder(c.k==='zofia'&&t.f.zofia!==1?'sasiad':c.k,foot,560,{tag:'sprawa',to:726,reach:-1,v:0,shoes:1,luggage:1,f:-1});p.part.stop=1;p.wide=190;if(c.k==='zofia'){p.hold='tea'}b.w=p.id;b.lad=t.put('ladder',foot,726,{h:152,small:1}).id;t.emit('knock',foot,600)}
+ if(c.how==='ladder'||c.how==='both')t.cam({x:x-60,y:520,k:.05});else t.cam()
  t.say(c.line,b.w);b.at=b.t;b.st=0;b.pn=0
 }
 // Whoever stays on stone walks to the pier over the old footings and waves.
@@ -234,7 +235,7 @@ function sprawa(t,b){
     if(b.end)return koniecKl(t,b,k)
     if(!q)return
     if(q.st==='climb'){
-     t.cam({x:1920,y:560,z:1.25,k:.03})
+     t.cam({x:1930,y:575,z:1.12,k:.03})
      const m=t.offer(k)
      // The button lights up, exactly as it always has.
      if(n>250&&!m)t.cue('tap');else t.cue()

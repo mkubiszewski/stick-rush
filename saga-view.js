@@ -62,7 +62,7 @@ const SagaView=(()=>{
  function behind(s){
   v=tools();const busy=s.saga.props.map(crowded).filter(Boolean)
   if(!own(s).bare)World.behind(g,v.l,v.r,x=>Saga.floorAt(s,x),(x,half)=>busy.some(([a,m])=>abs(a-x)<m+half*.5))
-  if(!(typeof own(s).still==='function'?own(s).still(s,s.saga.b):own(s).still))Life.behind(g,s,Arenas.maps[s.map].sky,v.l,v.r,t,calm)
+  if(!quietAir(s))Life.behind(g,s,Arenas.maps[s.map].sky,v.l,v.r,t,calm)
   own(s).behind?.(v,s,s.saga.b)
   for(const c of s.saga.cones)beam(c)
   for(const q of s.saga.props)if(!q.front&&q.x>v.l-300&&q.x<v.r+300)thing(q,s)
@@ -126,7 +126,8 @@ const SagaView=(()=>{
  function palm(p){const c=kit.colors?.[p.id]||'#ff5a3c',x=p.x+p.f*24,y=p.y-p.h*.62,w=calm?0:sin(t/12)*3;World.soft(g,x,y,30,24,c,.35);line('#5a1420',7,x-p.f*10,y-2,x+p.f*4,y+1,x+p.f*16,y+13+w);line(c,4.4,x-p.f*10,y-3,x+p.f*4,y,x+p.f*16,y+12+w)}
  // Nothing stands before the lens while anybody could be hit behind it.
  const danger=s=>s.saga.on||own(s).clear||!!s.scene||s.roster.length>1||s.players.some(p=>p.team===1&&!p.dead&&abs(p.x-cam.x)<1100)
- const lens=s=>World.front(g,roll?{...cam,x:cam.x+roll}:cam,danger(s))
+ const quietAir=s=>{const f=own(s).still;return typeof f==='function'?f(s,s.saga.b):f}
+ const lens=s=>quietAir(s)?0:World.front(g,roll?{...cam,x:cam.x+roll}:cam,danger(s))
  // Marks over a foe that is about to strike, a cracked boss, someone hiding.
  function mind(p){
   if(p.npc)return
