@@ -215,3 +215,4 @@ body,button,select,.seat .tag+.tag{font-size:23px}.main{font-size:clamp(36px,3.4
 #settings .slide{min-height:44px}#settings .set{margin-top:4px}
 }
 @media(max-height:480px) and (max-width:760px){.many .seat .look{font-size:0;min-width:46px;padding:0}}
+#doors{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 4px;margin-left:-9px}#doors button{padding:8px 9px;min-height:44px}#doors .here{color:var(--gold,#dcb871)}#doors .side::before{content:'';display:inline-block;width:.45em;height:.62em;margin-right:.45em;border-radius:50%;background:#ffd98a;box-shadow:0 0 .6em #ffd98a}#doors .side.done::before{background:none;box-shadow:inset 0 0 0 1.5px #ffd98a}#doors .again{font-size:.78em;color:var(--soft);padding-left:0}

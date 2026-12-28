@@ -53,7 +53,7 @@ const SagaUi=(()=>{
   const w=s.world,list=Saga.doors(w).filter(d=>d.open),nav=document.createElement('div');nav.id='doors'
   if(w.back){const b=document.createElement('button');b.className='main';b.textContent='Wróć do opowieści';b.onclick=()=>travel({home:1});nav.append(b)}
   for(const d of list){
-   const b=document.createElement('button');b.className=(d.side?'side ':'')+(d.here?'here ':'')+(d.done?'done':'');b.textContent=d.name;b.disabled=!host
+   const b=document.createElement('button');b.className=(d.side?'side ':'')+(d.here?'here ':'')+(d.done?'done':'open');b.textContent=d.name;b.disabled=!host
    b.onclick=()=>travel({visit:d.k});nav.append(b)
    if(w.ends.length&&!d.side&&d.done&&!w.back){const r=document.createElement('button');r.className='again';r.textContent='Od nowa stąd';r.setAttribute('aria-label',d.name+': od nowa stąd');r.onclick=()=>travel({rewind:d.k});b.after(r)}
   }
@@ -63,13 +63,13 @@ const SagaUi=(()=>{
  // The road itself: posts, and a lamp on every finished one.
  function chart(c,w){
   const g=c.getContext('2d'),all=Saga.doors(w).filter(d=>!d.side),W=c.width,H=c.height,n=all.length
-  g.clearRect(0,0,W,H);Look.land(g,W,H);const X=i=>90+(W-180)*(n>1?i/(n-1):.5),y=H*.56
+  g.clearRect(0,0,W,H);Look.land(g,W,H);const X=i=>130+(W-260)*(n>1?i/(n-1):.5),y=H*.56
   g.lineCap='round';for(let i=0;i<n-1;i++){g.strokeStyle=all[i+1].open?Look.gold:'#dcb87159';g.lineWidth=all[i+1].open?7:3;g.setLineDash(all[i+1].open?[16,5]:[3,14]);g.beginPath();g.moveTo(X(i),y);g.lineTo(X(i+1),y);g.stroke()}
   g.setLineDash([])
   all.forEach((d,i)=>{const x=X(i);g.fillStyle='#2a1a22';g.fillRect(x-7,y,14,64)
    if(d.done||d.here){const q=g.createRadialGradient(x,y-34,2,x,y-34,56);q.addColorStop(0,d.here?'#ff8a5acc':'#ffd98a99');q.addColorStop(1,'#ffd98a00');g.fillStyle=q;g.fillRect(x-56,y-90,112,112)}
    g.fillStyle=d.here?'#ff5a3c':d.done?'#ffd98a':'#5a5668';g.beginPath();g.ellipse(x,y-34,10,14,0,0,7);g.fill()
-   g.fillStyle=d.here?Look.gold:Look.paper;g.font='400 22px '+Look.big;g.textAlign='center';g.fillText(d.open?Lang.t(d.name):'',x,y+(i%2?96:124))})
+   g.fillStyle=d.here?Look.gold:Look.paper;g.font='400 22px '+Look.big;g.textAlign='center';g.fillText(d.open?Lang.t(d.name):'',x,y+(i%2?96:-74))})
  }
  return {init,reset,sync,journal}
 })()
