@@ -26,11 +26,8 @@ const homes={dojo:['hill',false],ring:['pit',false],neon:['roofs',false],forge:[
 const setOf=map=>{const q=map?.arena&&homes[map.decor];return q?{sky:q[0],night:q[1]}:{sky:'roofs',night:false}}
 let endCast=null,trying=[0,0]
 function hero(){
- const w=savedWorld()?.world,sky=SagaData.places[w?.at]?.sky,out={cast:'hero',who:[{mood:'ease'}],lamps:0}
- if(!w||!sky||sky==='dojo')return {...out,sky:'hill',night:false}
- const all=Object.entries(SagaMore.mates).filter(([,m])=>m[1](w)).map(([k])=>k),near=w.f.koniec?all.slice(0,3):all.includes(w.mate)?[w.mate]:[]
- for(const k of near){const f=SagaData.foes[k];if(f)out.who.push({col:f.col,hat:f.hat,mood:'ease',f:-1})}
- return {...out,sky,night:Saga.dark(w)&&['hill','town','snow','grove','harbor'].includes(sky),lamps:Math.min(3,w.lit?.length||0)}
+ const w=savedWorld()?.world,own=SagaView.menu?.(w)
+ return own||{cast:'hero',who:[{mood:'ease'}],lamps:0,sky:'tail',night:!!w?.ends.length}
 }
 const mineNow=(mood,f=1)=>({col:colors[0],hat:Gear.fighters[look()].hat,mood,f})
 function scene(at=screen){
@@ -620,18 +617,27 @@ resizeButtons()
 // Story answers from a click: -2 turns the page, -3 skips the scene, anything else picks a line of the menu.
 function answer(n){
  if(role==='guest')return BrawlNet.links()[0]?.send({k:'saga',n})
+ if(n&&typeof n==='object')return roadTo(n)
  if(n===-2||n===-3)Saga.next(s,n===-3)
  else if(Number.isInteger(n))Saga.choose(s,n)
 }
+// A place chosen in the journal. Only the host leads the way.
+function roadTo(q){
+ if(!s?.saga||role==='guest')return
+ const ok=q.home?Saga.home(s):q.visit?Saga.visit(s,q.visit):Saga.rewind(s,q.rewind)
+ if(ok){s.phase='fight';keep();setPause(false)}
+}
 function keep(){
  if(role!=='host'||!s?.saga)return
- const now={v:2,world:s.world,cards:s.roster.map(r=>r.cards)}
+ const now={v:3,world:s.world,cards:s.roster.map(r=>r.cards)}
  if(!Saga.sound(now))return
  store.set('world',now)
  // A second copy, one place older, in case the first ever gets damaged.
  if(keep.at!==s.world.at){keep.at=s.world.at;store.set('world.spare',now)}
 }
 function savedWorld(){
+ // A save of the campaign that used to be here stays where it was put, under its own name.
+ const old=store.get('world',null);if(Saga.older(old)){store.set('world.old',old);store.set('world',null);store.set('world.spare',null)}
  for(const k of ['world','world.spare']){const w=store.get(k,null);if(Saga.sound(w))return w}
  return null
 }
@@ -726,7 +732,7 @@ function countEvening(champ){
 // Who stands in the last picture. The winner fills it; alone against a rival you see yourself getting up.
 function castEnd(champ){
  const one=(r,mood,f)=>({col:colors[r.id],hat:Gear.fighters[r.fighter||0].hat,mood,f}),own=s.roster.filter(r=>roadOf(r.id)>=0)
- if(s.ending)return SagaView.curtain(s.ending,hero(),mineNow('ease'))
+ if(s.ending)return hero()
  if(s.saga)return hero()
  if(!champ)return {cast:'end',who:[one(s.roster[0],'kneel',1)],tie:0}
  const foe=[...s.roster].filter(r=>r!==champ).sort((a,b)=>b.wins-a.wins)[0],lost=own.length===1&&own[0]!==champ?own[0]:null
@@ -737,14 +743,13 @@ function renderEnd(){
  const first=!counted&&!s.saga
  if(first){if(quick)adapt(s.roster[0].wins>s.roster[1].wins);settle();showRecord()}
  if($('clip'))$('clip').hidden=!!s.saga||!Clip.able()
- const coop=s.mode==='coop',champ=coop?null:[...s.roster].sort((a,b)=>b.wins-a.wins)[0],tale=s.ending&&SagaStory.endings[s.ending]
+ const coop=s.mode==='coop',champ=coop?null:[...s.roster].sort((a,b)=>b.wins-a.wins)[0],tale=s.ending&&{title:'',text:''}
  renderGains();renderAsk();if(first||!endCast||renderEnd.of!==s.round+'.'+s.ending){renderEnd.of=s.round+'.'+s.ending;endCast=castEnd(champ)}
  if(first)unwrap(gains.filter(q=>q.i===0).flatMap(q=>q.news))
  $('again').hidden=!!tale;$('nextRival').hidden=true;$('remark').textContent=remark
  if(climb>=0){renderClimb();counted=true}
  else if(tale){
-  boast('kampania');$('endTitle').textContent=tale[0];$('endText').textContent=tale[1]
-  $('remark').textContent=`Zakończenia odkryte: ${s.world.ends?.length||1} z ${Object.keys(SagaStory.endings).length}. Świat został zapisany, możesz do niego wrócić.`
+  boast('kampania');const words=SagaView.credits?.(s)||['','',''];$('endTitle').textContent=words[0];$('endText').textContent=words[1];$('remark').textContent=words[2]
  }else if(coop){
   counted=true
   const best=store.get('wave',0),now=s.wave
@@ -805,7 +810,7 @@ function keyRow(code){
 function openGuide(tab){
  const list=[...s?.saga?[['journal','Dziennik']]:[],['scarf','Najważniejsze'],['all','Wszystkie ruchy']],story=tab==='journal'
  $('tabs').replaceChildren(...list.map(([k,t])=>{const b=el('button',t);if(k==='all')b.id='allMoves';b.classList.toggle('on',k===tab);b.setAttribute('aria-pressed',k===tab);b.onclick=()=>openGuide(k);return b}))
- $('journal').hidden=!story;$('moves').hidden=story;living=[];if(story){SagaUi.journal(s);return void $('moves').replaceChildren()}
+ $('journal').hidden=!story;$('moves').hidden=story;living=[];if(story){SagaUi.journal(s,role!=='guest');return void $('moves').replaceChildren()}
  $('moves').replaceChildren(...[...Stage.order,...tab==='all'?Stage.rest:[]].map(k=>{
   const [name,code]=Stage.moves[k],d=el('div',undefined,'move'),c=el('canvas');c.setAttribute('aria-hidden','true');living.push({c,...Stage.demo(c,k)});d.append(c,el('b',name),keyRow(code));return d
  }))
@@ -852,16 +857,16 @@ for(const b of document.querySelectorAll('.back'))b.innerHTML=Logo.sign('back')
 Silk.init($('silk'),{calm:()=>BrawlView.isCalm(),wind:Title.wind,held:e=>tied(e)?Title.tie():null})
 addEventListener('pointerdown',e=>{if(!poster.hidden&&!e.target.closest?.('button,input,select,a,label'))Title.poke(e.clientX,e.clientY)})
 Lang.watch();Look.ready();frontLabel();shade()
-SagaUi.init(answer);BrawlView.init($('scene'),coarse)
+SagaUi.init(answer,roadTo);BrawlView.init($('scene'),coarse)
 if(store.get('calm',null)!==null)BrawlView.setCalm(store.get('calm',false));Pads.setPlaying(()=>!!s&&screen==='')
 $('myName').value=store.get('name','')
 labels()
 function openWorld(){
- const k=savedWorld()
- $('plus').hidden=!k?.world.f.koniec;$('lede').textContent=k?.world.f.prolog?'Spłonęło dojo. Drzwi były zamknięte od środka.':'Święto lampionów. Herbata stygnie na dachu.'
- $('resumeText').textContent=k?`${SagaData.places[k.world.at].name}, ukończone ${Saga.progress(k.world)}%, poziom ${k.world.lvl}, monety: ${k.world.coins}${k.world.plus?', Nowa gra+ '+k.world.plus:''}`:'Nowa historia zaczyna się od herbaty na dachu.'
+ const k=savedWorld(),w=k?.world
+ $('plus').hidden=true;$('lede').textContent=''
+ $('resumeText').textContent=k?`${Lang.t(Saga.tales[w.at].name)}`:'Pierwszy raz? Nic nie trzeba wiedzieć.'
  $('solo').textContent=k?'Graj dalej':'Zacznij historię';$('wipe').hidden=!k
- $('grades').replaceChildren(...Object.entries(SagaData.grades).map(([v,g])=>{const b=document.createElement('button');b.textContent=g[0];b.classList.toggle('on',v===store.get('grade','normal'));b.onclick=()=>{store.set('grade',v);openWorld()};return b}))
+ $('grades').replaceChildren(...Object.entries(SagaCast.grades).map(([v,g])=>{const b=document.createElement('button');b.textContent=g[0];b.classList.toggle('on',v===store.get('grade','normal'));b.onclick=()=>{store.set('grade',v);openWorld()};return b}))
  show('world')
 }
 $('solo').onclick=()=>openLobby(false,'solo')
@@ -871,7 +876,7 @@ $('duoNet').onclick=()=>openLobby(true,'net')
 $('tale').onclick=()=>savedWorld()?openWorld():openLobby(false,'solo')
 $('pair').onclick=()=>{openWorld();$('duo').focus({focusVisible:true})}
 $('versus').onclick=()=>{mode='duel';show('home')}
-function frontLabel(){const w=savedWorld()?.world;$('taleNote').textContent=w?SagaData.places[w.at].name:''}
+function frontLabel(){const w=savedWorld()?.world;$('taleNote').textContent=w?Saga.tales[w.at].name:''}
 // One tap to a fight. The rival is picked to match how the last fights went.
 $('quick').onclick=()=>{
  const level=store.get('quick',0),near=Solo.rivals.filter(r=>Math.abs(ladder.indexOf(r.level)-level)<2),r=near[Math.random()*near.length|0]
@@ -884,13 +889,6 @@ const ladder=[0,1,2,4]
 function adapt(won){
  const run=Math.sign(store.get('quickRun',0))===(won?1:-1)?store.get('quickRun',0)+(won?1:-1):won?1:-1,up=Math.abs(run)>1
  store.set('quickRun',up?0:run);if(up)store.set('quick',Math.max(0,Math.min(ladder.length-1,store.get('quick',0)+Math.sign(run))))
-}
-$('plus').onclick=()=>{
- const b=$('plus'),k=savedWorld()
- if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Na pewno? Obecny świat zacznie się od nowa';return}
- delete b.dataset.sure;b.replaceChildren('Nowa gra+ ',el('small','ten sam bohater, groźniejszy świat'))
- store.set('world',{v:2,world:Saga.again(k.world),cards:k.cards});store.set('world.spare',null)
- openLobby(false,'solo')
 }
 $('wipe').onclick=()=>{
  if($('wipe').dataset.sure){store.set('world',null);store.set('world.spare',null);delete $('wipe').dataset.sure;$('wipe').textContent='Zacznij od nowa';return openWorld()}

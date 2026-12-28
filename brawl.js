@@ -22,7 +22,7 @@ const Brawl=(()=>{
  const chest=p=>p.y-p.h*.62
  const limit=5940
  const get=(s,id)=>s.players.find(p=>p.id===id)
- const foes=(s,p)=>s.players.filter(o=>o.team!==p.team&&!o.dead)
+ const foes=(s,p)=>s.players.filter(o=>o.team!==p.team&&!o.dead&&!o.npc)
  const twist=(s,name)=>s.twist===name
 
  // ---- Match flow
@@ -83,8 +83,7 @@ const Brawl=(()=>{
   if(s.kind==='wave')muster(s)
   place(s)
   if(saga(s)){
-   s.wait=s.world.f.prolog?120:130
-   if(s.world.x)s.players.forEach((p,i)=>{p.x=s.world.x+i*46})
+   s.wait=rules.wait(s)
    rules.begin(s)
   }
  }
@@ -168,7 +167,7 @@ const Brawl=(()=>{
   if(['talk','lost','menu'].includes(s.phase)){place(s);rules.phase(s)}
   else if(s.phase==='intro'){
    place(s)
-   if(saga(s)&&s.wait<120&&s.roster.some(r=>s.pads[r.id].tap&(HIT|JUMP|HEAVY)))s.wait=1
+   if(saga(s)&&s.roster.some(r=>s.pads[r.id].tap&(HIT|JUMP|HEAVY)))s.wait=1
    if(--s.wait<=0){s.phase='fight';for(const id in s.pads)s.pads[id].tap=0;if(saga(s))rules.open(s);else emit(s,'go',640,300)}
   }else if(s.phase==='fight')fight(s)
   else if(s.phase==='shift')crossing(s)
@@ -260,6 +259,8 @@ const Brawl=(()=>{
    const [x,y]=where(q,s.time),[a,b]=q[5]?where(q,s.time-1):[x,y]
    out.push({x,y,w:q[2],h:q[3],t:q[4],i,dx:x-a,dy:y-b})
   })
+  // Floors a chapter adds and moves. Their numbers start above any map.
+  if(saga(s))for(const q of rules.solids(s)||[])if(!q.off)out.push({x:q.x,y:q.y,w:q.w,h:q.h,t:q.t,i:500+q.id,dx:q.dx||0,dy:q.dy||0,look:q.look,q})
   return out
  }
  function saws(s){
@@ -310,6 +311,7 @@ const Brawl=(()=>{
   for(const k of ['buf','coy','stun','inv','haz','dashCd','stick','link','want','cool','grab','fall','talk','silk','flung','snap'])if(p[k]>0)p[k]--
   if(p.tied&&!--p.tied)p.tie=-1
   p.calm++
+  if(p.part&&saga(s)&&rules.part(s,p)){if(s.pads[p.id])s.pads[p.id].tap=0;return}
   if(p.chain.ttl&&!--p.chain.ttl)p.chain={n:0,fam:[],ttl:0,to:-1}
   ailments(s,p)
   if(p.dead)return
@@ -398,7 +400,7 @@ const Brawl=(()=>{
   if(loft)p.aim-=sign(cos(p.aim))*loft*min(1,abs(o.x-p.x)/520)
  }
  function walk(s,p,dir,b,tap){
-  const icy=p.st.slip||p.ground>=0&&arenas.maps[s.map].solids[p.ride]?.[4]===I
+  const icy=p.st.slip||p.ground>=0&&world.find(q=>q.i===p.ride)?.t===I
   const slow=(p.act&&p.ground>=0?.45:1)*(p.cold?.7:1)*(p.boss?.8:1)
   const back=p.lock&&dir===-p.f
   p.pace=dir&&dir===p.f&&p.ground>=0&&!p.act?p.pace+1:0
@@ -516,7 +518,7 @@ const Brawl=(()=>{
  function floor(s,p,q){
   if(q.t===J){p.vy=-19.5;p.jumps=1;p.coy=0;emit(s,'spring',p.x,p.y);return}
   if(p.stun&&tumble(s,p))return
-  if(q.t===C&&--s.blocks[q.i]===0){s.blocks[q.i]=-260;emit(s,'crack',q.x+q.w/2,q.y)}
+  if(q.t===C&&q.i<500&&--s.blocks[q.i]===0){s.blocks[q.i]=-260;emit(s,'crack',q.x+q.w/2,q.y)}
   p.vy=0;p.ground=p.ride=q.i
  }
  function danger(s,p){
@@ -541,7 +543,7 @@ const Brawl=(()=>{
  const loose=p=>!p.dead&&!p.dash&&p.held<0&&!p.down&&!['leash','whirl','hold','swing'].includes(p.act?.k)
  function crowd(s){
   for(const p of s.players)for(const o of s.players){
-   if(p.id>=o.id||!loose(p)||!loose(o)||p.stun&&o.stun||saga(s)&&p.team===o.team&&!p.team)continue
+   if(p.id>=o.id||p.npc||o.npc||!loose(p)||!loose(o)||p.stun&&o.stun||saga(s)&&p.team===o.team&&!p.team)continue
    const low=p.ground>=0&&o.ground>=0,gap=o.x-p.x,room=(p.w+o.w)*(low&&p.team!==o.team?1.55:.95)
    if(abs(gap)>=room||p.y<=o.y-o.h||o.y<=p.y-p.h||!low&&(p.stun||o.stun))continue
    const push=(room-abs(gap))*.16*(gap<0?-1:1),a=p.stun?0:o.stun?2:1
@@ -650,6 +652,7 @@ const Brawl=(()=>{
  function throwAngle(s,p){
   const b=s.pads[p.id].b,dir=(b&RIGHT?1:0)-(b&LEFT?1:0)
   if(s.pads[p.id].a!==null)return p.aim
+  const wish=saga(s)&&s.roster[p.id]&&rules.aim(s,p);if(wish||wish===0)return wish
   // Up is always up, so a beam or a ledge can be reached on purpose.
   const h=b&(UP|JUMP)&&hookNear(s,p,dir)
   if(h)return atan2(h[1]-chest(p),h[0]-p.x)
@@ -679,6 +682,7 @@ const Brawl=(()=>{
  }
  function snare(s,p,a){
   const [x,y]=a.tip
+  if(saga(s)&&s.roster[p.id]&&rules.grasp(s,p,a))return true
   const ring=(arenas.maps[s.map].hooks||[]).find(h=>sin(a.ang)<-.3&&hypot(h[0]-x,h[1]-y)<46)
   if(ring)return hang(s,p,ring)
   // Silk stops what steel cannot: a shot caught by the scarf goes back to its owner.
@@ -909,13 +913,14 @@ const Brawl=(()=>{
  // Falling off costs health, not the round.
  function tripOut(s,p){
   if(p.boss&&saga(s)){const l=s.saga;Object.assign(p,{x:(l.l+l.r)/2,y:200,vx:0,vy:0,stun:0});return}
+  if(p.npc){p.gone=1;p.dead=true;return}
   if(p.kind&&!p.team){Object.assign(p,{x:s.players[0].x,y:s.players[0].y-200,vx:0,vy:0});return}
   if(s.phase!=='fight'||p.team===1&&(s.kind==='wave'||saga(s)))return perish(s,p,'void')
   p.hp-=p.max*.16;p.calm=0
   if(p.hp<=0)return perish(s,p,'void')
   if(s.roster[p.id])s.roster[p.id].tally.falls++
   const spots=arenas.maps[s.map].spawn.filter(q=>q[1]<lava(s))
-  const [x,y]=p.safe||(spots.length?spots:arenas.maps[s.map].spawn).slice().sort((a,b)=>abs(a[0]-p.x)-abs(b[0]-p.x))[0]
+  const [x,y]=saga(s)&&rules.perch(s,p)||p.safe||(spots.length?spots:arenas.maps[s.map].spawn).slice().sort((a,b)=>abs(a[0]-p.x)-abs(b[0]-p.x))[0]
   Object.assign(p,{x,y:y-150,vx:0,vy:0,stun:0,kd:0,down:0,act:null,inv:80,jumps:1,burn:0,dash:0,chase:-1})
   emit(s,'back',x,y-150,{a:p.id})
  }

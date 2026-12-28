@@ -33,7 +33,10 @@ const BrawlView=(()=>{
   if(size>=22){g.strokeStyle=col;g.lineWidth=size*.018;g.strokeText(t,x,y)}
   g.fillStyle=col;g.fillText(t,x,y)
  }
- const colorOf=p=>p.id<4?colors[p.id]:p.kind?SagaData.foes[p.kind].col:p.boss?'#ff3d6e':'#9aa58f'
+ // The last chapter seen names who people are.
+ let world0=null
+ const looksOf=p=>world0?Saga.look(world0,p.kind):{col:'#9aa58f',hat:''}
+ const colorOf=p=>p.id<4?colors[p.id]:p.kind?looksOf(p).col:p.boss?'#ff3d6e':'#9aa58f'
  const nameOf=(s,id)=>s.roster[id]?.name||'Bot'
 
  // ---- Events
@@ -63,9 +66,7 @@ const BrawlView=(()=>{
   coin(s,e){if(e.n)say('+'+e.n+' ◉',e.x,e.y-20,20,'#ffd23f',50)},
   eat(s,e){say('ZDROWIE',e.x,e.y,20,'#8dff9a',46);spark(e.x,e.y,12,'#8dff9a',5,{g:-.05})},
   grow(s,e){say('+'+e.n+' ŻYCIA NA STAŁE',e.x,e.y,22,'#8dff9a',80);ring(e.x,e.y+40,90,'#8dff9a',22)},
-  relic:SagaView.event,done:SagaView.event,bell:SagaView.event,
-  bark(s,e){const [k,at]=e.k.split('|'),t=SagaMore.barks[k][at][e.n],p=Brawl.get(s,e.a);say(t,p?p.x:e.x,p?p.y-p.h-30:e.y,18,SagaData.foes[k].col,210)},
-  place:SagaView.event,name:SagaView.event,clear:SagaView.event,
+  place:SagaView.event,name:SagaView.event,shake(s,e){shake=max(shake,e.n)},
   hit(s,e){
    const red=blood?'#c4102f':'#ffe08a',w=e.w||1,d=e.d||1
    for(let i=0;i<w*7;i++)parts.push({x:e.x,y:e.y,vx:d*(2+random()*5*w),vy:-random()*4*w,r:2+random()*2.6,col:i%3?red:cream,life:18+random()*16,g:.34})
@@ -193,12 +194,12 @@ const BrawlView=(()=>{
  const bones=[[0,1,15],[1,2,27],[1,11,5],[1,12,5],[11,3,14],[3,4,14],[12,5,14],[5,6,14],[2,7,18],[7,8,18],[2,9,18],[9,10,18]]
  // A fighter's headgear follows the player into every mode except the campaign.
  let looks=[],world=[]
- const hatOf=p=>p.mask?'crown':p.kind?SagaData.foes[p.kind].hat:looks[p.id]||''
+ const hatOf=p=>p.kind?looksOf(p).hat:looks[p.id]||''
  function rigFor(p){
   let r=rigs.get(p.id)
   if(r)return r
   const hat=hatOf(p),worn=p.id<4||Figure.scarfed(hat)
-  r=Object.assign(Poses.rig(p,hat,p.kind),{id:p.id,boss:p.boss,col:colorOf(p),hat,arms:p.kind&&SagaData.foes[p.kind].arms,recoil:0,trail:[],ghosts:[],beat:0,out:0,...worn?{tails:tails(p,p.id)}:{scarf:Cloth.strip(p.x,p.y-50,9,6.8)}})
+  r=Object.assign(Poses.rig(p,hat,p.kind),{id:p.id,boss:p.boss,col:colorOf(p),hat,arms:p.kind&&looksOf(p).arms,recoil:0,trail:[],ghosts:[],beat:0,out:0,...worn?{tails:tails(p,p.id)}:{scarf:Cloth.strip(p.x,p.y-50,9,6.8)}})
   r.p=Poses.joints(r.cur,p,0,0,0,0,0,r.st.body).map(([x,y])=>({x,y,vx:0,vy:0}))
   rigs.set(p.id,r)
   return r
@@ -273,6 +274,7 @@ const BrawlView=(()=>{
   const f=p?p.f:1,swing=p?.vx||0
   Figure.paint(g,q,{k,f,col:r.col,hat:r.hat,turn:r.turn,boss:r.boss,chain:r.scarf?.p,tails:r.tails,sole:r.feet&&p?r.feet.map(a=>a.flat):null,ticks,vx:swing,id:r.id,dead:r.dead,calm:p?.npc,shut:p?.stun>5||p?.down>8,grit:!!p?.act,flat:ice?'#a9ecff':hurt?'#fff5df':null,
    hatter:r.hat&&cos((r.turn||0)*PI/180)>-.4&&(()=>SagaView.hat(r.hat,q[0][0],q[0][1],f,k*.96,r.col,g))})
+  if(p&&(p.shoes||p.luggage||p.hold||p.wet))SagaView.dress(p,q,g,k)
   if(ice)for(const i of [0,2,4]){g.globalAlpha=.5;circle(q[i][0],q[i][1],11*k,'#dff8ff');g.globalAlpha=1}
   if(r.arms&&p&&!p.act?.fake)paintGun(r.arms,r.p[4].x,r.p[4].y,atan2(r.p[4].y-r.p[3].y,r.p[4].x-r.p[3].x)-.5*f,k)
   if(p?.gun)paintGun(p.gun.k,r.p[4].x,r.p[4].y,p.act?atan2(r.p[4].y-r.p[1].y,r.p[4].x-r.p[1].x):p.aim,k)
@@ -514,6 +516,7 @@ const BrawlView=(()=>{
   g.globalAlpha=1
  }
  function paintSolid(q,s,map){
+  if(s.saga&&SagaView.solid(g,q,s))return
   const edge=themes[map.theme][3],dark=themes[map.theme][2]
   let {x,y,w,h,t}=q
   if((s.saga||painted(map))&&World.solid(g,q,t===5&&s.blocks[q.i]<38?sin(ticks*1.7)*2.5:0,t===2?s.blocks[q.i]<15:s.blocks[q.i]<38))return
@@ -607,7 +610,7 @@ const BrawlView=(()=>{
   }
  }
  function headBar(p,s,me){
-  if(p.boss&&s.saga||p.kind&&!p.team)return
+  if(p.boss&&s.saga||p.kind&&!p.team||p.meek)return
   if(s.saga&&p.id<4){if(s.roster.length>1)label(s.roster[p.id].name,p.x,p.y-p.h-26,13,colorOf(p));return}
   if(s.scene||s.roster.length===2&&p.id<4&&!p.gun&&s.time>150)return
   if(p.hp>=p.max&&!p.gun&&s.time>150)return
@@ -654,31 +657,35 @@ const BrawlView=(()=>{
  // Nobody who matters stands under the thumbs: the frame gives way before the fighters do.
  const clear=(xs,x,z,rim=46)=>{const w=aside(),hold=thumb&&!keep.tall?max(rim,W*.17):rim,l=((w<0?rim:hold)-W/2-min(0,w))/z,r=(W/2-(w<0?hold:rim)-max(0,w))/z,a=max(...xs)-r,b=min(...xs)-l;return a>b?mid(xs):max(a,min(b,x))}
  const mid=a=>(max(...a)+min(...a))/2
+ let snapped=0
  // The open world: look ahead of the walk, stay inside a locked fight.
  function roam(s,snap){
   if(s.scene)return closeUp(s)
-  const v=s.saga.hunt===1?{...s.saga,on:true}:s.saga,all=s.players.filter(p=>s.roster[p.id]&&!p.dead),at=all.length?all:s.players.slice(0,1)
+  const v=s.saga,all=s.players.filter(p=>s.roster[p.id]&&!p.dead),at=all.length?all:s.players.slice(0,1)
   if(!at.length)return
   const xs=at.map(p=>p.x),talk=['talk','menu'].includes(s.phase)
   // Whoever speaks is in the picture, and so is whoever lies there and cannot get up.
-  const said=s.talk&&SagaStory.lines[s.talk.key]?.[s.talk.i]?.[0],lain=s.saga.edge?.m||s.saga.fallen
-  const other=talk||lain?s.players.find(p=>lain?p.id===lain:p.kind===said&&!p.dead)||s.players.find(p=>p.boss&&!p.dead):null
+  const said=s.talk&&Saga.lines(s,s.talk.key)?.[s.talk.i]?.[0]
+  const other=talk?s.players.find(p=>p.kind===said&&!p.dead)||s.players.find(p=>p.boss&&!p.dead):null
   if(other&&abs(other.x-xs[0])<1100)xs.push(other.x)
-  const spread=max(...xs)-min(...xs)
+  // Whoever is in the air near by is what matters now.
+  const air=talk?[]:s.players.filter(p=>p.part&&['fall','climb'].includes(p.part.st)&&!p.hide&&abs(p.x-xs[0])<430)
+  for(const p of air)xs.push(p.x)
+  const spread=max(...xs)-min(...xs),base=Arenas.maps[s.map].base||600
   const boss=s.players.some(p=>p.boss&&!p.dead),z0=(talk?1.5:boss?1.26:v.on?1.6:thumb?1.16:1.04)*(H<480?1.42:1)*H/720,open=W-sideways(),near=v.on&&!v.wall?s.players.filter(p=>p.team===1&&!p.dead).map(p=>p.x).sort((a,b)=>abs(a-mid(xs))-abs(b-mid(xs)))[0]:undefined
   const reach=near===undefined?0:max(near,...xs)-min(near,...xs),z=max(W/1500,min(z0,(W-sideways()*.55)/(spread+520),open/(min(reach,560)+230)))
   let x=(max(...xs)+min(...xs))/2
   if(near!==undefined&&reach<700)x=mid([near,...xs])
   else if(!talk)x+=max(-150,min(150,(at[0].vx||0)*26))+(v.wall?120:0)
-  if(v.last)x=x*.3+1430*.7
-  if(talk&&v.who){const q=Saga.usable(s).find(o=>o.id===v.who);if(q&&abs(q.x-x)<300)x=(x+q.x)/2}
   const hw=W/z/2,side=aside()*(talk?0:v.on?.5:.4)/z,l=v.on?v.l-30:0,r=v.on?v.r+30:Arenas.maps[s.map].w
   x=r-l<hw*2?(l+r)/2+side:max(l+hw+min(0,side*2),min(r-hw+max(0,side*2),x+side))
   if(!talk&&!keep.tall)x=clear(near!==undefined&&reach<700?[near,...xs]:xs,x,z)
-  const y0=max(...at.map(p=>min(640,p.y)))+(s.saga.edge?90:0),low=v.on?max(y0,...s.players.filter(p=>p.team===1&&!p.dead&&abs(p.x-x)<hw&&p.y<=640&&p.y-y0<H/z*.55).map(p=>p.y)):y0
+  const y0=max(...at.map(p=>min(base+40,p.y))),low=v.on?max(y0,...s.players.filter(p=>p.team===1&&!p.dead&&abs(p.x-x)<hw&&p.y<=640&&p.y-y0<H/z*.55).map(p=>p.y)):y0
   // Fighting from a ledge: whoever stands below stays in the picture.
-  const y=lift(low,max(min(y0-(talk?70:130),600-H/z*(v.on||talk?.27:.29)),low+34-H/z/2),z)
-  const k=snap?1:.075
+  const y=lift(low,max(min(y0-(talk?70:130),base-H/z*(v.on||talk?.27:.29)),low+34-H/z/2),z)
+  const hard=snap||v.snap!==snapped,own=v.cam,k=hard?1:own?.k||.075;snapped=v.snap
+  // A directed shot may set any of the three and leaves the rest alone. y is the middle of the picture, z grows with the screen.
+  if(own&&!talk){if(own.x!==undefined)x=own.x+(own.free?0:side);const Z=own.z?own.z*H/720*(H<480&&!own.far?1.2:1):z,Y=own.y!==undefined?own.y:y;cam.x+=(x-cam.x)*k;cam.y+=(Y-cam.y)*k;cam.z+=(Z-cam.z)*k;return}
   cam.x+=(x-cam.x)*k;cam.y+=(y-cam.y)*k*.8;cam.z+=(z-cam.z)*k*.7
  }
  function closeUp(s){
@@ -703,6 +710,7 @@ const BrawlView=(()=>{
   W=w;H=h;dpr=d;c.width=w*d;c.height=h*d
  }
  function update(s){
+  if(s.saga)world0=s
   resize();ticks++;looks=s.saga?[]:s.roster.map(r=>Gear.fighters[r.fighter||0].hat);wears=s.roster.map(r=>r.wear||[0,0,0])
   if(round!==s.round){round=s.round;rigs.clear();drops=[];parts=[];texts=[];cam.z=0}
   world=Brawl.solids(s)
@@ -911,7 +919,7 @@ const BrawlView=(()=>{
    const c=p.chain,m=p.act&&Gear.titles[p.act.k]
    if(p.id>3||!two)continue
    const left=p.id===0,x=left?22*u:W-22*u,y=thumb&&!keep.tall&&!left?H*.21+20*u:H*.36,side=left?'left':'right'
-   if(m&&!s.saga?.edge)names[p.id]={t:m,life:50}
+   if(m)names[p.id]={t:m,life:50}
    if(names[p.id]?.life>0){names[p.id].life--;g.globalAlpha=min(1,names[p.id].life/14);label(names[p.id].t,x,y+56*u,17*u,Look.gold,side);g.globalAlpha=1}
    if(c.n>1&&c.ttl){
     g.globalAlpha=min(1,c.ttl/18)

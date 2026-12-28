@@ -43,7 +43,11 @@ const Poses=(()=>{
   prop:P(-2,-52,30,74,96,-34,-16,122,4,80,66,0,9),push:P(4,60,-26,12,6,44,74,80,-10,10,-86,0,19),
   // Weight goes on while the feet have stopped, or is already leaving the other way.
   brake:P(-3,-13,16,64,112,34,96,46,28,-10,-56,0,28),turnabout:P(4,24,-6,-20,40,70,120,34,-34,-52,-44,0,25),
-  coil:P(-6,-10,4,50,130,-70,30,30,2,-30,-50)
+  coil:P(-6,-10,4,50,130,-70,30,30,2,-30,-50),
+  // People of the campaign who do not fight: how they rest, greet, fall and hang on.
+  sit:P(0,6,2,24,74,14,66,84,4,76,-6),sleep:P(0,40,46,20,70,10,60,88,10,80,0),wave:P(0,-3,-4,150,176,-10,14,8,0,-10,-8),
+  cheer:P(0,-6,-14,158,170,-156,-172,14,-6,-12,-14),carry:P(-2,-6,4,52,104,44,98,10,-4,-14,-20),climb:P(0,8,-20,166,176,120,164,62,-24,-8,-46,0,36),
+  arms:P(0,-4,2,38,112,30,104,8,0,-10,-8),point:P(0,2,-2,84,88,-12,10,14,0,-12,-14),bow:P(-2,48,30,30,40,20,30,6,-6,2,-10),kneeling:P(0,10,14,28,76,18,66,70,-20,-16,-88),lean:P(-6,-14,6,22,96,14,90,26,8,-4,-6)
  }
  const D=PI/180
  const reach=(t,s)=>18*cos(t*D)+18*cos(s*D)
@@ -255,9 +259,25 @@ const Poses=(()=>{
   return {key:'idle',pose:home,rate:.22}
  }
  function run(p,r){const {q,on}=gait(r,p);return {key:p.vx*p.f<0?'back':'run',pose:q,rate:.34,on,tol:16,lean:1}}
+ // Where somebody was put by the story, and what the story does with them.
+ const airs={
+  fall:(p,t)=>({key:'flail',pose:P(0,-14,-26,130+sin(t/3)*36,150+sin(t/3+1)*30,-126+sin(t/3.4)*36,-150+sin(t/2.7)*30,38+sin(t/4)*22,-10,-22-sin(t/4)*22,-54,0,36),rate:.4,free:1,roll:sin(t/19)*22}),
+  climb:(p,t)=>({key:'climb',pose:mix(states.climb,vary(states.climb,{hip:30}),.5+.5*sin(t/7)),rate:.3,free:1}),
+  reel:()=>({key:'bound',pose:states.bound,rate:.5,free:1})
+ }
+ const manners={
+  wave:t=>vary(states.wave,{a:[148,164+sin(t/6)*26]}),
+  cheer:t=>{const u=sin(t/6)*12;return vary(states.cheer,{a:[158+u,170-u],b:[-156+u,-172-u]})},
+  doze:t=>mix(states.sleep,states.sit,.12+.1*sin(t/40)),
+  dance:t=>{const u=sin(t/9),v=sin(t/18);return P(v*8,v*7,-v*8,90+u*56,130+u*40,-(90-u*56),-(130-u*40),16+u*20,-6,-16+u*20,-22)},
+  flail:t=>airs.fall(null,t).pose
+ }
+ const names={hold:'carry',kneel:'kneeling'}
+ function manner(p,t){const k=names[p.pose]||p.pose,f=manners[k];if(!f&&!states[k])return null;if(k==='sleep')return {key:'asleep',pose:vary(states.lie,{a:[150,78+sin(t/40)*3],l:[24,-20]}),rate:.3,roll:null,free:1};return {key:'as'+k,pose:f?f(t):states[k],rate:.2,free:p.ground<0}}
  // Target pose and how quickly the body should reach it.
  function target(p,r,t,m,by,c={}){
   const a=p.act
+  if(p.part&&airs[p.part.st])return airs[p.part.st](p,t+p.id*31)
   if(p.held>=0)return helpless(p,r,t,by)
   if(p.down)return fallen(p,r)
   if(p.frozen)return {key:'ice',pose:states.frozen,rate:.3}
@@ -270,6 +290,8 @@ const Poses=(()=>{
   }
   if(p.dash||p.chase>=0)return dodge(p)
   if(p.guard)return {key:'guard',pose:states.guard,rate:.6}
+  if(p.pose&&(abs(p.vx)<.6||p.pose==='dance')){const q=manner(p,t+p.id*17);if(q)return q}
+  if(p.palm&&p.ground>=0&&abs(p.vx)<.6)return {key:'palm',pose:states.point,rate:.3}
   return p.ground<0?aloft(p,r):grounded(p,r,t,c)
  }
 
