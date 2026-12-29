@@ -891,6 +891,23 @@ const BrawlView=(()=>{
   for(const q of Brawl.solids(s))if(q.x<cam.x+W/zoom&&q.x+q.w>cam.x-W/zoom)paintSolid(q,s,map)
   if(map.arena)cracks(s)
   for(const h of map.hooks||[])lantern(s,h)
+  if(map.yard)course()
+ }
+ // The run: two flags and the ghost, a scarf that flies the way it flew then.
+ function course(){
+  for(const x of [Course.from,Course.to]){
+   g.strokeStyle=ink;g.lineWidth=9;g.lineCap='round';g.beginPath();g.moveTo(x,600);g.lineTo(x,430);g.stroke();g.strokeStyle='#c9a063';g.lineWidth=5;g.stroke()
+   g.beginPath();g.moveTo(x,434);for(let i=1;i<=8;i++)g.lineTo(x+i*11,440+sin(ticks*.09-i*.6)*i*(calm?.3:1.1));for(let i=8;i>=0;i--)g.lineTo(x+i*11,462+sin(ticks*.09-i*.6)*i*(calm?.3:1.1)+i*.8);g.closePath();g.fillStyle='#d8412f';g.fill();g.strokeStyle=ink;g.lineWidth=3;g.stroke()
+  }
+  const q=Course.ghost();if(!q||!Course.on())return
+  const [x,y]=q.path[0],dx=x-q.path[2][0],lean=max(-.5,min(.5,dx*.012)),run=sin(ticks*.4)*min(1,abs(dx)/20)*11
+  // Dark first, pale on top: readable over a bright sky and over a dark wall.
+  g.save();g.lineCap='round';g.lineJoin='round'
+  for(const [col,w,al] of [[ink,5,.55],['#ff8f78',0,.8]]){g.globalAlpha=al;g.strokeStyle=col;for(let i=1;i<q.path.length;i++){g.lineWidth=max(3,12-i)+w;g.beginPath();g.moveTo(q.path[i-1][0],q.path[i-1][1]-46);g.lineTo(q.path[i][0],q.path[i][1]-46+sin(ticks*.2+i)*3);g.stroke()}}
+  g.translate(x,y);g.rotate(lean)
+  for(const [col,w,al] of [[ink,6,.6],['#cfe6ff',0,.85]]){g.globalAlpha=al;g.strokeStyle=col;g.lineWidth=8+w;g.beginPath();g.moveTo(0,-48);g.lineTo(0,-24);g.lineTo(run,-1);g.moveTo(0,-24);g.lineTo(-run,-1);g.moveTo(0,-44);g.lineTo(-run,-26);g.moveTo(0,-44);g.lineTo(run,-26);g.stroke();circle(0,-60,10+w/2,col)}
+  g.restore()
+  if(q.name){g.save();g.globalAlpha=.85;label(q.name,x,y-84,20,'#f4ead2');g.restore()}
  }
  // How much of the place falls on the people: dark skies more, open day hardly at all.
  const glare=w=>{const c=w.sky?.[1]||'#808080',v=[1,3,5].reduce((a,i)=>a+parseInt(c.slice(i,i+2),16),0)/765;return max(.04,min(.34,.42-v*.75))}

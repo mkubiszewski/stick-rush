@@ -14,6 +14,7 @@ Statyczna strona, zwykłe skrypty, Canvas 2D i DOM. Bez kompilacji i bez zależn
 | `brawl-sound.js`, `saga-music.js` | Dźwięk z tych samych zdarzeń |
 | `brawl-input.js` | Dotyk, klawiatura, mysz i pady zamienione na bity przycisków |
 | `brawl-net.js`, `brawl-app.js` | Pokoje online i ekrany. Liczy gospodarz, gość przewiduje swój ruch i odtwarza go po każdym stanie |
+| `brawl-course.js` | Bieg na czas przez plac zabaw: zegar, medale, duch, sztuczki, przejście zapisane w linku (`#bieg=…`, sprawdzane przy odczycie). Tylko czyta stan walki |
 | `brawl-road.js`, `brawl-solo.js`, `brawl-replay.js`, `brawl-clip.js` | Postęp i stroje, szkoła i turniej, powtórka i `Moments` (sam wybiera najlepszą akcję), film do udostępnienia (MediaRecorder z samego canvasu, nic nie wychodzi z urządzenia bez dotknięcia) |
 | `lang.js`, `lang-en.js` | Angielski: słownik nakładany na tekst w chwili pokazania. Polski jest w kodzie |
 | `ios/` | Cienka aplikacja z całą grą w środku |

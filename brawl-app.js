@@ -499,6 +499,7 @@ function hostTick(){
  BrawlView.consume(s,heard)
  if(hurried(keys))for(let i=0;i<2&&s.saga.still;i++){Brawl.step(s,inputs());BrawlView.consume(s,heard)}
  if(Solo.on()&&s.phase==='fight'&&Solo.tick(s))finishSchool()
+ if(yard&&s?.phase==='fight')runTick()
 }
 function guestSays(l,m){
  const q=seats.find(x=>x.link===l)
@@ -637,11 +638,11 @@ const
  drills=['A A A','A A M obrotówka','A M A podbródkowy','A M M topór','M wybicie → Unik → A → M meteor','Dół+M → M salto']
 function hints(){
  teach()
- const lab=s.mode==='lab'&&!Solo.on(),on=!screen&&(lab||!coarse&&s.round===1&&s.phase!=='talk'&&(!s.saga||s.world.at==='ch1')&&(s.phase==='intro'||s.time<420)&&!Replay.on()&&!s.players.some(p=>p.boss)),box=$('keys'),sig=on&&s.mode+s.round+yard+flown
+ const lab=s.mode==='lab'&&!Solo.on(),on=!screen&&(lab||!coarse&&s.round===1&&s.phase!=='talk'&&(!s.saga||s.world.at==='ch1')&&(s.phase==='intro'||s.time<420)&&!Replay.on()&&!s.players.some(p=>p.boss)),box=$('keys'),sig=on&&s.mode+s.round+yard+flown+(yard?tricksDone().length+'.'+Course.on()+!!result:'')
  box.hidden=!on
  if(!on||hints.sig===sig)return
  hints.sig=sig;box.className=yard?'one':lab?'tips':''
- const rows=lab?(yard?flights.slice(flown,flown+1).map(q=>q[1]):drills).map(t=>[t]):role==='guest'?[[legend.me,me]]:seats.map((q,i)=>[legend[q.dev]||q.dev.startsWith('pad')&&legend.pad,i]).filter(r=>r[0])
+ const rows=lab?(yard?Course.on()||result?[]:flown<flights.length?[flights[flown][1]]:nextTrick():drills).map(t=>[t]):role==='guest'?[[legend.me,me]]:seats.map((q,i)=>[legend[q.dev]||q.dev.startsWith('pad')&&legend.pad,i]).filter(r=>r[0])
  box.replaceChildren(...rows.map(([t,i])=>{
   const e=document.createElement('span'),b=document.createElement('b')
   if(i>=0){b.style.setProperty('--c',colors[i]);b.textContent=(s.saga?i?'2':Saga.look(s,'ja').name:s.roster[i].name)+': ';e.append(b)}
@@ -759,6 +760,7 @@ function backToLobby(){
  seats=seats.filter(q=>!q.gone);tellAll();show('lobby');renderLobby()
 }
 addEventListener('keydown',e=>{
+ if(e.code==='Backspace'&&yard&&!screen&&!e.repeat){e.preventDefault();return runAgain()}
  if((e.code==='Escape'||e.code==='KeyP')&&s&&['','pause'].includes(screen)&&!e.repeat)askPause(!paused)
 })
 let startHeld=false,frameNo=0
@@ -878,7 +880,7 @@ function touchBack(e){
 function heard(e){
  if(e.t==='save')return keep()
  if(e.t==='card'&&s?.saga)setTimeout(keep,900)
- BrawlSound.event(e);if(s?.saga)SagaSound.play(e,s);Solo.saw(e);if(yard&&e.a===0&&e.t===flights[flown]?.[0])flown++;witness(e)
+ BrawlSound.event(e);if(s?.saga)SagaSound.play(e,s);Solo.saw(e);if(yard&&e.a===0&&e.t===flights[flown]?.[0])store.set('flown',++flown);if(yard)caper(Course.saw(e,tricksDone()));witness(e)
  touchBack(e)
  if(e.t!=='hit'&&e.t!=='ko')return
  if(role==='guest'){if(e.a===me){Pads.rumble('me',e.t==='ko'?1:.5);Pads.buzz(e.t==='ko'?60:e.big?30:10)}}
@@ -975,6 +977,7 @@ function loop(now){
  sync()
  // A friend on the other side must never wait for a film.
  $('moment').hidden=!(s&&!screen&&!paused&&!BrawlNet.links().length&&Moments.offered()&&!Replay.on()&&s.phase==='fight'&&!s.saga?.still)
+ runLabel()
  const film=s&&Replay.on()&&Replay.state();if(film)$('menuBtn').hidden=true;$('film').hidden=!film;Clip.watch()
  const page=screen==='end'||!$('gift').hidden;poster.hidden=!!s&&!page;if(!poster.hidden){if(count>>1!==painted){painted=count>>1;paint()}}else BrawlView.draw(film||smooth(s),me,!!film)
  if(count>>1!==posed){posed=count>>1;animateLiving()}
@@ -1088,15 +1091,49 @@ function teach(){
  const keys=box.querySelector('kbd');keys.replaceChildren(...Solo.passed()?[]:[...q.up?[coarse||Pads.pads().length?'↑':'W']:[],...q.keys.map(cap)]);if(q.hold&&!Solo.passed())keys.append(' przytrzymaj')
  box.querySelector('p').textContent=Solo.stuck()&&!Solo.passed()?q.tip:''
 }
+// ---- The run through the yard: the clock, the ghost and the tricks. Everything stays on this device unless a link is sent by hand.
+let result=null,rivalRun=null
+const tricksDone=()=>store.get('tricks',[]),clock=t=>t.toFixed(2).replace('.',Lang.now==='pl'?',':'.')+' s'
+function nextTrick(){const had=tricksDone(),q=Course.tricks.find(q=>!had.includes(q.id));return q?[`Sztuczka ${had.length+1} z ${Course.tricks.length}: ${Lang.t(q.t)}`]:['Wszystkie sztuczki zrobione. Został tylko zegar.']}
+function caper(id){
+ const had=tricksDone();if(!id||had.includes(id))return
+ store.set('tricks',[...had,id]);note('Sztuczka zaliczona: '+Lang.t(Course.tricks.find(q=>q.id===id).t),3600);BrawlSound.event({t:'grow'})
+}
+function runTick(){
+ const r=Course.tick(s.players[0]);if(Course.on())result=null;if(!r)return
+ const best=store.get('run',null),foe=Course.foe();result={...r,best:best?.t,foe:foe?.name?foe:null,record:!best||r.t<best.t}
+ if(result.record)store.set('run',{t:r.t,log:r.log})
+ Course.ended(r,tricksDone()).forEach(caper);BrawlSound.event({t:'grow'});Course.start(rivalRun||store.get('run',null))
+}
+// The way back takes one press: same yard, first flag, no menu in between.
+function runAgain(){const p=s?.players[0];if(!yard||!p)return;Object.assign(p,{x:200,y:599,vx:0,vy:0,act:null,stun:0,f:1,safe:[200,600]});result=null;Course.start(rivalRun||store.get('run',null));BrawlView.reset()}
+function runWords(){
+ if(result){const m=Course.medal(result.t),d=result.foe?result.t-result.foe.t:0;return [clock(result.t)+(m?' · '+Lang.t(m):''),result.foe?(d<0?`${result.foe.name} zostaje w tyle o ${clock(-d)}`:`${result.foe.name} szybciej o ${clock(d)}`):result.record?'Nowy rekord':`Rekord ${clock(result.best)}`,result.record||d<0?'ahead':'']}
+ if(Course.on()){const g=Course.gap();return [clock(Course.time()),g===null?'':(g<0?'−':'+')+clock(Math.abs(g)),g<0?'ahead':'late']}
+ const foe=Course.foe(),goal=Course.medals.filter(m=>!(store.get('run',null)?.t<=m[1])).at(-1)
+ return [foe?.name?`${foe.name}: ${clock(foe.t)}`:'Od flagi do flagi',foe?.name?'Dogoń ducha':goal?`${Lang.t(goal[0])}: ${clock(goal[1])}`:`Rekord ${clock(foe.t)}`,'']
+}
+function runLabel(){
+ const box=$('run'),on=yard&&!!s&&!screen&&!paused;if(box.hidden===on)box.hidden=!on;if(!on)return
+ const [a,b,c]=runWords(),sig=[a,b,c,!!result].join('|');if(runLabel.sig===sig)return;runLabel.sig=sig
+ box.children[0].textContent=a;box.children[1].textContent=b;box.children[1].className=c;box.children[2].hidden=!result
+}
+$('runAgain').onclick=runAgain
+$('runSend').onclick=async()=>{
+ const best=store.get('run',null);if(!best)return
+ const url=location.origin+location.pathname+'#'+Course.pack(best,clean(store.get('name',''))),text=Lang.t(`Mój bieg: ${clock(best.t)}. Dogonisz?`)
+ try{if(navigator.share)return await navigator.share({title:'Stick Rush',text,url})}catch(e){if(e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(url);note('Skopiowano link')}catch{note(url,9000)}
+}
 function boast(name){const news=Road.deed(roads[0],name);if(news.length){keepRoad(0);note('Odblokowane: '+news.join(', '),5000)}}
 function finishSchool(){store.set('school',1);BrawlSound.event({t:'grow'});goHome();note('Szkoła ukończona. Czas na Turniej.',4200)}
 $('lesson').querySelector('button').onclick=()=>{store.set('school',1);goHome()}
 $('schoolBtn').onclick=openSchool
 // Nothing to win here: rings, walls, panes and two dummies to push off from.
 $('yardBtn').onclick=()=>{
- climb=-1;role='host';mode='lab';room='';me=0;quick=false;yard=true;flown=0;Solo.stop()
+ climb=-1;role='host';mode='lab';room='';me=0;quick=false;yard=true;flown=Math.min(store.get('flown',0),flights.length);Solo.stop()
  seats=[{name:clean(store.get('name','')||'Ty'),dev:'me',fighter:look()},...[1,2,3].map(()=>({name:'Manekin',dev:'bot3',fighter:0}))]
- begin();s.drop=1e9
+ begin();s.drop=1e9;result=null;Course.start(rivalRun||store.get('run',null))
 }
 roadLabel()
 if(location.search==='?swiat')openWorld()
@@ -1106,6 +1143,7 @@ if(location.search==='?szkola')openSchool()
 // Asks the browser to keep the save when storage runs low.
 navigator.storage?.persist?.().catch(()=>{})
 const invited=location.hash.slice(1).toUpperCase()
+rivalRun=Course.unpack(location.hash);if(rivalRun){rivalRun.name||='Gość';history.replaceState(null,'',location.pathname);$('yardBtn').click()}
 if(BrawlNet.valid(invited)){show('home');$('code').value=invited;history.replaceState(null,'',location.pathname);friends(true);$('join').querySelector('button').dataset.hold='';$('error').textContent='Masz zaproszenie. Wpisz imię i kliknij „Dołącz”.'}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})
 requestAnimationFrame(loop)

@@ -499,6 +499,10 @@ Przyciski można ustawić palcem, osobno dla każdego układu i ułożenia telef
 
 Kwestie, które tylko opisywały obraz, wycięte albo zastąpione ciszą. Rozmówcy wchodzą sobie w słowo (kwestia urwana myślnikiem nie czeka na przycisk). Cisza jest osobnym ujęciem: znika ramka tekstu i zostają twarze. Czternaście drobnych rozmów i oględzin nie zatrzymuje już gry; ponowne naciśnięcie przewija odpowiedź. Próby: urwana kwestia, cisza i rozmowa w biegu w `tests/saga.cjs`; pełna kampania czterema trasami i siedem historii pobocznych (zwykła, bezczynna, dwie osoby) bez błędów. Protokół online v17: obaj gracze muszą odświeżyć grę. Cache 80.
 
+## 2026-12-29 · audyt, etap 10: powody do powrotu / integrator, QA
+
+Plac zabaw ma bieg na czas od flagi do flagi: zegar, złoto (10 s), srebro (14 s), brąz (22 s), duch najlepszego przejścia i różnica w setnych. „Jeszcze raz” stawia na starcie bez menu. Własne przejście można wysłać linkiem; znajomy ściga się z jego duchem, bez konta i bez serwera, a uszkodzony link jest odrzucany. Osiem sztuczek do wymyślenia, każda wykonana w teście samymi klawiszami. Pełny bieg obręczami w teście: 8,65 s, pieszo 23 s. Usunięty z repozytorium zbędny podgląd roboczy. Nowe testy `tests/course.cjs`, `tests/run-web.cjs`. Cache 81.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

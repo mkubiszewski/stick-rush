@@ -138,6 +138,7 @@ body:has(#scenebox:not([hidden])) #menuBtn{display:none}
 .teach #menuBtn{left:12px;top:64px}
 #keys{position:fixed;left:0;right:0;bottom:14px;display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:center;pointer-events:none;padding:0 10px}
 #keys span,#badge,#note{background:radial-gradient(closest-side,#0b0e16d9 55%,#0b0e1600);padding:7px 30px 8px}#keys b{color:var(--c,var(--gold))}
+#run{position:fixed;left:0;top:0;display:flex;flex-direction:column;pointer-events:none;background:radial-gradient(farthest-side at 0 0,#0b0e16d9 45%,#0b0e1600);padding:max(12px,env(safe-area-inset-top)) 90px 40px max(22px,calc(8px + env(safe-area-inset-left)));white-space:nowrap}#run b{font:400 clamp(24px,3vw,36px)/1.1 var(--big);color:var(--gold);font-variant-numeric:tabular-nums}#run span{font-size:17px}#run span.ahead{color:#9fe0a0}#run span.late{color:#ff9d86}#run nav{display:flex;flex-direction:row;gap:4px 20px;margin:4px 0 0;pointer-events:auto}#run nav[hidden]{display:none}#run button{min-height:46px;padding:4px 8px 4px 0;font-size:20px}
 #keys.one{top:16px;bottom:auto;font-size:19px}
 #keys.tips{top:104px;bottom:auto;right:auto;flex-direction:column;align-items:flex-start;gap:4px;font-size:17px}#keys.tips span{padding-block:3px 4px}
 #badge{position:fixed;left:50%;top:50%;transform:translate(-50%,-100%);font:700 16px var(--text);letter-spacing:.02em;color:var(--gold);pointer-events:none;white-space:nowrap}
