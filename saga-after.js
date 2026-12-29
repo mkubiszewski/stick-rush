@@ -41,10 +41,13 @@ const pages={
 }
 function credits(s){
  try{if(!localStorage['brawl.parted'])localStorage['brawl.parted']=JSON.stringify(Date.now())}catch{}
- return pages[s.ending]||pages['stone-offered']
+ const [title,text,last]=pages[s.ending]||pages['stone-offered'],w=s.world
+ // One more evening waits in the journal. It is only ever mentioned here.
+ return [title,text,Lang.t(last)+(w.done.includes('s7')?'':' '+Lang.t('W dzienniku czeka: Niedziela.'))]
 }
 SagaView.lowstars=lowstars;SagaView.menu=menu;SagaView.credits=credits
 Lang.add(String.raw`
+W dzienniku czeka: Niedziela.=>Waiting in the journal: Sunday.
 Dalej=>Onward
 Na miejscu=>Here
 Na kładce przybył rządek pomidorów. Podlewa je ktoś, kto dziękuje z opóźnieniem.=>There's a new row of tomatoes on the walkway. Whoever waters them says thank you a little late.

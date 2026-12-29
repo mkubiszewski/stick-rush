@@ -4,7 +4,7 @@
 
 Zarzuć szarfę, przyciągnij rywala, zakręć nim nad głową i puść. Bijatyka na telefon i komputer.
 
-- **Kampania**: przygoda w dziewięciu rozdziałach i sześć historii pobocznych. Zachowanie gracza zmienia finał. Dla jednej lub dwóch osób.
+- **Kampania**: przygoda w dziewięciu rozdziałach i siedem historii pobocznych. Zachowanie gracza zmienia finał. Dla jednej lub dwóch osób.
 - **PvP**: szybka walka z botem, dwie osoby przy jednym ekranie, online z kodem pokoju, turniej i szkoła walki.
 
 Po pierwszym pobraniu gra działa offline. Android: **⋮ → Zainstaluj**. iPhone: **Udostępnij → Do ekranu początkowego**.
@@ -37,6 +37,7 @@ for t in lang brawl scarf balance motion road saga world; do node tests/$t.cjs |
 export NODE_PATH=$(npm root -g)   # niżej potrzebny Playwright
 node tests/solo.cjs; node tests/brawl-web.cjs; node tests/brawl-touch.cjs
 for r in kind rough hands explore; do ROUTE=$r node tests/route.cjs; done   # cała kampania samymi klawiszami
+for s in 1 2 3 4 5 6 7; do node tests/side.cjs s$s; done   # historie poboczne
 ```
 
 ## Dokumenty

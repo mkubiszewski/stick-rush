@@ -206,3 +206,9 @@ door → who answers the ropeway bell on the pier in 8/9 and whether his house h
 
 ## Test routes
 skip text · explore · rush · hands off (no attack where avoidable) · aggressive · misses the optional · replays earlier chapter · refuses every catch · resumes at each checkpoint · two players.
+
+## Changes after the critics (what is really in the game)
+- ch1.budka: Bronia's cold hands. The open hand is seeded there without a reward, ch6 only makes it matter.
+- ch9: five people on the edge plus Kluska. Every outcome is a fate `los.<who>` (1 stone, 2 Bridge). The years, the last night, the menu lamps and s7 read it. `rozbior`: the hero takes the floor apart, the mirror of ch1.
+- ch5 duel: two lost rounds are replayed, the third closes the notebook. Whoever never strikes is let through at once.
+- s7 "Niedziela" (after any ending): one table, own chair put wherever the player likes, dishes pulled along the cloth, one chair always laid for whoever went the other way. Sitting down ends it. No goal is ever explained.

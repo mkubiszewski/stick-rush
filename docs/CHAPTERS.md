@@ -98,3 +98,11 @@ Rysunek, ciąg dalszy: `sky(s,b)` zwraca nazwę albo `{k,night,x}` (`x`: o ile o
 - Tylko własne pliki: `tale/<id>.js`, `tale/<id>-view.js`, `tale/<id>-en.js`. `TALE=ch1,<id> node tests/saga.cjs` wczytuje wybrane rozdziały i szuka luźnych końców.
 - `tests/play.cjs`: gracz z samych klawiszy. `tests/film.cjs run.cjs arkusz.jpg --every 200`: przechodzi rozdział botem i składa zdjęcia w arkusz.
 - Angielski: `Lang.add(String.raw\`…\`)`, w każdym wierszu `polski tekst=>English text`, dokładnie ten sam polski tekst co w grze. Dotyczy kwestii, podpowiedzi, nazw, etykiet, napisów w rysunku (`Lang.t(...)`).
+
+## Zachowania silnika, o których warto wiedzieć
+- Upadek w przepaść kosztuje zdrowie tylko w walce. Osoba z imieniem, która spadnie, wraca na ostatnią pewną podłogę. Kto ma `go` na zewnątrz albo znacznik z listy statystów, znika.
+- Od czwartego rozdziału przeciwnik po trzech lekkich ciosach z rzędu zasłania się i oddaje. Mocny cios albo szarfa zdejmuje zasłonę.
+- `t.g.still=1`: scena tylko do oglądania. Przytrzymany dowolny przycisk przewija ją trzy razy szybciej, więc nie licz w niej na wejście gracza.
+- Osoba z `back=1` jest rysowana za rzeczą z `mid:1` (stół, lada), a bohater przed nią.
+- Drugi gracz zostawiony daleko w tyle zostaje przyciągnięty. Dymki czekają w kolejce, `t.say(k,kto,1)` wchodzi od razu.
+- Wyjątek w rozdziale nie wywraca gry: wraca do ostatniego punktu (najwyżej 5 razy) i zapisuje błąd w konsoli.
