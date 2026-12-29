@@ -164,6 +164,7 @@ const BrawlSound=(()=>{
   ko(e){if(e.a<4){blast(2);dip(1.3)}sample(2,.6,1);tone('sine',120,30,.6,.7)},boom(e){wash(500,45,e.r>100?.6:.25,1.1,.4);tone('sine',100,28,.45,.7)},
   clash(e){tone('triangle',e.n?1900:2600,e.n?500:1500,e.n?.5:.14,.5);wash(5200,900,e.n?.3:.09,.8,.6);if(e.n){blast(2);sample(2,.8,1)}},grind(){wash(1800,3200,.14,.4);tone('sawtooth',110,170,.16,.25)},
   finish(){blast(2);sample(2,.55,1)},parry(){tone('triangle',1300,2300,.18,.4)},slip(){dip(.45);wash(5200,300,.42,.7,.7);tone('sine',62,40,.5,.9)},counter(){blast(1.4);sample(2,.78,1);tone('triangle',990,1980,.3,.3);tone('sine',495,247,.35,.5)},block(){wash(1500,900,.08,.4)},
+  free(){wash(900,4200,.14,.5);tone('sine',260,620,.16,.35)},
   crush(){wash(900,120,.3,.7)},freeze(){tone('triangle',2400,700,.3,.25)},revive(){tone('sine',330,990,.4,.3)},pick(){tone('triangle',520,1040,.1,.25)},
   empty(){tone('square',220,130,.08,.12)},jump(){wash(500,1100,.09,.15)},spring(){tone('sine',170,680,.25,.4)},dash(){wash(900,2600,.14,.35)},
   slam(){wash(260,50,.3,1);tone('sine',90,30,.3,.7)},thud(){wash(300,90,.14,.5)},crack(){wash(1100,250,.18,.5)},ping(){tone('sine',2000,1500,.06,.14)},

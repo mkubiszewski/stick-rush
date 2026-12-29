@@ -151,6 +151,8 @@ const BrawlView=(()=>{
   slip(s,e){say('IDEALNY UNIK!',e.x,e.y-88,30,'#8ff4ff',54);ring(e.x,e.y,96,'#8ff4ff',22);ring(e.x,e.y,44,'#ffffff',14);punch=max(punch,.045);kick[0]+=e.d*5;hearts.set(e.a,['focus',ticks+50])},
   counter(s,e){say('KONTRA!',e.x,e.y-96,40,'#8ff4ff',56);burst(e.x,e.y,64,'#8ff4ff');ring(e.x,e.y,140,'#8ff4ff',20);spark(e.x,e.y,20,'#d9fcff',12,{g:.03});shake=max(shake,12);kick[0]+=e.d*12;punch=max(punch,.06);heavy(s,e,1,'#8ff4ff')},
   block(s,e){spark(e.x,e.y,5,'#d9fcff',5)},
+  // The one who was kept in the air too long gets out: a clear ring, so the other knows the chain is over.
+  free(s,e){ring(e.x,e.y,70,colors[e.a]||cream,18);ring(e.x,e.y,30,'#ffffff',10);spark(e.x,e.y,12,cream,8,{g:0})},
   crush(s,e){say('PRZEŁAMANY',e.x,e.y-60,25,'#ff8f6b')},
   freeze(s,e){say('ZAMROŻONY',e.x,e.y-60,25,'#aef1ff');spark(e.x,e.y,16,'#aef1ff',6)},
   revive(s,e){ring(e.x,e.y,90,'#fff7a8',24);spark(e.x,e.y,20,'#fff7a8',7,{g:-.05})},

@@ -103,7 +103,7 @@ for(const [keys,want] of [['JJJ','jab1 jab2 hook'],['JJK','jab1 jab2 spin'],['JK
  const s=duel(46);s.players[1].hp=FULL
  press(s,HEAVY|DOWN);wait(s,70);assert.ok(s.players[1].down>0,'sweep floors the rival');wait(s,90);assert.equal(s.players[1].down,0)
  const g=duel(46);press(g,THROW);wait(g,8);assert.equal(g.players[1].held,0);wait(g,50);assert.ok(lost(g)>20,'throw lands')
- const e=duel(46);press(e,THROW);press(e,0,THROW);wait(e,40);assert.equal(lost(e),0,'throw can be escaped')
+ const e=duel(46);press(e,THROW);wait(e,10);press(e,0,THROW);wait(e,40);assert.equal(lost(e),0,'throw can be escaped')
  const f=duel(120);f.players[0].rage=100;press(f,FURY);for(let i=0;i<260;i++)wait(f,1)
  assert.ok(lost(f)>70&&lost(f)<130,'fury '+lost(f));assert.ok(f.players[0].rage<100);assert.equal(f.scene,null)
  const w=duel(46);w.map=A.maps.findIndex(m=>m.arena);w.blocks=[1,1,1];w.mode='duel'

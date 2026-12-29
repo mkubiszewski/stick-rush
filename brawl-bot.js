@@ -4,7 +4,8 @@ const Bot=(()=>{
  const gear=typeof Gear!=='undefined'?Gear:require('./brawl-gear.js')
  const arenas=typeof Arenas!=='undefined'?Arenas:require('./brawl-maps.js')
  const {LEFT,RIGHT,UP,DOWN,JUMP,HIT,GUARD,THROW,HEAVY,FURY}=brawl.bits
- const skill=[{wait:16,miss:.3,guard:.12,hit:.13,dodge:0},{wait:10,miss:.15,guard:.3,hit:.24,dodge:.1},{wait:5,miss:.06,guard:.6,hit:.42,dodge:.25},{wait:9,miss:1,guard:0,hit:0,dodge:0},{wait:3,miss:.03,guard:.78,hit:.6,dodge:.32}]
+ // rest: the longest pause between two attacks, flow: how readily a string goes on. That is what makes a first rival a first rival.
+ const skill=[{wait:16,miss:.3,guard:.12,hit:.1,dodge:0,rest:140,flow:.04},{wait:10,miss:.15,guard:.3,hit:.24,dodge:.1,rest:75,flow:.14},{wait:5,miss:.06,guard:.6,hit:.42,dodge:.25,rest:14,flow:.9},{wait:9,miss:1,guard:0,hit:0,dodge:0,rest:0,flow:1},{wait:3,miss:.03,guard:.78,hit:.6,dodge:.32,rest:0,flow:1}]
  const near=(list,p)=>list.slice().sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]
  function goal(s,p,m){
   if(s.ball&&!s.ball.hold){
@@ -51,8 +52,8 @@ const Bot=(()=>{
   const dx=foe.x-p.x,dy=foe.y-p.y,d=Math.hypot(dx,dy),g=p.gun&&gear.weapons[p.gun.k]
   const c=p.chain
   if(p.rage>=100&&d<190&&!foe.guard&&!foe.down&&Math.random()<k.hit*.3)return FURY
-  if(c.ttl&&foe.stun&&foe.ground<0&&d>70&&Math.random()<k.hit)return GUARD
-  if(p.ground<0&&foe.ground<0&&d<95&&c.n>=2&&Math.random()<k.hit)return Math.random()<.4?HEAVY:HIT
+  if(c.ttl&&foe.stun&&foe.ground<0&&d>70&&Math.random()<k.hit*k.flow)return GUARD
+  if(p.ground<0&&foe.ground<0&&d<95&&c.n>=2&&Math.random()<k.hit*k.flow)return Math.random()<.4?HEAVY:HIT
   if(g?.shot)return d<(g.shot==='flame'?230:g.shot==='gust'?330:900)&&Math.random()>k.miss?HIT:0
   if(p.gun&&d>170&&d<420&&Math.random()<.01)return THROW
   // The scarf: pull a careless rival in, or keep holding and whirl.
@@ -61,8 +62,8 @@ const Bot=(()=>{
   if(!p.gun&&!p.silk&&d>190&&d<430&&p.ground>=0&&hooked(s,p,dx)&&Math.random()<k.hit*.05){m.hang=1;return UP|THROW}
   if(d>(g?.move?105:82)||Math.abs(dy)>80)return 0
   if(foe.guard)return Math.random()<.3?THROW:0
-  if(p.str&&p.act&&Math.random()<k.hit)return Math.random()<.5?HEAVY:HIT
-  if(p.act?.hit&&Math.random()<k.hit)return Math.random()<.65?HEAVY:HEAVY|DOWN
+  if(p.str&&p.act&&Math.random()<k.hit*k.flow)return Math.random()<.5?HEAVY:HIT
+  if(p.act?.hit&&Math.random()<k.hit*k.flow)return Math.random()<.65?HEAVY:HEAVY|DOWN
   if(foe.down)return 0
   if(Math.random()>k.hit*.45)return 0
   if(Math.random()<.06)return THROW
@@ -78,6 +79,12 @@ const Bot=(()=>{
   return s.shots.some(q=>q.team!==p.team&&Math.hypot(q.x-p.x,q.y-p.y+40)<130&&(p.x-q.x)*q.vx>0)
    ||s.players.some(o=>o.team!==p.team&&o.act&&o.act.age<6&&Math.hypot(o.x-p.x,o.y-p.y)<95)
  }
+ // After an attack the weaker ones take a breath, and that is the opening. A horde has no time for it.
+ function winded(s,p,m,k){
+  if(p.act)m.busy=1
+  else if(m.busy){m.busy=0;m.calm=s.kind==='wave'?0:k.rest*(.4+Math.random()*.6)|0}
+  return !p.act&&m.calm>0&&m.calm-->0
+ }
  function think(s,id,m,level=1){
   const p=brawl.get(s,id)
   if(!p||p.dead||s.phase!=='fight'&&s.phase!=='outro')return {b:0,a:null}
@@ -87,7 +94,7 @@ const Bot=(()=>{
   if(p.act?.k==='swing')return swing(s,p,m)
   // Thrown: the better ones sometimes catch the thrower with their own scarf.
   if(p.snap&&p.snap<=24&&p.rage>=25&&Math.random()<k.guard*.035)return {b:THROW,a:null}
-  if(p.held>=0){m.slip=!m.slip;return {b:m.slip&&Math.random()<k.guard*.09?THROW:0,a:null}}
+  if(p.held>=0){m.slip=!m.slip;return {b:m.slip&&Math.random()<k.guard*.2?THROW:0,a:null}}
   // Pushing in a struggle: a quick human thumb manages six to eight presses a second.
   if(s.scene?.tug!==undefined)return {b:s.scene.age%2&&Math.random()<.08+k.hit*.38?HIT:0,a:null}
   if(m.lean===undefined||Math.random()<.01)m.lean=Math.random()*2-1
@@ -100,7 +107,7 @@ const Bot=(()=>{
   const foe=near(s.players.filter(o=>!o.dead&&o.team!==p.team),p)
   if(m.block>0&&!(p.gun&&gear.weapons[p.gun.k].shot==='rocket')){m.block--;if(m.evade&&!p.dashCd){m.evade=false;m.block=0;return {b:GUARD|((foe?.x??0)>p.x?RIGHT:LEFT),a:null}}return {b:GUARD,a:null}}
   if(p.act?.k==='scarf')return {b:m.whirl||p.act.ang<-.4?THROW:0,a:null}
-  let act=foe?fight(s,p,foe,m,k):0
+  let act=foe&&!winded(s,p,m,k)?fight(s,p,foe,m,k):0
   if(s.ball&&m.to?.ball&&Math.hypot(s.ball.x-p.x,s.ball.y-p.y+40)<80&&Math.random()<k.hit)act|=Math.random()<.4?HEAVY:HIT
   // Release between presses, otherwise a held button counts as a single tap.
   const g=p.gun&&gear.weapons[p.gun.k]

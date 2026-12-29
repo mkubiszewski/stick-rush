@@ -33,7 +33,7 @@ Otwórz <http://127.0.0.1:8000/>. Nie ma kompilacji ani paczek. Aplikacja iOS: [
 ## Testy
 
 ```sh
-for t in lang brawl punish scarf flow stride balance motion road saga world toys moments; do node tests/$t.cjs || break; done
+for t in lang brawl punish trade lock ladder scarf flow stride balance motion road saga world toys moments; do node tests/$t.cjs || break; done
 export NODE_PATH=$(npm root -g)   # niżej potrzebny Playwright
 node tests/sound.cjs; node tests/ui.cjs; node tests/solo.cjs; node tests/brawl-web.cjs; node tests/brawl-touch.cjs
 node tests/course.cjs           # bieg przez plac: zegar, duch w linku, wszystkie sztuczki wykonane klawiszami

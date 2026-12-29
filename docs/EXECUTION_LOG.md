@@ -507,6 +507,18 @@ Plac zabaw ma bieg na czas od flagi do flagi: zegar, złoto (10 s), srebro (14 s
 
 Nowy pomiar `tests/perf.cjs` (klatki, start, dotyk, długa sesja). P99 kodu klatki 7–15 ms w czterech scenach. Rewanż oddaje kontrolę po 0,92 s zamiast 1,41 s. Polska wersja nie pobiera angielskich słowników: 17 plików i ok. 77 kB mniej; menu przy 9 Mb/s po 2,2 s. Dotknięcie przycisku przed wczytaniem skryptów nie przepada. 45 minut walk w przyspieszeniu: pamięć stoi na 8–9 MB, bez błędów. Chromium bez karty graficznej, nie telefon. Punkty audytu wraz z tym, czego nie da się tu sprawdzić: [CHECKLIST.md](CHECKLIST.md); progi dla dziesięciu graczy w [PLAYTEST.md](PLAYTEST.md). Cache 82.
 
+## 2026-12-29 · niezależny audyt, pętla 1: walka / walka, QA
+
+Baza `71abb04`, zestaw zastany w całości zielony. Każda wada najpierw zmierzona, potem test, który nie przechodził.
+
+| Wada | Jak zaobserwowana | Zmiana | Po zmianie |
+|---|---|---|---|
+| Chwyt był najlepszą odpowiedzią na wszystko | 20 opcji na 20 w zwarciu: chwyt nie przegrywał z żadną. Tabela ruchów podawała 4 klatki zamachu, kod łapał od zerowej | Zamach 6 klatek, nie łapie skaczącego | cios zatrzymuje chwyt, chwyt otwiera blok, skok go omija (`tests/trade.cjs`) |
+| Seria bez końca | Atak i Unik klepane razem: 14,7 s bez kontroli; 100% wygranych z modelem świadomego gracza | Dwa pościgi na serię, rzut słabnie w serii, po 170 klatkach bez kontroli następny cios uwalnia, koniec serii chroni aż do odzyskania ciała | najwyżej 7,1 s, i to z przerwami; ta sama taktyka 37% (`tests/lock.cjs`) |
+| Pierwszy rywal nie był pierwszym rywalem | Kto stoi, ginął w 18 s; kto tylko uderza, wygrywał 1% rund; świadomy gracz 57% | Boty robią przerwę po ataku i rzadziej ciągną serie; wyrywają się z chwytu | 30 s, 44%, 93% (`tests/ladder.cjs`) |
+
+Modele graczy to programy, nie ludzie. Na drugim szczeblu przypadkowe klikanie nadal dorównuje wiedzy (58% i 59%). Odrzucona próba: bot cofający się w przerwie, bo karał myślącego bardziej niż klikającego. Protokół online v18, cache 83. Pełny zestaw, cztery trasy, siedem historii i online OK.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

@@ -124,7 +124,7 @@ const Brawl=(()=>{
    jumps:0,flow:0,air:0,steps:[],left:null,bump:0,bumpT:0,grabBuf:0,furyBuf:0,dodge:0,coy:0,buf:0,wall:0,ground:-1,ride:-1,fall:0,stun:0,inv:0,haz:0,guard:0,stam:100,dash:0,dashDir:0,dashCd:0,chase:-1,
    act:null,link:0,step:0,want:0,wantKey:0,chain:{n:0,fam:[],ttl:0,to:-1},gun:null,cool:0,grab:0,burn:0,burnBy:-1,cold:0,frozen:0,calm:0,
    by:-1,byAt:-999,revive:st.revive,talk:0,line:0,dead:false,back:0,hen:300,boss:false,run:0,
-   str:'',kd:0,down:0,bounce:0,splat:0,stick:0,zone:'head',held:-1,lock:0,pace:0,rage:0,silk:0,tie:-1,tied:0,grip:0,flung:0,snap:0,ripe:0}
+   str:'',kd:0,down:0,bounce:0,splat:0,stick:0,zone:'head',held:-1,lock:0,pace:0,rage:0,silk:0,tie:-1,tied:0,grip:0,flung:0,snap:0,ripe:0,woe:0,shut:0}
  }
  function outfit(s,p){
   if(s.gift)p.gun={k:s.gift,n:999}
@@ -312,6 +312,9 @@ const Brawl=(()=>{
   const pad=s.pads[p.id]
   for(const k of ['buf','coy','stun','inv','haz','dashCd','stick','link','want','cool','grab','fall','talk','silk','flung','snap','flow','bumpT','ripe'])if(p[k]>0)p[k]--
   if(p.tied&&!--p.tied)p.tie=-1
+  // The chain is over: until the body answers again, and a breath longer, nothing new can start on it.
+  if(p.shut){p.inv=max(p.inv,16);p.woe=0;if(!p.stun&&!p.down&&p.held<0)p.shut=0}
+  p.woe=p.stun||p.held>=0||p.down>33?p.woe+1:max(0,p.woe-6)
   p.calm++
   if(p.part&&saga(s)&&rules.part(s,p)){if(s.pads[p.id])s.pads[p.id].tap=0;return}
   if(p.chain.ttl&&!--p.chain.ttl)p.chain={n:0,fam:[],ttl:0,to:-1}
@@ -450,9 +453,11 @@ const Brawl=(()=>{
   if(p.wall&&p.vy>2.6&&dir===p.wall)p.vy=2.6
   if(p.st.glide&&b&JUMP&&p.vy>1.6)p.vy=1.6
  }
+ // Two chases a chain. A third would only keep the victim in the air for next to no damage.
  function chaseStart(s,p){
   const o=get(s,p.chain.to)
-  if(!p.chain.ttl||!o||o.dead||!o.stun||o.ground>=0||hypot(o.x-p.x,o.y-p.y)>430)return false
+  if(!p.chain.ttl||(p.chain.runs||0)>=2||!o||o.shut||o.dead||!o.stun||o.ground>=0||hypot(o.x-p.x,o.y-p.y)>430)return false
+  p.chain.runs=(p.chain.runs||0)+1
   Object.assign(p,{chase:o.id,dash:14,grip:0,act:null,guard:0,inv:max(p.inv,12)})
   emit(s,'dash',p.x,chest(p),{a:p.id})
   return true
@@ -607,7 +612,7 @@ const Brawl=(()=>{
  function windUp(s,p){
   const o=p.chain.ttl&&get(s,p.chain.to)
   p.vy=-4;p.vx*=.4
-  if(!o||o.dead||!o.stun||o.ground>=0||hypot(o.x-p.x,o.y-p.y)>150)return
+  if(!o||o.dead||o.shut||!o.stun||o.ground>=0||hypot(o.x-p.x,o.y-p.y)>150)return
   p.vx=clamp((o.x-p.x)/8,-13,13);p.vy=min(-4,(o.y-34-p.y)/8-2)
   o.vx*=.2;o.vy=min(0,o.vy*.2)-1.5;o.stun=max(o.stun,20)
  }
@@ -682,7 +687,8 @@ const Brawl=(()=>{
   if(a.age<32)return
   const dir=p.f*(a.back?-1:1)
   o.held=-1;p.act=null;p.cool=10;p.f=dir;p.stun=10
-  hurt(s,o,{by:p.id,dmg:24*p.st.melee*p.st.toss,kx:dir*8*p.st.kb,ky:-5,stun:40,kind:'grab',x:p.x,big:1,pierce:true,stop:13,kd:1})
+  const c=chainUp(s,p,o,'grab')
+  hurt(s,o,{by:p.id,dmg:24*p.st.melee*p.st.toss*min(1,c.power),kx:dir*8*p.st.kb,ky:-5,stun:40,kind:'grab',x:p.x,big:1,pierce:true,stop:13,kd:1})
   Object.assign(o,{flung:36,snap:28})
   emit(s,'slam',o.x,p.y,{a:p.id})
  }
@@ -1169,7 +1175,7 @@ const Brawl=(()=>{
  // Variety makes a chain stronger. Repeating one family makes it fade.
  function chainUp(s,p,o,k){
   const c=p.chain
-  if(c.to!==o.id){c.n=0;c.fam=[];c.to=o.id;c.dmg=0;c.bound=0}
+  if(c.to!==o.id){c.n=0;c.fam=[];c.to=o.id;c.dmg=0;c.bound=0;c.runs=0}
   c.n++;c.ttl=80
   if(k!=='jab2'&&k!=='air2')c.fam.push(fam(k))
   if(c.n>=14)c.out=1
@@ -1208,7 +1214,7 @@ const Brawl=(()=>{
  function closeChain(s,p,o,c){
   if(c.finish){emit(s,'finish',o.x,chest(o),{a:p.id});s.freeze=max(s.freeze,20)}
   if(!c.finish&&!p.chain.out)return
-  o.inv=max(o.inv,c.finish?34:26)
+  o.inv=max(o.inv,c.finish?34:26);o.shut=s.roster[o.id]?1:0
   if(!c.finish)o.stun=min(o.stun,8)
   p.chain={n:0,fam:[],ttl:0,to:-1,dmg:0}
  }
@@ -1260,9 +1266,17 @@ const Brawl=(()=>{
   const stop=(h.stop||(h.big?4:0))*(s.kind==='wave'||s.players.length>3&&!saga(s)?.5:1)
   s.freeze=max(s.freeze,stop|0)
   passBomb(s,by,o)
+  if(o.woe>=mercy&&s.roster[o.id]&&stun)letGo(s,o,by)
   if(s.crown?.owner===o.id&&stun>=18)loseCrown(s,o)
   if(o.hp<=0)perish(s,o,h.kind)
   return 'hit'
+ }
+ // However the blows are strung together, after this many ticks without a say the next one sets its victim free.
+ const mercy=170
+ function letGo(s,o,by){
+  Object.assign(o,{woe:0,stun:min(o.stun,8),kd:0,flung:0,bounce:0,snap:0,splat:1,vx:o.vx*.35,vy:max(o.vy,-5),inv:max(o.inv,30),shut:1,jumps:min(o.jumps,1)})
+  if(by)by.chain={n:0,fam:[],ttl:0,to:-1}
+  emit(s,'free',o.x,chest(o),{a:o.id})
  }
  // Armour: big foes shrug blows off until it cracks, then they fly like everyone else.
  function soak(s,o,h,by,dmg){
@@ -1399,11 +1413,13 @@ const Brawl=(()=>{
   p.grab=26
   begin(s,p,'grab')
  }
- // The hands reach out for a few ticks while the body steps in.
+ // The hands reach out while the body steps in. A quick blow is faster than they are, and nobody is picked out of a jump.
  function snatch(s,p,a){
-  if(a.age>10||a.hit)return false
+  const m=gear.moves.grab
+  if(a.age>m[1]||a.hit)return false
   if(p.ground>=0&&a.age<8)p.vx=p.f*7
-  const o=foes(s,p).find(q=>!q.inv&&q.held<0&&!q.down&&(q.x-p.x)*p.f>-20&&abs(q.x-p.x)<70*p.st.reach*max(1,q.st.size)&&abs(q.y-p.y)<62)
+  if(a.age<m[0])return false
+  const o=foes(s,p).find(q=>!q.inv&&(q.ground>=0||q.stun)&&q.held<0&&!q.down&&(q.x-p.x)*p.f>-20&&abs(q.x-p.x)<70*p.st.reach*max(1,q.st.size)&&abs(q.y-p.y)<62)
   if(!o)return false
   // Too heavy to lift: a hard shove which eats into the armour instead.
   if(o.boss||o.poise>0){
