@@ -487,6 +487,10 @@ Obejrzane klatka po klatce w `tests/motion.html` (nowe próby: spadek z wysoka, 
 
 W walce: cios słychać z tej strony, z której padł; lądowanie i kroki brzmią inaczej na drewnie, kamieniu, metalu, trawie i śniegu; miecz i młot mają własny metal, pancerz odpowiada dźwiękiem. Napięta szarfa śpiewa tym wyżej, im szybciej niesie, i milknie po puszczeniu. Oddech rośnie z wysiłkiem i przy resztce życia. Utwór walki czeka za zasłoną (filtr) i otwiera się wraz z ciosami, przy resztce życia dochodzi serce, po nokaucie zapada cisza. Sześciu zawodników ma po pięć własnych nut zwycięstwa. Miejsca mają rzadkie odgłosy z lewej lub prawej. Łagodny przester dodaje alikwoty basu dla głośnika telefonu. Nowy test `tests/sound.cjs` liczy dźwięk bez głośników: strony, podłoża, brak przesterowania, napięcie, motywy. Nie odsłuchano uchem ani na telefonie. Cache 77.
 
+## 2026-12-29 · audyt, etap 7: PvP / integrator, walka, QA
+
+Ranking znajomych: każdy zaczyna od 1000 punktów, wygrana z mocniejszym daje więcej, liczone tylko na tym urządzeniu, bez kont i serwera. Nowy ekran „Rywale" (dotknij wyniku w menu PvP): tabela i do 20 ostatnich pojedynków wybranej pary z wynikiem i datą. Po przegranej ekran mówi, co zabrało najwięcej życia (procent obrażeń), jak na to odpowiedzieć i ile punktów oddaje rewanż; przycisk „Jeszcze raz" pulsuje. Sieć: `node tests/brawl-web.cjs rtt` gra ten sam pojedynek przy 50, 100, 150 i 200 ms. Próba znalazła wadę: gdy rywal zawracał, gość widział skok do 68 px na krok; teraz najwyżej 13 px. Ruch gościa 25–33 ms, sekunda ciszy w sieci bez rozłączenia i bez różnicy położenia. To symulacja sieci na jednym komputerze, nie dwa telefony. Cache 78.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

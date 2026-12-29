@@ -18,4 +18,9 @@ assert.deepEqual(R.clean(['x',99,2]),[0,0,2,0]);assert.deepEqual(R.clean(),[0,0,
 // The record does not care who hosts or how the name is spelled.
 const b={};R.note(b,'Kuba','Michał');R.note(b,'Kuba','Michał');R.note(b,'kuba','MICHAŁ');const d=R.note(b,'Michał','Kuba')
 assert.deepEqual([d.a,d.b,d.row,d.broke],[1,3,1,3]);assert.deepEqual([R.duel(b,'Kuba','Michał').a,R.duel(b,'Michał','Kuba').a,R.duel(b,'A','B').a],[3,1,0]);assert.equal(R.line(R.duel({},'A','B'),'A','B'),'')
+// ---- Points between friends: an upset is worth more, nothing is lost by not playing.
+{const k={};const x=R.rate(k,'Ala','Olek');assert.equal(x.by,16);for(let i=0;i<5;i++)R.rate(k,'Ala','Olek');const small=R.rate(k,'Ala','Olek').by,big=R.rate(k,'olek','ALA').by
+assert.ok(small<16&&big>16);assert.equal(R.table(k).length,2);assert.equal(R.table(k).reduce((a,q)=>a+q.r,0),2000);assert.equal(R.table({x:null,y:{name:'Z'}}).length,0)
+const l=R.lesson({air:30,jab:10});assert.equal(l.share,75);assert.equal(R.lesson({}),null);assert.equal(R.lesson(),null)
+const b={};R.note(b,'A','B',[5,3,1]);R.note(b,'B','A');assert.deepEqual(R.duel(b,'A','B').log,[['a',5,3,1]])}
 console.log('Droga OK · poziom po 200 meczach: '+q.lvl+', pierwszy awans po meczu '+(ups[0]+1))

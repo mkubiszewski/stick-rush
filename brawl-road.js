@@ -88,14 +88,33 @@ const Road=(()=>{
  const pair=(a,b)=>[a,b].map(n=>n.toLocaleLowerCase('pl')).sort().join('\n')
  function duel(book,a,b){
   const q=book?.[pair(a,b)],k=n=>n.toLocaleLowerCase('pl')
-  return {a:q?.won?.[k(a)]||0,b:q?.won?.[k(b)]||0,row:q?.row?.[1]||0,who:q?.row?.[0]===k(a)?a:q?.row?.[0]===k(b)?b:'',best:q?.best||0,last:q?.last||[]}
+  return {a:q?.won?.[k(a)]||0,b:q?.won?.[k(b)]||0,row:q?.row?.[1]||0,who:q?.row?.[0]===k(a)?a:q?.row?.[0]===k(b)?b:'',best:q?.best||0,last:q?.last||[],log:Array.isArray(q?.log)?q.log:[]}
  }
- function note(book,winner,loser){
+ // Points between friends, counted on this device only. A win against a stronger person is worth more; everybody starts at 1000.
+ const START=1000,low=n=>n.toLocaleLowerCase('pl')
+ const stake=(a,b)=>Math.max(1,Math.round(32/(1+10**((a-b)/400))))
+ const place=(ranks,n)=>{const q=ranks?.[low(n)];return q&&num(q.r)?q:{name:n,r:START,w:0,l:0}}
+ function rate(ranks,winner,loser){
+  const a=place(ranks,winner),b=place(ranks,loser),by=stake(a.r,b.r)
+  ranks[low(winner)]={name:winner,r:a.r+by,w:(a.w|0)+1,l:a.l|0};ranks[low(loser)]={name:loser,r:Math.max(100,b.r-by),w:b.w|0,l:(b.l|0)+1}
+  return {by,back:stake(ranks[low(loser)].r,ranks[low(winner)].r)}
+ }
+ const table=ranks=>Object.values(ranks||{}).filter(q=>q?.name&&num(q.r)).sort((a,b)=>b.r-a.r)
+ // What hurt the most, and the answer to it. Families of blows, not single moves: that is what a hand can remember.
+ const lessons={jab:['Szybkie ciosy','Parada: Unik tuż przed trafieniem.'],heavy:['Mocne kopnięcia','Zamach widać. Unik w bok, potem kontra.'],low:['Podcięcia','Skacz, gdy rywal schodzi nisko.'],air:['Ataki z powietrza','Podbródkowy trafia lecącego: Atak, Mocny, Atak.'],scarf:['Szarfa','Unik urywa szarfę, zanim cię pociągnie.'],arm:['Broń','Szarfa z daleka wyrywa broń z ręki.'],fury:['Furia','Biała poświata to znak: odskocz.']}
+ const families={jab:'jab1 jab2 hook body knee',heavy:'spin axe launch flash back upper',low:'sweep',air:'drop air air2 slam vault',scarf:'scarf scarfkick whirl fling swing bowl grab',arm:'katana hammer bullet uzi pellet',fury:'fury'}
+ const familyOf=k=>Object.keys(families).find(f=>families[f].split(' ').includes(k))||''
+ function lesson(hits){
+  const sum=Object.values(hits||{}).reduce((a,n)=>a+n,0),top=Object.entries(hits||{}).filter(q=>lessons[q[0]]).sort((a,b)=>b[1]-a[1])[0]
+  return top&&sum>0?{what:lessons[top[0]][0],share:Math.round(100*top[1]/sum),how:lessons[top[0]][1]}:null
+ }
+ function note(book,winner,loser,score){
   const id=pair(winner,loser),w=winner.toLocaleLowerCase('pl'),q=book[id]??={won:{},row:['',0],best:0,last:[]},broke=q.row[0]!==w&&q.row[1]>2?q.row[1]:0
   q.won[w]=(q.won[w]||0)+1;q.row=q.row[0]===w?[w,q.row[1]+1]:[w,1];q.best=Math.max(q.best,q.row[1]);q.last=[...q.last,w].slice(-10)
+  if(score)q.log=[...(Array.isArray(q.log)?q.log:[]),[w,score[0]|0,score[1]|0,score[2]||0]].slice(-20)
   return {...duel(book,winner,loser),broke}
  }
  const line=(d,a,b)=>d.a+d.b?`${a} ${d.a} : ${d.b} ${b}`+(d.row>1?` · seria ${d.row}: ${d.who}`:''):''
- return {need,fresh,kinds,looks,how,open,clean,total,owned,tasks,report,bring,add,gain,deed,ahead,dream,sound,duel,note,line}
+ return {need,fresh,kinds,looks,how,open,clean,total,owned,tasks,report,bring,add,gain,deed,ahead,dream,sound,duel,note,line,rate,table,stake,place,lesson,familyOf}
 })()
 if(typeof module!=='undefined')module.exports=Road

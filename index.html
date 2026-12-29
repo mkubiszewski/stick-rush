@@ -52,7 +52,7 @@
 <nav class="alone"><button class="opt" id="local" data-sign="screen"><b>Jeden ekran</b></button></nav>
 <label class="line" id="calledMe"><span>Grasz jako</span><input id="myName" aria-label="Twoje imię" placeholder="Twoje imię" maxlength="12" autocomplete="off"></label>
 <p id="error" role="status"></p></div>
-<div id="rivals"><p id="score"></p><p id="rivalNote"></p></div>
+<button id="rivals" aria-label="Ranking i historia pojedynków"><span id="score"></span><span id="rivalNote"></span></button>
 <p id="turn">Obróć telefon poziomo. Będzie wygodniej.</p>
 </main></section>
 
@@ -64,6 +64,10 @@
 <div id="tried"><p id="triedKind"></p><b id="triedName"></b><p id="triedHow"></p></div>
 <div id="todo"><div id="tasks"></div><div id="feuds"></div></div>
 <div id="kinds"></div><div id="wear"></div></main></section>
+
+<section class="over" id="book" hidden><main><header><button class="back" id="bookBack" aria-label="Wróć"></button><h2>Rywale</h2></header>
+<p id="bookNone">Zagraj pojedynek ze znajomym, a tu pojawi się ranking i historia.</p>
+<div class="mid"><div id="ranks"></div><div><div id="pairs"></div><div id="fights"></div></div></div></main></section>
 
 <section class="over" id="settings" hidden><main><header><button class="back" id="settingsBack" aria-label="Wróć"></button><h2>Ustawienia</h2></header><div class="mid">
 <label class="slide"><span>Muzyka</span> <input type="range" id="volMusic" min="0" max="100" step="5"></label>
@@ -84,7 +88,7 @@
 
 <section class="over" id="cards" hidden><main><header><h2 id="cardsTitle">Karta na zemstę</h2></header><div class="mid" id="picks"></div><p id="cardsHint"></p></main></section>
 
-<section class="over" id="end" hidden><main><h2 id="endTitle"></h2><p id="feud" hidden></p><p id="endText"></p><p id="remark"></p>
+<section class="over" id="end" hidden><main><h2 id="endTitle"></h2><p id="feud" hidden></p><p id="endText"></p><p id="remark"></p><p id="advice" hidden></p><p id="stake" hidden></p>
 <nav class="dock"><button class="main" id="nextRival" hidden>Następny rywal</button><button class="main" id="again">Rewanż</button></nav>
 <div id="askBox2" hidden><p id="askWho"></p><div class="words" id="askMaps"></div></div>
 <div class="foot"><button id="toLobby">Zmień ustawienia</button><button id="clip" hidden>Zapisz klip</button></div><div id="gain" hidden></div></main></section>

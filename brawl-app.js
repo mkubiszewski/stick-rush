@@ -77,7 +77,7 @@ function note(t,ms=2600){$('note').textContent=t;$('note').hidden=!t;clearTimeou
 const roads=['road','road2'].map(k=>Road.sound(store.get(k,null)))
 const keepRoad=i=>store.set(['road','road2'][i],roads[i])
 let feats=[],won0=-1,gains=[],feud=null
-let remark=''
+let remark='',lesson=null,stake=null
 const bump=(id,k,n=1)=>{const q=feats[id]??={};q[k]=(q[k]||0)+n}
 const other=id=>s?.roster.length===2?1-id:-1
 // Which profile a player of this match belongs to, or -1.
@@ -91,6 +91,7 @@ function witness(e){
  if(!s||s.saga||s.mode==='lab')return
  if(e.t==='finish')bump(e.a,'finish')
  if(e.t==='fury'||e.t==='slip'||e.t==='counter')bump(e.a,e.t)
+ if(e.t==='hit'&&e.n>0&&e.a!==e.b){const f=Road.familyOf(e.k);if(f)((feats[e.a]??={}).by??={})[f]=(feats[e.a].by[f]||0)+e.n}
  if(e.t==='splat'||e.t==='bound'){const id=other(e.a);if(id>=0)bump(id,e.t)}
  if(e.t==='clash')s.roster.forEach(r=>bump(r.id,'clash'))
  if(e.t==='grind')feats.tug=1
@@ -102,7 +103,7 @@ function judge(){
  const p=s.won.length===1&&s.kind==='ko'&&Brawl.get(s,s.won[0]);if(!p||p.dead)return
  const k=p.hp/p.max;if(k>=.995)bump(p.id,'clean');if(k<.12)bump(p.id,'close')
 }
-function freshMatch(){feats=[];won0=-1;gains=[];feud=null;remark='';Replay.clear();Replay.forget();Moments.clear();showRecord()}
+function freshMatch(){feats=[];won0=-1;gains=[];feud=null;remark='';lesson=stake=null;Replay.clear();Replay.forget();Moments.clear();showRecord()}
 function showRecord(){
  const two=s&&!s.saga&&s.roster.length===2&&s.roster.every((r,i)=>!r.bot),[a,b]=two?s.roster.map(r=>r.name):[]
  BrawlView.setRecord(two&&a!==b?Road.line(Road.duel(store.get('feud',{}),a,b),a,b):'')
@@ -110,17 +111,30 @@ function showRecord(){
 // Runs once, when the last round is over.
 function settle(){
  const top=Math.max(...s.roster.map(r=>r.wins)),best=s.roster.filter(r=>r.wins===top),champ=best.length===1?best[0]:null
- gains=[];remark=''
+ gains=[];remark='';lesson=stake=null
  if(s.mode==='lab'||s.saga)return
  if(s.roster.length===2&&s.mode!=='coop')remark=judgement(champ||s.roster[0])
+ learn(champ)
  for(const r of s.roster){
   const i=roadOf(r.id);if(i<0)continue
   gains.push({who:r.name,i,...Road.add(roads[i],Road.report(r,feats[r.id]||{},champ===r&&s.mode!=='coop',r.fighter||0),r.fighter||0)});keepRoad(i)
  }
  if(champ&&s.mode!=='coop'&&s.roster.length===2&&s.roster.every(r=>!r.bot)){
   const loser=s.roster.find(r=>r!==champ)
-  if(loser.name!==champ.name){const book=store.get('feud',{});feud={...Road.note(book,champ.name,loser.name),a0:champ.name,b0:loser.name};store.set('feud',book);const i=roadOf(0)===0||role!=='guest'?0:me;store.set('foe',{a:s.roster[i].name,b:s.roster[1-i].name,hat:s.roster[1-i].fighter||0})}
+  if(loser.name!==champ.name){const book=store.get('feud',{});feud={...Road.note(book,champ.name,loser.name,[champ.wins,loser.wins,Date.now()]),a0:champ.name,b0:loser.name};store.set('feud',book);rank(champ,loser);const i=roadOf(0)===0||role!=='guest'?0:me;store.set('foe',{a:s.roster[i].name,b:s.roster[1-i].name,hat:s.roster[1-i].fighter||0})}
  }
+}
+// A lost match ends with one thing to do better, and with what the return match is worth.
+function learn(champ){
+ const own=s.roster.filter(r=>roadOf(r.id)>=0);if(champ&&s.roster.length===2&&s.mode!=='coop'&&own.length===1&&own[0]!==champ)lesson=Road.lesson(feats[own[0].id]?.by)
+}
+function rank(champ,loser){
+ const ranks=store.get('ranks',{});stake={...Road.rate(ranks,champ.name,loser.name),up:champ.name,down:loser.name};store.set('ranks',ranks)
+}
+function renderLesson(champ){
+ const own=s.roster.filter(r=>roadOf(r.id)>=0),lost=own.length===1&&champ&&own[0]!==champ,q=lost&&lesson
+ $('advice').hidden=!q;if(q){const b=el('b',q.what);b.append(' ',el('i',q.share+'%'));$('advice').replaceChildren(el('small','Najwięcej życia zabrały ci'),b,el('span',q.how))}
+ $('stake').hidden=!stake;if(stake)$('stake').textContent=lost?`Rewanż oddaje ci ${stake.back} pkt`:`+${stake.by} pkt w rankingu znajomych`
 }
 // One true sentence about the match: what was best, or how little was missing.
 function judgement(champ){
@@ -194,6 +208,20 @@ function renderAsk(){
   const b=el('button',m.name);b.classList.toggle('on',s.ask===i);b.onclick=()=>role==='guest'?BrawlNet.links()[0]?.send({k:'ask',n:i}):Brawl.ask(s,r.id,i);return b
  }))
 }
+// ---- Everybody you ever fought: points on one side, the story of one pair on the other.
+const upper=n=>n.replace(/^./,c=>c.toLocaleUpperCase('pl')),day=t=>t?new Date(t).toLocaleDateString(Lang.now,{day:'numeric',month:'short'}):''
+let pairOpen=''
+function openBook(){
+ const ranks=Road.table(store.get('ranks',{})),book=store.get('feud',{}),pairs=Object.keys(book).filter(k=>book[k]?.won&&k.includes('\n'))
+ if(!pairs.includes(pairOpen))pairOpen=pairs.at(-1)||''
+ show('book');$('bookNone').hidden=ranks.length+pairs.length>0
+ $('ranks').replaceChildren(...ranks.map((q,i)=>{const d=el('p');d.append(el('i',i+1+'.'),el('b',q.name),el('span',q.r+' pkt'),el('small',`${q.w} : ${q.l}`));return d}))
+ $('pairs').replaceChildren(...pairs.slice(-6).map(k=>{const [a,b]=k.split('\n').map(upper),d=Road.duel(book,a,b),e=el('button',`${a} ${d.a} : ${d.b} ${b}`);e.classList.toggle('on',k===pairOpen);e.setAttribute('aria-pressed',k===pairOpen);e.onclick=()=>{pairOpen=k;openBook()};return e}))
+ const [a,b]=pairOpen.split('\n').map(upper),d=pairOpen?Road.duel(book,a,b):null
+ $('fights').replaceChildren(...d?[...d.log].reverse().map(([w,x,y,t])=>{const e=el('p');e.append(el('b',upper(w)),el('span',x+' : '+y),el('small',day(t)));return e}):[])
+}
+$('rivals').onclick=openBook
+$('bookBack').onclick=()=>show('home')
 let kind=0
 const along=k=>Road.looks[k].map((q,i)=>[i,q]).filter(q=>k<2||q[0]).sort((a,b)=>(+a[1][1]||99)-(+b[1][1]||99))
 function openRoad(){
@@ -245,7 +273,7 @@ function show(id){
  if(!['pick','tour','pause'].includes(id))living=[];if(id!=='end'){$('gift').hidden=true;gifts=[]}
  document.body.classList.remove('sweep');if(id&&!BrawlView.isCalm()){void document.body.offsetWidth;document.body.classList.add('sweep')}
  shade()
- for(const n of ['front','world','home','lobby','cards','end','pause','pick','tour','settings','road'])$(n).hidden=n!==id
+ for(const n of ['front','world','home','lobby','cards','end','pause','pick','tour','settings','road','book'])$(n).hidden=n!==id
  $('menuBtn').hidden=!!id
  $('touch').hidden=!!id||!coarse
  document.body.classList.toggle('teach',!id&&Solo.on());document.body.classList.toggle('saga',!id&&mode==='saga');$('lesson').hidden=true
@@ -574,7 +602,7 @@ function accept(m){
  for(const p of s.players){
   const old=same&&before.get(p.id),had=shift.get(p.id)||[0,0]
   const dx=old?old[0]+had[0]-p.x:0,dy=old?old[1]+had[1]-p.y:0
-  shift.set(p.id,Math.hypot(dx,dy)<170?[dx,dy]:[0,0])
+  shift.set(p.id,Math.hypot(dx,dy)<300?[dx,dy]:[0,0])
  }
 }
 // Stops short of deciding a round. Only the host does that.
@@ -590,7 +618,8 @@ function guestTick(){
  if(pending.length>60)pending.shift()
  BrawlNet.links()[0]?.send({k:'i',l:pending.slice(-4)})
  if(!paused)predict(inp)
- for(const [id,o] of shift)shift.set(id,[o[0]*.8,o[1]*.8])
+ // The own body answers at once; the rival's surprise is spread over a few more ticks, so a turn never looks like a jump.
+ for(const [id,o] of shift){const far=Math.hypot(...o),k=id===me?.8:Math.max(.87,1-8/(far||1));shift.set(id,[o[0]*k,o[1]*k])}
 }
 function smooth(state){
  if(role!=='guest')return state
@@ -779,7 +808,7 @@ function renderEnd(){
  if(first){if(quick)adapt(s.roster[0].wins>s.roster[1].wins);settle();showRecord()}
  if($('clip'))$('clip').hidden=!!s.saga||!Clip.able()
  const coop=s.mode==='coop',champ=coop?null:[...s.roster].sort((a,b)=>b.wins-a.wins)[0],tale=s.ending&&{title:'',text:''}
- renderGains();renderAsk();if(first||!endCast||renderEnd.of!==s.round+'.'+s.ending){renderEnd.of=s.round+'.'+s.ending;endCast=castEnd(champ)}
+ renderGains();renderAsk();renderLesson(champ);if(first||!endCast||renderEnd.of!==s.round+'.'+s.ending){renderEnd.of=s.round+'.'+s.ending;endCast=castEnd(champ)}
  if(first)unwrap(gains.filter(q=>q.i===0).flatMap(q=>q.news))
  $('again').hidden=!!tale;$('nextRival').hidden=true;$('remark').textContent=remark
  if(climb>=0){renderClimb();counted=true}
@@ -797,7 +826,8 @@ function renderEnd(){
   $('endText').textContent=two?`Rundy ${s.roster[0].wins} : ${s.roster[1].wins}`:'Dziś wieczorem: '+evening
  }
  const ready=role==='guest'?s.ready.includes(me):seats.every((q,i)=>!human(q)||s.ready.includes(i))
- $('again').textContent=ready?'Czekamy na drugiego…':climb>=0?'Jeszcze raz':'Rewanż';$('again').disabled=ready
+ $('again').textContent=ready?'Czekamy na drugiego…':climb>=0?'Jeszcze raz':'Rewanż';$('again').disabled=ready;$('end').classList.toggle('hungry',!!lesson&&!ready)
+ if(lesson&&!ready&&climb<0)$('again').textContent='Jeszcze raz'
  $('toLobby').textContent=role==='guest'?'Wyjdź z pokoju':tale?'Do menu':climb>=0?'Drabinka':quick?'Do menu':'Zmień ustawienia'
 }
 // What the own hands do is felt too, by weight: a tap, a thump, and a double knock for the perfect answer.

@@ -8,13 +8,14 @@ const server=http.createServer((q,r)=>{
  const f=path.join(root,q.url.split(/[?#]/)[0])
  fs.readFile(f,(e,b)=>{r.writeHead(e?404:200,{'content-type':types[f.split('.').pop()]||'text/plain'});r.end(b)})
 })
-function fakePeer(){
- const bus=new BroadcastChannel('peers'),lag=()=>70+Math.random()*35,all={}
+// Half of the round trip in each direction, a third of it more at worst. window.mute loses everything this page sends.
+function fakePeer(rtt=175){
+ const bus=new BroadcastChannel('peers'),lag=()=>rtt*.4+Math.random()*rtt*.2,all={}
  bus.onmessage=({data:m})=>setTimeout(()=>all[m.to]?.(m),lag())
  class Emitter{on(k,f){(this.h??={})[k]=[...(this.h[k]||[]),f]}emit(k,v){for(const f of this.h?.[k]||[])f(v)}}
  class Conn extends Emitter{
   constructor(me,to,id){super();Object.assign(this,{me,to,id,open:false,dataChannel:{bufferedAmount:0}})}
-  send(d){bus.postMessage({t:'data',to:this.to,from:this.me,id:this.id,d})}
+  send(d){if(window.mute)return;bus.postMessage({t:'data',to:this.to,from:this.me,id:this.id,d})}
   close(){if(!this.open)return;this.open=false;bus.postMessage({t:'close',to:this.to,from:this.me,id:this.id});this.emit('close')}
  }
  window.Peer=class extends Emitter{
@@ -40,8 +41,37 @@ async function realPeer(context){
  PeerServer({port:9123,path:'/',host:'127.0.0.1'})
  await context.addInitScript(()=>{window.brawlPeer={host:'127.0.0.1',port:9123,path:'/',secure:false,config:{iceServers:[]}}})
 }
-// Three independent parts: screen, online, saga. Name one to run it alone.
+// Four independent parts: screen, online, saga, rtt. Name one to run it alone.
 const part=process.argv[2],want=p=>!part||part===p
+// The same duel at four distances: how fast the guest's own body answers, how far a picture may jump, when a hit is seen, and a second of silence.
+async function distance(browser,url,rtt){
+ const context=await browser.newContext({locale:'pl-PL',viewport:{width:900,height:500}}),bad=[]
+ await context.addInitScript(fakePeer,rtt)
+ await context.addInitScript(()=>{Object.defineProperty(document,'hidden',{get:()=>false});window.requestAnimationFrame=f=>setTimeout(()=>f(performance.now()),16)})
+ const open=async(name,hash='')=>{const p=await context.newPage();p.setDefaultTimeout(9000);p.on('pageerror',e=>bad.push(e.stack));await p.goto(url+hash);if(!hash){await p.click('#versus');await p.click('#friend')}await p.fill('#myName',name);return p}
+ const host=await open('Host');await host.click('#online');await host.waitForFunction(()=>document.querySelector('#roomCode').textContent.length===6)
+ const guest=await open('Gość','#'+await host.textContent('#roomCode'));await guest.click('#join button');await host.waitForFunction(()=>seats.length===2)
+ await host.click('#start');await guest.waitForFunction(()=>s?.players.length===2)
+ await host.evaluate(()=>{s.map=0;s.blocks=Arenas.maps[0].solids.map((_,i)=>i?0:1);s.twist=s.gift='';s.kind='ko';s.drop=1e9;s.wait=1;s.players.forEach((p,i)=>Object.assign(p,{x:300+i*600,y:580,vx:0,vy:0}))})
+ await guest.waitForFunction(()=>s.phase==='fight'&&s.map===0);await guest.waitForTimeout(500)
+ // The host walks to and fro, the guest as well; every picture on the guest's screen is compared with the one before.
+ await host.evaluate(()=>{let on=false;window.walker=setInterval(()=>{on=!on;dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code:'KeyD'}));dispatchEvent(new KeyboardEvent(on?'keyup':'keydown',{code:'KeyA'}))},330)})
+ const look=await guest.evaluate(async()=>{
+  const react=[],jump=[];let last=null,at=count;const eye=setInterval(()=>{const n=count-at;if(!n)return;at=count;const q=smooth(s).players.map(p=>p.x);if(last)jump.push(...q.map((x,i)=>Math.abs(x-last[i])/n));last=q},16)
+  for(const k of ['KeyA','KeyD','KeyA','KeyD','KeyA']){for(let a=NaN,b=0;Math.abs((b=smooth(s).players[1].x)-a)!==0&&b!==a;)a=b,await new Promise(r=>setTimeout(r,60));const x=smooth(s).players[1].x,t=performance.now();dispatchEvent(new KeyboardEvent('keydown',{code:k}));while(Math.abs(smooth(s).players[1].x-x)<.8&&performance.now()-t<900)await new Promise(r=>setTimeout(r,2));react.push(performance.now()-t);await new Promise(r=>setTimeout(r,160));dispatchEvent(new KeyboardEvent('keyup',{code:k}));await new Promise(r=>setTimeout(r,320))}
+  clearInterval(eye);jump.sort((a,b)=>a-b);return {react:react.sort((a,b)=>a-b)[2],jump:jump[jump.length*.99|0]}
+ })
+ await host.evaluate(()=>{clearInterval(walker);for(const code of ['KeyA','KeyD'])dispatchEvent(new KeyboardEvent('keyup',{code}));s.players[0].x=600;s.players[1].x=645;s.players[0].vx=s.players[1].vx=0});await guest.waitForTimeout(500+rtt)
+ // From the key to the blow on the guest's own screen.
+ const hit=await guest.evaluate(async()=>{const hp=s.players[0].hp,t=performance.now();s.players[1].f=-1;dispatchEvent(new KeyboardEvent('keydown',{code:'KeyA'}));setTimeout(()=>dispatchEvent(new KeyboardEvent('keydown',{code:'KeyJ'})),40);while(s.players[0].hp>=hp&&performance.now()-t<2000)await new Promise(r=>setTimeout(r,4));for(const code of ['KeyA','KeyJ'])dispatchEvent(new KeyboardEvent('keyup',{code}));return performance.now()-t-40})
+ // A lift, a tunnel: a second without a word in either direction, then on as if nothing happened.
+ for(const p of [host,guest])await p.evaluate(()=>{window.mute=true;setTimeout(()=>window.mute=false,1000)})
+ await guest.waitForTimeout(1500+rtt*2)
+ const [h,g]=await Promise.all([host,guest].map(p=>p.evaluate(()=>smooth(s).players.map(q=>[q.x,q.y]))))
+ const off=Math.max(...h.map((q,i)=>Math.hypot(q[0]-g[i][0],q[1]-g[i][1]))),still=await host.evaluate(()=>seats.length===2&&!seats[1].gone)
+ await context.close();console.log(`RTT ${rtt} ms: reakcja ${look.react|0} ms, skok obrazu p99 ${look.jump.toFixed(1)} px na krok, trafienie widoczne po ${hit|0} ms, po sekundzie ciszy różnica ${off.toFixed(1)} px`)
+ assert.deepEqual(bad,[]);assert.ok(look.react<65,'own body answers at once');assert.ok(look.jump<16,'no teleports '+look.jump);assert.ok(hit<rtt*1.5+330,'a hit is seen '+hit);assert.ok(off<8&&still,'both see the same after a second of silence '+off)
+}
 async function main(){
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok))
  const url='http://127.0.0.1:'+server.address().port+'/index.html',errors=[]
@@ -57,6 +87,7 @@ async function main(){
   await p.goto(url+hash);if(!hash){await p.click('#versus');await p.click('#friend')}await p.fill('#myName',name);return p
  }
  const shot=(p,n)=>shots&&p.screenshot({path:path.join(shots,n+'.png')})
+ if(want('rtt')&&!real)await Promise.all([distance(browser,url,50).then(()=>distance(browser,url,150)),distance(browser,url,100).then(()=>distance(browser,url,200))])
  if(want('screen')){
  // ---- Same screen, both keyboards
  const solo=await open('Ala')
