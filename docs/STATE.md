@@ -8,6 +8,7 @@ Bez spoilerów. Nikt z zewnątrz jeszcze nie grał w tę wersję.
 - **Szarfa**: przyciąganie, lot z kopniakiem, karuzela, węzeł, huśtanie na obręczach, odbijanie pocisków, przechwycenie broni. Każdy z tych ruchów ma obronę.
 - **Lot**: rozpęd przechodzi z biegu na obręcz, z obręczy na następną, na ścianę, przez szybę i na odbicie od przeciwnika. **Plac zabaw** w menu PvP służy tylko do tego.
 - **Kampania napisana od nowa**: dziewięć rozdziałów, siedem historii pobocznych, sześć zakończeń. Każdy rozdział ma własną czynność, a zachowanie gracza wraca w finale i w menu. Zapis po każdej scenie, jedna lub dwie osoby.
+- **Początek**: kampania otwiera się grywalnym lotem na szarfie. Zapis z trwającą historią zobaczy go dopiero po zaczęciu od nowa.
 - **Postacie**: twarze z mimiką, ręce, fryzury, ubrania. Rozmowy mają kadry i portret mówiącego przy każdej kwestii.
 - **Stroje** jako nagrody na drodze poziomów, widoczne w walce. Po meczu widać następny i ile do niego brakuje.
 - **Najlepsze akcje**: gra sama wybiera efektowny fragment i pozwala go zapisać lub wysłać.
@@ -18,7 +19,7 @@ Zapis ze starej kampanii nie pasuje do nowej historii. Gra zachowuje go osobno i
 
 ## Kierunek
 
-Ocena przekazana przez właściciela: 6,5/10. Wszystkie pięć etapów z niej jest zrobionych w kodzie: ruch i walka, grafika i animacja, płynność, kampania, PvP. Nowej oceny jeszcze nie ma. Fabuła, liczba rozdziałów i sklep pozostają zamrożone. Teraz decyduje próba z pięcioma znajomymi.
+Ocena przekazana przez właściciela: wersja 69 dostała 7,5/10 (wcześniej 6,5). Uwagi z niej są wprowadzone w wersji 70, a nowej oceny jeszcze nie ma. Fabuła, liczba rozdziałów, mechaniki i sklep pozostają zamrożone. Teraz decyduje próba z pięcioma znajomymi.
 
 ## Ocena
 

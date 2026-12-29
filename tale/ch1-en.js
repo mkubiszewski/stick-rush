@@ -88,4 +88,6 @@ Dwa kubki=>Two cups
 Ściana złapanych=>Wall of the caught
 Stara deska=>Old plank
 Wskocz na wóz=>Hop on the wagon
+Cień=>Shadow
+Sen=>Dream
 `)

@@ -12,3 +12,10 @@ assert.ok(t.n>=3||h.s.world.hab.keep>=2,'heads keep it in the air '+t.n)
 h.s.saga.still=1;h.step(0);assert.ok(!h.s.saga.props.some(o=>o.toy),'it leaves when a scene begins')
 const w=JSON.parse(JSON.stringify(h.s.world));assert.ok(S.sound({v:3,world:w,cards:[[]]}),'the save stays sound')
 console.log('Zabawki OK · rekord '+h.s.world.hab.keep)
+
+// The first beat goes on without any key at all, alone and in two, and shows the scarf at once when the key is held.
+{
+ const {start}=require('./play.cjs'),assert=require('node:assert/strict'),S=require('../saga.js'),b=require('../brawl.js').bits
+ for(const players of [1,2]){const g=start('ch1',{beat:S.tales.ch1.first,players,text:'skip'}),k=g.beat;let n=0;while(g.beat===k&&n<2600){g.step();n++}assert.notEqual(g.beat,k,'goes on by itself '+n)}
+ const g=start('ch1',{beat:S.tales.ch1.first});let n=0;while(g.p.act?.k!=='swing'&&n<120){g.step(b.THROW|b.RIGHT);n++}assert.ok(n<90,'first swing within 1.5 s, was '+n)
+}

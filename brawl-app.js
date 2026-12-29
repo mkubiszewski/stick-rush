@@ -236,7 +236,7 @@ const roadLabel=()=>{
  const won=store.get('tour',[]),n=won.filter(Boolean).length
  $('roadNote').textContent='poziom '+roads[0].lvl
  $('tourNote').textContent=n?`${n} z ${Solo.rivals.length}`:''
- $('schoolNote').textContent=store.get('school',0)?'':'zacznij tu'
+ $('schoolNote').textContent=store.get('school',0)?'':'na start'
 }
 $('roadBtn').onclick=openRoad;$('roadBack').onclick=()=>show('home')
 function show(id){
@@ -258,7 +258,7 @@ function shade(){
 }
 // PvP starts with a friend: the first tap asks only whether you sit together.
 function friends(on){
- $('with').hidden=!on;$('ways').hidden=on;$('rivals').hidden=on&&innerHeight>innerWidth;$('homeTitle').textContent=on?'Zagraj ze znajomym':'PvP';$('homeBack').setAttribute('aria-label',on?'Wróć':'Menu')
+ $('with').hidden=!on;$('ways').hidden=on;$('rivals').hidden=on&&innerHeight>innerWidth;$('homeTitle').textContent=on?'Pojedynek online':'PvP';$('homeBack').setAttribute('aria-label',on?'Wróć':'Menu')
 }
 $('friend').onclick=()=>{friends(true);Silk.sweep()}
 $('homeBack').onclick=()=>$('with').hidden?show('front'):friends(false)
@@ -602,7 +602,7 @@ let pauseText=''
 // Keys stay on screen until the first real fight has started; training keeps the moves in view.
 const legend={kb1:'WASD ruch · F atak · G mocny · H unik · R szarfa',kb2:'Strzałki ruch · K atak · L mocny · ; unik · O szarfa',me:'A D ruch · Spacja skok · J atak · K mocny · L unik · E szarfa',pad:'A skok · X atak · Y mocny · B unik · RB szarfa'}
 // The yard shows one hint at a time and drops it once the body has done it.
-const flights=[['hook','Skocz i trzymaj szarfę: sama złapie obręcz'],['letgo','Puść, gdy lecisz w górę'],['vault','Skok w powietrzu przy manekinie: odbicie w dowolną stronę'],['loop','Na linie pchaj w stronę, w którą lecisz, aż zrobisz pętlę'],['pane','Z rozpędu przelecisz przez szybę']]
+const flights=[['hook','Skocz w stronę obręczy i trzymaj szarfę: sama ją złapie'],['letgo','Puść, gdy lecisz w górę'],['vault','Skok w powietrzu przy manekinie: odbicie w dowolną stronę'],['loop','Na linie pchaj w stronę, w którą lecisz, aż zrobisz pętlę'],['pane','Z rozpędu przelecisz przez szybę']]
 let flown=0
 const
  drills=['A A A','A A M obrotówka','A M A podbródkowy','A M M topór','M wybicie → Unik → A → M meteor','Dół+M → M salto']

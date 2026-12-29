@@ -37,6 +37,13 @@ const speed=p=>Math.hypot(p.vx,p.vy)
  for(;n<900&&p.x<2900;n++){run(1,p=>p.act?.k==='swing'?p.act.spin>0&&p.act.ang>.75?RIGHT:THROW|RIGHT:RIGHT|(n%2?0:THROW)|THROW);if(p.ground>=0)down++}
  console.log('rings: ticks for 1660 px',n,'on the ground',down,'rings',seen.get('hook'));assert.ok(n<(2900-1240)/4.982*.7,'faster than running '+n);assert.ok(seen.get('hook')>=3,'several rings')
 }
+// The first ring of the yard is on the screen from the start and can be caught with one jump.
+{
+ const yard=A.maps.find(m=>m.name==='Plac zabaw'),[x]=yard.spawn[0],near=yard.hooks.filter(h=>h[0]>x&&h[0]-x<330);assert.ok(near.length,'a ring next to the start')
+ const p=stage('Plac zabaw',x);run(1,JUMP|RIGHT);let n=0;for(;n<90&&p.act?.k!=='swing';n++)run(1,RIGHT|THROW);assert.equal(p.act?.k,'swing','the first ring is caught '+Math.round(p.x))
+ // The scarf held a moment before the jump, while running, must not lose the ring.
+ for(const lead of [1,3,6,9]){const q=stage('Plac zabaw',x);run(6,RIGHT);let n=0;for(;n<90&&q.act?.k!=='swing';n++)run(1,RIGHT|THROW|(n>=lead?JUMP:0));assert.equal(q.act?.k,'swing','held '+lead+' ticks before the jump')}
+}
 // 4. Landing at speed keeps running at speed; stopping stays instant.
 {
  const p=stage('Plac zabaw',300);p.y=560;p.vx=13;p.vy=2;p.ground=-1;for(let i=0;i<20&&p.ground<0;i++)run(1,RIGHT);assert.ok(p.ground>=0);run(18,RIGHT);assert.ok(p.vx>8,'momentum on the ground '+p.vx)

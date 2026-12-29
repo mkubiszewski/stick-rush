@@ -61,7 +61,7 @@ const SagaView=(()=>{
  const crowded=q=>q.k&&!q.small?[q.x,(q.w||80)]:null
  function behind(s){
   v=tools();const busy=s.saga.props.map(crowded).filter(Boolean)
-  if(!own(s).bare)World.behind(g,v.l,v.r,x=>Saga.floorAt(s,x),(x,half)=>busy.some(([a,m])=>abs(a-x)<m+half*.5))
+  if(!(typeof own(s).bare==='function'?own(s).bare(s):own(s).bare))World.behind(g,v.l,v.r,x=>Saga.floorAt(s,x),(x,half)=>busy.some(([a,m])=>abs(a-x)<m+half*.5))
   if(!quietAir(s))Life.behind(g,s,Arenas.maps[s.map].sky,v.l,v.r,t,calm)
   own(s).behind?.(v,s,s.saga.b)
   for(const c of s.saga.cones)beam(c)

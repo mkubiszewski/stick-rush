@@ -17,8 +17,8 @@ function wet(t,x,line){const p=t.npc('monter',x,undefined,{tag:'mokry'});p.wet=1
 const crowd=(t,l,r,n,o={})=>{for(let i=0;i<n;i++){const p=t.npc(['monter','sasiad','sasiadka','tragarz'][i%4],l+(r-l)*(i+.5)/n,undefined,{tag:'tlum',luggage:i%3===1?1:0,shoes:i%5===2?1:0,f:i%2?1:-1,...o});p.ph=i*7}}
 
 ;(typeof Saga!=='undefined'?Saga:require('../saga.js')).add({
- id:'ch1',name:'Zero',first:'sen',tune:'tail',
- people:{monter:['Monter','#b98a5a','cap'],sasiad:['Sąsiad','#8a9a78','straw'],sasiadka:['Sąsiadka','#b7808a','bun'],tragarz:['Tragarz','#7e8fa8','cap',1.08],drzwiarz:['Ten od drzwi','#7f8a9a','hood']},
+ id:'ch1',name:'Zero',first:'lot',tune:'tail',
+ people:{cien:['Cień','#5f7088','cap'],monter:['Monter','#b98a5a','cap'],sasiad:['Sąsiad','#8a9a78','straw'],sasiadka:['Sąsiadka','#b7808a','bun'],tragarz:['Tragarz','#7e8fa8','cap',1.08],drzwiarz:['Ten od drzwi','#7f8a9a','hood']},
  foes:{
   zlodziej:{...(typeof SagaCast!=='undefined'?SagaCast:require('../saga-cast.js')).foes.zbir,col:'#7f8a9a',hat:'hood',hp:38},
   piec:{...(typeof SagaCast!=='undefined'?SagaCast:require('../saga-cast.js')).foes.osil,col:'#6f7888',hat:'hood',hp:110},
@@ -26,6 +26,7 @@ const crowd=(t,l,r,n,o={})=>{for(let i=0;i<n;i++){const p=t.npc(['monter','sasia
  },
  maps:{
   a:{sky:'tail',w:N*B,solids:[...deck,[3700,470,150,16,1],[4040,430,130,16,1],[2050,470,170,16,1],[2420,380,150,16,1],[5120,480,180,16,1],[5480,400,160,16,1]],hooks:[[3920,300],[4210,280],[4560,290],[4780,300]]},
+  c:{sky:'tail',night:true,name:'Sen',w:5200,solids:[[4150,600,450,44,0],[4600,600,130,44,0]],hooks:[[400,300],[740,240],[1090,290],[1440,200],[1800,260],[2160,170],[2520,230],[2880,300],[3240,210],[3600,270],[3950,240]]},
   b:{sky:'tail',night:true,name:'Budka',w:2900,solids:[[520,600,2380,44,0],[1010,424,330,16,1]],hooks:[]}
  },
  tips:{
@@ -75,10 +76,30 @@ const crowd=(t,l,r,n,o={})=>{for(let i=0;i<n;i++){const p=t.npc(['monter','sasia
   dalej:[['bronia','No, wskakuj. Dalej!']]
  },
  beats:{
+  // Flight first, before a single word. Nobody can fall here: the clouds give every body back.
+  lot:{map:'c',at:[150,360],check:true,
+   set(t){t.npc('cien',4660,undefined,{hold:'lantern',f:1})},
+   start(t,b){t.mood(1);t.tune('tail');t.keys('THROW');t.g.lit=[];t.g.puff=[];t.g.bare=1;t.g.nosafe=1;b.s=0;b.at=0;t.g.r=4570;t.all.forEach((p,i)=>{t.push(p,10,-6);p.y-=i*60})},
+   step(t,b){
+    const c=t.who('cien'),p=t.p,e=t.now('hook')
+    if(e&&!t.g.lit.includes(e.x))t.g.lit.push(e.x)
+    for(const q of t.all)if(q.x<4140&&q.y>640&&q.vy>0){t.push(q,Math.max(q.vx,9),-14.5);t.g.puff=[...t.g.puff.slice(-3),[Math.round(q.x),t.time]];t.emit('spring',q.x,640)}
+    if(!b.s){
+     const a=p.act?.k==='swing'?p.act:null;if(p.x<3900)t.cue(a?a.spin>0&&a.ang>.5?'go':a.age>10?null:'hold':'hold');else t.cue()
+     if(p.x>4180&&p.ground>=0||b.t>1900){b.s=1;b.at=b.t;t.cue();t.mood(0);t.hush(1);t.goal(4540)}
+     return
+    }
+    const age=b.t-b.at;t.cam({x:4470,y:500,z:1.5,k:.04})
+    if(b.s===1){if(p.x>4400||age>260){b.s=2;b.at=b.t;t.g.still=1;t.face(c,-1)}return}
+    if(b.s===2){if(age===34)t.pose(c,'wave');if(age===70)t.emit('creak',4660,600);if(age===96){t.g.still=0;t.hide(1);t.emit('plank',4665,600,{n:1});t.pose(c,'flail');t.drop1(c,{v:1.35,to:3900});b.s=3;b.at=b.t}return}
+    // The one catch that cannot be made.
+    if(b.s===3){if(age<110)t.cue('tap');t.cam({x:4560,y:600,z:1.7,k:.05});if(p.act?.k==='scarf'&&p.act.age>2||age>130){b.s=4;b.at=b.t;t.cue();c.part.st='away'}return}
+    c.y+=1.6+age*.05;t.cam({x:4620,y:640+age,z:1.9,k:.05});if(age===24)t.g.still=1;if(age===78)t.cut('sen','#f3e7cf')
+   }},
   // Asleep over the end of the country.
   sen:{map:'a',at:[706,600],check:true,f:-1,
    set(t){gone(t,640);t.g.bare=1;t.npc('monter',930,undefined,{tag:'a',f:-1});t.npc('tragarz',1180,undefined,{tag:'b',luggage:1,f:1});t.put('crane',560,600)},
-   start(t){t.g.still=1;t.mood(0);t.hush(1);t.all.forEach(p=>t.pose(p,'sleep'));t.g.nap=t.solid(650,600,140,8,1,{look:'none'}).id;t.cam({x:790,y:520,z:1.75})},
+   start(t){t.keys('THROW');t.g.still=1;t.mood(0);t.hush(1);t.all.forEach(p=>t.pose(p,'sleep'));t.g.nap=t.solid(650,600,140,8,1,{look:'none'}).id;t.cam({x:790,y:520,z:1.75})},
    step(t,b){
     const a=t.who('a');if(b.t===1)t.emit('snore',706,560)
     if(b.t===20)t.walk(a,812,1.7)
@@ -94,7 +115,7 @@ const crowd=(t,l,r,n,o={})=>{for(let i=0;i<n;i++){const p=t.npc(['monter','sasia
   // The first catch waits for the player.
   wisi:{map:'a',at:860,check:true,f:-1,
    set(t){gone(t,800);t.put('crane',560,600)},
-   start(t,b){t.g.r=1420;t.mood(1);t.tune('tail');b.n=0;b.w=-1;b.wait=26},
+   start(t,b){t.keys('THROW');t.g.r=1420;t.mood(1);t.tune('tail');b.n=0;b.w=-1;b.wait=26},
    step(t,b){
     if(b.wait&&!--b.wait){const p=t.ladder('monter',590,b.n?420:300,{tag:'wisi',to:900,v:0});p.part.stop=1;p.hold='rope';b.w=p.id;b.at=b.t;t.all.forEach(h=>h.x<1100&&t.face(h,-1));t.emit('rip',590,300)}
     const p=t.s.players.find(q=>q.id===b.w);if(!p)return
@@ -109,7 +130,7 @@ const crowd=(t,l,r,n,o={})=>{for(let i=0;i<n;i++){const p=t.npc(['monter','sasia
    }},
   // One on each side. Two hands would be nicer.
   dwoje:{
-   start(t,b){t.hide(6);t.emit('plank',1040,600,{n:6});b.m=0;b.w=-1;b.next=20;t.tip('ruch')},
+   start(t,b){t.keys('THROW','JUMP');t.hide(6);t.emit('plank',1040,600,{n:6});b.m=0;b.w=-1;b.next=20;t.tip('ruch')},
    step(t,b){
     const plan=[['kanapka',1040,470,1],['monter',620,250,-1],['sasiad',1040,480,1]]
     if(b.next&&!--b.next&&b.m<plan.length){const [k,x,y,d]=plan[b.m],p=t.fall(k==='kanapka'?'tragarz':k,x,y,{tag:k==='kanapka'?'kanapka':'lot'+b.m,v:2.1,to:930});if(k==='kanapka')p.hold='sandwich';b.w=p.id;t.emit('creak',x,y);b.m++}
@@ -124,7 +145,7 @@ const crowd=(t,l,r,n,o={})=>{for(let i=0;i<n;i++){const p=t.npc(['monter','sasia
    set(t){gone(t,960,1);crowd(t,1500,2300,4,{luggage:1})},
    start(t,b){
     for(const p of t.s.players)if(p.npc)t.walk(p,p.x+1500,2.4)
-    b.w=0;b.slip=0;t.lock(1120,2360);t.mood(1)
+    t.keys();b.w=0;b.slip=0;t.lock(1120,2360);t.mood(1)
     for(const [x,h] of [[2090,'plank'],[2190,''],[2280,'plank']]){const p=t.foe('zlodziej',x,undefined,{wait:70});p.hold=h}
     t.say('deski',t.foes[0])
    },

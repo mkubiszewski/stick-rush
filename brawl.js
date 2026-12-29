@@ -365,6 +365,7 @@ const Brawl=(()=>{
   if(shieldUp(s,p,b,tap,dir))return
   // Held down in flight, the scarf takes the next ring by itself.
   // A miss on the ground just before the jump must not cost the ring.
+  if(b&THROW&&p.ground<0&&p.act?.k==='scarf'&&wasted(s,p,dir)){p.act=null;p.silk=0}
   if(b&THROW&&!p.act&&!p.gun&&p.ground<0&&nextRing(s,p,dir)){p.silk=min(p.silk,8);if(!p.silk&&!p.grabBuf)p.grabBuf=2}
   if(p.grabBuf){p.grabBuf--;if((!p.act||p.act.hit)&&!p.grab){p.grabBuf=0;p.act=null;toss(s,p)}}
   walk(s,p,dir,b,tap)
@@ -831,6 +832,10 @@ const Brawl=(()=>{
   const y=chest(p),far=silkLong*p.st.reach,d=dir||p.f
   return (arenas.maps[s.map].hooks||[]).filter(h=>h[1]<y-40&&hypot(h[0]-p.x,h[1]-y)<far&&(!dir||(h[0]-p.x)*d>-70))
    .sort((a,b)=>hypot(a[0]-p.x-d*90,a[1]-y)-hypot(b[0]-p.x-d*90,b[1]-y))[0]
+ }
+ // A scarf thrown at nobody just before the jump: the held finger means the ring.
+ function wasted(s,p,dir){
+  return !p.act.hit&&!p.act.ring&&p.act.age>3&&nextRing(s,p,dir)&&!foes(s,p).some(o=>hypot(o.x-p.x,o.y-p.y)<silkLong*p.st.reach+60)
  }
  // The next ring on the way: ahead, not the one just left.
  function nextRing(s,p,dir){

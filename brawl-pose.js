@@ -33,7 +33,7 @@ const Poses=(()=>{
   head:P(-9,-30,-44,6,56,-34,16,34,8,-20,-28),gut:P(-8,48,44,40,18,30,6,44,-14,-12,-54),leg:P(-5,24,20,70,100,-50,-20,50,-30,-30,-80),
   crumple:P(-6,-20,-30,30,40,-30,-10,40,-46,-20,-84),splat:P(0,-8,-24,122,146,-112,-134,24,-2,-22,-6),
   tumble:P(0,-24,-32,116,138,-118,-142,54,8,-22,-66,0,36),lie:P(0,0,-6,22,44,-24,-34,12,0,-8,-32,-88,8),
-  kneel:P(0,34,24,30,16,-16,-6,72,-14,-30,-92),rise:P(0,-6,0,38,112,-24,64,28,-14,4,-46,0,36),fall:P(0,8,4,112,146,-98,-128,42,-16,-14,-42,0,36),
+  kneel:P(0,34,24,30,16,-16,-6,72,-14,-30,-92),rise:P(0,-11,-6,128,158,-46,-12,66,-24,-16,-38,0,36),fall:P(0,13,8,104,132,-98,-128,46,2,-20,-62,0,36),
   haul:P(-10,-24,8,104,98,70,96,34,18,-34,-22),orbit:P(0,-6,-12,176,184,-46,-20,26,-6,-24,-38),bound:P(0,18,24,14,40,-12,26,30,-16,10,-40,0,36),held:P(0,-16,-34,122,146,-60,-90,32,12,-16,-34,0,36),lift:P(-2,-20,-10,150,164,140,160,28,-8,-24,-40),wall:P(0,-6,0,130,160,30,80,64,-34,18,-30,0,34),
   roll:P(0,70,54,70,140,60,130,112,-30,90,-48,0,20),step:P(-6,-12,0,54,134,30,118,44,6,-34,-30),frozen:P(-3,-10,-14,80,120,-40,-10,30,-4,-24,-36),
   air:P(0,4,0,60,110,-40,20,46,-20,-20,-60,0,36),
@@ -42,7 +42,9 @@ const Poses=(()=>{
   // From the back to the feet: sit up on one hand, roll over a knee, push the floor away.
   prop:P(-2,-52,30,74,96,-34,-16,122,4,80,66,0,9),push:P(4,60,-26,12,6,44,74,80,-10,10,-86,0,19),
   // Weight goes on while the feet have stopped, or is already leaving the other way.
-  brake:P(-3,-13,16,64,112,34,96,46,28,-10,-56,0,28),turnabout:P(4,24,-6,-20,40,70,120,34,-34,-52,-44,0,25),
+  brake:P(-7,-19,20,74,104,40,84,54,38,-4,-62,0,24.5),
+  // The body has stopped, its weight has not: the chest goes on over the front knee and comes back.
+  settle:P(5,25,-2,16,64,-34,14,44,-14,-34,-52,0,26),turnabout:P(4,24,-6,-20,40,70,120,34,-34,-52,-44,0,25),
   coil:P(-6,-10,4,50,130,-70,30,30,2,-30,-50),
   // People of the campaign who do not fight: how they rest, greet, fall and hang on.
   sit:P(0,6,2,24,74,14,66,84,4,76,-6),sleep:P(0,40,46,20,70,10,60,88,10,80,0),wave:P(0,-3,-4,150,176,-10,14,8,0,-10,-8),
@@ -66,7 +68,7 @@ const Poses=(()=>{
   return q
  }
  const plain={
-  body:[1,1,1,1],stand:idle,beat:13,sway:1,hop:0,run:[1,16,17,3,40,10,98,10,98],off:[20,118],wind:1,tilt:0,weight:1,every:430,
+  body:[1,1,1,1],stand:idle,beat:13,sway:1,hop:0,run:[1,23,18,4.6,54,4,92,4,92],off:[20,118],wind:1.2,tilt:0,weight:1,every:430,
   fidget:s=>[vary(s,{a:[70,150],b:[-30,-100],head:-14,spine:4}),16,vary(s,{a:[96,60],b:[-50,-30],spine:0,head:-6}),16,vary(s,{b:[-20,40]}),14],
   // Fist into palm, a short bow.
   enter:s=>[vary(s,{spine:2,head:0,a:[52,122],b:[46,112],l:[10,-2],r:[-10,-14],hip:35}),52,vary(s,{spine:28,head:16,a:[60,118],b:[54,112],l:[10,-4],r:[-10,-18],hip:34}),26,vary(s,{spine:2,a:[52,122],b:[46,112],l:[10,-2],r:[-10,-14]}),14],
@@ -153,6 +155,7 @@ const Poses=(()=>{
  function stance(r,p,t){
   const st=r.st,w=r.tired,b=sin(t/(st.beat*(1-w*.35))+p.id*2)*st.sway*(1+w*1.6),h=st.hop*(1-w)*(.5-.5*cos(t/st.beat*2)),q=[...st.stand],up=r.proud*4
   q[1]+=b*1.8+w*15-up;q[2]+=w*15-up-b*.8;q[3]+=b*3-w*10;q[4]-=b*4+w*38;q[5]-=b*3;q[6]+=b*4-w*30;q[12]-=w*2.5+.5+b*.5+h
+  const z=sin(t/71+p.id*3)*(1-w);q[0]+=z*2.6;q[1]-=z*2.2;q[2]+=z*1.6;q[12]-=abs(z)*.8
   return q
  }
  const frac=v=>v-Math.floor(v)
@@ -173,7 +176,7 @@ const Poses=(()=>{
    legs.push(...bendLeg(x+pace*2,max(5,hip-y)))
   }
   const s=cos((u-d/2+.1)*2*PI)*swing*(.45+.55*pace),c=max(0,s)*.5
-  const q=P(back?-1:2*pace,back?st.stand[1]-6:lean*(.35+.65*pace)+sin(u*4*PI)*1.6,back?2:-lean*.35,arms[0]-s,arms[1]-s*.6+c,arms[2]+s,arms[3]+s*.6,...legs,0,hip)
+  const q=P(back?-1:2*pace,back?st.stand[1]-6:lean*(.35+.65*pace)+sin(u*4*PI)*2.6*pace,back?2:-lean*.35,arms[0]-s,arms[1]-s*.92+c,arms[2]+s,arms[3]+s*.92,...legs,0,hip)
   if(back)for(const i of [3,4,5,6])q[i]+=(st.stand[i]-q[i])*.75
   return {q,on}
  }
@@ -200,7 +203,7 @@ const Poses=(()=>{
  function strike(k,m,q,from=idle,st=styles[''],home=idle){
   const [w0,h,f]=moves[k]
   if(k==='slam')return q<9?mix(from,w0,out(min(1,q/6))):mix(w0,h,ease(min(1,(q-8)/4)))
-  const w=st.wind===1?w0:w0.map((v,i)=>i<2?v*st.wind:v),snap=max(3,m[0]*.45),rest=m[1]+3
+  const w=w0.map((v,i)=>i<2?v*st.wind:v),snap=max(3,m[0]*.45),rest=m[1]+3
   const c=q<m[0]-snap?mix(from,w,out(max(0,q)/(m[0]-snap))):q<=m[0]?flow(w,h,(q-m[0]+snap)/snap,whip):q<=rest?mix(h,f,out((q-m[0])/(rest-m[0]))):flow(f,home,min(1,(q-rest)/max(1,m[2]-rest)),loose)
   return flavour(k,c,st,unit(q/5)*(1-ease(unit((q-rest)/max(1,m[2]-rest)))))
  }
@@ -268,7 +271,7 @@ const Poses=(()=>{
   const v=abs(p.vx),home=stance(r,p,t)
   if(c.mood){const k=r.st[c.mood];return {key:c.mood,pose:clip(k,c.at||0),rate:.2}}
   if(p.run&&v>.6)return p.run*p.vx<0&&v>1.4&&p.run===p.f?{key:'turnabout',pose:states.turnabout,rate:.5,slide:1}:run(p,r)
-  if(r.brake)return {key:'brake',pose:states.brake,rate:.34}
+  if(r.brake)return r.brake>9?{key:'brake',pose:states.brake,rate:.42}:{key:'settle',pose:mix(home,states.settle,min(1,r.brake/7)),rate:.3}
   if(c.say||c.hear)return {key:'speech',pose:c.say?gesture(home,c.say,t+(p.id||0)*13):listen(home,c.hear,t+(p.id||0)*13),rate:.13}
   if(p.warn>0)return {key:'coil',pose:mix(home,states.coil,.8),rate:.3}
   if(p.talk>0||r.still>r.st.every){const q=p.talk>0?clip(r.st.fidget,100-p.talk,p.talk>30):clip(r.st.fidget,r.still-r.st.every,null);if(q)return {key:'fidget',pose:q,rate:.3};if(r.still>r.st.every)r.still=0}
@@ -315,22 +318,24 @@ const Poses=(()=>{
  // squash flattens or stretches the whole body, far lengthens the striking limb for the few frames of a snap.
  // Points 11 and 12 are the shoulders.
  const depth=[0,0,0,10,9,-10,-9,6,7,-6,-7,8,-8]
- function joints(c,p,turn,roll,squash=0,far=0,limbAt=0,[bl,bt,ba,bh]=plain.body){
+ // Point 13 is the waist: the back is a bow, not a board. bend: how much further the chest leans than the hips.
+ const curl=c=>bound(c[1]*.3,17)
+ function joints(c,p,turn,roll,squash=0,far=0,limbAt=0,[bl,bt,ba,bh]=plain.body,bend=curl(c)){
   const k=p.h/66,ct=cos(turn*D),st=sin(turn*D),out=[]
   const grow=(i,l)=>i===limbAt?l*(1+far):l
   const [shift,sp,hd,ua,fa,ub,fb,ta,sa,tb,sb,ro,hip]=c,T=27*bt,A=14*ba,L=18*bl
   const up=hip?hip*(1+(bl-1)*unit((hip-14)/14)):max(9,reach(ta,sa),reach(tb,sb))*bl
   const down=(o,a,l)=>[o[0]+sin(a*D)*l,o[1]+cos(a*D)*l]
-  const h=[shift,-up],n=[h[0]+sin(sp*D)*T,h[1]-cos(sp*D)*T]
+  const h=[shift,-up],waist=[h[0]+sin((sp-bend)*D)*T*.5,h[1]-cos((sp-bend)*D)*T*.5],n=[waist[0]+sin((sp+bend)*D)*T*.5,waist[1]-cos((sp+bend)*D)*T*.5]
   const head=[n[0]+sin((sp*.5+hd)*D)*(9+6*bh),n[1]-cos((sp*.5+hd)*D)*(9+6*bh)]
   // The shoulder follows its arm, which twists the chest into a punch.
   const s1=[n[0]+2.5+4.5*sin(ua*D),n[1]+4-3*max(0,-cos(ua*D))],s2=[n[0]-3.5+7.5*max(0,sin(ub*D))+2*min(0,sin(ub*D)),n[1]+4-3*max(0,-cos(ub*D))]
   const e1=down(s1,ua,A),h1=down(e1,fa,grow(4,A)),e2=down(s2,ub,A),h2=down(e2,fb,grow(6,A))
   const k1=down(h,ta,L),f1=down(k1,sa,grow(8,L)),k2=down(h,tb,L),f2=down(k2,sb,grow(10,L))
   const w=(ro+roll)*D,cy=hip&&hip<12?h[1]:h[1]-8,cw=cos(w),sw=sin(w)
-  const wide=1+squash*.7,tall=1-squash;[head,n,h,e1,h1,e2,h2,k1,f1,k2,f2,s1,s2].forEach(([x,y],i)=>{
+  const wide=1+squash*.7,tall=1-squash;[head,n,h,e1,h1,e2,h2,k1,f1,k2,f2,s1,s2,waist].forEach(([x,y],i)=>{
    const dx=x-h[0],dy=y-cy
-   out.push([p.x+((h[0]+dx*cw-dy*sw)*ct+depth[i]*st)*p.f*k*wide,p.y+(cy+dx*sw+dy*cw)*k*tall])
+   out.push([p.x+((h[0]+dx*cw-dy*sw)*ct+(depth[i]||0)*st)*p.f*k*wide,p.y+(cy+dx*sw+dy*cw)*k*tall])
   })
   return out
  }
@@ -339,7 +344,7 @@ const Poses=(()=>{
  const zeros=()=>Array(13).fill(0)
  function rig(p,hat,kind){
   const st=styleOf(hat,kind),cur=[...st.stand],foot=()=>({x:p.x,y:p.y,on:false,t:-1,n:6,sx:0,sy:0,ox:0,oy:0,flat:1})
-  return {st,k:p.h/66,cur,from:cur,goal:cur,key:'',vel:zeros(),off:zeros(),roll:0,yaw:0,turn:0,spun:0,squash:0,bounce:0,creep:0,sink:0,sinkV:0,sway:0,swayV:0,hop:0,drop:0,lean:0,cycle:0,pace:0,air:0,fell:0,brake:0,still:0,trick:0,jumps:0,tired:0,proud:0,nape:false,
+  return {st,k:p.h/66,cur,from:cur,goal:cur,key:'',vel:zeros(),off:zeros(),roll:0,yaw:0,turn:0,spun:0,squash:0,bounce:0,bend:0,bendV:0,look:0,creep:0,sink:0,sinkV:0,sway:0,swayV:0,hop:0,drop:0,lean:0,cycle:0,pace:0,air:0,fell:0,brake:0,still:0,trick:0,jumps:0,tired:0,proud:0,nape:false,
    f:p.f,vx:p.vx,x:p.x,stun:0,runs:0,feet:[foot(),foot()],mark:'',markAge:0}
  }
  const legs=[[7,9],[8,10]]
@@ -349,12 +354,13 @@ const Poses=(()=>{
   for(const a of [r.cur,r.vel,r.off])for(const [i,j] of legs)[a[i],a[j]]=[a[j],a[i]]
  }
  function fly(r,p){
+  if(!r.air&&p.vy<-4&&!p.stun)r.bounce-=.05
   r.air++;r.fell=max(0,p.vy);r.still=0
   if(p.jumps>1&&p.jumps>r.jumps&&p.vy<0)r.trick=18
  }
  function touch(r){
   if(r.air>3)r.sinkV+=min(6.5,(.8+r.fell*.36)*r.st.weight)
-  if(r.air>9)r.bounce+=.05
+  if(r.air>9)r.bounce+=.05+min(.05,r.fell*.004)
   r.air=r.trick=0
  }
  // The blow travels through the whole body: the head snaps, the arms fly up a moment later.
@@ -374,11 +380,13 @@ const Poses=(()=>{
   r.jumps=p.jumps;if(r.trick)r.trick--
   const v=abs(p.vx),calm=p.ground>=0&&!p.act&&!p.stun&&!p.guard&&v<.5
   if(p.run&&p.ground>=0&&!r.runs)r.cycle=p.vx*p.f<0?0:share(0)-.5
-  if(r.runs&&!p.run&&p.ground>=0&&v>2.4&&!p.act&&!p.stun&&p.vx*p.f>0)r.brake=9
+  if(r.runs&&!p.run&&p.ground>=0&&v>2.4&&!p.act&&!p.stun&&p.vx*p.f>0)r.brake=20
   else if(r.brake)r.brake--
   if(p.run||p.act||p.stun||p.ground<0)r.brake=0
   r.runs=p.run;r.still=calm?r.still+1:0
   r.pace+=(min(1,v/5.3)-r.pace)*(r.runs?.2:1);r.cycle+=p.vx*p.f/(r.k*stride(r.st,r.pace))
+  // The chest is heavy: it goes on when the hips stop and stays behind when they start.
+  r.push=bound((p.vx-r.vx)*p.f*-5.5,16)*(p.act?.4:1)
   r.lean+=(bound((p.vx-r.vx)*p.f*8,13)*(p.stun||p.act?0:1)-r.lean)*.22;r.vx=p.vx
   const low=p.hp<p.max*.25&&!p.poiseMax?1:0;r.tired+=(low-r.tired)*.05;r.proud+=((p.hp>=p.max?1:0)-r.proud)*.05
   // Hair and hems follow a moment later and swing past.
@@ -415,7 +423,7 @@ const Poses=(()=>{
  }
  // Body without the care for the feet. Used for the path of a fist as well.
  function shape(r,p,c,turn,roll,far,at){
-  const pts=joints(c,p,turn,roll,r.squash,far,at,r.st.body),d=p.ground<0||r.free?0:r.drop+r.sink*r.k
+  const pts=joints(c,p,turn,roll,r.squash,far,at,r.st.body,curl(c)+r.bend),d=p.ground<0||r.free?0:r.drop+r.sink*r.k
   if(d)for(const q of pts)q[1]+=d
   return pts
  }
@@ -449,9 +457,9 @@ const Poses=(()=>{
   need=min(need,8.5*k,p.y-hip[1]-13*k);r.drop+=(max(0,need)-r.drop)*(need>r.drop?.6:.3)
   if(r.free)r.drop*=.6
   const low=r.free?0:min(r.drop+r.sink*k,max(0,p.y-hip[1]-10*k))
-  if(low)for(let i=0;i<13;i++)if(i<7||i>10)pts[i][1]+=low
+  if(low)for(let i=0;i<14;i++)if(i<7||i>10)pts[i][1]+=low
   for(const i of [0,1]){const f=r.feet[i];leg(r,p,pts,i,l,low);if(!hold)f.flat+=((f.on?1:0)-f.flat)*.45}
-  if(p.ground>=0)for(let i=0;i<13;i++)pts[i][1]=min(pts[i][1],p.y-(i===8||i===10?0:i?2:7)*k)
+  if(p.ground>=0)for(let i=0;i<14;i++)pts[i][1]=min(pts[i][1],p.y-(i===8||i===10?0:i?2:7)*k)
  }
  // Two bones between the hip and the foot. The knee bends the way the body looks.
  function leg(r,p,pts,i,l,low){
@@ -466,6 +474,17 @@ const Poses=(()=>{
   const b=sqrt(max(0,l*l-d*d/4))*p.f*cos(r.turn*D)*(abs(r.roll)>90?-1:1)
   pts[F]=[f.x,f.y];pts[K]=[h[0]+dx/2+dy/d*b,h[1]+dy/2-dx/d*b]
  }
+ // A back that whips: hips lead, the chest follows, swings past and settles.
+ function bow(r){
+  const aim=bound(-r.vel[1]*.9,15)
+  r.bendV=(r.bendV+(aim-r.bend)*.24+(r.push||0)*.3)*.72;r.push=0;r.bend=bound(r.bend+r.bendV,20)
+ }
+ // Landing and stopping fold the whole body, not only the knees: chest over the thighs, chin up, arms fall and swing out.
+ function weigh(r,p,q,pose){
+  if(r.free||q.exact||p.ground<0)return
+  const k=bound(r.sink,13);if(abs(k)<.4)return
+  pose[1]+=k*1.7;pose[2]-=k*1.5;pose[3]-=k*1.4;pose[4]-=k*2.6;pose[5]-=k*2.2;pose[6]-=k*2.6
+ }
  // One tick of a body. c: t, hold (hit stop), by (who holds them), m (the move), mood (enter, win, lose), at (its age), far, carry.
  function move(r,p,c){
   notice(r,p,c)
@@ -475,7 +494,11 @@ const Poses=(()=>{
   if(p.gun&&!p.act&&!p.stun&&!p.down&&p.held<0&&!c.mood)aim(q,r,p)
   pursue(r,q,c.hold);rotate(r,p,q,c.hold)
   const at=c.m&&limb[p.act?.k],far=q.exact&&at?.24*max(0,1-abs(p.act.age-c.m[0])/2.6):0,pose=[...r.cur];pose[1]+=r.lean*(q.exact?0:1)
-  const pts=joints(pose,p,r.turn,r.roll,r.squash,far,at,r.st.body)
+  if(!c.hold)bow(r)
+  weigh(r,p,q,pose)
+  // The head turns to what matters before anything else moves.
+  r.look+=((q.exact||r.free?0:c.look||0)-r.look)*.14;pose[2]-=r.look
+  const pts=joints(pose,p,r.turn,r.roll,r.squash,far,at,r.st.body,curl(pose)+r.bend)
   plant(r,p,q,pts,c.hold);r.at=at;r.far=far;r.exact=!!q.exact;r.slide=!!q.slide
   return pts
  }

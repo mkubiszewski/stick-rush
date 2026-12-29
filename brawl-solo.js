@@ -25,7 +25,7 @@ const Solo=(()=>{
  const mine=(e,...k)=>e.t==='hit'&&e.b===0&&k.includes(e.k)
  const lessons=[
   {t:'Zarzuć szarfę',keys:['THROW'],gap:230,tip:'Stuknij i puść. Rywal przyleci pod twoje pięści.',ok:e=>e.t==='reel'&&e.a===0},
-  {t:'Przyciągnij i uderz',keys:['THROW','HIT'],gap:230,tip:'Uderz, gdy tylko wyląduje przed tobą.',ok:e=>mine(e,'jab1','body','hook','air')},
+  {t:'Przyciągnij i uderz',keys:['THROW','HIT'],gap:230,tip:'Najpierw szarfa. Uderz, gdy wyląduje przed tobą.',after:'reel',ok:e=>mine(e,'jab1','body','hook','air')&&e.at-pulled<110},
   {t:'Zakręć nim i puść',keys:['THROW'],hold:true,gap:190,tip:'Trzymaj szarfę. Puść, gdy leci tam, gdzie ma wylądować.',ok:e=>e.t==='fling'&&e.a===0},
   {t:'Złap obręcz i puść',keys:['THROW'],hold:true,up:true,gap:380,tip:'Trzymaj kierunek w górę i szarfę. Złapie obręcz nad tobą.',ok:e=>e.t==='letgo'&&e.a===0},
   {t:'Trzy ciosy w rytmie',keys:['HIT','HIT','HIT'],tip:'Naciskaj w rytmie ciosów, nie jak najszybciej.',ok:e=>mine(e,'hook','finish')},
@@ -49,11 +49,15 @@ const Solo=(()=>{
   if(q.hits)return o.warn>0?'GUARD':''
   return q.keys[0]
  }
- let at=-1,done=0,stuck=0
+ let at=-1,done=0,stuck=0,pulled=-1e9
  const start=()=>{at=0;done=0;stuck=0}
  const stop=()=>{at=-1}
  const lesson=()=>lessons[at]
- function saw(e){if(at>=0&&at<lessons.length&&!done&&lessons[at].ok(e))done=1}
+ function saw(e){
+  // A lesson about two things is not passed with the second one alone: whoever only hits is reminded of the scarf.
+  if(e.t==='reel'&&e.a===0)pulled=e.at;else if(lessons[at]?.after&&!done&&e.t==='hit'&&e.a===0&&!lessons[at].ok(e))stuck=Math.max(stuck,421)
+  if(at>=0&&at<lessons.length&&!done&&lessons[at].ok(e))done=1
+ }
  // Called once per tick. Returns true at the moment the whole school is finished.
  function tick(s){
   const q=lessons[at]

@@ -428,6 +428,26 @@ Baza acd79d7. Na życzenie właściciela wszystkie pozostałe etapy w jednym zes
 
 DONE · testy z README (nowe: `toys.cjs`, `moments.cjs`), cztery trasy, siedem historii we dwoje, Chromium z emulacją dotyku, dwie karty z symulowaną siecią. **Nie wykonano:** fizyczny telefon, publiczny serwer PeerJS, odsłuch, próba z ludźmi, ponowna recenzja. Cofnięcie przez revert całego zestawu z kolejnym numerem cache.
 
+## 2026-12-29 · Uwagi po recenzji v69: ciało, reżyseria, pierwsza minuta, samouczek, telefon
+
+Baza cfb9c5f. Jeden zestaw, bez nowych mechanik. Cache 70, protokół v13 (nowe obręcze na placu i poprawka szarfy, stare i nowe wersje się nie połączą).
+
+| Uwaga recenzenta | Zmiana | Próba |
+|---|---|---|
+| Postacie jak z osobnych części | Zginany tułów (nowy punkt w pasie), osobne biodra, przenoszenie ciężaru, hamowanie piętą i dojście do pozycji, głębsze lądowanie, żywsze pozy w locie, głowa zwraca się do rozmówcy | `motion.cjs`, arkusze klatek |
+| Emocje tylko w dialogach | Oddech przed ciężkimi słowami, ujęcie na słuchającym po rozmowie, ulga po złapaniu i cisza po stracie, strach o spadającego | Chromium |
+| Pierwsze 60 sekund | Kampania zaczyna się od grywalnego lotu na szarfie, bez słów i bez możliwości przegranej. W pierwszych scenach widać tylko potrzebne przyciski | `toys.cjs`: przechodzi bez klawiszy, pierwszy chwyt poniżej 1,5 s |
+| Lekcja 2 zaliczana samym ciosem | Cios liczy się tylko do 110 kroków po przyciągnięciu, po samym ciosie gra przypomina o szarfie | `solo.cjs school` |
+| Obręcz niewidoczna na placu | Trzy nowe obręcze, pierwsza przy starcie | `flow.cjs`, `brawl-touch.cjs yard` |
+| Jeden ekran przed grą online | Pojedynek online jest pierwszy i główny, jeden ekran na końcu | `brawl-web.cjs`, zrzuty 844×390 i 390×844 |
+| Za dużo na małym ekranie | Na telefonie znikają nazwy ciosów i liczba obrażeń, kamera bliżej, krótsze menu PvP | zrzuty |
+
+**Znalezione po drodze:** szarfa rzucona w biegu tuż przed skokiem gubiła obręcz mimo trzymania. Teraz ją łapie, jeśli w zasięgu nie ma rywala (`flow.cjs`).
+
+**Pomiar** (Chromium bez karty graficznej): mediana klatki 3,2–4,9 ms, p95 5,8–8,6 ms.
+
+DONE · testy z README, pięć tras jednoosobowych, jedna we dwoje, siedem historii, Chromium z emulacją dotyku, dwie karty z symulowaną siecią. Test kampanii przez sieć dwa razy przekroczył czas pod obciążeniem. Powód był w teście i istniał już w bazie: gość po puszczeniu klawisza odjeżdżał 34–42 jednostki przy zasięgu rozmowy 44. Test czeka teraz, aż gość stanie. **Nie wykonano:** fizyczny telefon, publiczny serwer PeerJS, odsłuch, próba z ludźmi, ponowna recenzja. Cofnięcie przez revert całego zestawu z kolejnym numerem cache.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

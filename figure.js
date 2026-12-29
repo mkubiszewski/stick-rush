@@ -83,12 +83,12 @@ const Figure=(()=>{
  function smooth(p,more){more?g.lineTo(...p[0]):g.moveTo(...p[0]);for(let i=1;i<p.length-1;i++)g.quadraticCurveTo(p[i][0],p[i][1],(p[i][0]+p[i+1][0])/2,(p[i][1]+p[i+1][1])/2);g.lineTo(...p[p.length-1])}
 
  // The sole lies flat while the foot stands (r.sole: 0 free, 1 standing), otherwise it follows the shin.
- function toes(a,b){const lean=min(1,abs(b[0]-a[0])/(18*k)),ux=(b[0]-a[0])/(18*k),uy=(b[1]-a[1])/(18*k),d=f*(e||.01);const x=b[0]+(uy*d*8+ux*2)*k,y=b[1]-1.2*k-(lean>.2?ux*d*8*k:0),w=r0.sole?.[b===q[8]?0:1]||0;return w?[x+(b[0]+d*8.6*k-x)*w,y+(b[1]-1.1*k-y)*w]:[x,y]}
+ function toes(a,b){const lean=min(1,abs(b[0]-a[0])/(18*k)),ux=(b[0]-a[0])/(18*k),uy=(b[1]-a[1])/(18*k),d=f*(e||.01);const x=b[0]+(uy*d*8+ux*2)*k,y=b[1]-1.2*k-(lean>.2?ux*d*8*k:0),w=r0.sole?.[b===q[8]?0:1]||0,z=min(y,r0.sole&&r0.floor!==undefined?max(r0.floor-1.6*k,b[1]-9*k):y);return w?[x+(b[0]+d*8.6*k-x)*w,z+(b[1]-1.1*k-z)*w]:[x,z]}
 
  // Trousers end in boots: loose at the thigh, gathered at the shin.
  function leg(i,j,far){
   const h=q[2],a=q[i],b=q[j],w=o.limb,full=o.cut==='plate'?.95:1.16,cuff=on(a,b,.56),ankle=on(a,b,.9),toe=toes(a,b)
-  group(o.legs2&&far?o.legs2:o.legs,[[h,a,5.9*w,5*w*full,6.6*w*full],[a,cuff,5*w*full,3.6*w*full,5*w*full]],far?o.legs2:o.legs2)
+  group(o.legs2&&far?o.legs2:o.legs,[[[h[0]+max(-1,min(1,(a[0]-h[0])/(15*k)))*2.6*k,h[1]],a,5.9*w,5*w*full,6.6*w*full],[a,cuff,5*w*full,3.6*w*full,5*w*full]],far?o.legs2:o.legs2)
   if(o.cut==='short'&&!o.boss)band(o.legs3,1,...on(h,a,.86),...on(h,a,.98))
   group(far?o.boot2:o.boot,[[cuff,ankle,3.6*w,2.6*w,3.5*w],[ankle,toe,2.8*w,1.9*w,2.8*w]],o.boot2)
   if(!flat&&fine>.5){const n=hypot(a[0]-b[0],a[1]-b[1])||1,x=(b[1]-a[1])/n*3.7*w*k,y=-(b[0]-a[0])/n*3.7*w*k;band(o.boot3,1.7,cuff[0]-x,cuff[1]-y,cuff[0]+x,cuff[1]+y)}
@@ -115,7 +115,12 @@ const Figure=(()=>{
  }
  function trunk(){
   const n=q[1],h=q[2],l=hypot(h[0]-n[0],h[1]-n[1])||1,ux=(h[0]-n[0])/l,uy=(h[1]-n[1])/l,z=(.7+.3*abs(e))*o.bulk
-  const P=(u,w)=>[n[0]+(h[0]-n[0])*u-uy*w*k*z,n[1]+(h[1]-n[1])*u+ux*w*k*z],fr=(P(.5,1)[0]>P(.5,-1)[0]?1:-1)*f*(e>=0?1:-1),F=(u,w)=>P(u,w*fr),m=o.p.plump?4.4:0,hug=o.p.f&&!o.p.kid?-.7:0
+  const m0=q[13],bx=m0?2*m0[0]-(n[0]+h[0])/2:0,by=m0?2*m0[1]-(n[1]+h[1])/2:0
+  // Along the bow of the back: every width stands across the spine at its own height.
+  const P=!m0?(u,w)=>[n[0]+(h[0]-n[0])*u-uy*w*k*z,n[1]+(h[1]-n[1])*u+ux*w*k*z]:(u,w)=>{
+   const c=max(0,min(1,u)),r=1-c,dx=r*(bx-n[0])+c*(h[0]-bx),dy=r*(by-n[1])+c*(h[1]-by),d=hypot(dx,dy)||1,o=(u-c)*l
+   return [r*r*n[0]+2*r*c*bx+c*c*h[0]+dx/d*o-dy/d*w*k*z,r*r*n[1]+2*r*c*by+c*c*h[1]+dy/d*o+dx/d*w*k*z]
+  },fr=(P(.5,1)[0]>P(.5,-1)[0]?1:-1)*f*(e>=0?1:-1),F=(u,w)=>P(u,w*fr),m=o.p.plump?4.4:0,hug=o.p.f&&!o.p.kid?-.7:0
   const shape=[P(-.06,-3),[...P(-.02,-7),...P(.12,-7.8)],[...F(.42,-7.6),...F(.82,-4.8+hug)].length&&[...P(.42,-7.8-m*(fr<0?1:.2)),...P(.82,-5-hug-m*(fr<0?1:.2))],P(1.06,-5.9),P(1.06,5.9),P(.82,5+hug+m*(fr>0?1:.2)),[...P(.42,7.8+m*(fr>0?1:.2)),...P(.12,7.8)],[...P(-.02,7),...P(-.06,3)]]
   let hem=null
   if(o.cut!=='short'){

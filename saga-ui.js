@@ -37,6 +37,8 @@ const SagaUi=(()=>{
    const q=line[0]==='opis'?{name:''}:Saga.look(s,line[0]),name=line[0]==='ja'?q.name:line[0]==='ty'?s.roster[1]?.name||'':q.name
    $('talkbox').className=name?'':'tell';$('talkbox').style.setProperty('--c',q.col||'#dcb871')
    $('who').textContent=name;$('said').textContent=line[1]
+   // Heavy words come after a breath: first the face, then the sentence.
+   $('said').className='';void $('said').offsetWidth;$('said').className=['sad','fear','awe'].includes(SagaView.tone(line[1]))?'breath':''
   }
   if(m){
    $('askTitle').textContent=m.title||''

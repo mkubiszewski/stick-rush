@@ -228,3 +228,6 @@ body,button,select,.seat .tag+.tag{font-size:23px}.main{font-size:clamp(36px,3.4
 #moment{animation:slide .3s}
 /* The scarf button says what it would take right now. */
 #acts [data-b=THROW].ready{color:#fff3cf;box-shadow:inset 0 0 0 3px #ffd98a,0 0 22px #ffb45a88;background:radial-gradient(circle at 50% 28%,#ffb45a66,#0000 66%),#7a3a1ccc}
+
+#said.breath{animation:breath .55s both}@keyframes breath{0%,45%{opacity:0}100%{opacity:1}}@media(prefers-reduced-motion:reduce){#said.breath{animation:none}}
+@media(orientation:portrait) and (max-width:480px){.main small{display:none}}

@@ -75,7 +75,7 @@ async function yard(browser,url){
   await p.goto(url+'?pvp');const box=async id=>p.evaluate(id=>{const r=$(id).getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth},id)
   await p.waitForSelector('#yardBtn');for(const id of ['friend','quick','yardBtn','schoolBtn','tourBtn'])assert.ok(await box(id),n+' '+id+' on the screen')
   await p.tap('#yardBtn');await p.waitForFunction(()=>s?.phase==='fight');const first=await p.locator('#keys').innerText();assert.ok(first,'a hint')
-  await p.evaluate(()=>{s.players[0].x=1240});await p.keyboard.down('d');await p.keyboard.down('e');await p.keyboard.down('Space');await p.waitForFunction(()=>s.players[0].act?.k==='swing',null,{timeout:8000})
+  const ring=await p.evaluate(()=>{const [x]=Arenas.maps[s.map].hooks[0],w=innerWidth;return x-s.players[0].x<w});assert.ok(ring,n+' a ring from the very start');await p.keyboard.down('d');await p.keyboard.down('e');await p.keyboard.down('Space');await p.waitForFunction(()=>s.players[0].act?.k==='swing',null,{timeout:8000})
   await p.waitForFunction(t=>$('keys').innerText!==t,first,{timeout:6000});await p.keyboard.up('e');await p.keyboard.up('d');await p.keyboard.up('Space')
   await p.keyboard.press('Escape');await p.waitForSelector('#quit');await p.tap('#quit');await p.waitForFunction(()=>screen==='home');assert.deepEqual(bad,[],n);await c.close()
  }

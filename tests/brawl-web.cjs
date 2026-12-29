@@ -162,6 +162,8 @@ async function main(){
  const from=await lead.evaluate(()=>s.players[1].x);await mate.keyboard.down('KeyD');await mate.waitForTimeout(700);await mate.keyboard.up('KeyD')
  assert.ok(await lead.evaluate(()=>s.players[1].x)>from+40,'guest walks the world')
  // The guest opens a conversation and moves it on.
+ // The released key has to reach the host first, otherwise the guest walks away from the table again.
+ await lead.waitForFunction(()=>!s.pads[1].b&&Math.abs(s.players[1].vx)<.1)
  await lead.evaluate(()=>{const p=s.players[1];Object.assign(p,{x:1130,vx:0})});await mate.waitForSelector('#badge:not([hidden])')
  await mate.keyboard.press('KeyJ',{delay:160});await mate.waitForSelector('#talkbox:not([hidden])');await shot(mate,'saga-guest')
  const line=await lead.evaluate(()=>s.talk.i);await mate.waitForTimeout(400);await mate.click('#talkbox');await lead.waitForFunction(i=>s.talk?.i!==i,line)

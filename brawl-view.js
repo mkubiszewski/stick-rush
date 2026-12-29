@@ -79,6 +79,8 @@ const BrawlView=(()=>{
    jolt(s,e,w,d)
    if(w>2)heavy(s,e,e.k==='fury'?3:1)
   },
+  catch(s,e){touchHearts(s,e.x,'joy',46)},
+  splash(s,e){if(e.a!==undefined)touchHearts(s,e.x,'sad',100)},
   bound(s,e){dust(e.x,e.y,16);ring(e.x,e.y,80,cream,14);say('ODBITY!',e.x,e.y-70,22,'#ffd23f');shake=max(shake,9)},
   fall(s,e){dust(e.x,e.y,10);shake=max(shake,4)},
   splat(s,e){spark(e.x,e.y,22,'#cbb9a6',8,{sq:1});ring(e.x,e.y,100,cream,16);say(e.n>0?'O ŚCIANĘ!':'PRZEBITA!',e.x-e.d*70,e.y-70,30,'#ffd23f');shake=max(shake,13);kick[0]+=e.d*14;heavy(s,{...e,d:-e.d},1,'#cbb9a6')},
@@ -200,7 +202,7 @@ const BrawlView=(()=>{
 
  // ---- Bodies: keyframed while alive, loose points once knocked out.
  // 0 head 1 neck 2 hip 3 elbowA 4 handA 5 elbowB 6 handB 7 kneeA 8 footA 9 kneeB 10 footB
- const bones=[[0,1,15],[1,2,27],[1,11,5],[1,12,5],[11,3,14],[3,4,14],[12,5,14],[5,6,14],[2,7,18],[7,8,18],[2,9,18],[9,10,18]]
+ const bones=[[0,1,15],[1,13,13.5],[13,2,13.5],[1,2,27],[1,11,5],[1,12,5],[11,3,14],[3,4,14],[12,5,14],[5,6,14],[2,7,18],[7,8,18],[2,9,18],[9,10,18]]
  // A fighter's headgear follows the player into every mode except the campaign.
  let looks=[],world=[]
  const hatOf=p=>p.kind?looksOf(p).hat:looks[p.id]||''
@@ -215,6 +217,20 @@ const BrawlView=(()=>{
  }
   // Two ends of different length. The longer one also is the one that gets thrown.
  const tails=(p,seed)=>[14,10].map((n,i)=>Object.assign(Cloth.strip(p.x,p.y-60,n,i?4.6:5.8),{seed:i*2.1+seed*1.7}))
+ // ---- What just happened stays with people for a moment: relief after a catch, silence after a loss. No words needed.
+ const hearts=new Map(),feels=p=>{const q=hearts.get(p.id);return q&&ticks<q[1]?q[0]:''}
+ function touchHearts(s,x,mood,n){for(const p of s.players)if(!p.dead&&!p.team&&!p.part&&abs(p.x-x)<520)hearts.set(p.id,[mood,ticks+n+p.id%5*4])}
+ // Whom somebody looks at: the one who speaks, then whoever is falling, then whoever stands near.
+ function sight(p,s){
+  if(spoken?.p&&spoken.p!==p)return spoken.p
+  let best=null,d=1e9
+  for(const o of s.players||[])if(o!==p&&!o.dead&&!o.hide){const loose=['fall','climb','away'].includes(o.part?.st),m=abs(o.x-p.x)+abs(o.y-p.y)*.4-(loose?400:0);if(m<d&&(loose?m<350:abs(o.x-p.x)<420&&(o.team!==p.team||s.saga&&o.npc))){d=m;best=o}}
+  return best
+ }
+ function glance(p,s){
+  const o=sight(p,s);if(!o||(o.x-p.x)*p.f<-30)return p.act?.k==='swing'?0:0
+  return bound(atan2((p.y-p.h)-(o.y-o.h),abs(o.x-p.x)+60)*180/PI*.8,30)
+ }
  function moodOf(s,p){
   if(s.saga||p.id>3)return {}
   if(s.phase==='intro'&&s.wait>22)return {mood:'enter',at:max(0,130-s.wait)}
@@ -223,8 +239,8 @@ const BrawlView=(()=>{
  }
  function animate(r,p,s,hold){
   const m=p.act&&Gear.moves[p.act.k],ride=p.ground>=0&&p.ride>=0?world.find(q=>q.i===p.ride):null
-  const say=spoken&&!p.act&&!p.team?spoken.p?.id===p.id?{say:spoken.open&&spoken.mood}:{hear:spoken.mood}:{}
-  const pts=Poses.move(r,p,{...say,t:ticks,hold,m,by:p.held>=0?Brawl.get(s,p.held):null,carry:ride?.dx||0,...moodOf(s,p)})
+  const felt=!spoken&&feels(p),say=spoken&&!p.act&&!p.team?spoken.p?.id===p.id?{say:spoken.open&&spoken.mood}:{hear:spoken.mood}:felt?{[felt==='joy'?'say':'hear']:felt}:{}
+  const pts=Poses.move(r,p,{...say,look:glance(p,s),t:ticks,hold,m,by:p.held>=0?Brawl.get(s,p.held):null,carry:ride?.dx||0,...moodOf(s,p)})
   r.p.forEach((o,i)=>{o.vx=pts[i][0]-o.x;o.vy=pts[i][1]-o.y;o.x=pts[i][0];o.y=pts[i][1]})
   if(r.slide&&!hold&&ticks%2)dust(p.x+sign(p.vx)*14*r.k,p.y-2,1)
   // Two fading copies of the body behind the big blows and the fastest flights.
@@ -286,12 +302,14 @@ const BrawlView=(()=>{
   if(p.guard)return 'focus'
   if(p.ground<0&&hypot(p.vx,p.vy)>10)return 'joy'
   if(spoken&&!p.team)return p===spoken.p?spoken.mood:({anger:'fear',fear:'awe',sad:'sad',joy:'joy'})[spoken.mood]||'hum'
+  if(feels(p))return feels(p)
+  if(s.saga&&s.players.some(o=>o.part?.st==='fall'&&!o.hide&&abs(o.x-p.x)<430))return 'fear'
   return p.hp<p.max*.28?'tired':p.team&&!p.npc?'anger':s.saga&&!s.saga.on?'':p.npc?'':'focus'
  }
  function soul(r,p,s){
   if(!p)return {suit:r.id<4&&(!r.who||r.who==='ja'||r.who==='ty')?wears[r.id]?.[3]||0:0,who:r.who,mood:'pain'}
   r.who??=s.saga&&(p.kind||p.id<2)?SagaView.self(s,p):''
-  const c=s.players?moodOf(s,p):{},to=spoken&&spoken.p!==p?spoken.p:s.players?.find(o=>o!==p&&!o.dead&&o.team!==p.team&&abs(o.x-p.x)<420)
+  const c=s.players?moodOf(s,p):{},to=s.players&&sight(p,s)
   const x=to?sign(to.x-p.x)*p.f:.5,y=to?max(-1,min(1,(to.y-to.h-p.y+p.h)/90)):p.act?.k==='swing'?-1:0
   const own=s.roster?.[p.id]&&(!s.saga||r.who==='ja'||r.who==='ty')
   return {suit:own?wears[p.id]?.[3]||0:0,who:r.who,mood:c.mood==='win'?'joy':c.mood==='lose'?'sad':s.players?temper(p,s):p.mood||'focus',talk:spoken?.p===p&&spoken.open?1:0,gaze:[x,y],grit:!!p.act}
@@ -302,7 +320,7 @@ const BrawlView=(()=>{
   ghosts(r,k)
   ribbon(r)
   const f=p?p.f:1,swing=p?.vx||0
-  Figure.paint(g,q,{...soul(r,p,s),k,f,col:r.col,hat:r.hat,turn:r.turn,boss:r.boss,chain:r.scarf?.p,tails:r.tails,sway:r.sway,sole:r.feet&&p?r.feet.map(a=>a.flat):null,ticks,vx:swing,id:p?.kind?SagaView.seed(p.kind)+p.id*5:r.id,dead:r.dead,calm:p?.npc,shut:p?.stun>5||p?.down>8,grit:!!p?.act,flat:ice?'#a9ecff':hurt?'#fff5df':null,
+  Figure.paint(g,q,{...soul(r,p,s),k,f,col:r.col,hat:r.hat,turn:r.turn,boss:r.boss,chain:r.scarf?.p,tails:r.tails,sway:r.sway,sole:r.feet&&p?r.feet.map(a=>a.flat):null,floor:p&&p.ground>=0?p.y:undefined,ticks,vx:swing,id:p?.kind?SagaView.seed(p.kind)+p.id*5:r.id,dead:r.dead,calm:p?.npc,shut:p?.stun>5||p?.down>8,grit:!!p?.act,flat:ice?'#a9ecff':hurt?'#fff5df':null,
    hatter:r.hat&&cos((r.turn||0)*PI/180)>-.4&&(()=>SagaView.hat(r.hat,q[0][0],q[0][1],f,k*.96,r.col,g))})
   if(p&&(p.shoes||p.luggage||p.hold||p.wet))SagaView.dress(p,q,g,k)
   if(ice)for(const i of [0,2,4]){g.globalAlpha=.5;circle(q[i][0],q[i][1],11*k,'#dff8ff');g.globalAlpha=1}
@@ -698,7 +716,7 @@ const BrawlView=(()=>{
  // The yard: look where the body flies and step back when it flies fast.
  function glide(s,snap){
   const p=s.players[0],a=p.act?.k==='swing'?p.act.at:null,v=hypot(p.vx,p.vy),k=snap?1:.09
-  const z=max(W/1700,(thumb?1.55:1.2)*H/720*(1-min(.24,max(0,v-5)*.02))),hw=W/z/2,hh=H/z/2
+  const z=max(W/1700,min(W/430,(thumb?1.4:1.2)*H/720)*(1-min(.24,max(0,v-5)*.02))),hw=W/z/2,hh=H/z/2
   const x=max(hw-60,min(Arenas.maps[s.map].w+60-hw,(a?(a[0]+p.x)/2:p.x)+max(-230,min(230,p.vx*20)))+aside()*.4/z),y=lift(p.y,min(740-hh,(a?(a[1]+p.y)/2:p.y-60)+max(-60,min(110,p.vy*7))),z)
   cam.x+=(x-cam.x)*k;cam.y+=(y-cam.y)*k;cam.z+=(z-cam.z)*(snap?1:.04)
  }
@@ -712,18 +730,20 @@ const BrawlView=(()=>{
   const n=s.talk?s.talk.i:s.saga.say?.i||0,by=spoken.p,to=s.players.filter(p=>!p.dead&&!p.hide&&p!==by&&abs(p.x-by.x)<420&&(s.roster[p.id]||p.npc)).sort((a,b)=>!!s.roster[b.id]-!!s.roster[a.id]||abs(a.x-by.x)-abs(b.x-by.x))[0]
   const strong=['anger','sad','fear','awe'].includes(spoken.mood),close=!to||n%3===2||strong&&n>0,full=!!s.talk,base=H/720*(H<480?1.4:1.12),age=(s.talk?s.talk.age:s.saga.say?.t)||0
   const top=(full?close?3.1:2.5:close?2.2:1.9)*base*(1+min(.05,age/2600)),z=close?top:max(W/1500,min(top,(W-sideways()*(full?0:.6))/(abs(to.x-by.x)+230)))
-  const side=full?0:aside()*.45/z,x=(close?by.x+by.f*34:(by.x+to.x)/2)+side,feet=close?by.y:max(by.y,to.y),tall=close?by.h:max(by.h,to.h)
+  const side=full?0:aside()*.45/z,x=(close?by.x+by.f*34:(by.x+to.x)/2)+side,feet=close?by.y:max(by.y,to.y),tall=close&&!(to&&abs(to.x-by.x)<190)?by.h:max(by.h,to.h)
   // Faces sit in the upper part of the picture, the words lie under them.
   const y=lift(feet-tall*.62,feet-tall*(close?.74:.6)+H/z*(full?.12:.02),z)
   const cut=snap||shot!==(shot=[by.id,close,s.round,s.talk?.key||s.saga.say?.k].join())&&full&&abs(x-cam.x)*z>W*.2,k=cut?1:.085
   cam.x+=(x-cam.x)*k;cam.y+=(y-cam.y)*k;cam.z+=(z-cam.z)*(cut?1:.06)
  }
- let shot=''
+ let shot='',after=null,talked=false
+ function linger(){const p=after.p,z=2.7*H/720*(H<480?1.4:1.12),k=.05;cam.x+=(p.x+p.f*16-cam.x)*k;cam.y+=(lift(p.y-p.h*.62,p.y-p.h*.7+H/z*.06,z)-cam.y)*k;cam.z+=(z-cam.z)*.035}
  // Words over free play leave the lens alone; only when everybody stands and listens does it come closer.
  const staged=s=>spoken?.p&&(s.talk&&s.phase==='talk'||!s.saga.cam&&!s.saga.on&&(s.saga.still||Saga.lines(s,s.saga.say?.k)?.length>1)&&s.players.every(p=>!s.roster[p.id]||abs(p.vx)<1.2&&p.ground>=0)&&!s.players.some(p=>p.part&&!p.hide))
  function roam(s,snap){
   if(s.scene)return closeUp(s)
   if(staged(s))return direct(s,snap)
+  if(after){const p=after.p=s.players.find(p=>p.id===after.p.id);if(ticks>after.until||!p||p.dead||abs(p.vx)>1||p.act||p.ground<0||s.saga.cam||s.saga.on||s.phase!=='fight')after=null;else return linger()}
   const v=s.saga,all=s.players.filter(p=>s.roster[p.id]&&!p.dead),at=all.length?all:s.players.slice(0,1)
   if(!at.length)return
   const xs=at.map(p=>p.x),talk=['talk','menu'].includes(s.phase)
@@ -774,7 +794,10 @@ const BrawlView=(()=>{
  }
  function update(s){
   if(s.saga)world0=s
-  spoken=s.saga?SagaView.voice(s):null
+  const was=spoken;spoken=s.saga?SagaView.voice(s):null
+  // After heavy words nobody cuts away at once: the lens stays on whoever has just heard them, until somebody moves.
+  if(!spoken&&was?.p&&talked&&['sad','fear','awe','anger'].includes(was.mood)){const o=s.roster[was.p.id]?was.p:s.players.find(p=>s.roster[p.id]&&!p.dead&&abs(p.x-was.p.x)<420);if(o){after={p:o,until:ticks+95};hearts.set(o.id,[{anger:'fear',fear:'awe'}[was.mood]||was.mood,ticks+95])}}
+  talked=s.phase==='talk';if(spoken)after=null
   resize();ticks++;looks=s.saga?[]:s.roster.map(r=>Gear.fighters[r.fighter||0].hat);wears=s.roster.map(r=>r.wear||[0,0,0,0])
   if(round!==s.round){round=s.round;rigs.clear();drops=[];parts=[];texts=[];cam.z=0}
   world=Brawl.solids(s)
@@ -996,14 +1019,14 @@ const BrawlView=(()=>{
   for(const p of s.players){
    const c=p.chain,m=p.act&&Gear.titles[p.act.k]
    if(p.id>3||!two)continue
-   const left=p.id===0,x=left?22*u:W-22*u,y=thumb&&!keep.tall&&!left?H*.21+20*u:H*.36,side=left?'left':'right'
-   if(m)names[p.id]={t:m,life:50}
+   const left=p.id===0,quiet=thumb&&s.mode!=='lab',x=left?22*u:W-22*u,y=thumb&&!keep.tall&&!left?H*.21+20*u:H*.36,side=left?'left':'right'
+   if(m&&!quiet)names[p.id]={t:m,life:50}
    if(names[p.id]?.life>0){names[p.id].life--;g.globalAlpha=min(1,names[p.id].life/14);label(names[p.id].t,x,y+56*u,17*u,Look.gold,side);g.globalAlpha=1}
-   if(c.n>1&&c.ttl){
+   if(c.n>(quiet?2:1)&&c.ttl){
     g.globalAlpha=min(1,c.ttl/18)
     const z=(44+min(18,c.n*1.8))*u,word=Lang.t(c.n<5?'ciosy':'ciosów'),big=left?c.n:word;g.font=Look.font(left?z:20*u);const wide=g.measureText(big).width+8*u
     label(c.n,left?x:x-wide,y,z,cream,side);label(word,left?x+wide:x,y,20*u,colors[p.id],side)
-    Look.rule(g,x-60*u,y+9*u,120*u,1.5,colors[p.id]);label(Math.round(c.dmg||0)+' obrażeń',x,y+30*u,16*u,cream,side);g.globalAlpha=1
+    Look.rule(g,x-60*u,y+9*u,120*u,1.5,colors[p.id]);if(!quiet)label(Math.round(c.dmg||0)+' obrażeń',x,y+30*u,16*u,cream,side);g.globalAlpha=1
    }
   }
  }

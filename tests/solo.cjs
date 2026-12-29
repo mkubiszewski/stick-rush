@@ -24,6 +24,8 @@ async function school(browser,url){
   async()=>{await p.waitForFunction(()=>s.players[1].warn>0);await p.waitForFunction(()=>s.players[1].act?.k==='launch'&&s.players[1].act.age>=1&&s.players[1].act.age<7);await tap('KeyL')},async()=>{await tap('KeyU')}
  ]
  for(let i=0;i<steps.length;i++){
+  // The lesson about pulling and hitting is not passed by hitting alone.
+  if(i===1){await till(p,115);await near(52);for(let n=0;n<3;n++)await tap('KeyJ',14);assert.deepEqual(await p.evaluate(()=>[Solo.at(),Solo.passed()]),[1,false],'a bare hit does not pass lesson 2')}
   let ok=false
   for(let n=0;n<6&&!ok;n++){await near(i===7?20:i<3?190:i===3?380:52);await steps[i]();ok=await p.waitForFunction(i=>Solo.at()>i||Solo.passed()||Solo.at()<0,i,{timeout:2600}).then(()=>true,()=>false)}
   assert.ok(ok,'lesson '+(i+1));if(i<10)await p.waitForFunction(i=>Solo.at()>i,i)
