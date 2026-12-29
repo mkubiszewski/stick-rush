@@ -404,11 +404,16 @@ const Brawl=(()=>{
   const slow=(p.act&&p.ground>=0?.45:1)*(p.cold?.7:1)*(p.boss?.8:1)
   const back=p.lock&&dir===-p.f
   p.pace=dir&&dir===p.f&&p.ground>=0&&!p.act?p.pace+1:0
-  const top=(back?3.7:5.3)*p.st.speed*(twist(s,'turbo')?1.4:1)*slow
-  const grip=icy?.16:p.ground>=0?.85:.45
+  // Brake faster on a deliberate reversal, without cutting jumps or attack lunges.
+  const planted=p.ground>=0&&!icy&&!p.act
+  // The old two-tick cruise alternated between full speed and 88% of it.
+  const top=(back?3.7:5.3)*p.st.speed*(twist(s,'turbo')?1.4:1)*slow*(planted?.94:1)
+  const grip=icy?.16:p.ground<0?.45:planted&&p.vx*dir<0?1.5:.85
   p.run=dir
   if(!dir)p.vx*=p.ground>=0?icy?.985:.76:.975
   else if(p.vx*dir<top)p.vx+=dir*min(grip,top-p.vx*dir)
+  // Friction on excess momentum must not knock a steady run below cruising speed.
+  else if(planted)p.vx=dir*max(top,p.vx*dir*.88)
   else p.vx*=p.ground>=0&&!icy?.88:.985
   if(tap&DOWN&&p.ground>=0)p.fall=9
   if(b&DOWN&&p.ground<0&&p.vy>-2&&p.vy<13)p.vy+=.5

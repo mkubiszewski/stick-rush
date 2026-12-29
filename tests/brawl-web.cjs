@@ -134,7 +134,12 @@ async function main(){
  // Both pages share one browser store here, so the second one adds to the record of the first.
  for(const p of [host,guest]){assert.match(await p.textContent('#feud'),/Host [12] : 0 Gość/);assert.match(await p.textContent('#gain'),/punkt/);assert.equal(await p.evaluate(()=>JSON.parse(localStorage['brawl.road']).matches)>0,true)}
  assert.equal(await host.locator('#askMaps button').count(),0)
- await guest.waitForTimeout(1100);await shot(guest,'gain');await guest.locator('#askMaps button').nth(4).click();await host.waitForFunction(()=>s.ask>=0)
+ await guest.waitForTimeout(1100);await shot(guest,'gain')
+ // A level-up can hide rematch controls on either client.
+ for(const page of [guest,host]){
+  for(let i=0;i<8&&await page.isVisible('#giftSkip');i++)await page.click('#giftSkip')
+ }
+ await guest.locator('#askMaps button').nth(4).click();await host.waitForFunction(()=>s.ask>=0)
  // Naming the arena with the mouse already agrees to the rematch, then the button is off and there is nothing left to click.
  const place=await host.evaluate(()=>s.ask);await host.click('#again');if(await guest.locator('#again').isEnabled())await guest.click('#again')
  await guest.waitForFunction(n=>s.phase!=='end'&&s.round===1&&s.map===n,place);await guest.waitForTimeout(500);await shot(guest,'record')

@@ -402,6 +402,12 @@ Uruchomienie: `python3 -m http.server 8000 --bind 127.0.0.1`, kampania → pierw
 
 **Nie wykonano:** fizyczny telefon, Safari, odsłuch, gracze spoza projektu, pomiar czasu gry człowieka.
 
+## 2026-12-29 · Równy bieg i zmiana kierunku
+
+Baza bff59af. Na życzenie właściciela integracja do main. Cache 67, protokół v10. Na zwykłym podłożu podczas biegu bez ataku zachowujemy średnią prędkość z dwóch kroków. W Dojo przy trzymaniu kierunku Szarfa miała naprzemiennie 5,3 i 4,664 jednostki na krok, teraz ma 4,982. Nawrót w tej samej próbie trwa 4 zamiast 6 kroków. Pierwszą próbę ze stałą prędkością maksymalną odrzucił test ruchu.
+
+DONE · `node tests/stride.cjs` (6 postaci, oba kierunki, lód i lot), testy z README, 4 trasy i 7 historii, Chromium z emulacją dotyku oraz dwie karty z symulowaną siecią. Test rewanżu zatrzymywał się też na bazie, teraz zamyka nagrody przed wyborem areny. Bez próby na fizycznym telefonie i przez publiczny serwer. Cofnięcie przez revert całego zestawu ze zmianą numeru cache na kolejny.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola
