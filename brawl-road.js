@@ -2,14 +2,15 @@
 // Pure functions over plain JSON. Nothing here changes a fight, nothing expires and nothing is lost by staying away.
 const Road=(()=>{
  const need=lvl=>80+lvl*25
- const fresh=()=>({xp:0,lvl:1,wear:[0,0,0],tasks:[0,1,2],got:[0,0,0],next:3,done:0,wins:[0,0,0,0,0,0],matches:0,extra:[]})
+ const fresh=()=>({xp:0,lvl:1,wear:[0,0,0,0],tasks:[0,1,2],got:[0,0,0],next:3,done:0,wins:[0,0,0,0,0,0],matches:0,extra:[]})
  // Looks. The number is the level that opens them, a word means a deed. The first of each kind is always there.
- const kinds=['Smuga ciosu','Efekt nokautu','Tytuł']
+ const kinds=['Smuga ciosu','Efekt nokautu','Tytuł','Strój']
  const looks=[
   [['Zwykła',1],['Ogień',2],['Lód',5],['Płatki',8],['Błyskawica',11],['Złoto',15],['Tęcza',20],['Cień','turniej']],
   [['Zwykły',1],['Monety',3],['Konfetti',6],['Pióra',9],['Gwiazdy',13],['Duch',17],['Fajerwerki','zadania']],
   [['Bez tytułu',1],['Świeżak',1],['Zadymiarz',4],['Łamacz szczęk',7],['Czarny pas',10],['Postrach kanapy',12],['Nie do zdarcia',14],['Legenda bloku',16],['Mistrz pilota',18],['Sensei',22],['Żywa legenda',28],
-   ['Równy gość','w0'],['Byk z urodzenia','w1'],['Lisi spryt','w2'],['Długi cień','w3'],['Krótki lont','w4'],['Ściana płaczu','w5'],['Król drabinki','turniej'],['Uczeń mistrza','kampania'],['Złota rączka','zadania']]
+   ['Równy gość','w0'],['Byk z urodzenia','w1'],['Lisi spryt','w2'],['Długi cień','w3'],['Krótki lont','w4'],['Ściana płaczu','w5'],['Król drabinki','turniej'],['Uczeń mistrza','kampania'],['Złota rączka','zadania']],
+  [['Własny',1],['Kurtka lotnika',2],['Granatowe fale',4],['Kratka piekarza',7],['Czarny płomień',10],['Nocne niebo',14],['Biały futrzak',19],['Złota łuska',25],['Mistrz ringu','turniej'],['Płaszcz Straży','kampania']]
  ]
  const deeds={turniej:'wygraj cały turniej',kampania:'skończ kampanię',zadania:'wykonaj 20 zadań'}
  const how=n=>typeof n==='number'?'poziom '+n:n[0]==='w'?'10 wygranych nim':deeds[n]
@@ -17,7 +18,7 @@ const Road=(()=>{
   const n=looks[kind]?.[i]?.[1]
   return n!==undefined&&(typeof n==='number'?p.lvl>=n:n==='zadania'?p.done>=20:n[0]==='w'?p.wins[+n[1]]>=10:p.extra.includes(n))
  }
- const clean=w=>[0,1,2].map(k=>looks[k][w?.[k]]?w[k]:0)
+ const clean=w=>kinds.map((_,k)=>looks[k][w?.[k]]?w[k]:0)
  const total=()=>looks.flat().length
  const owned=p=>looks.reduce((a,l,k)=>a+l.filter((_,i)=>open(p,k,i)).length,0)
  // text, how many, what is counted
@@ -62,6 +63,13 @@ const Road=(()=>{
   const q=looks.flatMap((l,k)=>l.filter(q=>typeof q[1]==='number'&&q[1]>p.lvl).map(q=>[q[1],kinds[k]+' „'+q[0]+'”'])).sort((a,b)=>a[0]-b[0])[0]
   return q?{lvl:q[0],text:q[1]}:null
  }
+ // The next outfit is worth a picture: which one, how far away, how much of the way is done.
+ function dream(p){
+  const q=looks[3].map((l,i)=>[i,l]).filter(([,l])=>typeof l[1]==='number'&&l[1]>p.lvl).sort((a,b)=>a[1][1]-b[1][1])[0];if(!q)return null
+  const from=max0(looks[3].filter(l=>typeof l[1]==='number'&&l[1]<=p.lvl).map(l=>l[1])),at=p.lvl-from+p.xp/need(p.lvl)
+  return {i:q[0],name:q[1][0],lvl:q[1][1],k:Math.min(1,at/(q[1][1]-from))}
+ }
+ const max0=a=>Math.max(1,...a)
  const num=v=>Number.isFinite(v)&&v>=0
  // A damaged or foreign profile is repaired field by field.
  function sound(q){
@@ -88,6 +96,6 @@ const Road=(()=>{
   return {...duel(book,winner,loser),broke}
  }
  const line=(d,a,b)=>d.a+d.b?`${a} ${d.a} : ${d.b} ${b}`+(d.row>1?` · seria ${d.row}: ${d.who}`:''):''
- return {need,fresh,kinds,looks,how,open,clean,total,owned,tasks,report,bring,add,gain,deed,ahead,sound,duel,note,line}
+ return {need,fresh,kinds,looks,how,open,clean,total,owned,tasks,report,bring,add,gain,deed,ahead,dream,sound,duel,note,line}
 })()
 if(typeof module!=='undefined')module.exports=Road

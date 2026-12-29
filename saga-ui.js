@@ -14,12 +14,19 @@ const SagaUi=(()=>{
   const on=!screen&&(s.phase==='talk'&&!!line||s.phase==='menu'&&!!m)
   const now=[on,s.phase==='intro',s.talk?.key,s.talk?.i,m?.k,m?.at,m?.items.map(q=>q[0]).join('|')].join()
   if(now!==sig){sig=now;paint(s,on,line,m,coarse)}
+  if(on&&line&&line[0]!=='opis')speakFace(s,line)
   prompt(s,screen,me,coarse)
   // A quiet moment shows only the buttons that do something there.
   const only=s.saga.keys,mark=only?'only '+only.join():'';if(mark!==single){single=mark;for(const b of document.querySelectorAll('#touch [data-b]'))b.style.visibility=only&&!only.includes(b.dataset.b)?'hidden':''}
   const b=document.querySelector('[data-b=THROW]'),q=s.saga
   b.classList.toggle('hint',!screen&&s.phase==='fight'&&(!!q.cue&&q.cue!=='go'||s.players.some(p=>p.give)))
   b.classList.toggle('palm',!screen&&(q.near>=0||q.cue==='palm'))
+ }
+ // The face next to the words moves its lips as long as the sentence lasts.
+ let lips=''
+ function speakFace(s,line){
+  const age=s.talk.age,open=age<14+line[1].length*1.5?1+(age/5|0)%2:0,mood=SagaView.tone(line[1]),now=[s.talk.key,s.talk.i,open].join();if(now===lips)return
+  lips=now;const c=$('face').getContext('2d');c.clearRect(0,0,150,150);c.drawImage(SagaView.head(s,line[0],mood,open),0,0)
  }
  function paint(s,on,line,m,coarse){
   $('scenebox').hidden=!on
@@ -30,7 +37,6 @@ const SagaUi=(()=>{
    const q=line[0]==='opis'?{name:''}:Saga.look(s,line[0]),name=line[0]==='ja'?q.name:line[0]==='ty'?s.roster[1]?.name||'':q.name
    $('talkbox').className=name?'':'tell';$('talkbox').style.setProperty('--c',q.col||'#dcb871')
    $('who').textContent=name;$('said').textContent=line[1]
-   if(name)SagaView.portrait($('face'),line[0]==='ja'?BrawlView.colors[0]:q.col,q.hat)
   }
   if(m){
    $('askTitle').textContent=m.title||''

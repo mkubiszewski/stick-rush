@@ -221,11 +221,17 @@ const Poses=(()=>{
   const q=by.act.age
   return {key:'held',pose:states.held,rate:.6,free:1,roll:q<13?-8:(by.act.back?-1:1)*-min(168,(q-13)*10)}
  }
+ // A thrown body has no muscles: arms and legs trail behind the flight and flap, each at its own pace.
+ function limp(p,r,t){
+  const v=hypot(p.vx,p.vy),k=min(.75,v/16)*(p.vy<0?1:max(0,.6-p.vy*.12))*(p.kd>1?0:1),back=atan2(-p.vx*p.f,-p.vy)/D-r.roll,near=(a,b)=>a+half(b-a)*k,q=[...states.tumble]
+  for(const [i,j,n] of [[3,4,0],[5,6,1.7],[7,8,3.1],[9,10,4.4]]){const flap=sin(t/2.7+n)*22*k,w=i>6?bound(half(back),68):back;q[i]=near(q[i],w+flap);q[j]=near(q[j],(i>6?bound(half(back),110)-20:back)+flap*1.7)}
+  q[2]+=sin(t/3.3)*14*k;return q
+ }
  function hurt(p,r,t){
   if(p.ground<0&&p.kd){
    // Going up the body turns freely, coming down it finds its back.
    const s=p.zone==='gut'?-1:1,left=((r.roll*s+84)%360+360)%360
-   return {key:'tumble',pose:states.tumble,rate:.5,free:1,roll:r.roll-(p.vy<0?6:min(16,left*.14))*s}
+   return {key:'tumble',pose:limp(p,r,t),rate:.62,free:1,roll:r.roll-(p.kd>1?min(34,left*.3):p.vy<0?6:min(16,left*.14))*s}
   }
   if(p.stun>17&&p.zone==='gut'&&!r.nape)return {key:'fold',pose:mix(states.gut,states.kneel,.3+.1*sin(t/5)),rate:.8}
   const k=r.nape?'nape':states[p.zone]?p.zone:'head'
@@ -250,11 +256,20 @@ const Poses=(()=>{
   if(!u||!k||k==='glide')return {key:'air',pose:q,rate:.25,free:1}
   return k==='flip'?{key:'flip',pose:vary(states.roll,{hip:34}),rate:.5,free:1,roll:360*ease(1-u/18)}:{key:'twirl',pose:vary(q,{a:[150,170],b:[-150,-170]}),rate:.4,free:1,turn:360*ease(1-u/18)}
  }
+ // Hands speak too. Two beats of every gesture, so nobody waves like a metronome.
+ const talks={
+  joy:u=>({spine:-4,head:-8,a:[74+u*44,128+u*30],b:[-40-u*30,40+u*20]}),anger:u=>({spine:13,head:4,a:[84+u*8,92+u*12],b:[-34,30+u*12]}),sad:u=>({spine:13,head:19+u*4,a:[10+u*8,18+u*14],b:[-8,4]}),
+  fear:u=>({spine:-8,head:-4+u*5,a:[52+u*10,140+u*8],b:[40+u*8,132]}),awe:u=>({spine:-5,head:-12,a:[58+u*24,96+u*26],b:[-52-u*18,-22+u*30]}),sly:u=>({spine:7,head:8,a:[44+u*10,120-u*16],b:[-48,42]}),
+  tired:u=>({spine:15,head:12,a:[16+u*18,40+u*22],b:[-10,8]}),hum:u=>({spine:1,head:-2+u*4,a:[32+u*30,82+u*34],b:[-22,14+u*10]})
+ }
+ const gesture=(s,m,t)=>vary(s,(talks[m]||talks.hum)(.5+.5*sin(t/11)*sin(t/29+1)))
+ const listen=(s,m,t)=>vary(s,{spine:m==='anger'||m==='fear'?-5:4,head:(m==='sad'?10:-1)+4*max(0,sin(t/19)),a:[14,26],b:[-10,12]})
  function grounded(p,r,t,c){
   const v=abs(p.vx),home=stance(r,p,t)
   if(c.mood){const k=r.st[c.mood];return {key:c.mood,pose:clip(k,c.at||0),rate:.2}}
   if(p.run&&v>.6)return p.run*p.vx<0&&v>1.4&&p.run===p.f?{key:'turnabout',pose:states.turnabout,rate:.5,slide:1}:run(p,r)
   if(r.brake)return {key:'brake',pose:states.brake,rate:.34}
+  if(c.say||c.hear)return {key:'speech',pose:c.say?gesture(home,c.say,t+(p.id||0)*13):listen(home,c.hear,t+(p.id||0)*13),rate:.13}
   if(p.warn>0)return {key:'coil',pose:mix(home,states.coil,.8),rate:.3}
   if(p.talk>0||r.still>r.st.every){const q=p.talk>0?clip(r.st.fidget,100-p.talk,p.talk>30):clip(r.st.fidget,r.still-r.st.every,null);if(q)return {key:'fidget',pose:q,rate:.3};if(r.still>r.st.every)r.still=0}
   return {key:'idle',pose:home,rate:.22}
@@ -324,7 +339,7 @@ const Poses=(()=>{
  const zeros=()=>Array(13).fill(0)
  function rig(p,hat,kind){
   const st=styleOf(hat,kind),cur=[...st.stand],foot=()=>({x:p.x,y:p.y,on:false,t:-1,n:6,sx:0,sy:0,ox:0,oy:0,flat:1})
-  return {st,k:p.h/66,cur,from:cur,goal:cur,key:'',vel:zeros(),off:zeros(),roll:0,yaw:0,turn:0,spun:0,squash:0,bounce:0,creep:0,sink:0,sinkV:0,drop:0,lean:0,cycle:0,pace:0,air:0,fell:0,brake:0,still:0,trick:0,jumps:0,tired:0,proud:0,nape:false,
+  return {st,k:p.h/66,cur,from:cur,goal:cur,key:'',vel:zeros(),off:zeros(),roll:0,yaw:0,turn:0,spun:0,squash:0,bounce:0,creep:0,sink:0,sinkV:0,sway:0,swayV:0,hop:0,drop:0,lean:0,cycle:0,pace:0,air:0,fell:0,brake:0,still:0,trick:0,jumps:0,tired:0,proud:0,nape:false,
    f:p.f,vx:p.vx,x:p.x,stun:0,runs:0,feet:[foot(),foot()],mark:'',markAge:0}
  }
  const legs=[[7,9],[8,10]]
@@ -342,12 +357,15 @@ const Poses=(()=>{
   if(r.air>9)r.bounce+=.05
   r.air=r.trick=0
  }
+ // The blow travels through the whole body: the head snaps, the arms fly up a moment later.
+ function jolt(r,p){const d=(p.vx*p.f<0?-1:1)*min(1.4,.5+abs(p.vx)*.09);r.vel[1]+=d*7;r.vel[2]+=d*12;for(const [i,v] of [[3,-9],[4,-20],[5,-11],[6,-22]])r.vel[i]+=d*v}
  // Things that happened since the last tick, read from the difference.
  function notice(r,p,c){
   if(p.f!==r.f){r.f=p.f;r.yaw=180-r.yaw;swapLegs(r)}
   if(p.act&&(r.actK!==p.act.k||p.act.age<r.actAge-5)){r.from=[...r.cur];const w=moves[p.act.k]?.[0];if(w)for(let i=3;i<7;i++)while(abs(r.from[i]-w[i])>200)r.from[i]+=r.from[i]<w[i]?360:-360}
   r.actK=p.act?.k;r.actAge=p.act?p.act.age:0
   if(p.stun>r.stun+3)r.nape=p.vx*p.f>1.5&&!p.kd
+  if(p.stun>r.stun+3&&!c.hold||p.stun>r.stun+3&&!r.stun)jolt(r,p)
   r.stun=p.stun
   // During hit stop the blow keeps sinking in, slowly.
   r.creep=c.hold&&p.act?min(1.6,r.creep+.14):max(0,r.creep-.5)
@@ -363,6 +381,8 @@ const Poses=(()=>{
   r.pace+=(min(1,v/5.3)-r.pace)*(r.runs?.2:1);r.cycle+=p.vx*p.f/(r.k*stride(r.st,r.pace))
   r.lean+=(bound((p.vx-r.vx)*p.f*8,13)*(p.stun||p.act?0:1)-r.lean)*.22;r.vx=p.vx
   const low=p.hp<p.max*.25&&!p.poiseMax?1:0;r.tired+=(low-r.tired)*.05;r.proud+=((p.hp>=p.max?1:0)-r.proud)*.05
+  // Hair and hems follow a moment later and swing past.
+  const pull=bound(-p.vx*p.f*3.4+p.vy*2.2,46)+sin(r.cycle*PI*2)*(p.run?7:0);r.swayV=(r.swayV+(pull-r.sway)*.13)*.82;r.sway+=r.swayV
   r.sinkV=(r.sinkV-r.sink*.2)*.74;r.sink=max(-3,min(15,r.sink+r.sinkV))
   r.bounce=(r.bounce-r.squash*.22)*.76;r.squash=max(-.12,min(.15,r.squash+r.bounce))
  }
@@ -373,8 +393,10 @@ const Poses=(()=>{
   else{
    // A struck body still creeps in hit stop, a frozen one looks like cardboard.
    if(hold&&r.beat++%3)return
-   const fresh=q.key!==r.key,k=.1+q.rate*.42,d=q.rate>.7?.56:.64
+   const fresh=q.key!==r.key,k0=.1+q.rate*.42,d0=q.rate>.7?.56:.64
    for(let i=0;i<13;i++){
+    // The end of a limb comes later than its root and swings a little past the goal.
+    const late=i===4||i===6||i===2,k=late?k0*.78:k0,d=late?d0+.09:i===3||i===5?d0+.05:d0
     if(fresh)r.off[i]=r.cur[i]-goal[i];else if(abs(r.goal[i]-goal[i])>12)r.off[i]+=r.goal[i]-goal[i]
     if(i>2&&i<7&&abs(r.off[i])>200)r.off[i]-=360*Math.sign(r.off[i])
     r.vel[i]=(r.vel[i]-r.off[i]*k)*d;r.off[i]+=r.vel[i]

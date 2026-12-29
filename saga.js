@@ -57,6 +57,8 @@ const Saga=(()=>{
   // A chapter may bring moves of its own: moves:{name(t,p,q,foe,phase)} with q.age counting, true when finished.
   moveOf:(s,k)=>{const f=tale(s)?.moves?.[k];return f&&((s,p,a,q,foe)=>{p.f=q.lock?p.f:sign(foe.x-p.x)||p.f;return f(use(s),p,q,foe,a.phase)})}})
 
+ const toys=(typeof SagaToys!=='undefined'?SagaToys:require('./saga-toys.js'))({alive,rivals,floorAt,gear,chest:p=>brawl.chest(p),get kit(){return kit}})
+
  // ---- The save. s.world is what gets written down, s.saga only lives as long as the visit.
  const fresh=()=>({v:3,at:'ch1',beat:'',f:{},hab:{},done:[],ends:[],hp:0,falls:0,tries:0,clock:0,back:null})
  const good=v=>v!==null&&typeof v==='object'
@@ -257,7 +259,7 @@ const Saga=(()=>{
   const q=s.players.filter(o=>loose(o)&&!o.hide&&hypot(o.x-p.x,o.y-p.y)<reach(p)+130&&((o.x-p.x)*p.f>-150)).sort((a,b)=>far(p,a)-far(p,b))[0]
   if(q){const d=hypot(q.x-p.x,q.y-y)/34+7;return atan2(q.y-q.h*.5+(q.part.st==='fall'?q.part.v:q.part.v*.6)*d-y,q.x+(q.part.vx||0)*d-p.x)}
   if(rivals(s).some(o=>far(p,o)<260&&(o.x-p.x)*p.f>0&&!o.meek))return null
-  const o=s.saga.props.filter(o=>o.silk&&!o.got&&hypot(o.x-p.x,o.y-p.y)<reach(p)&&(o.x-p.x)*p.f>-40).sort((a,b)=>far(p,a)-far(p,b))[0]
+  const o=s.saga.props.filter((o,_,all)=>o.silk&&!o.got&&!(o.toy&&all.some(q=>q.silk&&!q.toy&&!q.got&&hypot(q.x-p.x,q.y-p.y)<reach(p)))&&hypot(o.x-p.x,o.y-p.y)<reach(p)&&(o.x-p.x)*p.f>-40).sort((a,b)=>far(p,a)-far(p,b))[0]
   return o?atan2(o.y-(o.high??18)-y,o.x-p.x):null
  }
  function grasp(s,p,a){
@@ -355,7 +357,7 @@ const Saga=(()=>{
   for(const id in s.pads)if(!s.players.some(p=>p.id===+id)&&!s.roster[id])delete s.pads[id]
   if(s.echo){g.time++;return} // A guest only guesses movement, the host decides where the story goes.
   if(!mourn(s))return
-  flow(s)
+  toys.step(s);flow(s)
  }
  function flow(s){
   const g=s.saga,b=g.b
@@ -447,7 +449,10 @@ const Saga=(()=>{
    if(p.dead||p.npc||p.meek||p.car)continue
    const hero=!!s.roster[p.id]
    let l=g.l+p.w,r=g.r-p.w
-   if(hero&&lead.length>1){r=min(r,slow+1050);l=max(l,fast-1050)}
+   // Somebody who has put the controls down holds nobody back: they are fetched as soon as the other one stands.
+   const idle=hero&&lead.some(o=>o!==p&&!s.pads[o.id]?.b&&abs(o.x-p.x)>1000)
+   if(idle&&p.ground>=0)fetch(s,p,sign(p.x-lead.find(o=>o!==p).x))
+   if(hero&&lead.length>1&&!idle){r=min(r,slow+1050);l=max(l,fast-1050)}
    if(p.x>=l&&p.x<=r)continue
    const side=p.x>r?1:-1
    p.x=clamp(p.x,l,r)

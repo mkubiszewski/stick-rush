@@ -321,7 +321,7 @@ const Brawl=(()=>{
   else control(s,p,pad)
   pad.tap=0
   travel(s,p)
-  if(p.flung)bowl(s,p)
+  if(p.flung||p.kd&&p.stun>4)bowl(s,p)
   danger(s,p)
  }
  function ailments(s,p){
@@ -402,6 +402,11 @@ const Brawl=(()=>{
   const loft=o&&p.gun&&gear.weapons[p.gun.k].loft
   if(loft)p.aim-=sign(cos(p.aim))*loft*min(1,abs(o.x-p.x)/520)
  }
+ // On an empty road a run keeps growing. Near anybody who wants a fight it is the usual step again.
+ function sprint(s,p){
+  if(s.saga?s.saga.on:!arenas.maps[s.map].yard)return 0
+  return p.lock||p.act||p.kind?0:clamp((p.pace-32)*.055,0,2.7)
+ }
  function walk(s,p,dir,b,tap){
   const icy=p.st.slip||p.ground>=0&&world.find(q=>q.i===p.ride)?.t===I
   const slow=(p.act&&p.ground>=0?.45:1)*(p.cold?.7:1)*(p.boss?.8:1)
@@ -410,7 +415,7 @@ const Brawl=(()=>{
   // Brake faster on a deliberate reversal, without cutting jumps or attack lunges.
   const planted=p.ground>=0&&!icy&&!p.act
   // The old two-tick cruise alternated between full speed and 88% of it.
-  const top=(back?3.7:5.3)*p.st.speed*(twist(s,'turbo')?1.4:1)*slow*(planted?.94:1)
+  const top=(back?3.7:5.3+sprint(s,p))*p.st.speed*(twist(s,'turbo')?1.4:1)*slow*(planted?.94:1)
   const grip=icy?.16:p.ground<0?.45:planted&&p.vx*dir<0?1.5:.85
   p.run=dir
   if(!dir)p.vx*=p.ground>=0?icy?.985:.76:.975
@@ -832,6 +837,13 @@ const Brawl=(()=>{
   const y=chest(p),d=dir||sign(p.vx)||p.f,far=silkLong*p.st.reach
   return (arenas.maps[s.map].hooks||[]).filter(h=>h[0]!==p.left&&h[1]<y-10&&(h[0]-p.x)*d>20&&hypot(h[0]-p.x,h[1]-y)<far).sort((a,b)=>hypot(a[0]-p.x,a[1]-y)-hypot(b[0]-p.x,b[1]-y))[0]
  }
+ // What a scarf thrown right now would take. For the button and the light around a ring, never for the rules.
+ function offers(s,p){
+  if(!p||p.dead||p.act?.k==='swing'||p.gun)return null
+  const pad=s.pads[p.id]?.b||0,dir=(pad&RIGHT?1:0)-(pad&LEFT?1:0),ring=p.ground<0&&nextRing(s,p,dir);if(ring)return {k:'ring',at:ring}
+  const air=s.players.find(o=>o.part&&['fall','climb'].includes(o.part.st)&&!o.hide&&hypot(o.x-p.x,o.y-p.y)<345*p.st.reach+90);if(air)return {k:'catch',at:[air.x,air.y-air.h*.6]}
+  const foe=foes(s,p).find(o=>!o.npc&&!o.inv&&abs(o.y-p.y)<90&&(o.x-p.x)*p.f>90&&(o.x-p.x)*p.f<silkLong*p.st.reach);return foe?{k:'foe',at:[foe.x,chest(foe)]}:null
+ }
  function hang(s,p,[x,y]){
   if(!(s.pads[p.id].b&THROW))return haul(s,p,x,y)
   const dx=p.x-x,dy=chest(p)-y,len=hypot(dx,dy),ang=atan2(dx,dy)
@@ -891,8 +903,9 @@ const Brawl=(()=>{
   const by=get(s,p.by);if(!by||!p.stun||abs(p.vx)<6||p.held>=0)return
   for(const o of foes(s,by)){
    if(o===p||o.inv||o.stun||o.held>=0||o.npc||abs(o.x-p.x)>38||p.y<o.y-o.h-14||o.y<p.y-p.h)continue
-   const d=sign(p.vx);hurt(s,o,{by:by.id,dmg:12*by.st.melee,kx:d*8,ky:-7,stun:38,kind:'bowl',x:p.x,big:1,pierce:true,stop:8,kd:1})
-   o.flung=24;p.vx*=.7;emit(s,'bowl',o.x,chest(o),{a:by.id})
+   const d=sign(p.vx);hurt(s,o,{by:by.id,dmg:(p.flung?12:6)*by.st.melee,kx:d*8,ky:-7,stun:38,kind:'bowl',x:p.x,big:1,pierce:true,stop:8,kd:1})
+   if(p.flung)o.flung=24
+   p.vx*=.7;emit(s,'bowl',o.x,chest(o),{a:by.id})
   }
  }
  // Thrown, but not beaten: one well timed throw of the own scarf brings the victim back, feet first. It costs Fury.
@@ -917,6 +930,8 @@ const Brawl=(()=>{
   }
   if(!p.kd){if(p.vy>9){thud(s,p,p.vy);p.vy*=-.4;return true}return false}
   if(p.vy>10){thud(s,p,p.vy);p.vy*=-.3;return true}
+  // Speed along the floor is not lost at the first touch: the body skips once like a stone.
+  if(p.kd===1&&abs(p.vx)>5){p.kd=2;p.vy=-5;p.vx*=.8;p.stun=max(p.stun,24);emit(s,'skip',p.x,p.y,{a:p.id});return true}
   p.kd=0;p.stun=0;p.down=44;p.vx*=.5
   emit(s,'fall',p.x,p.y,{a:p.id})
   return false
@@ -930,7 +945,14 @@ const Brawl=(()=>{
   }
   if(!p.down)p.inv=max(p.inv,16)
  }
+ // Out on the road every solid wall stops a flying enemy with a bang.
+ function crash(s,p,q){
+  const side=p.vx>0?1:-1
+  Object.assign(p,{splat:1,stick:10,stun:max(p.stun,40),kd:0,f:-side,hp:max(1,p.hp-min(9,abs(p.vx)*.6)),vx:0,vy:0});s.freeze=max(s.freeze,6)
+  emit(s,'splat',side>0?q.x:q.x+q.w,chest(p),{a:p.id,n:1,d:side});return true
+ }
  function splat(s,p,q){
+  if(saga(s)&&p.kind&&!p.boss&&!p.npc&&q.h>50&&!p.splat)return crash(s,p,q)
   if(!arenas.maps[s.map].arena||p.splat||s.phase!=='fight')return false
   const v=abs(p.vx),side=p.vx>0?1:0
   p.splat=1;p.vx=p.vy=0;p.stick=13;p.stun=max(p.stun,44);p.kd=0;p.f=side?-1:1
@@ -1649,6 +1671,6 @@ const Brawl=(()=>{
   else if(!bots.length&&s.reserve<=0)win(s,alive.map(p=>p.id))
  }
  function plug(make){rules=make({offer,statsOf,finale,blocksOf:s=>arenas.maps[s.map].solids.map(q=>q[4]===B?28:q[4]===C?38:1),rnd,emit,person,body,begin,shoot,hurt,perish,win,shatter,boom,kindAt:i=>world.find(q=>q.i===i)?.t})}
- return {plug,bits,limit,create,step,pack,unpack,card,again,ask:place0,solids,saws,lava,chest,get,deal}
+ return {plug,bits,limit,create,step,pack,unpack,card,again,ask:place0,solids,saws,lava,chest,get,deal,offers}
 })()
 if(typeof module!=='undefined')module.exports=Brawl

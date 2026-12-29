@@ -119,6 +119,9 @@ async function main(){
  await host.waitForFunction(()=>paused)
  await host.waitForFunction(()=>!paused&&!seats[1].gone&&seats.length===2,null,{timeout:15000})
  await guest.waitForTimeout(400)
+ // A reload keeps the seat: same person, same place, nobody else needed.
+ await guest.reload();await guest.click('#join button');await guest.waitForFunction(()=>s?.players.length===2&&me===1)
+ await host.waitForFunction(()=>!paused&&!seats[1].gone&&seats.length===2,null,{timeout:15000})
  // Round end and card picked by the guest.
  await host.evaluate(()=>{s.players[1].dead=true;s.freeze=0})
  await guest.waitForSelector('#cards:not([hidden])');await guest.waitForTimeout(1200);await guest.locator('.card').first().click()

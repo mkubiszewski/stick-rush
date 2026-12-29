@@ -14,7 +14,7 @@ Statyczna strona, zwykłe skrypty, Canvas 2D i DOM. Bez kompilacji i bez zależn
 | `brawl-sound.js`, `saga-music.js` | Dźwięk z tych samych zdarzeń |
 | `brawl-input.js` | Dotyk, klawiatura, mysz i pady zamienione na bity przycisków |
 | `brawl-net.js`, `brawl-app.js` | Pokoje online i ekrany. Liczy gospodarz, gość przewiduje swój ruch i odtwarza go po każdym stanie |
-| `brawl-road.js`, `brawl-solo.js`, `brawl-replay.js`, `brawl-clip.js` | Postęp, szkoła i turniej, powtórka, film do udostępnienia (MediaRecorder z samego canvasu, nic nie wychodzi z urządzenia bez dotknięcia) |
+| `brawl-road.js`, `brawl-solo.js`, `brawl-replay.js`, `brawl-clip.js` | Postęp i stroje, szkoła i turniej, powtórka i `Moments` (sam wybiera najlepszą akcję), film do udostępnienia (MediaRecorder z samego canvasu, nic nie wychodzi z urządzenia bez dotknięcia) |
 | `lang.js`, `lang-en.js` | Angielski: słownik nakładany na tekst w chwili pokazania. Polski jest w kodzie |
 | `ios/` | Cienka aplikacja z całą grą w środku |
 
@@ -27,6 +27,9 @@ Pola postaci: `silk` (odpoczynek), `tie` / `tied` (kto na linie i od kiedy), `gr
 ## Ciała i obraz
 
 - Stojący trzymają odległość ramienia: `crowd()` odsuwa tego, kto się nie zatacza. Odległość pilnuje `tests/balance.cjs`.
+- Twarze, nastroje i ubrania są w `figure.js`. Kto mówi i z jaką miną, ustala `SagaView.voice`, a kamera w `brawl-view.js` kadruje z tego rozmowę. Obraz tylko czyta stan.
+- `saga-toys.js`: przedmiot do odbijania w spokojnych odcinkach drogi. Znika przed sceną i walką, niczego nie blokuje.
+- `Brawl.offers` mówi, co szarfa złapie w tej chwili. Służy przyciskowi i podświetleniu, zasady z niego nie korzystają.
 - Animacja nie wpływa na trafienia. Stopy, ślizganie i ciągłość póz mierzy `tests/motion.cjs`, podgląd: `tests/motion.html`.
 - Kamera zostawia miejsce na przyciski i kciuk (`clear` w `brawl-view.js`). W rozmowie kadruje bohatera i mówiącego.
 - Gdy klatki przez dłuższy czas trwają ponad 23 ms, `pace()` obniża rozdzielczość obrazu. Nie wraca w trakcie tej samej wizyty.

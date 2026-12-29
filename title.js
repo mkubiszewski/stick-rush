@@ -18,7 +18,7 @@ const Title=(()=>{
  const red='#ff5a3c'
  function enter(o,W,H){
   const k=JSON.stringify([o.cast,o.who,o.mates,W>H]);if(k===key&&size[0]===W&&size[1]===H)return
-  const same=k===key;key=k;size=[W,H];fx=[];if(!same)cast=(o.who||[]).map((q,i)=>Stage.make({id:i,col:q.col||red,hat:q.hat||'',mood:q.mood,face:q.f||1,look:q.f||1,home:q.f||1,ghost:q.ghost,shut:q.shut,blow:-1,long:i?9:11}))
+  const same=k===key;key=k;size=[W,H];fx=[];if(!same)cast=(o.who||[]).map((q,i)=>Stage.make({id:i,col:q.col||red,hat:q.hat||'',mood:q.mood,face:q.f||1,look:q.f||1,home:q.f||1,suit:q.suit,ghost:q.ghost,shut:q.shut,blow:-1,long:i?9:11}))
   for(const a of cast)a.chain=null
  }
  // x, y, size and side for everybody in the picture.
@@ -34,7 +34,7 @@ const Title=(()=>{
  function show(a,t,o,W){
   // Road: the look being tried on is performed again and again.
   if(o.cast==='road'&&!o.calm){
-   const n=o.try||[0,0];a.paint=Stage.dye(n[0]===0?n[1]:o.wear?.[0]||0,t);a.mood=n[0]===2?'win':'guard'
+   const n=o.try||[0,0];a.paint=Stage.dye(n[0]===0?n[1]:o.wear?.[0]||0,t);a.mood=n[0]===2?'win':'guard';a.suit=n[0]===3?n[1]:o.wear?.[3]||0
    if(n[0]<2&&!a.act&&++paused>(n[0]?46:26)){paused=0;const list=n[0]?['spin']:['hook','spin','upper','launch','flash'];a.turnNo=(a.turnNo||0)+1;Stage.act(a,list[a.turnNo%list.length],2)}
    if(n[0]===1&&a.act&&a.act.age===Gear.moves[a.act.k][0])Stage.flourish(fx,n[1],a.x+a.f*60*a.k,a.y-50*a.k,a.k*.62)
   }

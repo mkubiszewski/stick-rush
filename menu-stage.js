@@ -60,7 +60,7 @@ kneel:(t,a)=>{const p=[...Poses.clip(a.st.lose,a.since)],b=sin(t/20);p[1]+=b*2.4
  // bare: the scarf is drawn by somebody else. flat: one colour, for the small signs.
  function paint(g,a,t,o={}){
   if(!a.pts)return;ribbon(g,a,t)
-  Figure.paint(g,a.pts,{k:a.k,f:a.f,col:a.col,hat:a.hat,turn:a.turn0||(a.f<0?-1:1)*(a.turn||0),ticks:t,id:a.id,chain:o.bare||a.flat?null:a.chain,calm:a.calm,dead:a.dead,shut:a.shut,flat:a.flat||null,
+  Figure.paint(g,a.pts,{k:a.k,f:a.f,col:a.col,hat:a.hat,turn:a.turn0||(a.f<0?-1:1)*(a.turn||0),ticks:t,id:a.id,chain:o.bare||a.flat?null:a.chain,calm:a.calm,dead:a.dead,shut:a.shut,flat:a.flat||null,suit:a.suit||0,who:a.who,sway:sin(t/23)*3,mood:a.face0||({win:'joy',proud:'joy',kneel:'sad',guard:'focus',strut:'joy'})[a.mood]||'',
    hatter:a.hat&&!a.flat&&(()=>SagaView.hat(a.hat,a.pts[0][0],a.pts[0][1],a.f,a.k*.96,a.col,g))})
  }
 
@@ -164,8 +164,8 @@ kneel:(t,a)=>{const p=[...Poses.clip(a.st.lose,a.since)],b=sin(t/20);p[1]+=b*2.4
   return {c,tick,draw,still(){for(let i=0;i<40;i++)tick();draw()}}
  }
  // Head and shoulders for a row in the lobby.
- function bust(c,col,hat){
-  const g=c.getContext('2d'),k=2.5,a=make({col,hat,k,mood:'guard',long:7});for(let i=0;i<30;i++)step(a,i,.5)
+ function bust(c,col,hat,suit=0){
+  const g=c.getContext('2d'),k=2.5,a=make({col,hat,k,suit,mood:'guard',long:7});for(let i=0;i<30;i++)step(a,i,.5)
   const [x,y]=a.pts[0],m=g.createRadialGradient(75,70,6,75,70,74);m.addColorStop(0,col+'88');m.addColorStop(1,col+'00');g.fillStyle=m;g.fillRect(0,0,150,150);g.save();g.translate(80-x,62-y);paint(g,a,30);g.restore()
   g.globalCompositeOperation='destination-in';const q=g.createRadialGradient(75,68,46,75,68,75);q.addColorStop(0,'#000');q.addColorStop(1,'#0000');g.fillStyle=q;g.fillRect(0,0,150,150);g.globalCompositeOperation='source-over'
  }

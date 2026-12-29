@@ -418,6 +418,16 @@ Baza 5229894. Kierunek z oceny właściciela: najpierw ruch i walka, potem grafi
 
 DONE · `flow.cjs` (nowy, dziewięć prób) i testy z README, osiem tras, siedem historii, Chromium z emulacją dotyku, dwie karty z symulowaną siecią. **Nie wykonano:** fizyczny telefon, odsłuch, próba z ludźmi. To, czy ruch bawi przez 15 minut, mogą ocenić tylko gracze.
 
+## 2026-12-29 · Etapy 2–5: postacie, reżyseria, tempo, nagrody, PvP
+
+Baza acd79d7. Na życzenie właściciela wszystkie pozostałe etapy w jednym zestawie. Cache 69, protokół v12 (zmiana zasad, stare i nowe wersje się nie połączą).
+
+**Zmiana:** nowe postacie z twarzami, mimiką i ubraniami. Portret mówiącego przy każdej kwestii, gesty, kadry rozmów. Bezwładne upadki, odbicie ciała od ziemi, przewracanie innych lecącym ciałem. Na spokojnej drodze szybszy bieg i przedmiot do odbijania. Dziewięć strojów na drodze poziomów. Przycisk szarfy i obręcz świecą, gdy jest co złapać. Gra sama wybiera najlepszą akcję i pozwala ją wysłać. Gość wraca na swoje miejsce po odświeżeniu strony i ma minutę zamiast 25 s na powrót, a ekran telefonu nie gaśnie w pokoju. Naprawione: drugi gracz stojący w miejscu blokował pierwszego w powietrzu, podpowiedź na pionowym telefonie wchodziła pod przyciski.
+
+**Pomiar:** przerwy bez zajęcia zwykle do 15–20 s zamiast 30–90 s (bot na dwóch trasach). Najlepsza akcja około 0,5–0,7 raza na minutę walki botów. Podświetlona obręcz złapana 26 razy na 28. Koszt klatki w [stanie](STATE.md#pomiary).
+
+DONE · testy z README (nowe: `toys.cjs`, `moments.cjs`), cztery trasy, siedem historii we dwoje, Chromium z emulacją dotyku, dwie karty z symulowaną siecią. **Nie wykonano:** fizyczny telefon, publiczny serwer PeerJS, odsłuch, próba z ludźmi, ponowna recenzja. Cofnięcie przez revert całego zestawu z kolejnym numerem cache.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

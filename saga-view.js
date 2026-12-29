@@ -30,7 +30,7 @@ const SagaView=(()=>{
  // What people carry and wear: shoes nobody uses, luggage, planks, a door. q: joints as in figure.js
  function dress(p,q,ctx,k){
   if(!v)return;g=ctx;const f=p.f,h=q[4],o=q[6]
-  if(p.shoes)for(const i of [8,10]){const [x,y]=q[i];poly('#fffdf4',x-5*k*f,y-6*k,x+4*k*f,y-5*k,x+12*k*f,y-1*k,x+12*k*f,y+2.4*k,x-5*k*f,y+2.4*k)}
+  if(p.shoes)for(const i of [8,10]){const [x,y]=q[i];poly(ink,x-5*k*f,y-7*k,x+3*k*f,y-6*k,x+12*k*f,y-2.4*k,x+12.6*k*f,y+3*k,x-5.4*k*f,y+3*k);poly('#fffdf4',x-4*k*f,y-6*k,x+2.6*k*f,y-5*k,x+11*k*f,y-1.6*k,x+11.4*k*f,y+1.8*k,x-4.2*k*f,y+1.8*k)}
   if(p.luggage){const [x,y]=o;line('#2a2028',2.5*k,x-6*k,y+6*k,x,y,x+6*k,y+6*k);rect('#2a2028',x-17*k,y+5*k,34*k,24*k);rect('#8a5a3c',x-15*k,y+7*k,30*k,20*k);rect('#c79a62',x-9*k,y+7*k,3*k,20*k);rect('#c79a62',x+6*k,y+7*k,3*k,20*k)}
   if(p.hold)(own(world).holds?.[p.hold]||holds[p.hold])?.(h,k,f,p,q)
   if(p.wet&&!calm)for(let i=0;i<3;i++){const a=(t/26+i/3)%1;disc(p.x-10+i*10,p.y-p.h*.5+a*30,2*(1-a)+.6,'#d6eef2')}
@@ -145,7 +145,7 @@ const SagaView=(()=>{
   g=on
   // Headgear is a silhouette with a single line of colour. Paths are drawn facing right around the middle of the head.
   const dark=Figure.mix('#1b1522',c,.12),low=Figure.mix(c,'#15101b',.42),w=sin(t/9)*1.5
-  g.save();g.translate(x,y+1.5*s);g.scale(f*s,s)
+  g.save();g.translate(x,y+1.5*s);g.scale(f*s*1.13,s*1.13)
   const F=(c,d)=>{g.fillStyle=c;g.fill(path(d))},T=(c,w,d)=>{g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.stroke(path(d))}
   if(k==='hood'){F(low,'M-10 11Q-13 -2 -8 -9Q-1 -15 7 -9Q3 -8 3 -4Q-3 -2 -3 4Q-4 9 -1 12Z');F(low,'M-7 -9Q-15 -12 -18 -6Q-13 -7 -9 -2Z');T(c,1,'M-8 -9Q-1 -14.6 7 -9')}
   else if(k==='helm'){F(dark,'M-9 0Q-10 -11 0 -12Q9 -11 10 -2Q4 -4 -9 0ZM-9 -1Q-15 4 -14 10Q-9 9 -7 5Z');T('#fff4e066',.9,'M-8 -6Q-5 -11.4 1 -11.6');F(c,'M4 -9Q2 -17 9 -23Q6 -16 8.6 -9Z');F(c,'M4 -9Q-1 -16 -1 -23Q3 -17 7 -9Z');T(c,1.4,'M-11 0Q0 -5 13 -1')}
@@ -156,23 +156,33 @@ const SagaView=(()=>{
   else if(k==='plume'){F(low,`M-5 -7Q-14 ${-10+w} -25 ${-4+w}Q-15 ${-5+w} -7 -3Z`);F(c,`M-4 -8Q-13 ${-19+w} -27 ${-17+w}Q-15 ${-12+w} -6 -5Z`);F(c,`M-2 -9Q-8 ${-23+w} -20 ${-28+w}Q-11 ${-18+w} -5 -7Z`);T(c,1.5,'M-7.6 -3.4Q0 -6.4 7.8 -3.6')}
   else if(k==='crow'){F(dark,'M-9 8Q-13 -4 -18 -8Q-11 -8 -9 -10Q-12 -14 -12 -18Q-6 -13 0 -12Q8 -12 9 -3Q17 -1 20 6Q13 3 7 4Q2 -2 -3 1Q-5 5 -9 8Z');T(c,1,'M9 -3Q16 -1 20 6');F('#f6ead2','M2 -3.6Q6 -4 8 -1.4Q4 -1.6 2 -3.6Z')}
   else if(k==='crown'){F('#c9a24a','M-9 -4L-13 -18L-6 -10L0 -24L6 -10L13 -18L9 -4Q0 -8 -9 -4Z');T('#fff0c0',.8,'M-12 -16L-6 -9L0 -22');T('#7a5a1e',1,'M-9 -4Q0 -8 9 -4')}
-  else if(k==='bun'){F('#cfc6bf','M-8 4Q-11 -10 0 -9.6Q7 -9 8 -3Q0 -6 -3 -1Q-4 3 -8 4Z');F('#cfc6bf','M-11 -8a4.4 4.4 0 1 0 8.8 0a4.4 4.4 0 1 0 -8.8 0Z');T(c,1.2,'M-13 -12L-1 -5')}
+  else if(k==='bun'||k==='kid'||k==='beard'){}
+  else if(k==='_bun'){F('#cfc6bf','M-8 4Q-11 -10 0 -9.6Q7 -9 8 -3Q0 -6 -3 -1Q-4 3 -8 4Z');F('#cfc6bf','M-11 -8a4.4 4.4 0 1 0 8.8 0a4.4 4.4 0 1 0 -8.8 0Z');T(c,1.2,'M-13 -12L-1 -5')}
   else if(k==='kid')F(low,'M-9 0Q-11 -8 -8 -11Q-6 -9 -5 -10Q-4 -15 0 -16Q0 -12 2 -11Q6 -14 9 -13Q7 -9 9 -4Q0 -8 -9 0Z')
   else if(k==='beard'){F('#e2dcd0','M-1 5Q5 6 8 3Q9 13 5 22Q-2 15 -1 5Z');F('#e2dcd0','M-8 4Q-11 -9 0 -9.4Q-4 -4 -5 0Q-6 3 -8 4Z')}
   g.restore()
  }
- function portrait(c,col,k){
+ function portrait(c,col,k,who,mood='',talk=0){
   // A medallion: the fighter as in the game, lit from behind in the colour of the clan.
-  const old=[g,t];g=c.getContext('2d');t=0;g.clearRect(0,0,150,150);g.save();g.beginPath();g.arc(75,75,70,0,PI*2);g.clip()
+  const old=[g,t],lit=Figure.light('#1c2a4a',0,3);g=c.getContext('2d');t=0;g.clearRect(0,0,150,150);g.save();g.beginPath();g.arc(75,75,70,0,PI*2);g.clip()
   const q=g.createRadialGradient(75,62,6,75,75,80);q.addColorStop(0,Figure.mix(col,'#fff4e0',.35));q.addColorStop(.5,Figure.mix(col,'#0b0e16',.35));q.addColorStop(1,'#0b0e16');g.fillStyle=q;g.fillRect(0,0,150,150)
-  const z=3.5,pose=[...Poses.idle];pose[3]=16;pose[4]=30;pose[5]=-14;pose[6]=6;const at={x:0,y:0,h:66*z,f:1,vx:0,vy:0},h=Poses.joints(pose,at,0,0)[0];at.x=72-h[0];at.y=70-h[1];const pts=Poses.joints(pose,at,0,0),n=pts[1]
-  Figure.paint(g,pts,{k:z,f:1,col,hat:k,ticks:0,id:1,chain:Array.from({length:7},(_,i)=>({x:n[0]-i*9*z,y:n[1]+(i*1.2+sin(i)*2)*z})),hatter:k&&(()=>hat(k,pts[0][0],pts[0][1],1,z*.96,col,g))})
-  g.restore();g.strokeStyle='#dcb871';g.lineWidth=3.5;g.beginPath();g.arc(75,75,71,0,PI*2);g.stroke();[g,t]=old
+  const z=3.9,pose=[...Poses.idle];pose[3]=16;pose[4]=30;pose[5]=-14;pose[6]=6;const at={x:0,y:0,h:66*z,f:1,vx:0,vy:0},h=Poses.joints(pose,at,0,0)[0];at.x=70-h[0];at.y=66-h[1];const pts=Poses.joints(pose,at,0,0),n=pts[1]
+  Figure.paint(g,pts,{k:z,f:1,col,hat:k,ticks:talk===2?14:40,id:seed(who||k),who,mood,talk:talk?1:0,calm:1,chain:Array.from({length:7},(_,i)=>({x:n[0]-i*9*z,y:n[1]+(i*1.2+sin(i)*2)*z})),hatter:k&&(()=>hat(k,pts[0][0],pts[0][1],1,z*.96,col,g))})
+  g.restore();g.strokeStyle='#dcb871';g.lineWidth=3.5;g.beginPath();g.arc(75,75,71,0,PI*2);g.stroke();[g,t]=old;Figure.light(...lit)
  }
 
 
  // ---- HUD in screen space. The view belongs to the world: bars show up when there is something to lose.
  let seen=[],fade=0,quietly=0
+ // A tip never hides behind a thumb and never leaves the glass: beside the buttons on a wide phone, high up on an upright one.
+ function hint(ui,L,text,said,u){
+  if(!text)return
+  const m=max(22*u,17),tall=H>W,low=ui.touch&&said&&!tall,left=low&&document.getElementById('touch').classList.contains('lefty')
+  const x=low?W*(left?.66:.34):W/2,y=H*(!ui.touch?.8:tall?.2:low?.9:.27),room=W*(low?.6:.9);g.font=Look.font(m)
+  const rows=[''];for(const w of text.split(' ')){const n=rows.length-1,t=(rows[n]+' '+w).trim();if(rows[n]&&g.measureText(t).width>room)rows.push(w);else rows[n]=t}
+  const wide=max(...rows.map(r=>g.measureText(r).width))+90*u,top=y-(rows.length-1)*m*(low?1.2:0)
+  Look.band(g,x-wide/2,top-m*1.15,wide,m*(.55+1.2*rows.length));rows.forEach((r,i)=>L(r,x,top+i*m*1.2,m,'#ffe08a'))
+ }
  function hud(s,me,u,ui,colors){
   g=ui.g;W=ui.W;H=ui.H;t=ui.t;kit={...kit,...ui,colors};v=tools()
   const q=s.saga,L=ui.label,bosses=s.players.filter(p=>p.boss&&!p.dead&&p.named),busy=['talk','menu','lost'].includes(s.phase)||q.veil
@@ -190,7 +200,7 @@ const SagaView=(()=>{
    if(p.poiseMax)rect(p.broken?(t%10<5?'#fff':'#dcb871'):'#dcb871',bx+7*u,y+14*u,(bw-7*u)*(p.broken?p.broken/210:max(0,p.poise/p.poiseMax)),3*u)
    L(p.broken?'Odsłania się!':d.title,bx+2,y-9*u,(p.broken?19:22)*u,p.broken?'#dcb871':cream,'left')
   })
-  if(q.tip&&!card&&q.time<q.tipAt&&s.phase==='fight'){const text=Saga.tales[s.world.at].tips[q.tip]||'',y=H*(ui.touch?(q.say&&talked?.93:.27):.8),m=max(22*u,17);if(text){Look.band(g,W*.5-W*.31,y-m*1.15,W*.62,m*1.75);L(text,W/2,y,m,'#ffe08a')}}
+  if(q.tip&&!card&&q.time<q.tipAt&&s.phase==='fight')hint(ui,L,Lang.t(Saga.tales[s.world.at].tips[q.tip]||''),!!q.say,u)
   if(!busy&&!calm&&q.goal!==undefined&&q.goal!==null)arrow(s,me,u)
   if(q.card&&q.card.at!==shownCard){shownCard=q.card.at;card={t:Lang.t(q.card.a),s:q.card.b?Lang.t(q.card.b):'',life:210,max:210,land:1}}
   if(!q.card)shownCard=-1
@@ -213,20 +223,50 @@ const SagaView=(()=>{
  }
  // ---- What is said over the play sits above whoever says it.
  const spot=(x,y)=>{const c=typeof BrawlView!=='undefined'?BrawlView.cam():cam;return [W/2+(x-c.x)*c.z,H/2+(y-c.y)*c.z]}
+ const near=p=>abs(p.x-cam.x)
+ function speaker(s,who,by){
+  const all=s.players.filter(p=>!p.dead&&!p.hide)
+  return all.find(q=>q.id===by&&(who==='ja'?s.roster[q.id]:q.kind===who||q.tag===who))||(who==='ja'?all.find(q=>q.id===0):who==='ty'?all.find(q=>q.id===1)||all.find(q=>q.id===0):all.filter(q=>q.kind===who||q.tag===who).sort((a,b)=>near(a)-near(b))[0])||(who!=='ja'&&all.find(q=>q.id===by))
+ }
  function mouth(s,who,by){
-  const all=s.players.filter(p=>!p.dead&&!p.hide),near=p=>abs(p.x-cam.x)
-  const p=all.find(q=>q.id===by&&(who==='ja'?s.roster[q.id]:q.kind===who||q.tag===who))||(who==='ja'?all.find(q=>q.id===0):who==='ty'?all.find(q=>q.id===1)||all.find(q=>q.id===0):all.filter(q=>q.kind===who||q.tag===who).sort((a,b)=>near(a)-near(b))[0])||(who!=='ja'&&all.find(q=>q.id===by))
+  const p=speaker(s,who,by)
   if(p)return spot(p.x,p.y-p.h-34)
   const o=s.saga.props.find(o=>o.who===who);return o?spot(o.x,o.y-(o.high??60)-30):null
  }
  function wrap(text,w){const out=[''];for(const q of text.split(' ')){const n=(out.at(-1)+' '+q).trim();if(g.measureText(n).width>w&&out.at(-1))out.push(q);else out[out.length-1]=n}return out}
  const tell=(s,x)=>x.replace('{ja}',s.roster[0].name).replace('{ty}',s.roster[1]?.name||s.roster[0].name)
+ // ---- What a line sounds like. A word decides first, then the punctuation.
+ const tones=[
+  ['fear',/ratunk|pomocy|spad(am|nę|niesz|nie)|lecę!|boję|bał[ae]?m|uważaj|uciekaj/i],['anger',/precz|zabier|oddaj|dość|won |przestań|złodziej|kradn|wynoś|nie pozwol|nie wolno|kłam/i],
+  ['joy',/ha ha|haha|hura|brawo|świetn|cudown|pięk|dziękuj|dzięki|kocham|gratul|nareszcie|udało|wspaniał|zdrowie|sto lat|cieszę/i],['sad',/przeprasz|żałuj|tęskn|płacz|umar|nie wróci|zostawi|samotn|szkoda|smutn|żegnaj|pożegna|nikt nie/i],
+  ['tired',/zmęcz|śpi|spać|ziew|stara jestem|stary jestem|kolan|od rana/i],['sly',/promocj|taniej|zniżk|dyskret|między nami|nie słysza|cena|płaci|założy|za darmo|interes/i]]
+ const heard=new Map()
+ function tone(text){
+  if(heard.has(text))return heard.get(text)
+  const hit=tones.find(q=>q[1].test(text)),m=hit?hit[0]:/\?!|!\?/.test(text)?'awe':/\.\.\.|…/.test(text)?'sad':/!/.test(text)?'joy':/\?/.test(text)?'awe':'hum'
+  heard.set(text,m);return m
+ }
+ // Who speaks right now, how it sounds and whether the mouth still moves.
+ function voice(s){
+  const q=s.saga?.say,talk=s.phase==='talk'&&s.talk,line=talk?Saga.lines(s,talk.key)?.[talk.i]:q&&Saga.lines(s,q.k)?.[q.i];if(!line||line[0]==='opis')return null
+  const p=speaker(s,line[0],q?.by),n=talk?talk.age:q.t
+  return {who:line[0],p,mood:tone(line[1]),open:n<16+line[1].length*1.5}
+ }
+ const seed=who=>[...String(who||'')].reduce((a,c)=>(a*31+c.charCodeAt(0))%997,7)
+ const souls={Olek:'olek',Iga:'ja'}
+ // Whose face a body wears. The hero may be somebody else for one story.
+ const self=(s,p)=>p.kind||(p.id===0?souls[Saga.look(s,'ja').name]||'ja':'ty')
  // Somebody out of sight still has a face beside the words.
- const heads={}
- function face(s,who,x,y,u){
+ const heads=new Map()
+ function head(s,who,mood='',talk=0){
   const q=Saga.look(s,who);if(!q)return
-  const c=heads[who]??=(()=>{const e=document.createElement('canvas');e.width=e.height=150;portrait(e,who==='ja'?BrawlView.colors[0]:q.col,q.hat);return e})()
-  World.soft(g,x,y,30*u,30*u,'#0a0612',.5);g.drawImage(c,x-22*u,y-22*u,44*u,44*u)
+  const key=who+mood+talk+q.name;let c=heads.get(key)
+  if(!c){if(heads.size>40)heads.delete(heads.keys().next().value);c=document.createElement('canvas');c.width=c.height=150;portrait(c,who==='ja'?BrawlView.colors[0]:who==='ty'?BrawlView.colors[1]:q.col,q.hat,souls[q.name]||who,mood,talk);heads.set(key,c)}
+  return c
+ }
+ function face(s,who,x,y,u,mood,talk){
+  const c=head(s,who,mood,talk);if(!c)return
+  World.soft(g,x,y,40*u,40*u,'#0a0612',.5);g.drawImage(c,x-32*u,y-32*u,64*u,64*u)
  }
  // Whether the words lie where a hint would, and how long the picture has been playing by itself.
 let talked=0,waited=0
@@ -234,18 +274,19 @@ function bubble(s,q,u){
   const [who,text]=Saga.lines(s,q.k)?.[q.i]||[];if(!text)return
   const at=who==='opis'?null:mouth(s,who,q.by)||[-60,H*.42],size=max(16,19*u)
   g.font=Look.font(size);const rows=wrap(tell(s,Lang.t(text)),min(W*.5,330*u)),w=max(...rows.map(r=>g.measureText(r).width))+30*u,h=rows.length*size*1.22+16*u
-  const room=kit.touch&&W>H?W*.62:W-10,off=at&&(at[0]<-10||at[0]>W+10)?Math.sign(at[0]):0,x=at?max(w/2+10+(off<0?46*u:0),min(room-w/2-(off>0?46*u:0),at[0])):W/2,y0=at?max(h+16*u,min(H*.72,at[1]-12*u)):H*.3,k=calm?1:min(1,q.t/7)
+  const room=kit.touch&&W>H?W*.62:W-10,side=at&&at[0]>room*.5?1:-1,talking=q.t<16+text.length*1.5,x=at?max(w/2+10+(side<0?54*u:0),min(room-w/2-(side>0?54*u:0),at[0])):W/2,y0=at?max(h+16*u,min(H*.72,at[1]-12*u)):H*.3,k=calm?1:min(1,q.t/7)
   // Never under the pause button.
   const y=at&&abs(x-W/2)<w/2+34*u&&y0-h<64*u?h+64*u:y0
   g.save();g.globalAlpha=k;g.translate(x,y);g.scale(.9+.1*k,.9+.1*k)
   if(!at)World.soft(g,0,-h/2,w*.7,h,'#0a0612',.7)
   else{g.fillStyle='#0a061288';g.beginPath();g.roundRect(-w/2+2,-h+4,w,h,10*u);g.fill();g.fillStyle='#fbf0d8';g.beginPath();g.roundRect(-w/2,-h,w,h,10*u);g.fill();const d=max(-w/2+18*u,min(w/2-18*u,at[0]-x));poly('#fbf0d8',d-8*u,-1,d+8*u,-1,d,10*u)}
-  if(off)face(s,who,off*(w/2+22*u),-h/2,u)
+  if(at)face(s,who,side*(w/2+20*u),-h/2,u,tone(text),talking?1+(q.t/5|0)%2:0)
   g.font=Look.font(size);g.textAlign='center';g.fillStyle=at?'#2a1a22':'#fff0c4';rows.forEach((r,i)=>g.fillText(r,0,-h+size*1.05+7*u+i*size*1.22));g.restore();g.globalAlpha=1
  }
  // One short word at the hero says which gesture is wanted. The button on a phone breathes along.
  const gestures={tap:'SZARFA',hold:'SZARFA: trzymaj',spin:'SZARFA: przytrzymaj i puść',palm:'Stój i trzymaj SZARFĘ',go:'Puść'}
  function press(s,me,k,L,u){
+  const h=s.saga;if(kit.touch&&h.tip&&!card&&h.time<h.tipAt)return // One instruction at a time.
   const p=s.players.find(q=>q.id===max(0,me)&&!q.dead)||s.players[0],[x,y]=spot(p.x,p.y+36),b=calm?0:sin(t/9)*2*u
   L(gestures[k]||k,max(110*u,min(W-110*u,x)),y+b,max(15,17*u),'#ffe08a')
   if(!kit.touch){const X=max(110*u,min(W-110*u,x)),Y=y+b+18*u;g.fillStyle='#fbf0d8';g.beginPath();g.roundRect(X-12*u,Y-12*u,24*u,24*u,5*u);g.fill();L('E',X,Y+6*u,16*u,'#2a1a22','center',null)}
@@ -269,6 +310,6 @@ function bubble(s,q,u){
   if(e.t==='place'&&s.world.beat&&s.world.beat!==c.first)card={t:Lang.t(c.name),s:news(s.world),life:150,max:150,land:1}
   if(e.t==='name'){const d=Saga.def(s,{kind:e.k});if(d?.title)card={t:Lang.t(d.title),s:d.sub?Lang.t(d.sub):'',life:150,max:150,land:1}}
  }
- return {add,beast,tools:()=>v,dress,backdrop,behind,middle,front,solid,lens,mind,hat,portrait,hud,event,spot,setCalm:v=>{calm=v;World.calm(v)},clear:()=>{card=null;fade=0;shownCard=-1}}
+ return {voice,head,tone,self,seed,add,beast,tools:()=>v,dress,backdrop,behind,middle,front,solid,lens,mind,hat,portrait,hud,event,spot,setCalm:v=>{calm=v;World.calm(v)},clear:()=>{card=null;fade=0;shownCard=-1}}
  return at&&kit.touch&&abs(y-h/2-H*.27)<h/2+24*u?1:0
 })()

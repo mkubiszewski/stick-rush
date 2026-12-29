@@ -2,11 +2,11 @@
 const Clip=(()=>{
  const kinds=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm'],canvas=document.getElementById('scene')
  const kind=()=>typeof MediaRecorder==='undefined'||!canvas.captureStream?'':kinds.find(k=>MediaRecorder.isTypeSupported(k))||''
- const able=()=>!!kind()&&Replay.has()
+ const can=()=>!!kind(),able=()=>can()&&(Replay.has()||Moments.has())
  let tape=null
  // done(ok) comes once the file has been shared or saved.
- function start(done){
-  if(tape||!able()||!Replay.again())return false
+ function start(done,best){
+  if(tape||!can()||!(best?Moments.play():Replay.again()))return false
   const type=kind(),parts=[],stream=canvas.captureStream(30)
   BrawlSound.stream?.()?.getAudioTracks().forEach(t=>stream.addTrack(t))
   try{tape=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:7e6})}catch{Replay.stop();return false}
@@ -21,5 +21,5 @@ const Clip=(()=>{
  // Called every frame: when the replay is over the tape stops.
  function watch(){if(tape?.state==='recording'&&!Replay.on())tape.stop()}
  const cut=()=>{if(tape){tape.cut=true}}
- return {able,start,watch,cut,on:()=>!!tape}
+ return {able,can,start,watch,cut,on:()=>!!tape}
 })()

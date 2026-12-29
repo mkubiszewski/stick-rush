@@ -10,11 +10,11 @@ assert.ok(good.xp>lost.xp+100);assert.ok(good.done.includes('Zrób 5 parad'));as
 // A long evening: levels rise at a steady pace and never two of the same task.
 let ups=[],q=R.fresh();for(let i=0;i<200;i++){const a=R.add(q,R.report({tally:tally({dmg:1200,parry:2,throws:2,combo:6}),wins:i%2?5:3},{splat:1,fury:1,clash:1,bound:1,finish:i%4===0?1:0,clean:i%5===0?1:0},!!(i%2),i%6),i%6);if(a.ups)ups.push(i);assert.equal(new Set(q.tasks).size,3)}
 assert.ok(ups[0]<3&&q.lvl>18&&q.lvl<60,'level '+q.lvl)
-assert.ok(R.owned(q)>25&&R.owned(q)<=R.total());assert.ok(R.open(q,2,12));assert.ok(!R.open(q,2,17));assert.ok(R.deed(q,'turniej').length===2&&!R.deed(q,'turniej').length)
+assert.ok(R.owned(q)>25&&R.owned(q)<=R.total());assert.ok(R.open(q,2,12));assert.ok(!R.open(q,2,17));assert.ok(R.deed(q,'turniej').length===3&&!R.deed(q,'turniej').length)
 // Damage is repaired field by field, locked looks come off, strangers cannot send nonsense.
 assert.deepEqual(R.sound(JSON.parse(JSON.stringify(q))),q)
 for(const bad of [null,'x',[],{lvl:-4,xp:NaN},{tasks:[1,1,1]},{tasks:[99,1,2]},{wins:[1]},{wear:[6,'a',null]},{extra:['cokolwiek']}])assert.deepEqual(R.sound(bad),R.fresh())
-assert.deepEqual(R.clean(['x',99,2]),[0,0,2]);assert.deepEqual(R.clean(),[0,0,0])
+assert.deepEqual(R.clean(['x',99,2]),[0,0,2,0]);assert.deepEqual(R.clean(),[0,0,0,0]);assert.deepEqual(R.clean([1,1,1]),[1,1,1,0]);assert.equal(R.dream(R.fresh()).i,1)
 // The record does not care who hosts or how the name is spelled.
 const b={};R.note(b,'Kuba','Michał');R.note(b,'Kuba','Michał');R.note(b,'kuba','MICHAŁ');const d=R.note(b,'Michał','Kuba')
 assert.deepEqual([d.a,d.b,d.row,d.broke],[1,3,1,3]);assert.deepEqual([R.duel(b,'Kuba','Michał').a,R.duel(b,'Michał','Kuba').a,R.duel(b,'A','B').a],[3,1,0]);assert.equal(R.line(R.duel({},'A','B'),'A','B'),'')

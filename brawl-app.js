@@ -17,7 +17,9 @@ const heroes=['Ren','Kai']
 let quick=false,yard=false,field=store.get('arena',-1),pickFor=-1,climb=-1,came='home'
 try{blood=localStorage.rushRed!=='off'}catch{}
 // Guest side
-let key=BrawlNet.random(8),newest=0,seq=0,pending=[],shift=new Map(),rejoin=0,code=''
+// The same tab keeps its seat, also after a reload.
+const seatKey=()=>{try{return sessionStorage.seat||=BrawlNet.random(8)}catch{return BrawlNet.random(8)}}
+let key=seatKey(),newest=0,seq=0,pending=[],shift=new Map(),rejoin=0,code=''
 // Host side
 let serial=0
 // The title picture stands in for the fight until one begins.
@@ -30,7 +32,7 @@ function hero(){
  const w=savedWorld()?.world,own=SagaView.menu?.(w)
  return own||{cast:'hero',who:[{mood:'ease'}],lamps:0,sky:'tail',night:!!w?.ends.length}
 }
-const mineNow=(mood,f=1)=>({col:colors[0],hat:Gear.fighters[look()].hat,mood,f})
+const mineNow=(mood,f=1)=>({col:colors[0],hat:Gear.fighters[look()].hat,mood,f,suit:roads[0].wear[3]})
 function scene(at=screen){
  if(!$('gift').hidden)return {...(s?setOf(Arenas.maps[s.map]):{sky:'roofs'}),cast:'road',who:[mineNow('guard')],try:trying,wear:roads[0].wear}
  if(at==='settings')return scene(settingsFrom)
@@ -100,7 +102,7 @@ function judge(){
  const p=s.won.length===1&&s.kind==='ko'&&Brawl.get(s,s.won[0]);if(!p||p.dead)return
  const k=p.hp/p.max;if(k>=.995)bump(p.id,'clean');if(k<.12)bump(p.id,'close')
 }
-function freshMatch(){feats=[];won0=-1;gains=[];feud=null;remark='';Replay.clear();Replay.forget();showRecord()}
+function freshMatch(){feats=[];won0=-1;gains=[];feud=null;remark='';Replay.clear();Replay.forget();Moments.clear();showRecord()}
 function showRecord(){
  const two=s&&!s.saga&&s.roster.length===2&&s.roster.every((r,i)=>!r.bot),[a,b]=two?s.roster.map(r=>r.name):[]
  BrawlView.setRecord(two&&a!==b?Road.line(Road.duel(store.get('feud',{}),a,b),a,b):'')
@@ -151,6 +153,11 @@ function renderRivals(){
 }
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
 const points=n=>n===1?'punkt':n%10>1&&n%10<5&&(n%100<12||n%100>14)?'punkty':'punktów'
+// The next outfit, on your own fighter, with the way that is left.
+function dream(p,d){
+ const b=el('button',undefined,'dream'),c=el('canvas'),bar=el('i');bar.style.setProperty('--v',Math.round(d.k*100)+'%');c.width=c.height=150;Stage.bust(c,colors[0],Gear.fighters[look()].hat,d.i)
+ const t=el('span',d.name);t.append(el('small','Poziom '+d.lvl),bar);b.append(c,t);b.onclick=()=>{kind=3;openRoad();tryOn(d.i)};return b
+}
 function renderGains(){
  $('gain').replaceChildren(...gains.map(q=>{
   const p=roads[q.i],near=p.tasks.map((n,k)=>[Road.tasks[n],p.got[k]]).filter(t=>t[1]>0).sort((a,b)=>b[1]/b[0][1]-a[1]/a[0][1])[0]
@@ -158,6 +165,8 @@ function renderGains(){
   if(gains.length>1)return el('p',q.who+': +'+q.xp+' '+points(q.xp))
   return el('p','+'+q.xp+' '+points(q.xp)+(q.ups?`, poziom ${p.lvl}`:'')+(next?'. '+next:''))
  }))
+ const p=gains.length===1&&roads[gains[0].i],d=p&&Road.dream(p)
+ if(d)$('gain').append(dream(p,d))
  $('gain').hidden=!gains.length
  $('feud').hidden=!feud
  if(feud)$('feud').textContent=`${feud.a0} ${feud.a} : ${feud.b} ${feud.b0}`+(feud.broke?`, koniec serii ${feud.broke}`:feud.row>1?`, seria ${feud.row}`:'')
@@ -326,7 +335,7 @@ function chips(id,items,now,pick){
   return b
  }))
 }
-function face(i,hat){const c=document.createElement('canvas');c.width=c.height=150;c.setAttribute('aria-hidden','true');Stage.bust(c,colors[i],hat);return c}
+function face(i,hat){const c=document.createElement('canvas');c.width=c.height=150;c.setAttribute('aria-hidden','true');Stage.bust(c,colors[i],hat,i===0?roads[0].wear[3]:0);return c}
 const tempers=['Równy we wszystkim','Ciężki, rzuca najmocniej','Najszybszy, trzy skoki','Sięga najdalej','Furia szybciej, życia mniej','Parada, która leczy']
 function lookButton(q,i,locked){
  const b=document.createElement('button'),f=Gear.fighters[q.fighter||0]
@@ -397,6 +406,7 @@ function goHome(error=''){
  Replay.clear();BrawlView.setRecord('');roadLabel()
  const tale=mode==='saga'
  climb=-1;quick=yard=false;Solo.stop()
+ if(role==='guest')history.replaceState(null,'',location.pathname+location.search)
  BrawlNet.close();room='';role='';s=null;lobby=null;paused=false;rejoin=0;seats=[]
  signature='';BrawlView.reset();BrawlSound.tune(false);SagaMusic.stop()
  $('error').textContent=error;note('');if(tale&&!error)openWorld();else show('home')
@@ -408,7 +418,7 @@ function begin(){
  BrawlSound.unlock()
  if(mode==='lab'&&seats.length<2)seats.push({name:'Manekin',dev:'bot3'})
  const kept=mode==='saga'?savedWorld():null
- s=Brawl.create({world:kept?.world,grade:store.get('grade','normal'),arena:climb>=0?Solo.rivals[climb].arena:Solo.on()?Solo.roof:yard?Solo.yard:quick?-1:field,roster:seats.map((q,i)=>({name:q.name,fighter:q.fighter,wear:q.dev==='net'?q.wear:roadOf(i)>=0?roads[roadOf(i)].wear:[0,0,0],cards:kept?.cards?.[i]||kept?.cards?.[0],bot:q.dev.startsWith('bot'),level:+q.dev[3]||0})),mode,goal:climb>=0?Solo.rivals[climb].goal:quick?2:goal,seed:crypto.getRandomValues(new Uint32Array(1))[0]})
+ s=Brawl.create({world:kept?.world,grade:store.get('grade','normal'),arena:climb>=0?Solo.rivals[climb].arena:Solo.on()?Solo.roof:yard?Solo.yard:quick?-1:field,roster:seats.map((q,i)=>({name:q.name,fighter:q.fighter,wear:q.dev==='net'?q.wear:roadOf(i)>=0?roads[roadOf(i)].wear:[0,0,0,0],cards:kept?.cards?.[i]||kept?.cards?.[0],bot:q.dev.startsWith('bot'),level:+q.dev[3]||0})),mode,goal:climb>=0?Solo.rivals[climb].goal:quick?2:goal,seed:crypto.getRandomValues(new Uint32Array(1))[0]})
  Pads.claim(seats.map(q=>q.dev))
  minds={};paused=false;counted=false;signature=''
  for(const q of seats){q.queue=[];q.now={b:0,a:null};q.ack=0;q.last=0}
@@ -455,7 +465,7 @@ function hurried(keys){
  eager=seats.some((q,i)=>keys[i]?.b)?Math.min(60,eager+2):Math.max(0,eager-1);return eager>20
 }
 function hostTick(){
- if(paused||!s)return
+ if(paused||!s||s.phase==='fight'&&Replay.on())return // The game waits while its best moment plays.
  const keys=inputs()
  Brawl.step(s,keys)
  BrawlView.consume(s,heard)
@@ -531,7 +541,7 @@ function joinRoom(){
  BrawlNet.join(code,{
   open(l){role='guest';newest=0;seq=0;pending=[];l.send({k:'hi',name:store.get('name',heroes[1]),fighter:look(),wear:roads[0].wear,key})},
   data:hostSays,
-  lost(){if(role==='guest'){rejoin=performance.now()+25000;note('Połączenie zerwane. Wracam do pokoju…',0);joinRoom()}},
+  lost(){if(role==='guest'){rejoin=performance.now()+60000;note('Połączenie zerwane. Wracam do pokoju…',0);joinRoom()}},
   fail(type){
    if(rejoin>performance.now())return void setTimeout(()=>rejoin&&joinRoom(),1500)
    goHome(type==='peer-unavailable'?'Nie ma takiego pokoju. Sprawdź kod i czy gospodarz nie zamknął gry. Obaj odświeżcie grę, wersje muszą być takie same.':'Nie udało się połączyć. Sprawdźcie internet albo spróbujcie w jednej sieci Wi-Fi.')
@@ -543,6 +553,7 @@ function hostSays(l,m){
  if(m.k==='bye')return goHome('Gospodarz zakończył grę.')
  if(m.k==='lobby'){
   if(rejoin){rejoin=0;note('')}
+  history.replaceState(null,'','#'+code)
   lobby=m;me=m.you
   if(!m.live){s=null;signature='';BrawlView.reset();if(screen!=='pick')show('lobby');renderLobby()}
   return
@@ -688,6 +699,14 @@ function padPause(){
  if(down&&!startHeld&&s&&['','pause'].includes(screen))askPause(!paused)
  startHeld=down
 }
+// Sending the invitation means leaving the game for a moment. Coming back must not cost the room, and a phone must not fall asleep while somebody waits.
+let awake=null
+async function stayAwake(){
+ const want=!document.hidden&&!!(s||room);if(!want){awake?.release?.();awake=null;return}
+ if(!awake||awake.released)try{awake=await navigator.wakeLock?.request('screen')}catch{awake=null}
+}
+setInterval(stayAwake,5000)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;stayAwake();BrawlNet.wake();if(rejoin)rejoin=performance.now()+60000})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)BrawlSound.tune(false);else if(s&&!s.saga)BrawlSound.tune(true)
  if(document.hidden&&s&&!paused&&s.phase!=='end')askPause(true)})
 function sync(){
@@ -695,6 +714,8 @@ function sync(){
  hints();if(s.saga)SagaUi.sync(s,screen,role==='guest'?me:0,coarse)
  if(coarse&&!s.saga&&!screen)$('touch').hidden=Replay.on()||s.phase==='intro'&&s.round===1
  const full=Math.min(100,Brawl.get(s,me<0?0:me)?.rage||0)|0
+ const take=coarse&&!screen&&s.phase==='fight'&&count%3===0?Brawl.offers(s,Brawl.get(s,me))?.k||'':null
+ if(take!==null&&take!==taking){taking=take;const b=document.querySelector('[data-b=THROW]');b.classList.toggle('ready',!!take);b.querySelector('span').textContent=Lang.t(take==='ring'?'CHWYĆ':take==='catch'?'ŁAP':'SZARFA')}
  $('furyBtn').classList.toggle('low',full<100);$('furyBtn').style.setProperty('--full',full+'%')
  if(coarse&&s.saga)$('touch').classList.toggle('rest',!!s.saga.still&&!s.saga.veil&&s.phase==='fight')
  if(coarse&&!screen&&frameNo++%6===0){const box=$('acts').getBoundingClientRect();if(box.width)$('touch').classList.toggle('ghost',s.phase==='outro'||BrawlView.covered(s,box));$('menuBtn').style.opacity=s.phase==='outro'?0:''}
@@ -745,7 +766,7 @@ function countEvening(champ){
 }
 // Who stands in the last picture. The winner fills it; alone against a rival you see yourself getting up.
 function castEnd(champ){
- const one=(r,mood,f)=>({col:colors[r.id],hat:Gear.fighters[r.fighter||0].hat,mood,f}),own=s.roster.filter(r=>roadOf(r.id)>=0)
+ const one=(r,mood,f)=>({col:colors[r.id],hat:Gear.fighters[r.fighter||0].hat,mood,f,suit:r.wear?.[3]||0}),own=s.roster.filter(r=>roadOf(r.id)>=0)
  if(s.ending)return hero()
  if(s.saga)return hero()
  if(!champ)return {cast:'end',who:[one(s.roster[0],'kneel',1)],tie:0}
@@ -852,9 +873,11 @@ function tick(){
  if(Replay.on())return void(Replay.tick(e=>BrawlSound.event(e))||(signature=''))
  if(!paused)BrawlView.update(smooth(s))
  if(!paused&&!s.saga&&s.mode!=='lab')Replay.record(s)
+ if(!paused&&role!=='guest'&&Moments.watch(s)&&s.phase==='fight')BrawlSound.event({t:'grow'})
  if(s.phase==='end'&&!s.saga&&!filmed){filmed=true;Replay.start()}
  if(s.phase!=='end')filmed=false
 }
+let taking=''
 // A broken scene must not freeze the whole game: the story goes back to its last checkpoint.
 let mishaps=0
 function guard(f){
@@ -869,6 +892,8 @@ function loop(now){
  padPause()
  while(acc>=TICK){acc-=TICK;guard(tick)}
  sync()
+ // A friend on the other side must never wait for a film.
+ $('moment').hidden=!(s&&!screen&&!paused&&!BrawlNet.links().length&&Moments.offered()&&!Replay.on()&&s.phase==='fight'&&!s.saga?.still)
  const film=s&&Replay.on()&&Replay.state();if(film)$('menuBtn').hidden=true;$('film').hidden=!film;Clip.watch()
  const page=screen==='end'||!$('gift').hidden;poster.hidden=!!s&&!page;if(!poster.hidden){if(count>>1!==painted){painted=count>>1;paint()}}else BrawlView.draw(film||smooth(s),me,!!film)
  if(count>>1!==posed){posed=count>>1;animateLiving()}
@@ -952,7 +977,9 @@ $('tourWho').onclick=()=>choose(0,'tour')
 $('tourBack').onclick=()=>show('home')
 
 // ---- A film of the last blow, for the friend who did not see it
-$('clip')?.addEventListener('click',()=>{if(Clip.start(ok=>{if(ok)note('Klip gotowy.')}))signature=''})
+$('moment').addEventListener('click',()=>{const done=()=>{Moments.done();signature=''};if(!Clip.can()||!Clip.start(ok=>{if(ok)note('Akcja zapisana.');done()},true))Moments.play()&&done()})
+// After a match the best stretch is worth more than the last blow.
+$('clip')?.addEventListener('click',()=>{if(Clip.start(ok=>{if(ok)note('Klip gotowy.')},Moments.has()))signature=''})
 
 // ---- School
 function openSchool(){

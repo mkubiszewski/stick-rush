@@ -8,6 +8,9 @@ Bez spoilerów. Nikt z zewnątrz jeszcze nie grał w tę wersję.
 - **Szarfa**: przyciąganie, lot z kopniakiem, karuzela, węzeł, huśtanie na obręczach, odbijanie pocisków, przechwycenie broni. Każdy z tych ruchów ma obronę.
 - **Lot**: rozpęd przechodzi z biegu na obręcz, z obręczy na następną, na ścianę, przez szybę i na odbicie od przeciwnika. **Plac zabaw** w menu PvP służy tylko do tego.
 - **Kampania napisana od nowa**: dziewięć rozdziałów, siedem historii pobocznych, sześć zakończeń. Każdy rozdział ma własną czynność, a zachowanie gracza wraca w finale i w menu. Zapis po każdej scenie, jedna lub dwie osoby.
+- **Postacie**: twarze z mimiką, ręce, fryzury, ubrania. Rozmowy mają kadry i portret mówiącego przy każdej kwestii.
+- **Stroje** jako nagrody na drodze poziomów, widoczne w walce. Po meczu widać następny i ile do niego brakuje.
+- **Najlepsze akcje**: gra sama wybiera efektowny fragment i pozwala go zapisać lub wysłać.
 - **Telefon**: układ pełny, prosty i dla leworęcznych. Kamera omija przyciski, a w scenach do oglądania przyciski bledną.
 - Polski i angielski, działanie offline, aplikacja iOS w `ios/`.
 
@@ -15,7 +18,7 @@ Zapis ze starej kampanii nie pasuje do nowej historii. Gra zachowuje go osobno i
 
 ## Kierunek
 
-Ocena przekazana przez właściciela: 6,5/10. Kolejność prac: 1. ruch i walka (zrobione w kodzie, czeka na graczy), 2. grafika i animacja, 3. płynne 60 klatek na telefonach, 4. kampania z większą liczbą zdarzeń do zagrania, 5. PvP ze znajomymi. Do tego czasu nie przybywa fabuły, rozdziałów, nowych systemów ani sklepu.
+Ocena przekazana przez właściciela: 6,5/10. Wszystkie pięć etapów z niej jest zrobionych w kodzie: ruch i walka, grafika i animacja, płynność, kampania, PvP. Nowej oceny jeszcze nie ma. Fabuła, liczba rozdziałów i sklep pozostają zamrożone. Teraz decyduje próba z pięcioma znajomymi.
 
 ## Ocena
 
@@ -29,7 +32,7 @@ Trzej krytycy byli agentami, nie ludźmi. Ocenili grę dwa razy: przed poprawkam
 
 **Długość.** Bot, który pomija rozmowy, przechodzi kampanię w około 28–35 minut, a historie poboczne w około 18. Razem jest około 1650 kwestii do przeczytania. Czasu człowieka nie zmierzono. To na pewno mniej niż 6–12 godzin z założeń: gra nie została wydłużona na siłę.
 
-**Słabe strony, które zostały.** Ponad połowa czasu z pominiętymi rozmowami to chodzenie, czekanie i oglądanie. Walka to około jednej piątej czasu i dla wprawnego gracza jest łatwa. Drugi gracz, który celowo idzie w przeciwną stronę, może zatrzymać kilka scen.
+**Słabe strony, które zostały.** Przed ostatnim zestawem ponad połowa czasu z pominiętymi rozmowami to było chodzenie, czekanie i oglądanie. Przerwy bez zajęcia trwały wtedy 30–90 s, teraz zwykle do 15–20 s. Walka to około jednej piątej czasu i dla wprawnego gracza jest łatwa. Drugi gracz, który celowo idzie w przeciwną stronę, może zatrzymać kilka scen.
 
 ## Co blokuje wydanie
 
@@ -44,6 +47,8 @@ Trzej krytycy byli agentami, nie ludźmi. Ocenili grę dwa razy: przed poprawkam
 Pomiar z 28.12, sprzed nowej kampanii. Chromium bez karty graficznej, 844×390, skala 2. Czas kodu na klatkę, mediana / p95: symulacja 0 / 0,2 ms, rysowanie 1,2 / 2,6 ms (poprzednia wersja na tej samej maszynie: 1,0 / 2,0 ms). Pamięć JavaScript 9–12 MB. Malowania przez GPU to nie obejmuje. Na wolnym urządzeniu gra sama obniża rozdzielczość: w tej próbie z 15 do 54 klatek/s.
 
 Nowa kampania, 29.12, ta sama metoda, cztery sceny: czas kodu na klatkę, mediana 1,8–2,9 ms, p95 3–10 ms, pamięć JavaScript 22 MB.
+
+Po zmianie postaci, 29.12, ta sama maszyna, cztery sceny: mediana 3,0–5,2 ms na klatkę, p95 5–10 ms (poprzednia wersja w tym samym teście: 1,9–3,7 ms i 4–6 ms). Budżet to 16,7 ms. Gdy urządzenie nie nadąża, gra sama obniża ostrość obrazu.
 
 Wcześniejszy pomiar z 27.12, symulator iPhone'a (GitHub Actions, Xcode 26.6): menu 59 klatek/s, walka 36 klatek/s i 186 z 240 kroków symulacji w 4 s. To wirtualny Mac bez pełnej grafiki, więc liczba nie mówi nic o telefonie, ale pokazuje, że płynność walki trzeba zmierzyć na urządzeniu jako pierwszą. Aplikacja Release: 4,3 MB. iPad: zbudowany, nieuruchomiony.
 

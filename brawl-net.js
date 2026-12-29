@@ -1,6 +1,6 @@
 // Rooms over PeerJS. Carries strings only; the app decides what they mean.
 const BrawlNet=(()=>{
- const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',prefix='sr-brawl-v11-'
+ const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',prefix='sr-brawl-v12-'
  const random=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>alphabet[x%32]).join('')
  const valid=c=>c.length===6&&[...c].every(x=>alphabet.includes(x))
  let peer,epoch=0,links=[]
@@ -70,11 +70,16 @@ const BrawlNet=(()=>{
    p.on('error',e=>{if(id===epoch&&!links.length){clearTimeout(timer);on.fail(e.type)}})
   }catch{if(id===epoch){clearTimeout(timer);on.fail('library')}}
  }
+ // Back from another app: the broker is called at once, and silence while asleep is not held against anybody.
+ function wake(){
+  if(peer&&!peer.destroyed&&peer.disconnected)try{peer.reconnect()}catch{}
+  for(const l of links)l.seen=Math.max(l.seen,performance.now()-6000)
+ }
  setInterval(()=>{
   for(const l of [...links]){
    if(performance.now()-l.seen>9000)l.drop()
    else l.send({k:'ping'})
   }
  },1500)
- return {host,join,close,random,valid,links:()=>links}
+ return {host,join,close,wake,random,valid,links:()=>links}
 })()
