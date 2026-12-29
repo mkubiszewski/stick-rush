@@ -80,16 +80,20 @@ const Poses=(()=>{
  const plain={
   body:[1,1,1,1],stand:idle,beat:13,sway:1,hop:0,run:[1,23,18,4.6,54,4,92,4,92],off:[20,118],wind:1.2,tilt:0,weight:1,every:430,
   fidget:s=>[vary(s,{a:[70,150],b:[-30,-100],head:-14,spine:4}),16,vary(s,{a:[96,60],b:[-50,-30],spine:0,head:-6}),16,vary(s,{b:[-20,40]}),14],
+  // The other habit: a hand to the knot of the scarf, a look up at the sky, a breath.
+  habit:s=>[vary(s,{a:[36,158],head:-4,spine:4}),18,vary(s,{a:[44,166],head:-26,spine:-4}),34,vary(s,{a:[30,60],head:4}),14],
   // Fist into palm, a short bow.
   enter:s=>[vary(s,{spine:2,head:0,a:[52,122],b:[46,112],l:[10,-2],r:[-10,-14],hip:35}),52,vary(s,{spine:28,head:16,a:[60,118],b:[54,112],l:[10,-4],r:[-10,-18],hip:34}),26,vary(s,{spine:2,a:[52,122],b:[46,112],l:[10,-2],r:[-10,-14]}),14],
   win:s=>[vary(s,{spine:22,head:18,a:[30,96],hip:29}),12,vary(s,{spine:-8,head:-14,a:[166,176],b:[-18,58],l:[14,2],r:[-16,-20],hip:35}),1],
   lose:s=>[vary(states.kneel,{a:[24,10],b:[-14,-4]}),1]
  }
- const make=o=>{const q={...plain,...o};q.stand=q.stand.map((v,i)=>i===12?hipOf(q.stand):v);for(const k of ['fidget','enter','win','lose'])q[k]=q[k](q.stand).map((v,i)=>i%2?v:v.map((w,j)=>j===12?hipOf(v):w));return q}
+ const make=o=>{const q={...plain,...o};q.stand=q.stand.map((v,i)=>i===12?hipOf(q.stand):v);for(const k of ['habit','fidget','enter','win','lose'])q[k]=q[k](q.stand).map((v,i)=>i%2?v:v.map((w,j)=>j===12?hipOf(v):w));return q}
  const bull={
   body:[.86,1.06,1.16,.96],stand:P(3,27,-16,26,62,-30,34,50,2,-38,-60,0,28),beat:21,sway:1.7,run:[.8,25,13,4.4,26,14,64,-6,46],off:[-34,30],wind:1.3,tilt:8,weight:1.7,every:380,
   // Paws the ground with one hoof.
   fidget:s=>[vary(s,{spine:42,head:-18,r:[-8,-40]}),10,vary(s,{spine:42,head:-18,r:[-50,-82]}),9,vary(s,{spine:42,head:-18,r:[-6,-44]}),8,vary(s,{spine:42,head:-18,r:[-52,-84]}),9],
+  // Rolls the neck, one shoulder after the other.
+  habit:s=>[vary(s,{head:26,spine:30,a:[40,66]}),16,vary(s,{head:-38,spine:16,b:[-52,14]}),16,vary(s,{head:20,spine:30}),12],
   enter:s=>[vary(s,{spine:12,a:[60,118],b:[-64,-10]}),20,vary(s,{spine:32,a:[66,112],b:[58,100]}),12,vary(s,{spine:12,a:[60,118],b:[-64,-10]}),16,vary(s,{spine:32,a:[66,112],b:[58,100]}),40],
   win:s=>[vary(s,{spine:26,a:[10,60],b:[-10,50]}),14,vary(s,{spine:-10,head:-16,a:[102,196],b:[-102,-196],hip:29}),1],
   lose:s=>[P(-4,-6,46,34,24,-20,-12,100,40,84,54,0,11),1]
@@ -98,6 +102,8 @@ const Poses=(()=>{
   body:[1,.9,.95,.98],stand:P(-5,25,-10,66,100,-62,-24,56,-6,-20,-66,0,25),beat:9,sway:.9,hop:1.6,run:[1.12,36,19,2.4,7,-62,-78,-74,-92],off:[-66,-40],wind:.85,tilt:4,weight:.7,every:300,trick:'flip',
   // Looks over the shoulder, quick as a bird.
   fidget:s=>[vary(s,{spine:6,head:-34,hip:29,a:[34,70]}),16,vary(s,{spine:30,head:10}),9,vary(s,{spine:10,head:-30,hip:28}),12],
+  // Nose to the ground: sniffs, freezes, sniffs again.
+  habit:s=>[vary(s,{spine:62,head:-10,hip:18,a:[30,20]}),12,vary(s,{spine:66,head:2,hip:17,a:[26,16]}),6,vary(s,{spine:62,head:-10,hip:18,a:[30,20]}),6,vary(s,{spine:66,head:2,hip:17,a:[26,16]}),6,vary(s,{spine:20,head:-20,hip:28}),20],
   enter:s=>[vary(s,{spine:64,head:-34,a:[24,14],b:[-104,-120],l:[84,-8],r:[-20,-92],hip:17}),1],
   win:s=>[vary(s,{spine:44,hip:20}),10,vary(s,{spine:-14,head:-4,a:[138,288],b:[128,280],l:[28,-22],r:[-8,-12],hip:35}),1],
   lose:s=>[P(0,46,38,34,-8,20,-14,112,8,96,20,0,10),1]
@@ -106,6 +112,8 @@ const Poses=(()=>{
   body:[1.14,.98,1.1,.92],stand:P(-2,-3,4,78,64,-96,-128,46,-12,-7,-13,0,34),beat:27,sway:1.2,run:[1.22,4,14,2,9,58,42,-66,-94],off:[-98,-130],wind:1.1,tilt:-7,weight:.8,every:360,trick:'glide',
   // Stands on one leg, wings open.
   fidget:s=>[vary(s,{spine:-2,a:[104,86],b:[-108,-88],l:[98,-14],r:[-2,-4],hip:35.6}),58,vary(s,{l:[60,20]}),8],
+  // Slow water with both hands.
+  habit:s=>[vary(s,{a:[96,84],b:[60,70],spine:4}),30,vary(s,{a:[50,20],b:[-60,-30],spine:-6}),34,vary(s,{a:[110,128],b:[-104,-126]}),26],
   enter:s=>[vary(s,{spine:0,head:-4,a:[128,104],b:[-128,-104],l:[104,-10],r:[-2,-3],hip:35.8}),1],
   win:s=>[vary(s,{spine:-4,a:[104,186],b:[-30,-14],l:[8,2],r:[-8,-10],hip:35.6}),30,vary(s,{spine:36,head:22,a:[104,170],b:[-70,-60],l:[8,0],r:[-8,-14],hip:35}),1],
   lose:s=>[P(0,28,30,18,8,10,0,86,-10,14,-84,0,19),1]
@@ -114,6 +122,8 @@ const Poses=(()=>{
   body:[1,.92,.98,1.06],stand:P(1,15,-2,60,160,40,150,24,-14,-18,-46,0,31),beat:6,sway:.6,hop:3.4,run:[.86,7,24,5.6,56,14,122,14,122],off:[46,152],wind:.85,tilt:0,weight:.75,every:250,trick:'spin',
   // A burst of shadow boxing.
   fidget:s=>[vary(s,{a:[88,90],spine:20}),6,vary(s,{b:[84,88],spine:24}),6,s,5,vary(s,{b:[60,120],spine:26,hip:28}),5,vary(s,{b:[128,168],spine:-6}),10],
+  // Shakes the hands loose, two hops on the toes.
+  habit:s=>[vary(s,{a:[24,-14],b:[-20,30],hip:32}),5,vary(s,{a:[24,40],b:[-20,-20],hip:35}),5,vary(s,{a:[24,-14],b:[-20,30],hip:32}),5,vary(s,{a:[24,40],b:[-20,-20],hip:35}),5,vary(s,{spine:22,hip:25,a:[70,150]}),7,vary(s,{spine:0,hip:35.6}),7],
   enter:s=>[vary(s,{a:[20,40],b:[-20,10],spine:0,head:14}),12,vary(s,{a:[30,66],b:[-32,-8],spine:4,head:-14}),8,vary(s,{a:[20,40],b:[-20,10],spine:0,head:14}),12,vary(s,{a:[88,90],spine:20}),7,vary(s,{b:[84,88],spine:24}),7],
   win:s=>[vary(s,{spine:20,hip:24}),8,vary(s,{spine:-6,head:-16,a:[160,186],b:[-160,-186],l:[10,-20],r:[-12,-34],hip:35}),16,vary(s,{spine:12,head:6,a:[140,190],b:[-140,-190],hip:27}),9,vary(s,{spine:-6,head:-16,a:[164,176],b:[-164,-176],l:[10,-14],r:[-12,-30],hip:35}),1],
   lose:s=>[P(2,70,24,18,0,6,-10,70,-24,-8,-96,0,16),1]
@@ -122,6 +132,8 @@ const Poses=(()=>{
   body:[.93,1.06,1,1],stand:P(0,-2,6,62,166,-36,56,26,8,-24,-22,0,32.5),beat:31,sway:.7,run:[.86,3,11,1.8,14,62,160,-20,64],off:[-34,60],wind:1.05,tilt:-4,weight:1.35,every:460,
   // Two knocks on the shield.
   fidget:s=>[vary(s,{b:[34,96]}),9,vary(s,{b:[60,142],spine:2}),7,vary(s,{b:[34,96]}),8,vary(s,{b:[60,142],spine:2}),7],
+  // Wipes the shield with a forearm and checks the shine.
+  habit:s=>[vary(s,{b:[50,120],spine:6}),10,vary(s,{b:[66,96],spine:8}),10,vary(s,{b:[50,120],spine:6}),10,vary(s,{a:[84,150],head:16,spine:-8}),30],
   enter:s=>[vary(s,{spine:-5,head:4,a:[30,124],b:[22,104],l:[16,6],r:[-16,-10],hip:34}),1],
   win:s=>[vary(s,{spine:2,a:[78,170],b:[60,150]}),16,vary(s,{spine:-7,head:-4,a:[30,124],b:[22,104],l:[16,6],r:[-16,-10],hip:34}),1],
   lose:s=>[P(0,20,30,58,-20,-16,10,90,2,12,-84,0,19),1]
@@ -295,7 +307,7 @@ const Poses=(()=>{
   if(c.edge)return {key:'teeter',pose:totter(c.edge*p.f,t),rate:.34}
   if(c.say||c.hear)return {key:'speech',pose:c.say?gesture(home,c.say,t+(p.id||0)*13):listen(home,c.hear,t+(p.id||0)*13),rate:.13}
   if(p.warn>0)return {key:'coil',pose:mix(home,states.coil,.8),rate:.3}
-  if(p.talk>0||r.still>r.st.every){const q=p.talk>0?clip(r.st.fidget,100-p.talk,p.talk>30):clip(r.st.fidget,r.still-r.st.every,null);if(q)return {key:'fidget',pose:q,rate:.3};if(r.still>r.st.every)r.still=0}
+  if(p.talk>0||r.still>r.st.every){const q=p.talk>0?clip(r.st.fidget,100-p.talk,p.talk>30):clip(r.turnBy%2?r.st.habit:r.st.fidget,r.still-r.st.every,null);if(q)return {key:'fidget',pose:q,rate:.3};if(r.still>r.st.every){r.still=0;r.turnBy++}}
   return {key:'idle',pose:home,rate:.22}
  }
  // Everybody stops in the own way: the light one sits low and leans, the tall one stays upright, the heavy one digs in.
@@ -373,7 +385,7 @@ const Poses=(()=>{
  const zeros=()=>Array(13).fill(0)
  function rig(p,hat,kind){
   const st=styleOf(hat,kind),cur=[...st.stand],foot=()=>({x:p.x,y:p.y,on:false,t:-1,n:6,sx:0,sy:0,ox:0,oy:0,flat:1})
-  return {st,k:p.h/66,cur,from:cur,goal:cur,key:'',vel:zeros(),off:zeros(),roll:0,yaw:0,turn:0,spun:0,squash:0,bounce:0,bend:0,bendV:0,look:0,creep:0,sink:0,sinkV:0,sway:0,swayV:0,hop:0,drop:0,lean:0,cycle:0,pace:0,air:0,fell:0,brake:0,heavy:0,fast:0,prone:false,force:1,still:0,trick:0,jumps:0,tired:0,proud:0,nape:false,
+  return {st,k:p.h/66,cur,from:cur,goal:cur,key:'',vel:zeros(),off:zeros(),roll:0,yaw:0,turn:0,spun:0,squash:0,bounce:0,bend:0,bendV:0,look:0,creep:0,sink:0,sinkV:0,sway:0,swayV:0,hop:0,drop:0,lean:0,cycle:0,pace:0,air:0,fell:0,brake:0,turnBy:0,heavy:0,fast:0,prone:false,force:1,still:0,trick:0,jumps:0,tired:0,proud:0,nape:false,
    f:p.f,vx:p.vx,x:p.x,stun:0,runs:0,feet:[foot(),foot()],mark:'',markAge:0}
  }
  const legs=[[7,9],[8,10]]

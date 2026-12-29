@@ -93,11 +93,42 @@ const Figure=(()=>{
  // The sole lies flat while the foot stands (r.sole: 0 free, 1 standing), otherwise it follows the shin.
  function toes(a,b){const lean=min(1,abs(b[0]-a[0])/(18*k)),ux=(b[0]-a[0])/(18*k),uy=(b[1]-a[1])/(18*k),d=f*(e||.01);const x=b[0]+(uy*d*8+ux*2)*k,y=b[1]-1.2*k-(lean>.2?ux*d*8*k:0),w=r0.sole?.[b===q[8]?0:1]||0,z=min(y,r0.sole&&r0.floor!==undefined?max(r0.floor-1.6*k,b[1]-9*k):y);return w?[x+(b[0]+d*8.6*k-x)*w,z+(b[1]-1.1*k-z)*w]:[x,z]}
 
+ // ---- What a fight and a long road leave on somebody. r.worn: cut and dirt 0-3 from this fight, miles 0-1 from the whole story, blood allowed or not.
+ const rag=()=>o.bare?o.skin2:o.skin
+ // A smear along a limb, always narrower than the limb, so it never leaves it.
+ function smear(a,b,u,v,w,c){band(c,w,...on(a,b,u),...on(a,b,v))}
+ function legMarks(i,j,far,h,a,b){
+  const w=r0.worn;if(!w||flat||fine<=.4)return
+  const mud=mix(o.legs,'#8a6a48',.55)
+  if(w.dirt>0&&!far)smear(h,a,.72,.94,3.4,mud);if(w.dirt>1)smear(a,b,.06,.3,3,mud);if(w.dirt>2&&!far)smear(h,a,.2,.42,2.6,mud)
+  // A patch on the knee, sewn by hand.
+  if(w.miles>.25&&!far){const p=on(h,a,.86);g.save();g.translate(...p);g.rotate(atan2(a[1]-h[1],a[0]-h[0])-1.45);g.fillStyle=o.line;g.fillRect(-2.9*k,-2.8*k,5.8*k,5.6*k);g.fillStyle=mix(o.legs3,o.ap2,.5);g.fillRect(-2.2*k,-2.1*k,4.4*k,4.2*k);band(o.line,.5,-1.4*k,0,1.4*k,0);g.restore()}
+ }
+ function armMarks(s,a,b,far){
+  const w=r0.worn;if(!w||flat||fine<=.4)return
+  if(w.cut>1&&far||w.cut>2){const p=on(s,a,.62),z=on(s,a,.86);band(o.line,4.4,...p,...z);band(rag(),3.2,...p,...z);band(o.bare?o.skin3:o.top3,.8,p[0]-1.6*k,p[1],p[0]+1.8*k,p[1]+1.4*k)}
+  if(w.miles>.5&&!far){for(const u of [.3,.44,.58])band(u===.44?'#e9dfcc':'#f6eedd',2.5,...on(a,b,u),...on(a,b,u+.1))}
+ }
+ function bodyMarks(F){
+  const w=r0.worn;if(!w||fine<=.4)return
+  if(w.dirt>1)for(const [u,x,z] of [[.3,-5,1.8],[.52,-4,2.4],[.74,-3.4,1.6]]){g.globalAlpha*=.5;g.fillStyle=mix(o.top,'#8a6a48',.7);g.beginPath();g.ellipse(...F(u,x),z*k,z*.7*k,.4,0,TAU);g.fill();g.globalAlpha/=.5}
+  if(w.cut>0){area(o.line,F(.5,-3.4),F(.56,1.2),F(.66,3.4),F(.62,-.6));area(rag(),F(.53,-2.2),F(.57,1),F(.63,2.2),F(.6,-.6))}
+  if(w.cut>2){area(o.line,F(.16,3.2),F(.3,5.8),F(.42,5),F(.27,3.6));area(rag(),F(.2,3.8),F(.3,5.2),F(.38,4.7),F(.27,4))}
+ }
+ function faceMarks(){
+  const w=r0.worn;if(!w||o.p.mask&&w.cut<3)return
+  if(w.cut>1){g.globalAlpha*=.5;g.fillStyle='#7a3f78';g.beginPath();g.ellipse(.6,2.9,2.7,1.5,-.2,0,TAU);g.fill();g.globalAlpha/=.5}
+  if(w.cut>0){g.strokeStyle=w.blood?'#b3243a':o.skin2;g.lineCap='round';g.lineWidth=1.1;g.beginPath();g.moveTo(-2.4,.6);g.lineTo(-.4,1.7);g.stroke()}
+  if(w.cut>2){g.fillStyle='#f3e6cf';g.save();g.translate(3.2,-7);g.rotate(-.25);g.fillRect(-2.6,-.9,5.2,1.8);g.strokeStyle=o.line;g.lineWidth=.5;g.strokeRect(-2.6,-.9,5.2,1.8);g.restore();if(w.blood){g.strokeStyle='#b3243a';g.lineWidth=.9;g.beginPath();g.moveTo(6.4,8.2);g.lineTo(6.2,10);g.stroke()}}
+  // Sweat runs only down a face that works hard.
+  if(w.heat>.5){g.fillStyle='#d9f2ff';const v=(t/52+(r0.id||0)*.3)%1;g.globalAlpha*=.85;g.beginPath();g.ellipse(-1.6,-4+v*8,.75,1.25*(1-v*.5),0,0,TAU);g.fill();g.globalAlpha/=.85}
+ }
  // Trousers end in boots: loose at the thigh, gathered at the shin.
  function leg(i,j,far){
   const h=q[2],a=q[i],b=q[j],w=o.limb,full=o.cut==='plate'?.95:1.16,cuff=on(a,b,.56),ankle=on(a,b,.9),toe=toes(a,b)
   group(o.legs2&&far?o.legs2:o.legs,[[[h[0]+max(-1,min(1,(a[0]-h[0])/(15*k)))*2.6*k,h[1]],a,5.7*w,4.3*w*full,6.1*w*full],[a,cuff,4.3*w*full,3.2*w*full,4.7*w*full]],far?o.legs2:o.legs2)
   if(o.cut==='short'&&!o.boss)band(o.legs3,1,...on(h,a,.86),...on(h,a,.98))
+  legMarks(i,j,far,h,a,b)
   group(far?o.boot2:o.boot,[[cuff,ankle,3.5*w,2.4*w,3.3*w],[ankle,toe,2.7*w,1.5*w,2.7*w]],o.boot2)
   if(!flat&&fine>.5){const n=hypot(a[0]-b[0],a[1]-b[1])||1,x=(b[1]-a[1])/n*3.7*w*k,y=-(b[0]-a[0])/n*3.7*w*k;band(o.boot3,1.7,cuff[0]-x,cuff[1]-y,cuff[0]+x,cuff[1]+y)}
  }
@@ -107,6 +138,7 @@ const Figure=(()=>{
   const w=o.limb,s=shoulder(i,far),a=q[i],b=q[j],c=o.bare?'skin':'top',wrist=on(a,b,.86),up=[s,a,4.7*w,3.5*w,4.6*w],low=[a,wrist,3.5*w,2.4*w,3.8*w]
   group(far?o[c+'2']:o[c],[up,low],o[c+'2'])
   if(o.bare)group(far?o.top2:o.top,[[s,on(s,a,.3),5*w,4.6*w,5*w]],o.top2)
+  armMarks(s,a,wrist,far)
   // A fist with a thumb while fighting, loose fingers otherwise.
   const d=atan2(b[1]-a[1],b[0]-a[0]),h=on(a,b,1.07),R=(r0.big||1)*3.7*w,F=(x,y)=>[h[0]+(cos(d)*x-sin(d)*y*f)*k*w,h[1]+(sin(d)*x+cos(d)*y*f)*k*w],tone=far?o.skin2:o.skin
   if(flat){g.fillStyle=flat;g.beginPath();g.arc(h[0],h[1],R*k,0,TAU);g.fill();return}
@@ -157,6 +189,7 @@ const Figure=(()=>{
    area(o.top3,F(.06,.4),[...F(.1,6),...F(.36,6.4)],[...F(.5,4),...F(.4,1.4)]);band(o.col,1.2,...F(.5,-6.4),...F(.62,.6),...F(.5,6.8));band(o.line,.8,...F(.74,-5),...F(.82,.6),...F(.74,5.2))
   }
   if(o.pat)pattern(F)
+  bodyMarks(F)
   if(o.p.ap){band(o.ap2,1.4,...F(-.04,0),...F(.36,2.4));area(o.ap,F(.32,.4),F(.3,6.4),F(.84,5.6),F(.86,-1))}
  }
  // What is woven or sewn on. F(u,w): u down the body, w across it.
@@ -185,6 +218,8 @@ const Figure=(()=>{
  function tail(p,w,c,dark){
   const n=p.length-1,L=[],R=[];if(hypot(p[n].x-p[0].x,p[n].y-p[0].y)+abs(p[n>>1].x-p[0].x)<3*k)return
   for(let i=0;i<=n;i++){const a=p[max(0,i-1)],b=p[min(n,i+1)],d=hypot(b.x-a.x,b.y-a.y)||1,u=i/n,z=w*k*(.5+.75*sin(min(1,u*1.12)*PI*.62)+.16*sin(t*.16-i*1.1)*u),x=-(b.y-a.y)/d*z,y=(b.x-a.x)/d*z;L.push([p[i].x+x,p[i].y+y]);R.unshift([p[i].x-x,p[i].y-y])}
+  // A scarf that has seen a lot ends in threads.
+  if(!flat&&(r0.worn?.miles||0)>.45){const z=p[n],y=p[n-1],dx=z.x-y.x,dy=z.y-y.y;g.strokeStyle=dark;g.lineWidth=.9*k;g.lineCap='round';g.beginPath();for(const j of [-1,-.35,.35,1]){const x=z.x-dy*j*.5,v=z.y+dx*j*.5;g.moveTo(x-dx*.3,v-dy*.3);g.lineTo(x+dx*(.7+.3*sin(t/9+j*4)),v+dy*(.7+.2*sin(t/7+j*3)))}g.stroke()}
   const z=p[n],y=p[n-1],m=[z.x-(z.x-y.x)*.8,z.y-(z.y-y.y)*.8]
   g.fillStyle=flat||c;g.beginPath();smooth(L);g.lineTo(...m);smooth(R,1);g.closePath();g.fill();if(flat)return
   g.strokeStyle=dark;g.lineWidth=1.1*k;g.lineCap='round';g.beginPath();for(let i=1;i<n;i++){const s=.35*sin(t*.12-i*.9),q=[p[i].x+(L[i][0]-p[i].x)*s,p[i].y+(L[i][1]-p[i].y)*s];i>1?g.lineTo(...q):g.moveTo(...q)}g.stroke()
@@ -284,11 +319,12 @@ const Figure=(()=>{
   else{eye(2.5,2.1,m,blink);eye(7,1.6,m,blink)
   g.strokeStyle=mix(o.hair,o.line,p.old>.6?.1:.35);g.lineWidth=p.f?1.15:1.7;g.lineCap='round';g.beginPath();const [n,u]=m.b;g.moveTo(-.1,-4.2+u*.7);g.quadraticCurveTo(2.4,-5.3+(u+n)*.3,4.3,-4.4+n*.8);g.moveTo(5.9,-4.4+n*.8);g.quadraticCurveTo(7.4,-5.1+(u+n)*.3,8.7,-4.3+u*.7);g.stroke()}
   g.strokeStyle=o.skin2;g.lineWidth=.9;g.beginPath();g.moveTo(9.1,3.5);g.quadraticCurveTo(8,4,7.6,3.1);g.stroke()
-  if(p.mask){g.fillStyle=o.col;g.fill(path('M-6 1.6Q2 .6 10.6 1.6L9.2 5Q9.4 9.6 4.9 10.8Q1 11 -2.4 8.2Q-5.4 6.4 -6 1.6Z'));g.strokeStyle=o.shade;g.lineWidth=.8;g.beginPath();g.moveTo(-3,5);g.quadraticCurveTo(3,4.4,8.6,5.4);g.stroke();return}
+  if(p.mask){g.fillStyle=o.col;g.fill(path('M-6 1.6Q2 .6 10.6 1.6L9.2 5Q9.4 9.6 4.9 10.8Q1 11 -2.4 8.2Q-5.4 6.4 -6 1.6Z'));g.strokeStyle=o.shade;g.lineWidth=.8;g.beginPath();g.moveTo(-3,5);g.quadraticCurveTo(3,4.4,8.6,5.4);g.stroke();faceMarks();return}
   if(p.b&&p.b!=='tache'){if(p.b==='stubble')g.globalAlpha*=.38;g.fillStyle=o.hair;g.fill(path(beards[p.b]));if(p.b==='stubble')g.globalAlpha/=.38}
   mouth(m.m,r0.shut?.5:a)
   if(p.b==='tache'||p.b==='full'||p.b==='big'||p.b==='mane'||p.b==='square'){g.fillStyle=mix(o.hair,'#ffffff',.08);g.fill(path(beards.tache))}
   if(p.g){g.strokeStyle='#d9b25e';g.lineWidth=.9;g.beginPath();g.arc(2.6,-.4,3,0,TAU);g.moveTo(9.4,-.4);g.arc(7.2,-.4,2.2,0,TAU);g.moveTo(-.4,-.6);g.lineTo(-4,-1);g.stroke();g.globalAlpha*=.25;g.fillStyle='#e8fbff';g.beginPath();g.arc(2.6,-.4,2.7,0,TAU);g.fill();g.globalAlpha/=.25}
+  faceMarks()
   if(m===moods.sad||r0.wet){g.fillStyle='#bfe8ff';const v=(t/40)%1;g.beginPath();g.ellipse(1.2,2+v*5,.8,1.2*(1-v)+.4,0,0,TAU);g.fill()}
  }
  function head(r){

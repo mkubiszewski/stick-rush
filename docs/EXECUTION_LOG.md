@@ -479,6 +479,10 @@ Obejrzane klatka po klatce w `tests/motion.html` (nowe próby: spadek z wysoka, 
 
 `brawl-light.js`: każda postać ma jasną krawędź od strony słońca lub księżyca i cień po drugiej; mocny cios na moment oświetla wszystkich swoim kolorem. Szesnaście starszych aren (płaskie prostokąty) przeniesionych do malowanego świata; Kosmos zachował własne niebo. Cień miękki odchylony od światła i osobny pod stopami, teraz na każdej arenie. Ślady uderzeń zostają na ziemi do końca rundy (było 5 s). Mocny cios podrywa liście, śnieg, iskry albo krople zależnie od miejsca i kołysze latarniami. Koszt na czterokrotnie spowolnionym procesorze bez karty graficznej: mediana 3,5 → 9 ms (1 na 1), 7,4 → 12 ms (rozdział 1); gdy klatki się spóźniają, światło gaśnie samo. Pierwsza wersja kosztowała 20–28 ms i została odrzucona. Nie zmierzono na telefonie. Cache 75.
 
+## 2026-12-29 · audyt, etap 5: postacie / obraz, QA
+
+Ślady walki na ciele: rozdarcia i siniak od 75%, 50% i 25% życia, błoto po upadkach, pot po długim wysiłku; krew tylko przy włączonej krwi. W opowieści droga zostawia łatę, bandaż i strzępy na końcach szarfy. Każdy z sześciu zawodników ma drugi własny nawyk w spoczynku, na zmianę z pierwszym. Czarne sylwetki sześciu obejrzane obok siebie: rozróżnialne postawą, włosami i nakryciem. Próba botów: dla fal granica czasu rundy 12000 kroków zamiast 6300, bo drużyna ratująca się szarfą dochodzi do 21. fali i słabe boty dłużej ją kończą (1 przypadek na 7 uruchomień). Cache 76.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

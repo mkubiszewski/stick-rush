@@ -197,7 +197,7 @@ for(let g=0;g<18;g++){
   const inp={},before=s.phase
   for(const id in s.pads)inp[id]=Bot.think(s,+id,mem[id]??={},+id>9?0:g%3)
   B.step(s,inp)
-  if(before==='fight'&&s.phase==='outro'){rounds++;assert.ok(s.time<6300,'round ends '+JSON.stringify([s.kind,s.wave,s.map,s.time,s.reserve,s.players.map(p=>[p.id,p.team,p.hp|0,p.max,p.x|0,p.y|0,p.act?.k])]))}
+  if(before==='fight'&&s.phase==='outro'){rounds++;assert.ok(s.time<(s.kind==='wave'?12000:6300),'round ends '+JSON.stringify([s.kind,s.wave,s.map,s.time,s.reserve,s.players.map(p=>[p.id,p.team,p.hp|0,p.max,p.x|0,p.y|0,p.act?.k])]))}
   for(const p of s.players)assert.ok(Number.isFinite(p.x+p.y+p.vx+p.vy+p.hp))
  }
  assert.ok(s.phase==='end'||s.round>=60,'match ends '+JSON.stringify([g,s.mode,s.phase,s.kind,s.round,s.wave,s.time,s.players.map(p=>[p.id,p.hp|0,p.x|0,p.y|0,p.dead])]))

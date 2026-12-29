@@ -328,13 +328,21 @@ const BrawlView=(()=>{
   if(s.saga&&s.players.some(o=>o.part?.st==='fall'&&!o.hide&&abs(o.x-p.x)<430))return 'fear'
   return p.hp<p.max*.28?'tired':p.team&&!p.npc?'anger':s.saga&&!s.saga.on?'':p.npc?'':'focus'
  }
+ // Marks appear with lost health and falls, and stay until the round ends. In the story the road itself leaves some.
+ function worn(r,p,s){
+  if(!s.players||p.npc)return null
+  const w=r.worn??={cut:0,dirt:0,heat:0,miles:0,blood:true},life=p.hp/p.max
+  w.cut=max(p.hp<p.max?w.cut:0,life<.25?3:life<.5?2:life<.75?1:0);if(p.down>20&&!r.lay){r.lay=1;w.dirt=min(3,w.dirt+1)}else if(!p.down)r.lay=0
+  w.heat+=((p.act||p.run||p.ground<0?1:0)-w.heat)*.004;w.blood=blood;w.miles=s.saga&&s.roster[p.id]&&!p.kind?(s.world?.done?.length||0)/9:0
+  return w
+ }
  function soul(r,p,s){
   if(!p)return {suit:r.id<4&&(!r.who||r.who[0]==='x'||r.who==='ja'||r.who==='ty')?wears[r.id]?.[3]||0:0,who:r.who,mood:'pain'}
   r.who??=s.saga&&(p.kind||p.id<2)?SagaView.self(s,p):r.id<4&&!p.kind?Figure.hero(r.hat):''
   const c=s.players?moodOf(s,p):{},to=s.players&&sight(p,s)
   const x=to?sign(to.x-p.x)*p.f:.5,y=to?max(-1,min(1,(to.y-to.h-p.y+p.h)/90)):p.act?.k==='swing'?-1:0
   const own=s.roster?.[p.id]&&(!s.saga||r.who==='ja'||r.who==='ty')
-  return {suit:own?wears[p.id]?.[3]||0:0,who:r.who,mood:c.mood==='win'?'joy':c.mood==='lose'?'sad':s.players?temper(p,s):p.mood||'focus',talk:spoken?.p===p&&spoken.open?1:0,gaze:[x,y],grit:!!p.act}
+  return {worn:worn(r,p,s),suit:own?wears[p.id]?.[3]||0:0,who:r.who,mood:c.mood==='win'?'joy':c.mood==='lose'?'sad':s.players?temper(p,s):p.mood||'focus',talk:spoken?.p===p&&spoken.open?1:0,gaze:[x,y],grit:!!p.act}
  }
  // The box around a body with everything that hangs from it.
  function extent(r,q,k){
