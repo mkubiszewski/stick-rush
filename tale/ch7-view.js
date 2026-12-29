@@ -89,13 +89,20 @@ SagaView.add('ch7',{
   }
  },
  front(v,s,b){if(Arenas.maps[s.map].id==='ch7.b')crowd(v,s,1)},
- screen(v,s,b){if(b?.k==='medal'&&s.saga.medal&&!v.calm){const k=(v.now%200)/200;for(let i=0;i<26;i++){const x=v.W*v.hash(i),y=((v.hash(i+9)+k)%1)*v.H*.8;v.g.globalAlpha=.6*(1-y/v.H);v.rect(['#c8452f','#f0d08a','#6fa7a0'][i%3],x+sin(v.now/20+i)*9,y,5,8)}v.g.globalAlpha=1}}
+ screen(v,s,b){if(b?.k==='medal'&&s.saga.light)first(v,s);if(b?.k==='medal'&&s.saga.medal&&!v.calm){const k=(v.now%200)/200;for(let i=0;i<26;i++){const x=v.W*v.hash(i),y=((v.hash(i+9)+k)%1)*v.H*.8;v.g.globalAlpha=.6*(1-y/v.H);v.rect(['#c8452f','#f0d08a','#6fa7a0'][i%3],x+sin(v.now/20+i)*9,y,5,8)}v.g.globalAlpha=1}}
 })
 // Seven small lights, and one after another they say something.
 function choir(v,s,b){
  const n=b.t-200,dim=min(1,(b.t-120)/60)*(b.t<470?1:max(0,1-(b.t-470)/80)),{g,W,H}=v,u=H/720
  g.globalAlpha=.62*dim;g.fillStyle='#060c18';g.fillRect(0,0,W,H);g.globalAlpha=1
  for(let i=0;i<7;i++){const k=n-(6-i)*34,on=k<0?0:v.calm?1:k<60?(k%20<11?1:.15):.85+.15*sin(v.now/30+i),x=W*(.09+.075*i),y=H*(.4+.05*v.hash(i+2)),r=(20+on*40)*u;v.soft('#ffcf7a',x,y,r*1.8,r*1.3,(.25+.5*on)*dim);v.soft('#fff4d0',x,y,r*.36,r*.36,dim);if(on>.5)v.soft('#ffd98a',x,y+50*u,r*.5,60*u,.3*dim)}
+}
+// The very first moment: every other light steps back and one stays.
+function first(v,s){
+ const n=s.saga.time-s.saga.light,k=min(1,n/50)*max(0,1-max(0,n-190)/90);if(k<=0)return
+ const {g,W,H}=v,u=H/720,x=W*.7,y=H*.36,a=v.calm?1:.92+.08*sin(v.now/9)
+ g.globalAlpha=.66*k;g.fillStyle='#081024';g.fillRect(0,0,W,H);g.globalAlpha=1
+ v.soft('#ffb45a',x,y,250*u*a,190*u*a,.55*k);v.soft('#ffe6a8',x,y,330*u*a,9*u,.7*k);v.soft('#ffe6a8',x,y,7*u,200*u*a,.6*k);v.soft('#fffbe8',x,y,30*u,30*u,k)
 }
 // The light nobody has ever seen: on the right.
 function ahead(v,s,id){const q=s.saga,on=id==='ch7.b'?1:q.light?min(1,(q.time-q.light)/80):0;if(!on)return;const k=id==='ch7.b'?min(1,max(0,v.cam.x/8200)):0,first=id!=='ch7.b',x=v.W*(first?.74:.93-.1*k),y=v.H*(first?.44:.55-.05*k),r=((first?58:26)+k*70)*v.H/720;v.soft('#ffd27a',x,y,r*3.4,r*2.6,.42);v.soft('#fff1c4',x,y,r*.7,r*.7,.95);for(const d of [-1,1])v.soft('#ffe6a8',x+d*r*1.7,y,r*2,r*.13,.5)}

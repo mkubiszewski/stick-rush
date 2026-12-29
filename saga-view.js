@@ -225,7 +225,7 @@ const SagaView=(()=>{
  }
  function bubble(s,q,u){
   const [who,text]=Saga.lines(s,q.k)?.[q.i]||[];if(!text)return
-  const at=who==='opis'?null:mouth(s,who,q.by),size=max(16,19*u)
+  const at=who==='opis'?null:mouth(s,who,q.by)||[-60,H*.42],size=max(16,19*u)
   g.font=Look.font(size);const rows=wrap(tell(s,Lang.t(text)),min(W*.5,330*u)),w=max(...rows.map(r=>g.measureText(r).width))+30*u,h=rows.length*size*1.22+16*u
   const room=kit.touch&&W>H?W*.62:W-10,off=at&&(at[0]<-10||at[0]>W+10)?Math.sign(at[0]):0,x=at?max(w/2+10+(off<0?46*u:0),min(room-w/2-(off>0?46*u:0),at[0])):W/2,y0=at?max(h+16*u,min(H*.72,at[1]-12*u)):H*.3,k=calm?1:min(1,q.t/7)
   // Never under the pause button.

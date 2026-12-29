@@ -116,19 +116,19 @@ const riders=t=>{t.npc('bronia',6190,undefined,{f:-1,pose:'sit'});t.npc('olek',6
       for(let i=0;i<3;i++){const x=3000-i*640,f=t.solid(x,430,520,30,1,{look:'upper',n:i}),r=t.put('pin',x+548,430,{silk:1,high:14,w:34,h:40,car:f.id});b.cars.push({f:f.id,pin:r.id,off:0,x})
        const p=t.foe(i===2?'dyszelek':i?'worek':'chudy',x+260,428,{wait:200+i*120,sees:1200,quiet:1});p.car=f.id}}
      return}
-    const age=b.t-b.on
+    const age=b.t-b.on,late=b.t-(b.mark||b.on)>680
     if(age===330)t.say('worek',t.foes.find(p=>p.kind==='worek'))
     if(!b.pulled&&age>400)t.cue(age%90<60?'tap':'')
     if(b.pulled&&!b.quiet){b.quiet=1;t.cue()}
     // His train overtakes above; what is cut loose falls back.
     for(const c of b.cars){
      const f=t.floor(c.f);if(!f)continue
-     const v=c.off?-Math.min(9,(b.t-c.off)*.09):age<760?Math.max(-1.2,Math.min(3,(4230-640*0-(f.x))*.008))*(1)+0:7
-     const lead=b.cars.find(q=>!q.off),x=c.off?f.x+v:f.x+(age>760?7:(c===lead?t.clamp((4240-f.x)*.012,-2,3.4):t.clamp((t.floor(lead.f).x-650*b.cars.filter(q=>!q.off).indexOf(c)-f.x)*.03,-4,4)))
+     const v=c.off?-Math.min(9,(b.t-c.off)*.09):!late?Math.max(-1.2,Math.min(3,(4230-640*0-(f.x))*.008))*(1)+0:7
+     const lead=b.cars.find(q=>!q.off),x=c.off?f.x+v:f.x+(late?7:(c===lead?t.clamp((4240-f.x)*.02,-2,6):t.clamp((t.floor(lead.f).x-650*b.cars.filter(q=>!q.off).indexOf(c)-f.x)*.04,-4,7)))
      t.move(f,x,430+Math.sin(b.t/22+c.x)*2)
      const r=t.prop(c.pin);if(r){r.x=f.x+548;r.y=f.y
-      if(t.got(r.id)&&!c.off){c.off=b.t;t.take(r.id);b.pulled++;t.emit('knock',f.x+520,430);t.emit('rip',f.x,430);t.shake(8);t.say(b.pulled===1?'dyszel2':b.pulled===2?'dyszel3':'wygrana')}}
-     if(f.x<2900||f.x>6900){for(const p of t.foes)if(p.car===c.f&&(p.x<3100||p.x>5200))t.gone(p);t.lift(f);if(r)t.take(r.id)}
+      if(t.got(r.id)&&!c.off){c.off=b.mark=b.t;t.take(r.id);b.pulled++;t.emit('knock',f.x+520,430);t.emit('rip',f.x,430);t.shake(8);t.say(b.pulled===1?'dyszel2':b.pulled===2?'dyszel3':'wygrana')}}
+     if(c.off&&f.x<2900||f.x>6900){for(const p of t.foes)if(p.car===c.f&&(p.x<3100||p.x>5200))t.gone(p);t.lift(f);if(r)t.take(r.id)}
     }
     const left=b.cars.filter(c=>t.floor(c.f)).length
     if(!left&&!b.end){b.end=b.t;t.f.dyszel=b.pulled>=2?1:0;if(b.pulled<2)t.say('przegrana');for(const p of t.foes)t.beat(p);t.free();t.goal(5200)}
