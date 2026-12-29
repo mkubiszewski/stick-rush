@@ -236,6 +236,14 @@ const BrawlView=(()=>{
   const o=sight(p,s);if(!o||(o.x-p.x)*p.f<-30)return p.act?.k==='swing'?0:0
   return bound(atan2((p.y-p.h)-(o.y-o.h),abs(o.x-p.x)+60)*180/PI*.8,30)
  }
+ // Standing with the toes over nothing: which side the drop is on, or 0.
+ function brink(p){
+  if(p.ground<0||p.run||p.act||p.stun||p.npc&&p.pose)return 0
+  const q=world.find(q=>q.i===p.ride);if(!q||q.w<60)return 0
+  const near=x=>world.some(o=>o!==q&&o.t!==6&&o.t!==7&&x>o.x&&x<o.x+o.w&&o.y>p.y-30&&o.y<p.y+60)
+  for(const d of [1,-1]){const x=p.x+d*11;if((d>0?x>q.x+q.w:x<q.x)&&!near(x+d*8))return d}
+  return 0
+ }
  function moodOf(s,p){
   if(s.saga||p.id>3)return {}
   if(s.phase==='intro'&&s.wait>22)return {mood:'enter',at:max(0,130-s.wait)}
@@ -245,7 +253,7 @@ const BrawlView=(()=>{
  function animate(r,p,s,hold){
   const m=p.act&&Gear.moves[p.act.k],ride=p.ground>=0&&p.ride>=0?world.find(q=>q.i===p.ride):null
   const felt=!spoken&&feels(p),say=spoken&&!p.act&&!p.team?spoken.p?.id===p.id?{say:spoken.open&&spoken.mood}:{hear:spoken.mood}:felt?{[felt==='joy'?'say':'hear']:felt}:{}
-  const pts=Poses.move(r,p,{...say,look:glance(p,s),t:ticks,hold,m,by:p.held>=0?Brawl.get(s,p.held):null,carry:ride?.dx||0,...moodOf(s,p)})
+  const pts=Poses.move(r,p,{...say,look:glance(p,s),t:ticks,hold,m,edge:brink(p),by:p.held>=0?Brawl.get(s,p.held):null,carry:ride?.dx||0,...moodOf(s,p)})
   r.p.forEach((o,i)=>{o.vx=pts[i][0]-o.x;o.vy=pts[i][1]-o.y;o.x=pts[i][0];o.y=pts[i][1]})
   if(r.slide&&!hold&&ticks%2)dust(p.x+sign(p.vx)*14*r.k,p.y-2,1)
   // Two fading copies of the body behind the big blows and the fastest flights.

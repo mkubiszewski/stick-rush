@@ -471,6 +471,10 @@ Unik w klatkach ciosu daje „idealny unik": rywal przelatuje i traci równowag�
 
 Z listy audytu istniały już i mają testy: pęd, przyciąganie, dolot do ciężkich, obrót i rzut, rozbrajanie, przechwycenie przedmiotu i pocisku, węzeł, obręcze, powrót po rzucie. Dodano dwa braki. Nad przepaścią sama szarfa znajduje najbliższą krawędź i wciąga na nią (wcześniej leciała poziomo w pustkę). W zespole wyciąga przyjaciela z chwytu, z lotu po ciosie albo znad przepaści, zanim poszuka rywala. Boty też łapią krawędź. Bez nowych przycisków. Nowe próby w `tests/scarf.cjs`. Protokół v16, cache 73, pełny zestaw bez przeglądarki OK.
 
+## 2026-12-29 · audyt, etap 3: animacje / obraz, QA
+
+Obejrzane klatka po klatce w `tests/motion.html` (nowe próby: spadek z wysoka, spadek w biegu, lekki i ciężki cios). Lądowanie z wysoka na jednej ręce, z biegu z pochyleniem i wymachem, z niska jak dotąd. Hamowanie zależne od ciężaru i postawy. Chwianie na krawędzi. Wciąganie się na krawędź. Wielkość reakcji na cios zależy od siły i mija przed odzyskaniem sterowania. Naprawiony błąd: ciało po wyrzuceniu prostowało się na 3 klatki tuż przed upadkiem na plecy; teraz pada na bliższy bok, plecami albo na brzuch, i ma dwa sposoby wstawania. Bez zmian symulacji. Cache 74.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

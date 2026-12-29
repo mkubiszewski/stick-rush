@@ -18,7 +18,8 @@
 const $=id=>document.getElementById(id),{LEFT,RIGHT,UP,DOWN,JUMP,HIT,HEAVY,GUARD,THROW}=Brawl.bits,GAP=62
 // name: [ticks, buttons at tick i, distance to the other one, buttons of the other one]
 const tap=(b,n=2)=>i=>i<n?b:0,string=(...keys)=>i=>i%13<2?keys[i/13|0]||0:0
-const plans={idle:[400,()=>0,300],run:[90,()=>RIGHT,900],'run and stop':[110,i=>i<50?RIGHT:0,900],turn:[120,i=>i%60<30?RIGHT:LEFT,900],'jump and land':[90,i=>i<2||i>20&&i<23?JUMP|RIGHT:0,900],dodge:[60,i=>i<2?GUARD|RIGHT:0,900],guard:[60,i=>i<35?GUARD:0,GAP,tap(HIT)],
+const plans={'long drop':[110,()=>0,900,null,null,0,p=>{p.y=60;p.ground=-1;p.vy=9}],'long drop, running':[110,()=>RIGHT,900,null,null,0,p=>{p.y=60;p.ground=-1;p.vy=9}],'light hit':[50,()=>0,60,i=>i<1?HIT:0],'heavy hit':[110,()=>0,60,i=>i<1?HEAVY:0],
+ idle:[400,()=>0,300],run:[90,()=>RIGHT,900],'run and stop':[110,i=>i<50?RIGHT:0,900],turn:[120,i=>i%60<30?RIGHT:LEFT,900],'jump and land':[90,i=>i<2||i>20&&i<23?JUMP|RIGHT:0,900],dodge:[60,i=>i<2?GUARD|RIGHT:0,900],guard:[60,i=>i<35?GUARD:0,GAP,tap(HIT)],
  jab:[45,tap(HIT),GAP],'body blow':[50,tap(HIT|DOWN),GAP],launch:[140,tap(HEAVY),GAP],sweep:[130,tap(HEAVY|DOWN),GAP],'back blow':[130,tap(HEAVY|LEFT),GAP],'string JJJ':[120,string(HIT,HIT,HIT),GAP],'string JJK':[130,string(HIT,HIT,HEAVY),GAP],'string JKK':[130,string(HIT,HEAVY,HEAVY),GAP],
  scarf:[110,tap(THROW),210],'scarf, missed':[80,tap(THROW),900],'is launched':[150,()=>0,GAP,tap(HEAVY)],'is swept':[150,()=>0,GAP,tap(HEAVY|DOWN)],win:[140,()=>0,120,()=>0,[0]],lose:[140,()=>0,120,()=>0,[1]],tired:[200,()=>0,300,()=>0,null,.1]}
 let s,frames=[],now=0,playing=true,due=0,catching=null
@@ -34,7 +35,7 @@ function begin(gap){
 }
 function tick(a,b){Brawl.step(s,{0:{b:a},1:{b}});BrawlView.consume(s,()=>{});BrawlView.update(s)}
 function record(){
- const [n,a,gap,b,won,hp]=plans[$('what').value];begin(gap);frames=[]
+ const [n,a,gap,b,won,hp,set]=plans[$('what').value];begin(gap);if(set)set(s.players[0]);frames=[]
  if(won){s.phase='outro';s.won=won;s.wait=n+9}
  if(hp)s.players[0].hp=s.players[0].max*hp
  for(let i=0;i<n;i++){tick(a(i),b?b(i):0);catching=[];BrawlView.draw(s,0,true);const p=s.players[0];frames.push({bodies:catching,x:p.x,y:p.y,text:(p.act?p.act.k+' '+p.act.age:p.down?'down '+p.down:p.stun?'stun '+p.stun:'-')+(s.freeze?'  hit stop '+s.freeze:'')+'  vx '+p.vx.toFixed(1)});catching=null}

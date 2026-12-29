@@ -39,6 +39,14 @@ const Poses=(()=>{
   air:P(0,4,0,60,110,-40,20,46,-20,-20,-60,0,36),
   // Swung at the air: the blow has carried the whole body past its feet.
   trip:P(10,46,-24,96,70,-74,-112,62,18,-46,-86,0,26),
+  // Down from high up: one hand on the floor, the other thrown back. Rising goes over the front knee.
+  dropped:P(4,48,-30,34,18,-104,-128,88,-26,-8,-92,0,17),lifted:P(2,26,-12,38,60,-52,-20,58,-14,-22,-62,0,24.5),
+  // Face down, and up again over both hands.
+  prone:P(0,2,-24,138,96,-150,-100,4,-6,-10,-26,86,8),press:P(0,62,-34,30,6,-4,22,30,-52,-14,-74,18,13),
+  // Toes over the edge: hips back, arms look for air.
+  teeter:P(-7,-10,12,104,132,-96,-124,34,10,-16,-20,0,31),
+  // One hand on the edge, then the whole body after it.
+  clamber:P(4,-8,-22,172,184,64,104,28,-30,-14,-60,0,36),
   // Pushed from behind: the chest goes first, head and arms stay where they were.
   nape:P(6,30,-46,-46,-70,-64,-96,34,-16,-34,-52),
   // From the back to the feet: sit up on one hand, roll over a knee, push the floor away.
@@ -216,9 +224,15 @@ const Poses=(()=>{
  }
 
  // ---- What the body wants to do. key names the reason: a new reason never makes the body jump.
+ // Whichever side is nearer to the floor when the body comes down is the side it lies on. No turning in mid-air to get there.
+ function settleDown(r){
+  const a=half(r.cur[11]+r.roll);r.prone=a>10&&a<170;r.cur=[...r.cur];r.cur[11]=r.prone?a:half(a+88)-88;r.roll=0
+ }
  function fallen(p,r){
   const u=p.down,home=r.st.stand
-  if(u>30)return {key:'lie',pose:states.lie,rate:.45,roll:null,free:1}
+  if(r.key!=='lie'&&u>30)settleDown(r)
+  if(u>30)return {key:'lie',pose:r.prone?states.prone:states.lie,rate:.4,roll:null,free:1}
+  if(r.prone)return u>17?{key:'press',pose:states.press,rate:.3,free:1}:{key:'push',pose:u>8?states.push:mix(home,states.push,u/9*.7),rate:u>8?.2:.3}
   return u>19?{key:'prop',pose:states.prop,rate:.34,free:1}:{key:'push',pose:u>8?states.push:mix(home,states.push,u/9*.7),rate:u>8?.17:.3}
  }
  function helpless(p,r,t,by){
@@ -241,7 +255,8 @@ const Poses=(()=>{
   if(p.stun>17&&p.zone==='gut'&&!r.nape)return {key:'fold',pose:mix(states.gut,states.kneel,.3+.1*sin(t/5)),rate:.8}
   if(p.zone==='trip')return {key:'trip',pose:vary(mix(states.trip,states.brake,.5+.5*sin(p.stun/4)),{a:[96+sin(t/3)*34,70+sin(t/3)*40]}),rate:.5}
   const k=r.nape?'nape':states[p.zone]?p.zone:'head'
-  return {key:'hurt'+k,pose:states[k],rate:.8,free:p.ground<0}
+  // A tap moves the head, a heavy blow the whole body; and the body comes back before the mind does.
+  const force=r.force*(.35+.65*unit(p.stun/12));return {key:'hurt'+k,pose:mix(vary(r.st.stand,{hip:hipOf(r.st.stand)}),states[k],force),rate:.8,free:p.ground<0}
  }
  const grips={
   // Hanging: the arm points at the ring, the legs stay behind the way the body flies and shoot forward at the end.
@@ -256,6 +271,7 @@ const Poses=(()=>{
   return p.dashDir===p.f?{key:'roll',pose:states.roll,rate:.7,roll:(9-p.dash)*40,free:1}:{key:'step',pose:states.step,rate:.6,free:1}
  }
  function aloft(p,r){
+  if(p.tie===-2&&p.tied>12)return p.vy<-5?{key:'clamber',pose:states.clamber,rate:.6,free:1}:{key:'over',pose:vary(states.roll,{hip:30,a:[70,40],b:[60,30]}),rate:.45,free:1}
   if(p.wall)return {key:'wall',pose:states.wall,rate:.4,free:1}
   const q=mix(states.rise,states.fall,unit((p.vy+5)/11)),k=r.st.trick,u=r.trick
   if(k==='glide'&&p.vy>-3){q[3]=112;q[4]=92;q[5]=-112;q[6]=-92}
@@ -273,13 +289,23 @@ const Poses=(()=>{
  function grounded(p,r,t,c){
   const v=abs(p.vx),home=stance(r,p,t)
   if(c.mood){const k=r.st[c.mood];return {key:c.mood,pose:clip(k,c.at||0),rate:.2}}
+  if(r.heavy&&v<2.4)return {key:'dropped',pose:r.heavy>11?states.dropped:r.heavy>4?states.lifted:mix(states.lifted,home,.6),rate:r.heavy>11?.85:.26}
   if(p.run&&v>.6)return p.run*p.vx<0&&v>1.4&&p.run===p.f?{key:'turnabout',pose:states.turnabout,rate:.5,slide:1}:run(p,r)
-  if(r.brake)return r.brake>9?{key:'brake',pose:states.brake,rate:.42}:{key:'settle',pose:mix(home,states.settle,min(1,r.brake/7)),rate:.3}
+  if(r.brake)return r.brake>9?{key:'brake',pose:brakeOf(r.st),rate:.42}:{key:'settle',pose:mix(home,states.settle,min(1,r.brake/7)),rate:.3}
+  if(c.edge)return {key:'teeter',pose:totter(c.edge*p.f,t),rate:.34}
   if(c.say||c.hear)return {key:'speech',pose:c.say?gesture(home,c.say,t+(p.id||0)*13):listen(home,c.hear,t+(p.id||0)*13),rate:.13}
   if(p.warn>0)return {key:'coil',pose:mix(home,states.coil,.8),rate:.3}
   if(p.talk>0||r.still>r.st.every){const q=p.talk>0?clip(r.st.fidget,100-p.talk,p.talk>30):clip(r.st.fidget,r.still-r.st.every,null);if(q)return {key:'fidget',pose:q,rate:.3};if(r.still>r.st.every)r.still=0}
   return {key:'idle',pose:home,rate:.22}
  }
+ // Everybody stops in the own way: the light one sits low and leans, the tall one stays upright, the heavy one digs in.
+ const brakes=new Map()
+ function brakeOf(st){
+  if(!brakes.has(st)){const w=st.weight,q=[...states.brake];q[1]=q[1]*(.6+w*.4)+st.stand[1]*.3;for(const i of [3,4,5,6])q[i]+=(st.stand[i]-q[i])*.4;q[7]+=(w-1)*8;q[12]=min(30,24.5+(1-w)*3+(st.body[0]-1)*16);brakes.set(st,q)}
+  return brakes.get(st)
+ }
+ // On the edge the arms circle against each other; the side the drop is on decides which way the hips give.
+ function totter(way,t){const u=sin(t/4.3),v=cos(t/4.3);return vary(states.teeter,{spine:way*-9+u*5,head:way*12-u*4,a:[104+u*46,132+v*34],b:[-96+v*46,-124+u*34],shift:way*-6+u*1.5})}
  function run(p,r){const {q,on}=gait(r,p);return {key:p.vx*p.f<0?'back':'run',pose:q,rate:.34,on,tol:16,lean:1}}
  // Where somebody was put by the story, and what the story does with them.
  const airs={
@@ -304,7 +330,7 @@ const Poses=(()=>{
   if(p.down)return fallen(p,r)
   if(p.frozen)return {key:'ice',pose:states.frozen,rate:.3}
   if(p.stick)return {key:'splat',pose:states.splat,rate:1,free:1}
-  if(p.stun>5||p.splat&&p.stun)return hurt(p,r,t)
+  if(p.stun>5||(p.splat||p.kd)&&p.stun)return hurt(p,r,t)
   if(grips[a?.k])return grips[a.k](p)
   if(a&&moves[a.k]&&!(p.gun&&!m[3]&&!['slam','fury','grab','scarf'].includes(a.k))){
    const q=a.age+(r.creep||0)
@@ -347,7 +373,7 @@ const Poses=(()=>{
  const zeros=()=>Array(13).fill(0)
  function rig(p,hat,kind){
   const st=styleOf(hat,kind),cur=[...st.stand],foot=()=>({x:p.x,y:p.y,on:false,t:-1,n:6,sx:0,sy:0,ox:0,oy:0,flat:1})
-  return {st,k:p.h/66,cur,from:cur,goal:cur,key:'',vel:zeros(),off:zeros(),roll:0,yaw:0,turn:0,spun:0,squash:0,bounce:0,bend:0,bendV:0,look:0,creep:0,sink:0,sinkV:0,sway:0,swayV:0,hop:0,drop:0,lean:0,cycle:0,pace:0,air:0,fell:0,brake:0,still:0,trick:0,jumps:0,tired:0,proud:0,nape:false,
+  return {st,k:p.h/66,cur,from:cur,goal:cur,key:'',vel:zeros(),off:zeros(),roll:0,yaw:0,turn:0,spun:0,squash:0,bounce:0,bend:0,bendV:0,look:0,creep:0,sink:0,sinkV:0,sway:0,swayV:0,hop:0,drop:0,lean:0,cycle:0,pace:0,air:0,fell:0,brake:0,heavy:0,fast:0,prone:false,force:1,still:0,trick:0,jumps:0,tired:0,proud:0,nape:false,
    f:p.f,vx:p.vx,x:p.x,stun:0,runs:0,feet:[foot(),foot()],mark:'',markAge:0}
  }
  const legs=[[7,9],[8,10]]
@@ -362,8 +388,10 @@ const Poses=(()=>{
   if(p.jumps>1&&p.jumps>r.jumps&&p.vy<0)r.trick=18
  }
  function touch(r){
+  if(!r.air){if(r.heavy)r.heavy--;if(r.fast)r.fast--;return}
   if(r.air>3)r.sinkV+=min(6.5,(.8+r.fell*.36)*r.st.weight)
   if(r.air>9)r.bounce+=.05+min(.05,r.fell*.004)
+  r.heavy=r.air>9&&r.fell>12?20:0;r.fast=r.air>6?12:0
   r.air=r.trick=0
  }
  // The blow travels through the whole body: the head snaps, the arms fly up a moment later.
@@ -373,6 +401,8 @@ const Poses=(()=>{
   if(p.f!==r.f){r.f=p.f;r.yaw=180-r.yaw;swapLegs(r)}
   if(p.act&&(r.actK!==p.act.k||p.act.age<r.actAge-5)){r.from=[...r.cur];const w=moves[p.act.k]?.[0];if(w)for(let i=3;i<7;i++)while(abs(r.from[i]-w[i])>200)r.from[i]+=r.from[i]<w[i]?360:-360}
   r.actK=p.act?.k;r.actAge=p.act?p.act.age:0
+  if(p.stun>r.stun+3)r.force=min(1.12,.42+p.stun/42+abs(p.vx)*.025)
+  if(p.act||p.stun||p.dash||p.guard)r.heavy=0
   if(p.stun>r.stun+3)r.nape=p.vx*p.f>1.5&&!p.kd
   if(p.stun>r.stun+3&&!c.hold||p.stun>r.stun+3&&!r.stun)jolt(r,p)
   r.stun=p.stun
@@ -383,7 +413,7 @@ const Poses=(()=>{
   r.jumps=p.jumps;if(r.trick)r.trick--
   const v=abs(p.vx),calm=p.ground>=0&&!p.act&&!p.stun&&!p.guard&&v<.5
   if(p.run&&p.ground>=0&&!r.runs)r.cycle=p.vx*p.f<0?0:share(0)-.5
-  if(r.runs&&!p.run&&p.ground>=0&&v>2.4&&!p.act&&!p.stun&&p.vx*p.f>0)r.brake=20
+  if(r.runs&&!p.run&&p.ground>=0&&v>2.4&&!p.act&&!p.stun&&p.vx*p.f>0)r.brake=Math.round(14+6*r.st.weight)
   else if(r.brake)r.brake--
   if(p.run||p.act||p.stun||p.ground<0)r.brake=0
   r.runs=p.run;r.still=calm?r.still+1:0
@@ -485,6 +515,7 @@ const Poses=(()=>{
  // Landing and stopping fold the whole body, not only the knees: chest over the thighs, chin up, arms fall and swing out.
  function weigh(r,p,q,pose){
   if(r.free||q.exact||p.ground<0)return
+  if(r.fast&&p.run){const u=r.fast/12;pose[1]+=u*15;pose[2]-=u*8;pose[3]+=u*30;pose[5]-=u*36}
   const k=bound(r.sink,13);if(abs(k)<.4)return
   pose[1]+=k*1.7;pose[2]-=k*1.5;pose[3]-=k*1.4;pose[4]-=k*2.6;pose[5]-=k*2.2;pose[6]-=k*2.6
  }
