@@ -36,6 +36,14 @@ function start(at,o={}){
    }
    return x===undefined?0:g.way(x,i)
   },
+  // The keys for the dream: flies from ring to ring, then does what the hands are asked for.
+  dreamer(){
+   const at=g.beat,p=g.p,a=p.act,q=g.g.b,c=g.t.who('cien');if(g.g.veil||q.k!==at)return 0
+   if(!q.s&&at!=='sen2')return q.fin||a?.k==='swing'&&a.spin>0&&a.ang>.6?b.RIGHT:b.THROW|b.RIGHT
+   if(at==='lot')return p.x<5440&&q.s===1?b.RIGHT:q.s===3&&g.ticks%40<3?b.THROW:0
+   if(at==='sen2')return p.x<5420?b.RIGHT:q.s===1&&q.n<3&&g.ticks%40<3?b.THROW:0
+   return q.s!==1?0:p.x<c.x-80?b.RIGHT:b.THROW},
+  dream(max=6000){const at=g.beat;return ['lot','sen2','sen3'].includes(at)?g.until(()=>g.beat!==at,max,()=>g.dreamer()):g},
   play(f,x,max=6000,mode){return g.until(f,max,i=>g.keys(typeof x==='function'?x(g):x,i,mode))},
   // A save and a loaded game in the middle of everything.
   reload(){const world=JSON.parse(JSON.stringify(s.world));return start(at,{...o,...world,at:undefined,players:o.players,cards:s.roster[0].cards})},

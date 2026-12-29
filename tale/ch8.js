@@ -1,6 +1,7 @@
 'use strict'
 // Chapter 8. How chapters are written: docs/CHAPTERS.md. The place itself is drawn by Pier in ch8-view.js.
 ;(()=>{
+const dream=typeof Dream!=='undefined'?Dream:require('./dream.js')
 const {abs,min,max,sign,PI,floor,atan2}=Math
 const DECK=800,LAMP=2726,WELL=1900,EDGE=930,STONE=1100
 const SHEETS=[[2042,2224],[2248,2428]],BEDS=[0,1,2,3,4,5].map(i=>2483.5+i*27)
@@ -232,12 +233,12 @@ function matron(t,b){
 }
 
 ;(typeof Saga!=='undefined'?Saga:require('../saga.js')).add({
- id:'ch8',name:'Ratunku, ratują',first:'lampa',tune:'lamp',
- people:{florek:['Florek','#e0b04a','cap',.94],zenka:['Zenka','#8fb4a0','bun',1],bolek:['Bolek','#8f86b8','helm',1.3],baba:['Sąsiadka','#b7808a','bun'],dziad:['Sąsiad','#8a9a78','straw'],sasiad8:['Ten od drzwi','#7f8a9a','hood']},
+ id:'ch8',name:'Ratunku, ratują',first:'sen3',tune:'lamp',
+ people:{cien:['Cień','#5f7088','cap'],florek:['Florek','#e0b04a','cap',.94],zenka:['Zenka','#8fb4a0','bun',1],bolek:['Bolek','#8f86b8','helm',1.3],baba:['Sąsiadka','#b7808a','bun'],dziad:['Sąsiad','#8a9a78','straw'],sasiad8:['Ten od drzwi','#7f8a9a','hood']},
  foes:{florek:{...base,col:'#e0b04a',hat:'cap',size:.94},zenka:{...base,col:'#8fb4a0',hat:'bun'},bolek:{...base,hp:130,speed:.62,col:'#8f86b8',hat:'helm',size:1.3},
   olek:{hp:250,speed:.95,size:1,dmg:.62,col:'#f0c23c',hat:'',boss:true,title:'Olek',sub:'nocna zmiana, spóźniony o sekundę',plans:[['jab1','jab2']],gap:170,phases:[['echo']]}},
  moves:{echo},
- maps:{a:{sky:'pier',night:true,w:3960,name:'Filar',solids:[[-200,600,1100,44,0],[900,600,200,14,0],[1100,600,1800,400,0],[3140,600,820,400,0],[1372,392,376,16,1],[2030,470,200,8,1],[2240,440,200,8,1],[1840,2100,120,4,1]],hooks:[]},
+ maps:{dream:dream.map,a:{sky:'pier',night:true,w:3960,name:'Filar',solids:[[-200,600,1100,44,0],[900,600,200,14,0],[1100,600,1800,400,0],[3140,600,820,400,0],[1372,392,376,16,1],[2030,470,200,8,1],[2240,440,200,8,1],[1840,2100,120,4,1]],hooks:[]},
   r:{sky:'pier',w:3960,name:'Filar',solids:[[-200,600,1100,44,0],[900,600,200,14,0],[1100,600,1800,400,0],[3140,600,820,400,0],[1372,392,376,16,1],[2030,470,200,8,1],[2240,440,200,8,1],[1840,2100,120,4,1]],hooks:[]}},
  tips:{korba:'Podejdź do lampy i kręć ATAKIEM.',wyrwij:'Naciskaj cokolwiek, byle szybko.',oklaski:'Kiedy klaszczą, mają zajęte ręce. Biegnij!',pranie:'Stań bez ruchu za praniem.',kapusta:'Szarfą wyrwij kapustę. Ktoś ją uratuje.',olek:'Robi to, co ty. Sekundę później.',bronia:'Zakręć lampą. Bronia ma krótki oddech.'},
  lines:{
@@ -333,6 +334,7 @@ function matron(t,b){
   prosta:[['rownia','Mam kreskę. Całą noc, wzdłuż lampy. Prosta jak kreska.'],['olek','I gdzie teraz stoimy?'],['rownia','Trzydzieści kroków obok. Końcówka leży krzywo.'],['dorota','Mówiłam, że krzywo.'],['ja','To co się robi z krzywą końcówką?'],['rownia','Zdejmuje. Od tej strony. Dziś, zanim się ściemni.']]
  },
  beats:{
+  sen3:dream.last('lampa'),
   // One lamp, three turns.
   lampa:{map:'a',at:2640,check:true,
    set(t){t.g.oil=.02;folk(t);t.npc('dorota',2836,undefined,{f:-1,hold:'poduszka',shoes:0});t.npc('bronia',760,undefined,{f:1})},

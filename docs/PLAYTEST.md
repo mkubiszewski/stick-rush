@@ -1,0 +1,60 @@
+# Próba z pięcioma osobami
+
+Nikt jeszcze nie przeprowadził tej próby. Tabele niżej są puste i wypełnia je prowadzący. Bez spoilerów.
+
+## Zasady
+
+- Pięć osób, które nie widziały gry. Co najmniej dwie nie grają w bijatyki.
+- Własny telefon gracza, najlepiej dwa różne iPhone'y i jeden Android. Dźwięk włączony.
+- Adres: https://mkubiszewski.github.io/stick-rush/. Na telefonie z wcześniejszą wersją najpierw odśwież stronę i wybierz „Zacznij od nowa”.
+- Powiedz tylko: „Zagraj, jak chcesz. Mów na głos, co myślisz”. Nie podpowiadaj sterowania. Na pytanie odpowiedz: „A jak ci się wydaje?”.
+- Filmuj ekran i dłonie za zgodą gracza. Nie zapisuj nazwisk.
+- 20 minut: 12 minut dowolnej gry, 5 minut meczu online z tobą, 3 minuty pytań.
+
+## Co zapisywać (jeden wiersz na osobę)
+
+| | A | B | C | D | E |
+|---|---|---|---|---|---|
+| Telefon i przeglądarka | | | | | |
+| Sekunda pierwszego własnego użycia szarfy | | | | | |
+| Czy przeleciał początek bez pomocy, ile razy spadł w chmury | | | | | |
+| Minuta pierwszego uśmiechu i co go wywołało | | | | | |
+| Minuta pierwszej irytacji i co ją wywołało | | | | | |
+| Gdzie utknął na dłużej niż 20 s | | | | | |
+| Czy sam kliknął „Rewanż” albo wrócił do kampanii | | | | | |
+| Czy pominął rozmowy i od której | | | | | |
+
+## Pytania na koniec
+
+1. Co przed chwilą zrobiłeś najlepszego? (Szukamy własnej akcji, nie opisu animacji).
+2. O czym jest ta historia? Czego chce bohaterka?
+3. Którą postać pamiętasz i po czym byś ją rozpoznał?
+4. Co cię zdenerwowało?
+5. Zagrasz jutro? Dlaczego?
+
+## Telefon
+
+| Sprawdź | Telefon 1 | Telefon 2 |
+|---|---|---|
+| Pierwsza minuta kampanii i walka w deszczu: płynnie, drobne przycięcia czy szarpie | | |
+| Po 10 minutach: ciepły czy gorący, ile procent baterii ubyło | | |
+| Czy kciuki zasłaniają akcję, które przyciski są chybiane | | |
+| Dźwięk i wibracja w chwili trafienia | | |
+
+## Online, dwa telefony
+
+| Sprawdź | To samo Wi-Fi | Wi-Fi i sieć komórkowa |
+|---|---|---|
+| Sekundy od „Utwórz pokój” do walki | | |
+| Czy ciosy gościa trafiają wtedy, kiedy je widzi | | |
+| Zablokuj telefon gościa na 10 s: czy wraca do meczu | | |
+| Rewanż i drugi mecz bez ponownego kodu | | |
+
+## Kiedy uznać próbę za udaną
+
+- 4 z 5 osób używa szarfy celowo w pierwszej minucie.
+- 3 z 5 w pytaniu 1 opisuje coś, co same zrobiły.
+- 3 z 5 samo zaczyna kolejny mecz lub kolejną scenę.
+- Nikt nie utknął w tym samym miejscu co ktoś inny.
+
+To progi ustalone przed próbą. Jeśli wynik ich nie spełni, zmień grę, nie progi.

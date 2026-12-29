@@ -8,8 +8,8 @@ Bez spoilerów. Nikt z zewnątrz jeszcze nie grał w tę wersję.
 - **Szarfa**: przyciąganie, lot z kopniakiem, karuzela, węzeł, huśtanie na obręczach, odbijanie pocisków, przechwycenie broni. Każdy z tych ruchów ma obronę.
 - **Lot**: rozpęd przechodzi z biegu na obręcz, z obręczy na następną, na ścianę, przez szybę i na odbicie od przeciwnika. **Plac zabaw** w menu PvP służy tylko do tego.
 - **Kampania napisana od nowa**: dziewięć rozdziałów, siedem historii pobocznych, sześć zakończeń. Każdy rozdział ma własną czynność, a zachowanie gracza wraca w finale i w menu. Zapis po każdej scenie, jedna lub dwie osoby.
-- **Początek**: kampania otwiera się grywalnym lotem na szarfie. Zapis z trwającą historią zobaczy go dopiero po zaczęciu od nowa.
-- **Postacie**: twarze z mimiką, ręce, fryzury, ubrania. Rozmowy mają kadry i portret mówiącego przy każdej kwestii.
+- **Początek**: kampania otwiera się lotem na szarfie, który wykonuje gracz. Bez dotknięcia nic się nie wydarzy, a jeden przycisk wystarczy, by przelecieć całość. Motyw z otwarcia wraca w środku i pod koniec kampanii, za każdym razem z inną rolą gracza. Zapis z trwającą historią zobaczy go dopiero po zaczęciu od nowa.
+- **Postacie**: sześciu wojowników, każdy z własną sylwetką, włosami, twarzą i strojem. Dorośli mają kanciaste twarze i mniejsze głowy, dzieci zostały okrągłe. Rozmowy mają kadry i portret mówiącego przy każdej kwestii.
 - **Stroje** jako nagrody na drodze poziomów, widoczne w walce. Po meczu widać następny i ile do niego brakuje.
 - **Najlepsze akcje**: gra sama wybiera efektowny fragment i pozwala go zapisać lub wysłać.
 - **Telefon**: układ pełny, prosty i dla leworęcznych. Kamera omija przyciski, a w scenach do oglądania przyciski bledną.
@@ -19,7 +19,7 @@ Zapis ze starej kampanii nie pasuje do nowej historii. Gra zachowuje go osobno i
 
 ## Kierunek
 
-Ocena przekazana przez właściciela: wersja 69 dostała 7,5/10 (wcześniej 6,5). Uwagi z niej są wprowadzone w wersji 70, a nowej oceny jeszcze nie ma. Fabuła, liczba rozdziałów, mechaniki i sklep pozostają zamrożone. Teraz decyduje próba z pięcioma znajomymi.
+Ocena przekazana przez właściciela: wersja 70 dostała 8/10 (69: 7,5, wcześniej 6,5). Wersja 71 odpowiada na trzy z czterech uwag: wyrazistość postaci, sprawczość w otwarciu i fabułę. Nowej oceny jeszcze nie ma. Czwartej uwagi, czyli płynności na telefonie i jakości online, nie da się sprawdzić z komputera. Służy do tego [próba z pięcioma osobami](PLAYTEST.md).
 
 ## Ocena
 
@@ -40,7 +40,7 @@ Trzej krytycy byli agentami, nie ludźmi. Ocenili grę dwa razy: przed poprawkam
 1. Test na prawdziwym iPhonie: płynność, temperatura, dźwięk, haptyka, zasięg kciuków.
 2. Konto Apple Developer, podpis, adres kontaktowy w polityce prywatności.
 3. Prawa do `nightfall.mp3` i `hit1–3.wav` ([ASSETS.md](ASSETS.md)) oraz sprawdzenie nazwy.
-4. Próba z 5–10 obcymi osobami. Pytania: czy po minucie umieją użyć szarfy celowo i czy sami klikają „Rewanż”.
+4. [Próba z pięcioma osobami](PLAYTEST.md). Pytania: czy po minucie umieją użyć szarfy celowo i czy sami klikają „Rewanż”.
 5. Własny serwer sygnałowy i TURN, jeśli online ma być obietnicą sprzedażową. To koszt, więc decyzja właściciela.
 
 ## Pomiary
@@ -50,6 +50,8 @@ Pomiar z 28.12, sprzed nowej kampanii. Chromium bez karty graficznej, 844×390, 
 Nowa kampania, 29.12, ta sama metoda, cztery sceny: czas kodu na klatkę, mediana 1,8–2,9 ms, p95 3–10 ms, pamięć JavaScript 22 MB.
 
 Po zmianie postaci, 29.12, ta sama maszyna, cztery sceny: mediana 3,0–5,2 ms na klatkę, p95 5–10 ms (poprzednia wersja w tym samym teście: 1,9–3,7 ms i 4–6 ms). Budżet to 16,7 ms. Gdy urządzenie nie nadąża, gra sama obniża ostrość obrazu.
+
+Wersja 71, ta sama metoda: mediana 3,2–5,3 ms, p95 5,7–8,5 ms.
 
 Wcześniejszy pomiar z 27.12, symulator iPhone'a (GitHub Actions, Xcode 26.6): menu 59 klatek/s, walka 36 klatek/s i 186 z 240 kroków symulacji w 4 s. To wirtualny Mac bez pełnej grafiki, więc liczba nie mówi nic o telefonie, ale pokazuje, że płynność walki trzeba zmierzyć na urządzeniu jako pierwszą. Aplikacja Release: 4,3 MB. iPad: zbudowany, nieuruchomiony.
 

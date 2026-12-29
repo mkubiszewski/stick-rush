@@ -187,7 +187,7 @@ function options(v,s,b){
  return {skip:['washing',...(morning?['table']:[])],lamp:{on:morning?0:q.oil??.6,a:(q.spin||0)+jam,beam:morning?0:1},house:{lit:day(s)?0:1,noshoes:0},bell:{ring},ropeway:{at:q.bas?.at||0},garden:{n:0},scarecrow:{gone:1},well:{down:q.down?1:0},
   gangway:q.broken!==undefined&&['kladka'].includes(b?.k)?{broken:max(.01,min(1,(q.time-q.broken)/16))}:{},neighbour:{lit:!day(s)||q.answer&&q.time-q.answer<90?1:0},...(morning?{table:{set:5}}:{})}
 }
-SagaView.add('ch8',{
+SagaView.add('ch8',DreamView.over({
  props:things,holds,bare:true,
  solid(v,q,s){if(q.y===2100){shaft(v,s);const g=s.saga.boards;if(g)for(const n of g)board(v,n*64,s);return true}return q.t===1||q.y===600&&q.h===14},
  far(v,s,b){if(day(s))return;const w=s.saga.wink??-1,on=b?.k==='lampa'&&w>=60;v.stars(7,{sharp:!!s.world.f.glasses,which:on?min(6,floor((w-60)/40)*2+1):2,wink:on?(w-60)%40*1.5:-1})},
@@ -208,7 +208,7 @@ SagaView.add('ch8',{
   if(b?.k==='sniadanie')page(v,b)
   if(day(s)&&b?.k!=='sniadanie'){const g=v.g.createLinearGradient(0,0,0,v.H);g.addColorStop(0,'#5a4a8a38');g.addColorStop(.6,'#ff9a6a26');g.addColorStop(1,'#3a2a5a30');v.g.fillStyle=g;v.g.fillRect(0,0,v.W,v.H)}
  }
-})
+}))
 // Wood that somebody has put down a moment ago.
 function board(v,x,s){box(v,'#e2c186',x+2,593,60,9);v.line('#8a6140',1.4,x+10,597,x+38,597.5);v.disc('#5a4a3a',x+7,597,1.6);v.disc('#5a4a3a',x+57,597,1.6)}
 })()

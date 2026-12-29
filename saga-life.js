@@ -74,7 +74,7 @@ const Life=(()=>{
    const [hat,c]=hats[i%hats.length],d=i%2?1:-1,v=.55+hash(i)*.5,x=((hash(i+20)*w+d*time()*v)%w+w)%w,y=ground(x);if(x<L-60||x>R+60||y===null)continue
    const k=hat==='kid'?.6:.84,a=x/(22*k)*1,q=sin(a),b=cos(a)*d,pose=[0,2,2,-24*q,14-18*q,24*q,14+18*q,25*q,25*q-10-22*max(0,b),-25*q,-25*q-10-22*max(0,-b),0,0]
    const pt=Poses.joints(pose,{x,y:y-1,h:66*k,f:d,vx:0,vy:0},0,0),col=Figure.mix(c,p.tone[2],.35)
-   Figure.paint(g,pt,{k,f:d,col,hat,ticks:t+i*50,calm:1,id:i+9,hatter:()=>SagaView.hat(hat,pt[0][0],pt[0][1],d,k*.96,col,g)})
+   Figure.paint(g,pt,{k,f:d,col,hat,ticks:t+i*50,calm:1,id:i+9,hatter:()=>SagaView.hat(hat,pt[0][0],pt[0][1],d,k*.89,col,g)})
    if(i%3===1){const [hx,hy]=pt[4],oy=hy-54*k;line(p.body,2.4,hx,hy,hx,oy-14*k);const u=['#c4433a','#3f7a86','#d8a03a'][i%3===1?floor(i/3)%3:0];g.fillStyle=u;g.beginPath();g.moveTo(hx-34*k,oy);g.quadraticCurveTo(hx,oy-34*k,hx+34*k,oy);g.quadraticCurveTo(hx,oy-7*k,hx-34*k,oy);g.fill();for(const e of [-17,0,17])line('#00000033',1.2,hx,oy-17*k,hx+e*k,oy-3*k)}
   }g.globalAlpha=1
  }

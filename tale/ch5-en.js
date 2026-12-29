@@ -254,4 +254,7 @@ DZIŚ=>TODAY
 ogórkowa=>pickle
 wczoraj=>yesterday
 też=>same
+Złapałam go, a on znowu szedł. Potem nie zdążyłam i… nic się nie stało.=>I caught him, and off he went again. Then I was too late, and… nothing happened.
+Nie złapałam go. I… nic się nie stało.=>I didn't catch him. And… nothing happened.
+Złapałam go za każdym razem. Czemu nie był zadowolony?=>I caught him every single time. Why wasn't he pleased?
 `)

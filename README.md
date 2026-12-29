@@ -42,6 +42,6 @@ for s in 1 2 3 4 5 6 7; do node tests/side.cjs s$s; done   # historie poboczne
 
 ## Dokumenty
 
-[Stan i ocena](docs/STATE.md) · [Budowa](docs/ARCHITECTURE.md) · [Rozdziały kampanii](docs/CHAPTERS.md) · [Zasoby i licencje](docs/ASSETS.md) · [App Store](docs/store/LISTING.md) · [Dziennik](docs/EXECUTION_LOG.md)
+[Stan i ocena](docs/STATE.md) · [Budowa](docs/ARCHITECTURE.md) · [Rozdziały kampanii](docs/CHAPTERS.md) · [Zasoby i licencje](docs/ASSETS.md) · [App Store](docs/store/LISTING.md) · [Próba z ludźmi](docs/PLAYTEST.md) · [Dziennik](docs/EXECUTION_LOG.md)
 
 Fabuła jest w `tale/`, `saga-after.js` i `docs/spoilers/`. Reszta repozytorium jej nie zdradza.

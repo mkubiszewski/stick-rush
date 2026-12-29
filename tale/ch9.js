@@ -179,6 +179,7 @@ function wet(t,p){t.gone(p);t.hab.lost=(t.hab.lost||0)+1;const o=t.npc(p.kind,ed
   klreka2:[['kluska','Proszę, pani koniec. Nie zapomniałem.']],
   gdzie:[['rownia','Zostaje jedna kładka. Zdejmiemy, jak pani stanie.'],['ja','Gdzie?'],['rownia','To jedyne, czego nie mierzyłam.']],
   pipal:[['pipa','Pożyczysz latarnię? Na chwilkę. Muszę coś komuś powiedzieć.']],
+  pipal3:[['ja','Śnił mi się twój tata.'],['pipa','Spadał?'],['ja','Schodził. Po drabinie.'],['pipa','No. On zawsze schodził.']],
   pipal2:[['pipa','Odpowiedział! Dwa razy. To znaczy „dobranoc, mądralo”.']],
   bronia9:[['bronia','Ja? Ja jestem na kolacji. Od wczoraj. Wracam, jak zjem.'],['bronia','Czapkę masz krzywo. Nie, zostaw. Ładnie.']],
   olek91:[['olek','Straż biorę ja. Bronia dała mi gwizdek. Nie działa. Sprawdzałem całą noc.']],
@@ -310,6 +311,7 @@ function wet(t,p){t.gone(p);t.hab.lost=(t.hab.lost||0)+1;const o=t.npc(p.kind,ed
     if(!b.pi&&t.near(t.p,pi,160)){b.pi=1;t.say('pipal',pi)}
     if(b.pi===1&&t.use(pi.x,'Daj latarnię')){b.pi=b.t+2;t.f.pipa=1;t.save();pi.hold='lantern';t.pose(pi,'wave');t.g.wink=t.time+120;t.emit('lampon',pi.x,500)}
     if(b.pi>2&&b.t-b.pi===240)t.say('pipal2',pi)
+    if(b.pi>2&&b.t-b.pi===520)t.talk('pipal3')
     // Whoever has stood on one side for a while has answered.
     const x=t.p.x,side=x>ST+60?1:x<END-110?-1:0
     if(side&&side===b.side&&t.quiet&&!(b.pi>2&&b.t-b.pi<420))b.still++;else if(side!==b.side)b.still=0

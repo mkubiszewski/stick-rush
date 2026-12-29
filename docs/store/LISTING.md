@@ -31,7 +31,7 @@ Niczego nie wysłano. Wymagania Apple sprawdzone 27.12.2026: [SDK iOS 26 / Xcode
 
 ## Obrazy
 
-Prawdziwa rozgrywka, bez retuszu, sterowana botem. `iphone-*.jpg` 2868×1320, `ipad-*.jpg` 2752×2064. `gameplay.mp4`: 18 s, 1280×720, same pojedynki, w tle muzyka z gry, bez efektów dźwiękowych. App Preview wymaga nagrania z urządzenia w rozmiarze Apple, ten plik służy do promocji.
+Prawdziwa rozgrywka z wersji 71, bez retuszu, sterowana botem w przeglądarce. Kolejność: menu, lot, walka, finiszer, druga arena. `iphone-*.jpg` 2868×1320, `ipad-*.jpg` 2752×2064. `gameplay.mp4`: 18 s, 1280×720, lot i dwa pojedynki, w tle muzyka z gry, bez efektów dźwiękowych. App Preview wymaga nagrania z urządzenia w rozmiarze Apple, ten plik służy do promocji. Prawa do muzyki trzeba potwierdzić ([ASSETS](../ASSETS.md)).
 
 ## Odpowiedzi do formularzy
 

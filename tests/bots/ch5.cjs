@@ -9,6 +9,7 @@ function play(o={}){
  const K=(i)=>{
   const p=g.p,q=g.g.b;if(!p||p.dead)return 0
   if(mode==='idle'||o.wait&&q.t<o.wait)return 0
+  if(mode==='fight'&&q.k==='sen2')return g.dreamer()
   const N=q.k,peace={peace:mode==='peace'},pr=k=>g.g.props.filter(x=>x.k===k)
   // incoming round things
   const near=pr('toczy').find(r=>r.v<0?(r.x>p.x&&r.x-p.x<120):(r.x<p.x&&p.x-r.x<120))

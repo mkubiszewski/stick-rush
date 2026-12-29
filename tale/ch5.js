@@ -2,6 +2,7 @@
 // Chapter 5. Everything here stands at an angle: g.lean is -1 (left side low) to 1 (right side low).
 // The picture turns with it (ch5-view.js), bodies and round things feel it as a push.
 {
+const dream=typeof Dream!=='undefined'?Dream:require('./dream.js')
 const base=(typeof SagaCast!=='undefined'?SagaCast:require('../saga-cast.js')).foes
 const {abs,sign,min,max}=Math
 const FLOOR=600
@@ -85,8 +86,8 @@ function ride(t,b){
 }
 
 ;(typeof Saga!=='undefined'?Saga:require('../saga.js')).add({
- id:'ch5',name:'Przechył',first:'ulica',tune:'lean',
- people:{
+ id:'ch5',name:'Przechył',first:'sen2',tune:'lean',
+ people:{cien:['Cień','#5f7088','cap'],
   mieszczka:['Mieszczka','#b98a9a','bun'],mieszczanin:['Mieszczanin','#8f9a6e','cap'],gospodyni:['Gospodyni','#c9995f','bun',1.08],
   lewy:['Brat z dołu','#7f94a8','beard',.96],prawy:['Brat z góry','#a88a6a','beard',.96],wannowy:['Pan w wannie','#d9b59a','',1],
   pianista:['Pianista','#5c5a70','cap'],optyk:['Optyk','#9ab0a4','straw',.98],spioch:['Sąsiad w piżamie','#a9b7c9','cap',.98]
@@ -127,7 +128,7 @@ function ride(t,b){
    return true
   }
  },
- maps:{
+ maps:{dream:dream.map,
   a:{sky:'lean',w:4700,solids:[[0,600,4700,44,0],[700,470,170,16,1],[1010,400,150,16,1],[1290,474,150,16,1],[1890,470,160,16,1],[2240,420,180,16,1],[2620,470,150,16,1]],hooks:[[1180,270],[2070,280]]},
   b:{sky:'lean',name:'Dzień Pionu',w:2300,solids:[[0,600,2300,44,0],[430,470,190,16,1],[1690,470,180,16,1]],hooks:[[1240,250]]},
   c:{sky:'lean',name:'W dół',w:8600,solids:[[0,600,5050,44,0],[5470,600,3130,44,0]],hooks:[]},
@@ -148,6 +149,7 @@ function ride(t,b){
   wybor:'Dzwon albo notes.'
  },
  lines:{
+  snil:[['ja','Złapałam go, a on znowu szedł. Potem nie zdążyłam i… nic się nie stało.']],snil2:[['ja','Nie złapałam go. I… nic się nie stało.']],snil0:[['ja','Złapałam go za każdym razem. Czemu nie był zadowolony?']],
   hej:[['mieszczka','Dzień dobry! Ile macie?'],['ja','W drodze. A wy?'],['mieszczka','Siedemset. I sześć stopni.']],
   hej2:[['mieszczka','W lewo mówimy „w dół”. W prawo mówimy „zaraz przyjdę”.']],
   walizka:[['olek','Postawiłem tylko na chwilę. Walizka! Stój!']],
@@ -241,13 +243,15 @@ function ride(t,b){
  // The small print of a letter needs good glasses.
  notes:w=>[w.f.letter&&((w.f.sup||0)&4?['List pana Kluski','„Szanowna Pani Igo, zapraszam na kluski. Filar, drugi od pralni. Proszę zabrać łyżkę. I proszę nie łapać gospodarza. Z poważaniem, T. Kluska.”']:['List pana Kluski',w.f.glasses?'Mokry. Schnie. Widać tylko: „kluski”.':'Drobne literki. Same smugi.']),w.f.glasses&&['Okulary','Od optyka z Przechyłu. Szyld doliczył.']],
  beats:{
+  sen2:dream.again('ulica'),
   // Up the main street, against everything that has ever been put down in it.
   ulica:{map:'a',at:300,check:true,
    set(t){t.g.lean=-1;street(t);t.npc('olek',210,undefined,{luggage:1,f:1});t.put('kufer',250,600,{small:1,v:0})},
    start(t,b){t.mood(1);t.goal(1500);b.n=0;b.next=150;t.g.bare=1},
    step(t,b){
     together(t,b);tilt(t,b.t>2100?-.35:-1);const goose=t.props('gaska')[0],p=t.p
-    if(b.t===30)t.say('hej','mieszczka')
+    if(b.t===20&&t.f.sen2!==undefined)t.say(['snil0','snil','snil2'][t.f.sen2])
+    if(b.t===(t.f.sen2===undefined?30:250))t.say('hej','mieszczka')
     const k=t.props('kufer')[0];if(k&&b.t>70){k.v-=.05;k.x+=k.v;if(b.t===92){t.say('walizka','olek');t.walk(t.who('olek'),30,3)}if(k.x<20)t.take(k)}
     if(b.t===150)t.tip('zsuw',420)
     if(!--b.next&&p.x<2000){const n=[1,0,1,0,2,0,1][b.n%7],x=min(p.x+860,2560);roller(t,x,n,-3.5-t.rnd()*1.5);if(b.n===0)t.say('ser','mieszczanin');if(b.n===1)t.say('beczka','mieszczanin');if(b.n===2)t.tip('odbij',480);if(n===2){roller(t,x+70,2,-3.4);roller(t,x+140,2,-4)}b.n++;b.next=[150,130,170,120,150,110][b.n%6]+min(320,max(0,b.n-6)*40)}

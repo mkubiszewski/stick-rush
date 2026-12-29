@@ -102,4 +102,8 @@ Stoisz w przejściu. Tu albo tam. Ciągnie po nogach.=>You're standing in the do
 Nie poganiam. Podłoga tak.=>I'm not rushing you. The floor is.
 Dalej!=>Onward!
 …Dalej!=>…Onward!
+Śnił mi się twój tata.=>I dreamt about your dad.
+Spadał?=>Was he falling?
+Schodził. Po drabinie.=>Climbing down. On a ladder.
+No. On zawsze schodził.=>Yeah. He always was.
 `)

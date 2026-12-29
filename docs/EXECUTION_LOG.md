@@ -448,6 +448,21 @@ Baza cfb9c5f. Jeden zestaw, bez nowych mechanik. Cache 70, protokół v13 (nowe 
 
 DONE · testy z README, pięć tras jednoosobowych, jedna we dwoje, siedem historii, Chromium z emulacją dotyku, dwie karty z symulowaną siecią. Test kampanii przez sieć dwa razy przekroczył czas pod obciążeniem. Powód był w teście i istniał już w bazie: gość po puszczeniu klawisza odjeżdżał 34–42 jednostki przy zasięgu rozmowy 44. Test czeka teraz, aż gość stanie. **Nie wykonano:** fizyczny telefon, publiczny serwer PeerJS, odsłuch, próba z ludźmi, ponowna recenzja. Cofnięcie przez revert całego zestawu z kolejnym numerem cache.
 
+## 2026-12-29 · recenzja 8/10 / integrator, obraz, fabuła, QA
+
+**Baza → integracja:** 8369492 → `claude/awesome-dirac-7xaihy`, `main` · **środowisko:** Linux, Chromium bez karty graficznej, emulacja telefonu · cache 71, online `v14` (inna numeracja map, obie strony muszą odświeżyć).
+
+| Uwaga | Rezultat | Dowód |
+|---|---|---|
+| Postacie jak z kreskówki | Sześciu wojowników z własną fryzurą, twarzą, karnacją i strojem, mniejsze głowy, kanciaste rysy, postawa w menu | zrzuty obu układów, `motion.cjs` |
+| Otwarcie gra się samo | Bez klawisza stoi w miejscu, jeden przycisk przeprowadza przez całość, ostatnie puszczenie daje długi lot | `toys.cjs`: 1500 kroków bez klawisza, jeden przycisk, jedna i dwie osoby |
+| Historia bez zmian | Motyw otwarcia wraca dwa razy i jest osią bohaterki, nowe kwestie po polsku i angielsku | `lang.cjs`, pięć tras |
+| Telefon i online | Niesprawdzone. Arkusz [PLAYTEST](PLAYTEST.md) | brak |
+
+**Pomiar** (Chromium bez karty graficznej): mediana klatki 3,2–5,3 ms, p95 5,7–8,5 ms.
+
+DONE · testy z README, pięć tras jednoosobowych, jedna we dwoje, siedem historii, Chromium z emulacją dotyku, dwie karty z symulowaną siecią. Odświeżone obrazy i film do sklepu, niczego nie wysłano. **Nie wykonano:** fizyczny telefon, publiczny serwer PeerJS, odsłuch, próba z ludźmi, ponowna recenzja. Cofnięcie: `git revert` tego commitu.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

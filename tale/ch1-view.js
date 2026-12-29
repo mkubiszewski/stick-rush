@@ -79,26 +79,11 @@ const things={
 }
 function door(v,x,y,k=1,tilt=0){const {g}=v;g.save();g.translate(x,y);g.rotate(tilt);g.scale(k,k);v.rect('#1d1820',-23,-96,46,97);v.rect('#3f7a72',-20,-93,40,91);v.rect('#335f5a',-14,-86,28,32);v.rect('#335f5a',-14,-46,28,36);v.disc('#e8c15a',13,-44,3.4);v.rect('#f3ead6',-9,-78,18,12);v.poly('#c4583c',-5,-68,0,-76,5,-68);g.restore()}
 
-// The dream: a round moon, a floor of clouds, and a lamp that lights up at every ring somebody has touched.
-const dreaming=s=>Arenas.maps[s.map].id==='ch1.c'
-function dream(v,s){
- const {g}=v;if(!v.calm)for(let i=0;i<46;i++){const x=v.l+((v.hash(i)*2000-v.cam.x*.12)%2000+2000)%2000*(v.r-v.l)/2000;v.disc('#fff3cf',x,v.top+v.hash(i+50)*(v.low-v.top)*.6,.8+1.4*v.hash(i+9)*(.6+.4*sin(v.t/20+i)))}
- const mx=v.l+(v.r-v.l)*.68,my=v.top+(v.low-v.top)*.27;v.soft('#ffe9b8',mx,my,260,260,.35);v.disc('#fff3d4',mx,my,58);v.disc('#f4dfae',mx-16,my-12,12);v.disc('#f4dfae',mx+18,my+14,8)
- for(const [x,y] of Arenas.maps[s.map].hooks){const on=s.saga.lit?.includes(x);if(x<v.l-200||x>v.r+200)continue
-  if(on)v.soft('#ffc96a',x,y+24,170,170,.6);v.rect('#7a2a22',x-13,y+20,26,5);v.rect(on?'#fff0b4':'#5f5a72',x-11,y+25,22,26);v.rect('#7a2a22',x-13,y+51,26,5)}
- for(let j=0;j<2;j++)for(let i=floor(v.l/150)-1;i<v.r/150+1;i++){const k=v.hash(i*3+j);v.soft(j?'#cfd6ec':'#8d98c0',i*150+k*80+sin(v.t/70+i)*14,640+j*50-k*36,160,70,.9)}
-}
-function clouds(v,s){
- for(const [x,at] of s.saga.puff||[]){const k=(s.saga.time-at)/40;if(k<1)for(let i=-2;i<3;i++)v.soft('#ffffff',x+i*46*(1+k),650-k*50+abs(i)*12,60+k*50,34+k*20,.8*(1-k))}
- for(let i=floor(v.l/190)-1;i<v.r/190+1;i++){const k=v.hash(i*7);v.soft('#e9edf8',i*190+k*90-sin(v.t/60+i)*18,735-k*34,200,80,.92)}
-}
-SagaView.add('ch1',{
- bare:dreaming,still:dreaming,
- sky:(s,b)=>dreaming(s)||s.saga.b?.k==='wieczor'||b?.k==='budka'?{k:'tail',night:true}:'tail',
+SagaView.add('ch1',DreamView.over({
+ sky:(s,b)=>s.saga.b?.k==='wieczor'||b?.k==='budka'?{k:'tail',night:true}:'tail',
  props:things,
  far(v,s,b){if(Arenas.maps[s.map].id==='ch1.b')v.stars(9,{wink:s.saga.wink&&s.saga.time-s.saga.wink<130?s.saga.time-s.saga.wink:-1,which:2,k:b?.k==='wieczor'?min(1,max(0,(b.t-30)/60)):1})},
  behind(v,s,b){
-  if(dreaming(s))return dream(v,s)
   const id=Arenas.maps[s.map].id
   if(id==='ch1.a'&&v.r>5700&&v.l<6700)pier(v,s,6165,820,250)
   // Red rags mark the end of the country.
@@ -109,9 +94,8 @@ SagaView.add('ch1',{
   if(s.saga.edgeHot)for(let i=0;i<2;i++){const e=(floor(s.saga.edge/160)+i)*160;v.soft('#ffcf8a',e+80,604,100,16,.35+.3*sin(v.t/4))}
  },
  front(v,s,b){
-  if(dreaming(s))return clouds(v,s)
   if(b?.k==='sen'&&b.t<150&&!v.calm)for(let i=0;i<3;i++){const k=(b.t/70+i/3)%1;v.label('z',s.players[0].x+14+k*30,520-k*60,12+k*14,'#fff6dd')}
  }
-})
+}))
 SagaView.door=door
 }

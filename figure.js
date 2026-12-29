@@ -13,8 +13,15 @@ const Figure=(()=>{
  }
  const skins=['#f0c29c','#e2a87c','#c98a5e','#9c6440','#f6d3b6'],hairs=['#2a1c20','#4a2c22','#7a4a2a','#b5763a','#191722','#8a3a26']
  // h hair · hc its colour · s skin · b beard · old wrinkles · g glasses · f softer face · top, legs, boot colours · ap apron · cut
+ // mark: what a life of fighting left on the face · e: colour of the eyes. Names that start with x are the six fighters of the arena.
  const folk={
-  ja:{h:'tail',hc:'#2b1a22',s:0,f:1,legs:'#2f2a3d'},ty:{h:'short',hc:'#7a4526',s:1,legs:'#3a3040'},olek:{h:'short',hc:'#7a4526',s:1,legs:'#3a3040'},iga:{h:'tail',hc:'#2b1a22',s:0,f:1,legs:'#2f2a3d'},
+  x:{h:'hero',hc:'#211822',s:0,legs:'#28233a',shirt:'#eadcc2',e:'#b5622c',boot:'#3a2a30'},
+  xhorns:{h:'mane',hc:'#8e3d1f',s:1,b:'mane',top:'#8d5e3c',legs:'#4a3840',mark:'scar',e:'#d9a23a',boot:'#2f2226'},
+  xninja:{h:'crest',hc:'#cdd6e6',s:4,mask:1,top:'#42558a',legs:'#2d375c',e:'#54c4e6',boot:'#1b1d2c'},
+  xstraw:{h:'sage',hc:'#e6e1e4',s:1,b:'goatee',top:'#cfc1a4',legs:'#4b5263',shirt:'#6c7f86',e:'#7ba262',boot:'#4a3a34'},
+  xplume:{h:'flare',hc:'#b32250',s:3,f:1,top:'#efe0c4',legs:'#5b3152',shirt:'#5b3152',mark:'paint',e:'#ffc24a',boot:'#4a2742'},
+  xhelm:{h:'crop',hc:'#22222c',s:3,b:'square',top:'#64778f',legs:'#2d3548',mark:'brow',e:'#a9c4d6',boot:'#23283a'},
+  ja:{h:'hero',hc:'#211822',s:0,f:1,legs:'#2b263b',e:'#b5622c'},ty:{h:'short',hc:'#7a4526',s:1,legs:'#3a3040'},olek:{h:'short',hc:'#7a4526',s:1,legs:'#3a3040'},iga:{h:'hero',hc:'#211822',s:0,f:1,legs:'#2b263b',e:'#b5622c'},
   kluska:{h:'side',hc:'#6a4a34',s:4,b:'tache',old:.5,top:'#7f9470',legs:'#5c4a3c',ap:'#efe3c8',plump:1},
   bec:{h:'braids',hc:'#a5482c',s:1,f:1,old:.4,top:'#a8432e',legs:'#4b3038'},
   rownia:{h:'bob',hc:'#23222e',s:4,f:1,g:1,top:'#39435c',legs:'#2a2f3f',cut:'coat'},
@@ -45,13 +52,14 @@ const Figure=(()=>{
  function outfit(hat,col,boss,calm,who,id=0,suit=0){
   const w=folk[who],u=suits[suit],key=hat+col+(u?'s'+suit:'')+(boss?1:0)+(calm?2:0)+(w?who:'#'+id%12)+air.tint+air.k;let o=cache.get(key);if(o)return o
   if(cache.size>400)cache.clear()
-  const s=styles[hat]||styles[''],p={...w||stranger(hat,id),...u},T=c=>mix(c,air.tint,air.k),cloth=p.top||mix(col,'#2b2434',s.folk||calm?.22:.4),legs=p.legs||mix(mix(col,'#2b2434',.72),'#3a3444',.35),skin=skins[p.s||0]
+  const s=styles[hat]||styles[''],p={...w||stranger(hat,id),...u},T=c=>mix(c,air.tint,air.k),cloth=p.top?(who?.[0]==='x'&&!u?mix(p.top,col,.14):p.top):mix(col,'#2b2434',s.folk||calm?.22:.4),legs=p.legs||mix(mix(col,'#2b2434',.72),'#3a3444',.35),skin=skins[p.s||0]
   o={bulk:1,limb:1,back:'',...s,...p.cut?{cut:p.cut}:{},boss,p,line:T(line0),col:mix(col,air.tint,air.k*.45)}
   if(p.pat)o.pat=T(p.pc);if(p.bulk)o.bulk=max(o.bulk,p.bulk);if(p.kid)o.limb*=.92;if(p.plump)o.bulk*=1.14
   const three=(n,c)=>{o[n]=T(c);o[n+'2']=T(mix(mix(c,'#2a1c3c',.42),'#000000',.05));o[n+'3']=T(mix(c,'#fff2d0',.26))}
   three('top',cloth);three('legs',legs);three('skin',skin);three('hair',p.hc||hairs[0]);three('boot',p.boot||(boss?mix(col,'#1b1522',.7):'#4a3230'));three('ap',p.ap||'#efe3c8');three('shirt',p.shirt?p.shirt:s.folk?'#efe3cc':mix(col,'#f4e8d0',.72))
   o.skin2=T(mix(skin,'#a03a3a',.32));o.body=o.top;o.deep=o.top2;o.rim=T(mix(col,'#fff4e0',.6));o.shade=mix(o.col,ink,.42);o.lip=T(mix(skin,'#a8323c',p.f?.6:.42));o.white=T('#fffaf0');o.blush=T(mix(skin,'#e0605a',.5));o.bare=o.cut==='short'
   if(boss&&!o.back)o.back='cape'
+  o.iris=p.e||'#6a4630'
   cache.set(key,o);return o
  }
 
@@ -88,9 +96,9 @@ const Figure=(()=>{
  // Trousers end in boots: loose at the thigh, gathered at the shin.
  function leg(i,j,far){
   const h=q[2],a=q[i],b=q[j],w=o.limb,full=o.cut==='plate'?.95:1.16,cuff=on(a,b,.56),ankle=on(a,b,.9),toe=toes(a,b)
-  group(o.legs2&&far?o.legs2:o.legs,[[[h[0]+max(-1,min(1,(a[0]-h[0])/(15*k)))*2.6*k,h[1]],a,5.9*w,5*w*full,6.6*w*full],[a,cuff,5*w*full,3.6*w*full,5*w*full]],far?o.legs2:o.legs2)
+  group(o.legs2&&far?o.legs2:o.legs,[[[h[0]+max(-1,min(1,(a[0]-h[0])/(15*k)))*2.6*k,h[1]],a,5.7*w,4.3*w*full,6.1*w*full],[a,cuff,4.3*w*full,3.2*w*full,4.7*w*full]],far?o.legs2:o.legs2)
   if(o.cut==='short'&&!o.boss)band(o.legs3,1,...on(h,a,.86),...on(h,a,.98))
-  group(far?o.boot2:o.boot,[[cuff,ankle,3.6*w,2.6*w,3.5*w],[ankle,toe,2.8*w,1.9*w,2.8*w]],o.boot2)
+  group(far?o.boot2:o.boot,[[cuff,ankle,3.5*w,2.4*w,3.3*w],[ankle,toe,2.7*w,1.5*w,2.7*w]],o.boot2)
   if(!flat&&fine>.5){const n=hypot(a[0]-b[0],a[1]-b[1])||1,x=(b[1]-a[1])/n*3.7*w*k,y=-(b[0]-a[0])/n*3.7*w*k;band(o.boot3,1.7,cuff[0]-x,cuff[1]-y,cuff[0]+x,cuff[1]+y)}
  }
  // The shoulder travels with its arm. Wide people have wide shoulders.
@@ -121,7 +129,8 @@ const Figure=(()=>{
    const c=max(0,min(1,u)),r=1-c,dx=r*(bx-n[0])+c*(h[0]-bx),dy=r*(by-n[1])+c*(h[1]-by),d=hypot(dx,dy)||1,o=(u-c)*l
    return [r*r*n[0]+2*r*c*bx+c*c*h[0]+dx/d*o-dy/d*w*k*z,r*r*n[1]+2*r*c*by+c*c*h[1]+dy/d*o+dx/d*w*k*z]
   },fr=(P(.5,1)[0]>P(.5,-1)[0]?1:-1)*f*(e>=0?1:-1),F=(u,w)=>P(u,w*fr),m=o.p.plump?4.4:0,hug=o.p.f&&!o.p.kid?-.7:0
-  const shape=[P(-.06,-3),[...P(-.02,-7),...P(.12,-7.8)],[...F(.42,-7.6),...F(.82,-4.8+hug)].length&&[...P(.42,-7.8-m*(fr<0?1:.2)),...P(.82,-5-hug-m*(fr<0?1:.2))],P(1.06,-5.9),P(1.06,5.9),P(.82,5+hug+m*(fr>0?1:.2)),[...P(.42,7.8+m*(fr>0?1:.2)),...P(.12,7.8)],[...P(-.02,7),...P(-.06,3)]]
+  wide=o.p.kid||o.p.plump?7.8:8.7,waist=o.p.kid||o.p.plump?5:4.5
+  const shape=[P(-.06,-3),[...P(-.03,-7.4),...P(.12,-wide)],[...P(.42,-7.7-m*(fr<0?1:.2)),...P(.82,-waist-hug-m*(fr<0?1:.2))],P(1.06,-5.7),P(1.06,5.7),P(.82,waist+hug+m*(fr>0?1:.2)),[...P(.42,7.7+m*(fr>0?1:.2)),...P(.12,wide)],[...P(-.03,7.4),...P(-.06,3)]]
   let hem=null
   if(o.cut!=='short'){
    // Hems follow the knees, so the clothes tell the direction of every move.
@@ -195,9 +204,18 @@ const Figure=(()=>{
  // ---- The face. Units: the head is about ten wide each way, looking right, a little towards us.
  const P2={},path=d=>P2[d]||=new Path2D(d)
  const skull='M-8.8 -1C-9.4 -8 -4.4 -10.8 .8 -10.6C6 -10.4 8.9 -7.2 9 -3L9.2 -.9Q11.4 1.4 11.3 2.6Q11 3.6 9.1 3.5L9 5Q9.5 6 8.5 6.9Q8.2 9.9 4.9 10.4Q1.4 10.8 -2.2 7.8Q-8 6.4 -8.8 -1Z'
+ // Grown people have bones: a brow, a cheekbone, a jaw. Children stay round.
+ const jaw=['M-8.6 -1.5C-9.2 -8 -4.4 -10.8 .8 -10.6C5.6 -10.4 8.3 -7.6 8.6 -4L8.1 -1.7L11.2 2.3Q11.3 3.4 9 3.6L8.9 4.8L9.7 5.8L8.7 6.9L9.2 9.4Q8.4 12 5.6 11.9L.8 10.9L-4.2 6.6Q-8 5 -8.6 -1.5Z','M-8.4 -1.5C-9 -8 -4.4 -10.8 .8 -10.6C5.4 -10.4 8 -7.6 8.3 -3.8L8 -1.6L10.6 2.3Q10.7 3.2 8.8 3.4L8.8 4.6L9.8 5.7L8.7 6.7L8.4 8.8Q7.4 11 5.4 11L.6 8.8L-4.2 5.6Q-8 4.4 -8.4 -1.5Z']
+ const bone=['M-8.6 -1.5C-8.8 -4 -8 -7 -6 -8.8L-4.6 -.6L-1.4 2.6L3 4.9L1.6 7.4L6.6 11.9L.8 10.9L-4.2 6.6Q-8 5 -8.6 -1.5Z','M-8.4 -1.5C-8.8 -4 -8 -7 -6 -8.8L-4.6 -.4L-1.8 2.8L2 5L1.6 7L5.6 11L.6 8.8L-4.2 5.6Q-8 4.4 -8.4 -1.5Z']
  const cheekShade='M-8.8 -1C-9 -4 -8 -7 -6 -8.8Q-5.4 -1 -1.8 3.4Q1.6 7.4 7 9.4Q5.6 10.6 3.6 10.4Q.8 10.4 -2.2 7.8Q-8 6.4 -8.8 -1Z'
  // Hair: what lies behind the head and what falls in front of it.
  const hair={
+  hero:['M-6.5 -9Q-13 -16.5 -20 -10.5L-17.4 -9.6Q-24 -3 -21.4 8.6L-18.4 3.6L-17.4 12.4Q-14 5 -11.8 .4Q-9.6 -3 -7 -2Z','M-9.4 2.6C-12 -7.6 -6.4 -14 .2 -13.2L3 -16.2L4.2 -13.2L8.6 -13.8L7.8 -11Q10.8 -8.4 9.9 -2.6L7.8 -6L6.4 -3L3.8 -6.6L1 -2.4L-.6 -5.4L-2.8 -.4L-3.2 2L-5 .6L-5.2 6.6Q-8.6 5.8 -9.4 2.6Z'],
+  mane:['M-3 -11L-12.6 -14.4L-12 -9L-19 -7.4L-14.4 -2.4L-20 3.6L-13.6 4.4L-15.6 11.6L-9 9.4L-6.4 14L-3 5Z','M-9.6 3C-11.8 -7 -6.4 -13.2 .6 -13L3 -15.4L4.6 -12.6L8.6 -12L9.6 -5L6.8 -7.6L3 -6.4L.4 -7.8L-2.4 -3L-3.4 .4L-5 0L-5.4 6Q-8.6 6 -9.6 3Z'],
+  crest:['','M-9.4 3C-11.4 -6 -7.6 -11.6 -2.4 -12L-6.6 -17.4L1.6 -14.2L3 -20L6.6 -13.4L13 -15L10 -8.6L12.6 -4L8.4 -6.2L5.6 -2.2L4 -6.6L.6 -2.6L-1.4 -6L-3 .6L-5 .4L-5.8 7Q-8.6 5.4 -9.4 3Z'],
+  sage:['M-8 -6L-14.4 7L-13.4 21L-10.4 16L-8.4 25L-5 17L-1.6 6Z','M-9.6 4C-12 -7 -6.4 -13 1 -12.8C7.2 -12.6 10 -8.8 9.2 -4.4Q4 -9.6 -.6 -7Q-2.8 -4.6 -2.8 1L-3.6 12L-6.4 9.6L-8.4 12Z'],
+  flare:['M-6 -6L-14 -9L-12.4 -4L-18 0L-12.4 1.4L-14.4 8L-8.4 5L-4 2Z','M-9.2 2C-10 -4 -8 -8 -6 -9L-12.6 -15L-4.6 -13.4L-5.6 -21.4L1.4 -15L5.2 -22.4L7.2 -14L14 -16L9.8 -7.6Q9.8 -5 8.6 -4.2L5 -8.2L2 -5.8L-1 -8Q-3 -4 -3.2 .4L-5 .2L-5.6 4.6Q-8.4 4.6 -9.2 2Z'],
+  crop:['','M-9.2 1C-10.4 -7 -5.6 -11.8 1 -11.6C6.4 -11.4 9 -8.4 8.8 -5L6.4 -7.4L1.6 -7L-2.4 -5.6L-3.2 -1L-4.8 -.8L-5.2 3.6Q-8.2 3.6 -9.2 1Z'],
   short:['','M-9.6 2.4C-11.6 -7.4 -6 -12.9 1.2 -12.6C6.8 -12.4 10.2 -8.8 9.4 -4.4Q6.8 -7.6 2.6 -6.9Q-.8 -6.2 -2.4 -2.6L-3 .2Q-4.4 -1.2 -5.2 .6L-6 5.2Q-8.6 5 -9.6 2.4Z'],
   side:['','M-9.6 3C-11.6 -6.8 -6.6 -12.6 .4 -12.8C7 -13 10.6 -8.8 9.2 -4.2Q8.2 -7.8 3.4 -8.4Q-1.6 -8.6 -3.2 -3L-3.6 .6L-5.2 .4L-6 5.4Q-8.8 5.4 -9.6 3Z'],
   tail:['M-7 -8Q-14 -13 -18 -6Q-20 2 -16.4 9Q-15.6 3 -12.8 -.6Q-10 -3 -7.6 -1Z','M-9.4 2C-11.8 -7.6 -6 -13.2 1.4 -12.8Q3 -14.4 5.6 -13.6Q5 -12.6 5.4 -12Q10.4 -9.6 9.5 -3.4Q7.6 -4.4 6.8 -7Q5.6 -4 2.4 -3.4Q3 -5 2.6 -6.6Q-.4 -3.4 -2.6 -2.6L-3 1.4L-4.8 .2L-5.4 5Q-8.4 4.8 -9.4 2Z'],
@@ -211,9 +229,29 @@ const Figure=(()=>{
   kid:['','M-9.6 3Q-12.4 -7 -7.6 -11Q-5.6 -9.6 -5 -10.6Q-4 -15 0 -16Q0 -12.6 2 -11.8Q6 -15 9 -13.4Q7.6 -10 9.4 -4.2Q6.6 -7.4 3 -5Q.4 -7.4 -2.4 -2.4L-3 .4L-5 .2L-5.6 5Q-8.6 5 -9.6 3Z'],
   kerchief:['M-7 4Q-13 7 -14.6 13Q-9 12.6 -5 8Z','M-9.8 5C-12.4 -7 -6.4 -13.4 1 -13C7.6 -12.6 10.6 -8.6 9.8 -4.6Q4 -9 -1 -6Q-3.6 -2 -3 4L1 10.6Q-4 12 -9.8 5Z']
  }
- const beards={tache:'M4.8 3.7Q7.8 2.6 9.8 4Q10.5 5.4 9.5 5.8Q7.6 4.5 5.2 5.4Q3 5.8 2.7 4.8Q3.6 4 4.8 3.7Z',full:'M-3.6 2.6Q-1 6 3.4 4.4Q7 2.6 9.6 4.2Q10.4 10 7.4 13Q2 15 -2 10.4Q-4.6 7 -3.6 2.6Z',big:'M-4.6 2Q-1.6 6 3.4 4.2Q7.4 2.4 10 4.2Q12 13 7 20Q1 22 -3 13.6Q-6 8 -4.6 2Z',goatee:'M4 7.8Q6.4 7 8.4 7.8Q9.6 13 6.6 16Q3.6 12.6 4 7.8Z',stubble:'M-3.4 3.6Q0 7 4 6.4Q7 5 9 5.6Q9.4 9.6 5 10.4Q1.2 10.8 -2.2 7.8Z'}
+ const beards={tache:'M4.8 3.7Q7.8 2.6 9.8 4Q10.5 5.4 9.5 5.8Q7.6 4.5 5.2 5.4Q3 5.8 2.7 4.8Q3.6 4 4.8 3.7Z',full:'M-3.6 2.6Q-1 6 3.4 4.4Q7 2.6 9.6 4.2Q10.4 10 7.4 13Q2 15 -2 10.4Q-4.6 7 -3.6 2.6Z',big:'M-4.6 2Q-1.6 6 3.4 4.2Q7.4 2.4 10 4.2Q12 13 7 20Q1 22 -3 13.6Q-6 8 -4.6 2Z',goatee:'M4 7.8Q6.4 7 8.4 7.8Q9.6 13 6.6 16Q3.6 12.6 4 7.8Z',mane:'M-5 1.6Q-1.6 5 3 4.2Q7 2.4 9.8 4L11 9L8.6 10.6L8 16L4.6 13.4L1.6 17.6L-.4 12.6L-4.4 13L-4 8Z',square:'M-4.4 1.4L-2.6 5.4Q2 6.2 4 4.4Q7.4 2.8 9.6 4.2L10 11.4L7 13.4L2 13L-3 8.6Z',stubble:'M-3.4 3.6Q0 7 4 6.4Q7 5 9 5.6Q9.4 9.6 5 10.4Q1.2 10.8 -2.2 7.8Z'}
  // brow: height of the inner and the outer end · lid: how far the eye is covered · low: lifted lower lid · m: the mouth
  const moods={'':{b:[-.9,.1],lid:.1,m:'soft'},hum:{b:[-1.2,-.1],lid:.14,m:'soft'},joy:{b:[-1,-.6],lid:.06,low:.42,m:'smile'},anger:{b:[2,-1.2],lid:.36,m:'teeth'},sad:{b:[-1.9,1.1],lid:.38,m:'frown'},fear:{b:[-2,-.6],lid:0,wide:1.18,dot:.7,m:'wave'},sly:{b:[1,-1.5],lid:.42,low:.2,m:'smirk'},awe:{b:[-2.1,-2],lid:0,wide:1.2,m:'o'},tired:{b:[-.5,.9],lid:.52,m:'flat'},pain:{b:[1.8,-.4],shut:1,m:'grit'},focus:{b:[1.3,-.5],lid:.3,m:'line'}}
+ // A narrow eye under a heavy lid. The iris has the colour of the person and hides behind the lid.
+ function sharpEye(x,w,m,blink){
+  const y=-.3,h=2.05*(m.wide||1),up=y-h+h*2*(m.lid||0)*.8,lo=y+h*.8-h*(m.low||0),a=x-w*1.22,b=x+w*1.12
+  if(blink||m.shut)return eye(x,w,m,blink,1)
+  const lids=()=>{g.beginPath();g.moveTo(a,y-.1);g.quadraticCurveTo(x-w*.5,up-.7,x+w*.35,up-.1);g.lineTo(b,y+.9);g.quadraticCurveTo(x,lo+.8,a,y-.1)}
+  lids();g.fillStyle=o.white;g.fill();g.save();g.clip()
+  const X=x+max(-1,min(1,r0.gaze?.[0]??.5))*w*.42,Y=y+.1+max(-1,min(1,r0.gaze?.[1]??0))*h*.3,R=w*.74*(m.dot||1)
+  g.fillStyle=o.iris;g.beginPath();g.arc(X,Y,R,0,TAU);g.fill();g.fillStyle=o.line;g.beginPath();g.arc(X,Y-.1,R*.52,0,TAU);g.fill();g.fillStyle='#fff';g.fillRect(X+.1,Y-1,.9,.8)
+  g.globalAlpha*=.35;g.fillStyle=o.line;g.fillRect(a,up-1,b-a,1.6);g.restore()
+  g.strokeStyle=o.line;g.lineCap='round';g.lineWidth=1.35;g.beginPath();g.moveTo(o.p.f?a-1.1:a,o.p.f?y-.9:y);g.quadraticCurveTo(x-w*.5,up-.8,x+w*.4,up-.1);g.lineTo(b,y+.7);g.stroke()
+ }
+ function brows([n,u],hair){
+  const y=-3.5;g.fillStyle=hair;g.beginPath();g.moveTo(-1.2,y+.2+u*.75);g.quadraticCurveTo(1.4,y-1.9+(u+n)*.3,4.5,y-1.2+n*.75);g.lineTo(4.7,y+.9+n*.75);g.quadraticCurveTo(1.6,y+(u+n)*.3,-1.2,y+.2+u*.75);g.fill()
+  g.beginPath();g.moveTo(9.1,y+u*.6);g.quadraticCurveTo(7.8,y-1.1+(u+n)*.3,6.7,y-.7+n*.6);g.lineTo(6.8,y+.4+n*.6);g.quadraticCurveTo(7.8,y+(u+n)*.3,9.1,y+u*.6);g.fill()
+ }
+ const marks={
+  scar(){for(const [c,w] of [[o.skin2,1.7],['#f7d9c4',.7]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(-.4,-6.8);g.lineTo(1.4,-2.8);g.moveTo(2.4,1.6);g.lineTo(3.6,4);g.stroke()}},
+  paint(){g.fillStyle='#fff0cf';g.beginPath();g.moveTo(1,1.5);g.lineTo(3.4,1.5);g.lineTo(2.1,7.4);g.fill()},
+  brow(){g.strokeStyle=o.skin;g.lineWidth=.9;g.beginPath();g.moveTo(.9,-6.2);g.lineTo(1.9,-3);g.stroke()}
+ }
  function eye(x,w,m,blink){
   const y=-.5,h=2.6*(m.wide||1)
   if(blink||m.shut){g.strokeStyle=o.line;g.lineWidth=1.1;g.beginPath();if(m.shut){g.moveTo(x-w,y-1);g.lineTo(x+w*.7,y+.4);g.lineTo(x-w,y+1.6)}else{g.moveTo(x-w,y+.3);g.quadraticCurveTo(x,y+1.5,x+w,y+.3)}g.stroke();return}
@@ -240,29 +278,30 @@ const Figure=(()=>{
  }
  function features(){
   const p=o.p,m=moods[r0.dead?'pain':r0.shut?'pain':r0.mood||'']||moods[''],blink=!m.shut&&(t+(r0.id||0)*37)%230<6,open=r0.talk||0,a=open?sin(t*.9)*.35+sin(t*.53)*.3+.45:0
-  if(p.f||p.kid||r0.mood==='joy'){g.globalAlpha*=.55;g.fillStyle=o.blush;g.beginPath();g.ellipse(1.4,3.6,2.1,1.3,0,0,TAU);g.fill();g.globalAlpha/=.55}
+  if(p.kid||r0.mood==='joy'){g.globalAlpha*=.55;g.fillStyle=o.blush;g.beginPath();g.ellipse(1.4,3.6,2.1,1.3,0,0,TAU);g.fill();g.globalAlpha/=.55}
   if(p.old){g.strokeStyle=o.skin2;g.lineWidth=.7;g.beginPath();g.moveTo(-.9,1.6);g.lineTo(-2.3,2.5);g.moveTo(-1,.5);g.lineTo(-2.6,.7);g.moveTo(2.4,3.2);g.quadraticCurveTo(1.6,5,2.4,7);if(p.old>.7){g.moveTo(2,-6.6);g.lineTo(6.6,-6.7)}g.stroke()}
-  eye(2.5,p.kid?2.1:1.95,m,blink);eye(7,p.kid?1.6:1.45,m,blink)
-  g.strokeStyle=mix(o.hair,o.line,p.old>.6?.1:.35);g.lineWidth=p.f?1.15:1.7;g.lineCap='round';g.beginPath();const [n,u]=m.b;g.moveTo(-.1,-4.2+u*.7);g.quadraticCurveTo(2.4,-5.3+(u+n)*.3,4.3,-4.4+n*.8);g.moveTo(5.9,-4.4+n*.8);g.quadraticCurveTo(7.4,-5.1+(u+n)*.3,8.7,-4.3+u*.7);g.stroke()
+  if(!p.kid){sharpEye(2.1,2.15,m,blink);sharpEye(7.1,1.4,m,blink);brows(m.b,mix(o.hair,o.line,p.old>.6?.1:.4));if(p.mark)marks[p.mark]()}
+  else{eye(2.5,2.1,m,blink);eye(7,1.6,m,blink)
+  g.strokeStyle=mix(o.hair,o.line,p.old>.6?.1:.35);g.lineWidth=p.f?1.15:1.7;g.lineCap='round';g.beginPath();const [n,u]=m.b;g.moveTo(-.1,-4.2+u*.7);g.quadraticCurveTo(2.4,-5.3+(u+n)*.3,4.3,-4.4+n*.8);g.moveTo(5.9,-4.4+n*.8);g.quadraticCurveTo(7.4,-5.1+(u+n)*.3,8.7,-4.3+u*.7);g.stroke()}
   g.strokeStyle=o.skin2;g.lineWidth=.9;g.beginPath();g.moveTo(9.1,3.5);g.quadraticCurveTo(8,4,7.6,3.1);g.stroke()
   if(p.mask){g.fillStyle=o.col;g.fill(path('M-6 1.6Q2 .6 10.6 1.6L9.2 5Q9.4 9.6 4.9 10.8Q1 11 -2.4 8.2Q-5.4 6.4 -6 1.6Z'));g.strokeStyle=o.shade;g.lineWidth=.8;g.beginPath();g.moveTo(-3,5);g.quadraticCurveTo(3,4.4,8.6,5.4);g.stroke();return}
   if(p.b&&p.b!=='tache'){if(p.b==='stubble')g.globalAlpha*=.38;g.fillStyle=o.hair;g.fill(path(beards[p.b]));if(p.b==='stubble')g.globalAlpha/=.38}
   mouth(m.m,r0.shut?.5:a)
-  if(p.b==='tache'||p.b==='full'||p.b==='big'){g.fillStyle=mix(o.hair,'#ffffff',.08);g.fill(path(beards.tache))}
+  if(p.b==='tache'||p.b==='full'||p.b==='big'||p.b==='mane'||p.b==='square'){g.fillStyle=mix(o.hair,'#ffffff',.08);g.fill(path(beards.tache))}
   if(p.g){g.strokeStyle='#d9b25e';g.lineWidth=.9;g.beginPath();g.arc(2.6,-.4,3,0,TAU);g.moveTo(9.4,-.4);g.arc(7.2,-.4,2.2,0,TAU);g.moveTo(-.4,-.6);g.lineTo(-4,-1);g.stroke();g.globalAlpha*=.25;g.fillStyle='#e8fbff';g.beginPath();g.arc(2.6,-.4,2.7,0,TAU);g.fill();g.globalAlpha/=.25}
   if(m===moods.sad||r0.wet){g.fillStyle='#bfe8ff';const v=(t/40)%1;g.beginPath();g.ellipse(1.2,2+v*5,.8,1.2*(1-v)+.4,0,0,TAU);g.fill()}
  }
  function head(r){
-  const [x,y]=q[0],n=q[1],a=atan2(y-n[1],x-n[0])+PI/2,z=k*(o.p.kid?1.24:1.1),away=e<-.12,turn=max(.34,abs(e))
+  const [x,y]=q[0],n=q[1],a=atan2(y-n[1],x-n[0])+PI/2,z=k*(o.p.kid?1.24:1.0),away=e<-.12,turn=max(.34,abs(e))
   group(o.skin2,[[on(n,q[0],-.1),on(n,q[0],.6),3.3*o.limb,2.9*o.limb,3]],null)
   if(o.back==='scarf'||r.tails){const p=on(n,q[0],.14);for(const [c,w,h,d] of [[o.line,8,4.9,.6],[o.shade,7,3.9,1.4],[o.col,6.9,3.4,-.2]]){g.fillStyle=flat||c;g.beginPath();g.ellipse(p[0],p[1]+d*k,w*k,h*k,a-.12*f,0,TAU);g.fill()}}
   const [back,front]=hair[o.p.h]||hair.short,hide=['straw','helm','cap','hood','crown','horns'].includes(r.hat),D=(d,c)=>{if(!d)return;g.fillStyle=flat||c;g.fill(path(d));if(!flat){g.strokeStyle=o.line;g.lineWidth=1.05;g.lineJoin='round';g.stroke(path(d))}}
   g.save();g.translate(x,y);g.rotate(a);g.scale(f*z*(away?-1:1)*(away?turn:.55+.45*turn),z)
-  g.save();g.translate(-7,-2);g.rotate(max(-.7,min(.9,(r.sway||0)*(away?.006:.012))));g.translate(7,2);D(back,o.hair2);g.restore();D(skull,away?o.hair:o.skin)
+  g.save();g.translate(-7,-2);g.rotate(max(-.7,min(.9,(r.sway||0)*(away?.006:.012))));g.translate(7,2);D(back,o.hair2);g.restore();D(o.p.kid?skull:jaw[o.p.f?1:0],away?o.hair:o.skin)
   if(!flat&&!away){
-   g.fillStyle=o.skin2;g.globalAlpha*=.7;g.fill(path(cheekShade));g.globalAlpha/=.7
+   g.fillStyle=o.skin2;g.globalAlpha*=.7;g.fill(path(o.p.kid?cheekShade:bone[o.p.f?1:0]));g.globalAlpha/=.7
    features()
-   g.fillStyle=o.skin;g.strokeStyle=o.line;g.lineWidth=.9;g.beginPath();g.ellipse(-3.6,1.4,1.9,2.6,-.15,0,TAU);g.fill();g.stroke()
+   g.fillStyle=o.skin;g.strokeStyle=o.line;g.lineWidth=.9;g.beginPath();g.ellipse(-3.9,1.4,1.7,2.4,-.15,0,TAU);g.fill();g.stroke()
   }
   if(!away&&!(hide&&o.p.h==='bald')){D(front,o.p.h==='kerchief'?o.top3:o.hair);if(!flat&&fine>.5&&o.p.h!=='bald'){g.strokeStyle=o.hair3;g.lineWidth=1;g.beginPath();g.moveTo(-5.6,-8.8);g.quadraticCurveTo(-1,-12,4.6,-10.4);g.stroke()}}
   if(!flat&&(!r.hat||r.hat==='scarf'||r.hat==='mask')&&(r.tails||o.back==='scarf')&&!away){
@@ -288,5 +327,5 @@ const Figure=(()=>{
   if(b)back(r.chain)
  }
  const scarfed=hat=>(styles[hat]||styles['']).back==='scarf'
- return {paint,suits:suits.length,outfit,mix,ink,scarfed,light,folk}
+ return {paint,hero:hat=>'x'+(hat||''),suits:suits.length,outfit,mix,ink,scarfed,light,folk}
 })()

@@ -13,9 +13,11 @@ h.s.saga.still=1;h.step(0);assert.ok(!h.s.saga.props.some(o=>o.toy),'it leaves w
 const w=JSON.parse(JSON.stringify(h.s.world));assert.ok(S.sound({v:3,world:w,cards:[[]]}),'the save stays sound')
 console.log('Zabawki OK · rekord '+h.s.world.hab.keep)
 
-// The first beat goes on without any key at all, alone and in two, and shows the scarf at once when the key is held.
+// The first beat waits for the player: without a key nothing is won, and one finger on the scarf is enough to win it all.
 {
- const {start}=require('./play.cjs'),assert=require('node:assert/strict'),S=require('../saga.js'),b=require('../brawl.js').bits
- for(const players of [1,2]){const g=start('ch1',{beat:S.tales.ch1.first,players,text:'skip'}),k=g.beat;let n=0;while(g.beat===k&&n<2600){g.step();n++}assert.notEqual(g.beat,k,'goes on by itself '+n)}
- const g=start('ch1',{beat:S.tales.ch1.first});let n=0;while(g.p.act?.k!=='swing'&&n<120){g.step(b.THROW|b.RIGHT);n++}assert.ok(n<90,'first swing within 1.5 s, was '+n)
+ const {start}=require('./play.cjs'),assert=require('node:assert/strict'),S=require('../saga.js'),b=require('../brawl.js').bits,first=S.tales.ch1.first
+ const idle=start('ch1',{beat:first,text:'skip'});idle.wait(1500);assert.equal(idle.beat,first,'nobody plays it for you');assert.equal(idle.g.lit.length,0)
+ for(const players of [1,2]){const g=start('ch1',{beat:first,players,text:'skip'});let n=0,best=0,swing=0;while(g.beat===first&&n<4200){const a=g.p.act;if(a?.k==='swing'&&!swing)swing=n+1;best=Math.max(best,g.g.lit?.length||0);g.step(a?.k==='swing'&&a.spin>0&&a.ang>.6||g.g.b.s&&n%40>3?0:b.THROW);n++}assert.notEqual(g.beat,first,'one finger is enough, stands at '+Math.round(g.p.x)+' '+JSON.stringify(g.g.b));assert.ok(swing<90,'first swing '+swing);assert.ok(best>=6,'lamps '+best)}
+ // Whoever misses again and again is set down before the next ring, never behind it.
+ const g=start('ch1',{beat:first});g.hold(b.THROW,40);const lit=g.g.lit.length;g.wait(1500);assert.equal(g.beat,first);assert.equal(g.g.lit.length,lit,'clouds do not play for you')
 }

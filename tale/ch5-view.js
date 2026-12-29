@@ -199,7 +199,7 @@ function sheet(v,b){
 }
 const NIGHT=['ostro','noc','pojedynek','wybor'],ROOM={'ch5.a':[[3560,640],[2900,220],[860,120],[1950,150]],'ch5.b':[[1100,260],[1490,260],[600,260]],'ch5.d':[[1250,2600]],'ch5.e':[[760,360],[1580,240]],'ch5.f':[[250,140],[1130,140],[1290,200]],'ch5.g':[[560,300]]}
 const id=s=>Arenas.maps[s.map].id
-SagaView.add('ch5',{
+SagaView.add('ch5',DreamView.over({
  props:things,bare:true,still:true,
  holds:{
   mlot([x,y],k,f){const v=SagaView.tools();v.line(ink,7*k,x-3*f,y+8*k,x+6*f,y-30*k);v.line('#c99a5c',4*k,x-3*f,y+8*k,x+6*f,y-30*k);box(v,'#8a6238',x+6*f-15*k,y-42*k,30*k,16*k,3,2)},
@@ -238,7 +238,7 @@ SagaView.add('ch5',{
   if(lens===2)for(let i=0;i<26;i++){const x=(v.hash(i)*W+v.T*(.2+v.hash(i+2)*.5))%W,y=v.hash(i+7)*H+sin(v.T/50+i)*20;v.disc('#fff6dd',x,y,4+v.hash(i+3)*9);v.disc(ink,x+2,y,1.6);v.disc(ink,x-2,y,1.6)}
   if(b?.k==='noc'&&b.sheet)sheet(v,b)
  }
-})
+}))
 function terrace(v,s){
  pier(v,s,1120,2420,648)
  for(let i=0;i<=11;i++){const x=1110+i*118;beam(v,x,602,x,536,7);if(i<11)v.line(air(v,'#7a2a22'),4,x,546,x+59,556,x+118,546)}

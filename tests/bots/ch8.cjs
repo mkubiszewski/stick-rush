@@ -11,6 +11,7 @@ function brain(g,mode){
  const straz=s.players.filter(q=>q.tag==='straz'&&q.team===1&&!q.dead).sort((a,c)=>Math.abs(a.x-p.x)-Math.abs(c.x-p.x)),near=straz[0]
  const fight=(foe)=>{const d=foe.x-p.x;if(Math.abs(d)>70||Math.abs(foe.y-p.y)>80)return g.way(foe.x);return (d>0?b.RIGHT:b.LEFT)*(i%9===0?1:0)|(i%12<2?(i%48>35?b.HEAVY:b.HIT):0)}
  switch(g.beat){
+  case 'sen3':return g.dreamer()
   case 'lampa':return goUse(LAMP)
   case 'drabina':return goUse(1130)
   case 'lawka':return !bt.up?alt(b.HIT,10):g.way(1500)

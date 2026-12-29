@@ -307,8 +307,8 @@ const BrawlView=(()=>{
   return p.hp<p.max*.28?'tired':p.team&&!p.npc?'anger':s.saga&&!s.saga.on?'':p.npc?'':'focus'
  }
  function soul(r,p,s){
-  if(!p)return {suit:r.id<4&&(!r.who||r.who==='ja'||r.who==='ty')?wears[r.id]?.[3]||0:0,who:r.who,mood:'pain'}
-  r.who??=s.saga&&(p.kind||p.id<2)?SagaView.self(s,p):''
+  if(!p)return {suit:r.id<4&&(!r.who||r.who[0]==='x'||r.who==='ja'||r.who==='ty')?wears[r.id]?.[3]||0:0,who:r.who,mood:'pain'}
+  r.who??=s.saga&&(p.kind||p.id<2)?SagaView.self(s,p):r.id<4&&!p.kind?Figure.hero(r.hat):''
   const c=s.players?moodOf(s,p):{},to=s.players&&sight(p,s)
   const x=to?sign(to.x-p.x)*p.f:.5,y=to?max(-1,min(1,(to.y-to.h-p.y+p.h)/90)):p.act?.k==='swing'?-1:0
   const own=s.roster?.[p.id]&&(!s.saga||r.who==='ja'||r.who==='ty')
@@ -321,7 +321,7 @@ const BrawlView=(()=>{
   ribbon(r)
   const f=p?p.f:1,swing=p?.vx||0
   Figure.paint(g,q,{...soul(r,p,s),k,f,col:r.col,hat:r.hat,turn:r.turn,boss:r.boss,chain:r.scarf?.p,tails:r.tails,sway:r.sway,sole:r.feet&&p?r.feet.map(a=>a.flat):null,floor:p&&p.ground>=0?p.y:undefined,ticks,vx:swing,id:p?.kind?SagaView.seed(p.kind)+p.id*5:r.id,dead:r.dead,calm:p?.npc,shut:p?.stun>5||p?.down>8,grit:!!p?.act,flat:ice?'#a9ecff':hurt?'#fff5df':null,
-   hatter:r.hat&&cos((r.turn||0)*PI/180)>-.4&&(()=>SagaView.hat(r.hat,q[0][0],q[0][1],f,k*.96,r.col,g))})
+   hatter:r.hat&&cos((r.turn||0)*PI/180)>-.4&&(()=>SagaView.hat(r.hat,q[0][0],q[0][1],f,k*.89,r.col,g))})
   if(p&&(p.shoes||p.luggage||p.hold||p.wet))SagaView.dress(p,q,g,k)
   if(ice)for(const i of [0,2,4]){g.globalAlpha=.5;circle(q[i][0],q[i][1],11*k,'#dff8ff');g.globalAlpha=1}
   if(r.arms&&p&&!p.act?.fake)paintGun(r.arms,r.p[4].x,r.p[4].y,atan2(r.p[4].y-r.p[3].y,r.p[4].x-r.p[3].x)-.5*f,k)
@@ -1044,7 +1044,7 @@ const BrawlView=(()=>{
  const faces={}
  function face(i,hat){
   const k=i+hat
-  if(!faces[k]){const e=faces[k]=document.createElement('canvas');e.width=e.height=150;SagaView.portrait(e,colors[i],hat)}
+  if(!faces[k]){const e=faces[k]=document.createElement('canvas');e.width=e.height=150;SagaView.portrait(e,colors[i],hat,Figure.hero(hat))}
   return faces[k]
  }
  function versus(s,u){

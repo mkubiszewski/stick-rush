@@ -6,7 +6,7 @@ const Stage=(()=>{
  const trails=[['#ff5a3c','#fffbe8'],['#ff6a24','#ffe07a'],['#7fd8ff','#f2fdff'],['#ff9ccf','#ffe3f2'],['#8f7bff','#f4f0ff'],['#e0a800','#fff3b8'],0,['#2a1840','#b48cff']]
  const dye=(n,t)=>n===6?[`hsl(${t*9%360} 95% 62%)`,'#ffffff']:trails[n]||trails[0]
  // A man standing at ease, before anyone attacks.
- const ease=()=>{const p=[...Poses.idle];p[1]=1;p[2]=2;p[3]=14;p[4]=26;p[5]=-12;p[6]=6;p[7]=12;p[8]=-4;p[9]=-12;p[10]=-18;return p}
+ const ease=()=>{const p=[...Poses.idle];[1,2,3,4,5,6,7,8,9,10].forEach((i,k)=>p[i]=[-4,6,-38,74,-24,20,24,-2,-22,-30][k]);return p}
  const make=o=>({x:0,y:0,f:1,k:1,col:'#ff5a3c',hat:'',id:0,cur:ease(),vel:Array(13).fill(0),act:null,mood:'ease',turn:0,face:null,roll:0,spin:0,nod:0,trail:[],pts:null,chain:null,...o})
  const moods={
   ease:(t,a)=>{const p=ease(),b=sin(t/24+a.id*2);p[1]+=b;p[2]+=a.nod-b*.8;p[3]+=b*2.4;p[4]+=b*3;p[5]-=b*1.5;return p},
@@ -60,8 +60,8 @@ kneel:(t,a)=>{const p=[...Poses.clip(a.st.lose,a.since)],b=sin(t/20);p[1]+=b*2.4
  // bare: the scarf is drawn by somebody else. flat: one colour, for the small signs.
  function paint(g,a,t,o={}){
   if(!a.pts)return;ribbon(g,a,t)
-  Figure.paint(g,a.pts,{k:a.k,f:a.f,col:a.col,hat:a.hat,turn:a.turn0||(a.f<0?-1:1)*(a.turn||0),ticks:t,id:a.id,chain:o.bare||a.flat?null:a.chain,calm:a.calm,dead:a.dead,shut:a.shut,flat:a.flat||null,suit:a.suit||0,who:a.who,sway:sin(t/23)*3,mood:a.face0||({win:'joy',proud:'joy',kneel:'sad',guard:'focus',strut:'joy'})[a.mood]||'',
-   hatter:a.hat&&!a.flat&&(()=>SagaView.hat(a.hat,a.pts[0][0],a.pts[0][1],a.f,a.k*.96,a.col,g))})
+  Figure.paint(g,a.pts,{k:a.k,f:a.f,col:a.col,hat:a.hat,turn:a.turn0||(a.f<0?-1:1)*(a.turn||0),ticks:t,id:a.id,chain:o.bare||a.flat?null:a.chain,calm:a.calm,dead:a.dead,shut:a.shut,flat:a.flat||null,suit:a.suit||0,who:a.who||Figure.hero(a.hat),sway:sin(t/23)*3,mood:a.face0||({win:'joy',proud:'sly',kneel:'sad',guard:'focus',strut:'sly'})[a.mood]||'',
+   hatter:a.hat&&!a.flat&&(()=>SagaView.hat(a.hat,a.pts[0][0],a.pts[0][1],a.f,a.k*.89,a.col,g))})
  }
 
  // ---- Knock-out effects from the road, the same seven as in a fight.

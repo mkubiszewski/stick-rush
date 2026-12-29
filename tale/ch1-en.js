@@ -90,4 +90,6 @@ Stara deska=>Old plank
 Wskocz na wóz=>Hop on the wagon
 Cień=>Shadow
 Sen=>Dream
+Znowu krzyczałaś przez sen. Marek?=>You were shouting in your sleep again. Marek?
+Marek. Zawsze brakuje mi jednej ręki.=>Marek. I am always one hand short.
 `)

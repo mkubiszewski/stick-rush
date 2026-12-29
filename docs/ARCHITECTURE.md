@@ -29,7 +29,8 @@ Pola postaci: `silk` (odpoczynek), `tie` / `tied` (kto na linie i od kiedy), `gr
 ## Ciała i obraz
 
 - Stojący trzymają odległość ramienia: `crowd()` odsuwa tego, kto się nie zatacza. Odległość pilnuje `tests/balance.cjs`.
-- Twarze, nastroje i ubrania są w `figure.js`. Kto mówi i z jaką miną, ustala `SagaView.voice`, a kamera w `brawl-view.js` kadruje z tego rozmowę. Obraz tylko czyta stan.
+- Twarze, nastroje i ubrania są w `figure.js`. Wojownicy z PvP to wpisy `x…`, wybierane przez `Figure.hero(hat)`.
+- `tale/dream.js` i `tale/dream-view.js` to wspólna mapa, sceny i obraz dla rozdziałów 1, 5 i 8. Muszą być wczytane przed rozdziałami. Kto mówi i z jaką miną, ustala `SagaView.voice`, a kamera w `brawl-view.js` kadruje z tego rozmowę. Obraz tylko czyta stan.
 - `saga-toys.js`: przedmiot do odbijania w spokojnych odcinkach drogi. Znika przed sceną i walką, niczego nie blokuje.
 - `Brawl.offers` mówi, co szarfa złapie w tej chwili. Służy przyciskowi i podświetleniu, zasady z niego nie korzystają.
 - Animacja nie wpływa na trafienia. Stopy, ślizganie i ciągłość póz mierzy `tests/motion.cjs`, podgląd: `tests/motion.html`.
