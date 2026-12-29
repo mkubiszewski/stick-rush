@@ -656,12 +656,51 @@ function layButtons(step=0){
  for(const [,c] of plans)if(c)$('touch').classList.toggle(c,plans[i][1]===c)
  $('plan').textContent='Układ: '+plans[i][0];$('plan').hidden=!coarse;Pads.setSimple(plans[i][1]==='simple')
 }
+// ---- Own places for the buttons, per layout and per way of holding the phone. Kept in layout units, so size changes keep them.
+const spots=()=>store.get('spots',{}),spotKey=()=>[store.get('plan',0),innerWidth<=560?'tall':'wide'].join(' ')
+const buttonsOf=()=>[...document.querySelectorAll('#acts button')]
+function putButtons(){
+ const own=spots()[spotKey()]||{},t=$('touch').style;t.removeProperty('--w');t.removeProperty('--h')
+ for(const b of buttonsOf()){const q=own[b.dataset.b];for(const [k,i] of [['--x',0],['--y',1]])q?b.style.setProperty(k,q[i]):b.style.removeProperty(k)}
+ if(!Object.keys(own).length)return null
+ // The zone of the right thumb grows with what lies in it; the stick gets the rest, never less than a third.
+ const far=(k)=>Math.max(...buttonsOf().filter(b=>getComputedStyle(b).visibility!=='hidden').map(b=>parseFloat(getComputedStyle(b).getPropertyValue(k))+parseFloat(getComputedStyle(b).getPropertyValue('--d'))))
+ const w=far('--x'),h=far('--y');t.setProperty('--w',w);t.setProperty('--h',h);return {w,h}
+}
+// Dragging: a button follows the finger, stays on its half of the screen and never covers another one.
+function dragButton(b,e){
+ const k=parseFloat($('touch').style.getPropertyValue('--k'))||1,css=getComputedStyle(b),from=['--x','--y'].map(q=>parseFloat(css.getPropertyValue(q))),d=parseFloat(css.getPropertyValue('--d')),left=$('touch').classList.contains('lefty')
+ const x0=e.clientX,y0=e.clientY,most=[innerWidth*(innerWidth<=560?.94:.6)/k-d,innerHeight*.72/k-d];b.classList.add('on')
+ const fit=(v,i)=>Math.round(Math.max(0,Math.min(most[i],v)))
+ const move=q=>{b.style.setProperty('--x',fit(from[0]+(left?1:-1)*(q.clientX-x0)/k,0));b.style.setProperty('--y',fit(from[1]-(q.clientY-y0)/k,1))}
+ const drop=()=>{
+  removeEventListener('pointermove',move);removeEventListener('pointerup',drop);removeEventListener('pointercancel',drop);b.classList.remove('on')
+  const mid=q=>{const r=q.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2,r.width/2]},[x,y,r]=mid(b)
+  if(buttonsOf().some(q=>q!==b&&q.offsetWidth&&getComputedStyle(q).visibility!=='hidden'&&(([X,Y,R])=>Math.hypot(X-x,Y-y)<R+r)(mid(q)))){b.style.setProperty('--x',from[0]);b.style.setProperty('--y',from[1]);return}
+  const all=spots(),own=all[spotKey()]??={};for(const q of buttonsOf()){const c=getComputedStyle(q);own[q.dataset.b]=['--x','--y'].map(k=>parseFloat(c.getPropertyValue(k)))}store.set('spots',all)
+ }
+ addEventListener('pointermove',move);addEventListener('pointerup',drop);addEventListener('pointercancel',drop)
+}
+function arrange(on){
+ Pads.freeze(on);$('arrange').hidden=!on;$('touch').classList.toggle('edit',on);$('settings').hidden=on;$('touch').hidden=!on
+ if(on){$('furyBtn').classList.remove('low');$('touch').classList.remove('ghost','rest')}else{resizeButtons();show('settings')}
+}
+$('spread').onclick=()=>arrange(true)
+$('spreadDone').onclick=()=>arrange(false)
+$('spreadReset').onclick=()=>{const all=spots();delete all[spotKey()];store.set('spots',all);resizeButtons()}
+$('acts').addEventListener('pointerdown',e=>{const b=e.target.closest?.('button');if(b&&$('touch').classList.contains('edit')){e.preventDefault();dragButton(b,e)}})
+// The island and the round corners, as the browser reports them.
+function margins(){
+ const p=el('i');p.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)';document.body.append(p)
+ const c=getComputedStyle(p),n=k=>parseFloat(c[k])||0;BrawlView.setSafe({l:n('paddingLeft'),r:n('paddingRight'),t:n('paddingTop')});p.remove()
+}
 const wideSide=k=>innerWidth<=560?0:246*k
 function resizeButtons(step=0){
  const i=(store.get('size',0)+step)%sizes.length
  const k=sizes[i][1]*Math.min(1,innerHeight/360,innerWidth/(innerWidth<=560?390:740)),tall=innerWidth<=560,plan=plans[store.get('plan',0)][1]
- store.set('size',i);$('touch').style.setProperty('--k',k);document.body.style.setProperty('--taken',(tall||plan==='lefty'?0:wideSide(k))+'px');layButtons();const inset=parseFloat(getComputedStyle($('acts')).getPropertyValue('width'))||0,wide=plan==='simple'?184:tall?212:246
- BrawlView.setButtons({w:Math.max(wide*k+12,inset),h:(tall?300:206)*k+10,tall,left:plan==='lefty'});$('size').textContent='Przyciski: '+sizes[i][0];$('size').hidden=!coarse
+ store.set('size',i);$('touch').style.setProperty('--k',k);document.body.style.setProperty('--taken',(tall||plan==='lefty'?0:wideSide(k))+'px');layButtons();const own=putButtons();margins();const inset=parseFloat(getComputedStyle($('acts')).getPropertyValue('width'))||0,wide=own?.w??(plan==='simple'?184:tall?212:246)
+ if(own&&!tall&&plan!=='lefty')document.body.style.setProperty('--taken',own.w*k+'px')
+ BrawlView.setButtons({w:Math.max(wide*k+12,inset),h:(own?.h??(tall?300:206))*k+10,tall,left:plan==='lefty'});$('size').textContent='Przyciski: '+sizes[i][0];$('size').hidden=$('spread').hidden=!coarse
 }
 $('size').onclick=()=>resizeButtons(1)
 $('plan').onclick=()=>{layButtons(1);resizeButtons()}
@@ -845,8 +884,10 @@ function heard(e){
  if(role==='guest'){if(e.a===me){Pads.rumble('me',e.t==='ko'?1:.5);Pads.buzz(e.t==='ko'?60:e.big?30:10)}}
  else if(seats[e.a]&&human(seats[e.a])){Pads.rumble(seats[e.a].dev,e.t==='ko'?1:.5);if(seats[e.a].dev==='me')Pads.buzz(e.t==='ko'?60:e.big?30:10)}
 }
+const motion=()=>{const m=store.get('motion',{});return {sway:[0,.5,1].includes(m.sway)?m.sway:1,dive:m.dive===0?0:1}}
 function labels(){
  $('sound').textContent='Dźwięk: '+(BrawlSound.isOn()?'wł.':'wył.');$('blood').textContent='Krew: '+(blood?'wł.':'wył.');$('calm').textContent='Błyski: '+(BrawlView.isCalm()?'wył.':'wł.')
+ const m=motion();$('sway').textContent='Wstrząsy: '+['brak','łagodne','pełne'][m.sway*2];$('dive').textContent='Kamera: '+(m.dive?'żywa':'spokojna');$('sway').hidden=$('dive').hidden=BrawlView.isCalm();BrawlView.setMotion(m)
  BrawlView.setBlood(blood);$('buzz').textContent='Wibracje: '+(Pads.buzzing()?'wł.':'wył.')
 }
 function volume(){
@@ -867,6 +908,8 @@ for(const t of ['pointerdown','keydown'])addEventListener(t,()=>{if(BrawlSound.w
 $('lang').textContent=Lang.now==='pl'?'English':'Polski';$('lang').onclick=()=>Lang.choose(Lang.now==='pl'?'en':'pl')
 $('sound').onclick=()=>{BrawlSound.toggle();labels()}
 $('calm').onclick=()=>{BrawlView.setCalm(!BrawlView.isCalm());store.set('calm',BrawlView.isCalm());labels()}
+$('sway').onclick=()=>{const m=motion();store.set('motion',{...m,sway:(m.sway*2+2)%3/2});labels()}
+$('dive').onclick=()=>{const m=motion();store.set('motion',{...m,dive:1-m.dive});labels()}
 $('blood').onclick=()=>{blood=!blood;try{localStorage.rushRed=blood?'on':'off'}catch{};labels()}
 // The pause shows moves instead of describing them. Scarf first, the rest on request.
 const pressed={H:'HIT',V:'HEAVY',J:'JUMP',G:'GUARD',S:'THROW',F:'FURY'},arrows={'>':0,'^':-90,v:90}

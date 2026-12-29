@@ -762,4 +762,14 @@ Zagraj pojedynek ze znajomym, a tu pojawi się ranking i historia.=>Play a duel 
 Rewanż oddaje ci {} pkt=>A rematch gives back {} pts
 +{} pkt w rankingu znajomych=>+{} pts in the friends ranking
 {} pkt=>{} pts
+Ustaw przyciski palcem=>Place the buttons yourself
+Przeciągnij każdy przycisk tam, gdzie sięga kciuk.=>Drag each button to where your thumb reaches.
+Gotowe=>Done
+Przywróć=>Reset
+Wyłączone błyski uspokajają też wstrząsy, kamerę i czarno-białe klatki.=>Turning flashes off also calms the shaking, the camera and the black-and-white frames.
+Wstrząsy: brak=>Shake: off
+Wstrząsy: łagodne=>Shake: gentle
+Wstrząsy: pełne=>Shake: full
+Kamera: żywa=>Camera: lively
+Kamera: spokojna=>Camera: steady
 `)

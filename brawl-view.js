@@ -49,6 +49,9 @@ const BrawlView=(()=>{
  }
  function ring(x,y,r,col,life=16){parts.push({x,y,vx:0,vy:0,ring:r,col,life,max:life})}
  function say(t,x,y,size,col,life=46){texts.push({t,x,y,size,col,life,max:life})}
+ // Two dials besides the calm switch: how hard the picture shakes, and whether the camera leans in on a blow.
+ let sway=1,dive=1
+ function setMotion(v){sway=v.sway;dive=v.dive}
  function setCalm(v){calm=v;SagaView.setCalm(v);Impact.setCalm(v)}
  // Highest floor under a point, or null over a gap.
  function floorUnder(s,x,y=-1e9){
@@ -901,10 +904,10 @@ const BrawlView=(()=>{
   const pair=Impact.frame(),lens=Impact.lens()
   if(!pair)backdrop(s,map)
   flatLook=!!pair;Light.begin((s.saga||painted(map))&&!pair?World.look():null,W,thumb&&keep.tall?H*.6:H,dpr,!World.lean())
-  const k=calm?0:shake,sx=(random()-.5)*k+(calm?0:kick[0]),sy=(random()-.5)*k+(calm?0:kick[1]),zoom=cam.z*(1+(calm?0:punch+lens.zoom)),cx=cam.x+(lens.x-cam.x)*lens.k,cy=cam.y+(lens.y-cam.y)*lens.k*.6
+  const q=calm?0:sway,k=q*shake,sx=(random()-.5)*k+q*kick[0],sy=(random()-.5)*k+q*kick[1],lead=calm?0:dive,zoom=cam.z*(1+lead*(punch+lens.zoom)),cx=cam.x+(lens.x-cam.x)*lens.k*dive,cy=cam.y+(lens.y-cam.y)*lens.k*.6*dive
   const onScreen=(x,y)=>[W/2+sx+(x-cx)*zoom,H/2+sy+(y-cy)*zoom]
   if(pair)Impact.paper(g,W,H,...onScreen(lens.x,lens.y),pair)
-  g.translate(W/2+sx,H/2+sy);g.rotate(calm?0:lens.tilt);g.scale(zoom,zoom);g.translate(-cx,-cy)
+  g.translate(W/2+sx,H/2+sy);g.rotate(lead*lens.tilt);g.scale(zoom,zoom);g.translate(-cx,-cy)
   const flipped=s.twist==='flip'
   if(pair){g.fillStyle=pair[1];for(const q of Brawl.solids(s))if(q.t!==7)g.fillRect(q.x,q.y,q.w,q.h>60?6:q.h)}
   else scenery(s,map,zoom)
@@ -946,7 +949,7 @@ const BrawlView=(()=>{
   if(s.saga&&!pair)SagaView.lens(s)
   if(flash&&!calm){g.globalAlpha=flash*.06;g.fillStyle='#fff';g.fillRect(0,0,W,H);g.globalAlpha=1}
   if(wipe)curtain(s)
-  if(!quiet)hud(s,me)
+  if(!quiet)framed(s,me)
  }
  // Where the sun is in the picture, seen from a place in the world.
  const slope=x=>{const look=World.look();if(!look)return 0;return max(-1,min(1,(W/2+(x-cam.x)*cam.z-W*look.sun[0])/(W*.6)))}
@@ -1024,11 +1027,17 @@ const BrawlView=(()=>{
   for(const e of s.items)hole(e.x,e.y,60)
   g.drawImage(mask,cam.x-W/cam.z/2,cam.y-H/cam.z/2,W/cam.z,H/cam.z)
  }
+ // Bars and counters keep clear of the island and the round corners. The picture itself goes to the very edge.
+ let safe={l:0,r:0,t:0}
+ function framed(s,me){
+  if(s.saga)return hud(s,me) // Speech there hangs over people, so only its bars move.
+  const w=W;g.save();g.translate(safe.l,safe.t);W-=safe.l+safe.r;try{hud(s,me)}finally{W=w;g.restore()}
+ }
  function hud(s,me){
   const u=max(.74,min(1.15,min(W/1000,H/560))),n=s.roster.length
   // A breath of shade under the bars, so they read on a bright sky too.
-  if(!s.saga||!['talk','menu'].includes(s.phase)){const q=g.createLinearGradient(0,0,0,96*u);q.addColorStop(0,'#0b0e16a6');q.addColorStop(1,'#0b0e1600');g.fillStyle=q;g.fillRect(0,0,W,96*u)}
-  if(s.saga){SagaView.hud(s,me,max(u,.8),{g,W,H,t:ticks,label,lag,touch:!!thumb,line,person},colors);counters(s,u);return}
+  if(!s.saga||!['talk','menu'].includes(s.phase)){const q=g.createLinearGradient(0,0,0,96*u);q.addColorStop(0,'#0b0e16a6');q.addColorStop(1,'#0b0e1600');g.fillStyle=q;g.fillRect(-safe.l,-safe.t,W+safe.l+safe.r+99,96*u+safe.t)}
+  if(s.saga){SagaView.hud(s,me,max(u,.8),{g,W,H,t:ticks,label,lag,touch:!!thumb,line,person,safe},colors);counters(s,u);return}
   if(Arenas.maps[s.map].yard)return s.scene?.tug!==undefined&&tug(s,me,u)
   if(n===2)s.roster.forEach((r,i)=>bigBar(s,r,i,me,u))
   else s.roster.forEach((r,i)=>smallBar(s,r,i,me,u,n))
@@ -1143,5 +1152,5 @@ const BrawlView=(()=>{
  // What the ground is made of here, for the ear.
  const grounds={hill:'grass',dusk:'grass',grove:'grass',snow:'snow',peak:'snow',forge:'metal',train:'metal',roofs:'stone',town:'stone',fort:'stone',dojo:'wood',pit:'wood',harbor:'wood'}
  const ground=s=>s.saga?'wood':grounds[painted(Arenas.maps[s.map])?.[0]]||'stone'
- return {ground,covered,setRecord:t=>{record=t},init,reset,consume,update,draw,colors,setBlood:v=>{blood=v},setButtons:v=>{keep=v},setCalm,isCalm:()=>calm,cam:()=>cam}
+ return {ground,covered,setRecord:t=>{record=t},init,reset,consume,update,draw,colors,setBlood:v=>{blood=v},setButtons:v=>{keep=v},setMotion,setSafe:v=>{safe=v},setCalm,isCalm:()=>calm,cam:()=>cam}
 })()

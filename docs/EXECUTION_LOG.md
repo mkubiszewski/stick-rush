@@ -491,6 +491,10 @@ W walce: cios słychać z tej strony, z której padł; lądowanie i kroki brzmi�
 
 Ranking znajomych: każdy zaczyna od 1000 punktów, wygrana z mocniejszym daje więcej, liczone tylko na tym urządzeniu, bez kont i serwera. Nowy ekran „Rywale" (dotknij wyniku w menu PvP): tabela i do 20 ostatnich pojedynków wybranej pary z wynikiem i datą. Po przegranej ekran mówi, co zabrało najwięcej życia (procent obrażeń), jak na to odpowiedzieć i ile punktów oddaje rewanż; przycisk „Jeszcze raz" pulsuje. Sieć: `node tests/brawl-web.cjs rtt` gra ten sam pojedynek przy 50, 100, 150 i 200 ms. Próba znalazła wadę: gdy rywal zawracał, gość widział skok do 68 px na krok; teraz najwyżej 13 px. Ruch gościa 25–33 ms, sekunda ciszy w sieci bez rozłączenia i bez różnicy położenia. To symulacja sieci na jednym komputerze, nie dwa telefony. Cache 78.
 
+## 2026-12-29 · audyt, etap 8: interfejs / integrator, QA
+
+Przyciski można ustawić palcem, osobno dla każdego układu i ułożenia telefonu; nie da się ich nałożyć na siebie, drążek zawsze ma co najmniej 30% szerokości. Wstrząsy (pełne, łagodne, brak) i kamera (żywa, spokojna) mają osobne ustawienia. Naprawione: paski życia i zegar chowały się pod wyspą i w zaokrąglonych rogach iPhone'a; menu główne przesuwało się po wczytaniu pisma (przesunięcie układu 0,080 → 0,011). Nowy test `tests/ui.cjs`: przeciąganie i dotyk na nowym miejscu na trzech ekranach, odrzucanie nakładania, zapis po odświeżeniu, brak skoków układu na sześciu ekranach. Emulacja, nie telefon. Cache 79.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

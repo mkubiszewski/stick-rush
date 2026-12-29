@@ -190,12 +190,12 @@ const SagaView=(()=>{
   const hurt=s.players.some(p=>s.roster[p.id]&&p.hp<p.max-1),fight=q.on||hurt||s.players.some(p=>p.team===1&&!p.meek&&!p.dead&&abs(p.x-cam.x)<700)
   fade=max(0,min(1,fade+(fight&&!busy&&!own(s).nobars?.(s,q.b)?.06:-.02)))
   if(fade){g.globalAlpha=fade;s.roster.forEach((r,i)=>{
-   const p=s.players.find(q=>q.id===r.id),bw=min(170*u,W*.28),x=i?W-14-bw:14,y=12,k=p&&!p.dead?max(0,p.hp/p.max):0,old=max(k,ui.lag[r.id]??1)
+   const p=s.players.find(q=>q.id===r.id),bw=min(170*u,W*.28),x=i?W-14-bw-ui.safe.r:14+ui.safe.l,y=12+ui.safe.t,k=p&&!p.dead?max(0,p.hp/p.max):0,old=max(k,ui.lag[r.id]??1)
    Look.bar(g,{x:i?x-6*u:x+6*u,y:y+3,w:bw,h:8*u,k,old,rage:p?p.rage/100:0,col:colors[i],flip:!!i,hot:k<.25&&t%20<10,pulse:t%14<7})
    if(s.roster.length>1||p?.dead)L(r.name+(p?.dead?' wraca za '+Math.ceil((p.back||420)/60):''),i?x+bw:x,y+36*u,13*u,cream,i?'right':'left')
   });g.globalAlpha=1}
   if(!busy)bosses.slice(0,2).forEach((p,i)=>{
-   const d=Saga.def(s,p),solo=ui.touch&&s.roster.length<2,bw=solo?min(W*.4,520*u):min(W*.5,620*u)/(bosses.length>1?1.15:1),x=W/2-bw/2,y=(ui.touch?26*u+(s.roster.length>1?64*u:8):H-46*u)+(ui.touch?i:-i)*42*u,k=max(0,p.hp/p.max),bx=solo?W-bw-16:x
+   const d=Saga.def(s,p),solo=ui.touch&&s.roster.length<2,bw=solo?min(W*.4,520*u):min(W*.5,620*u)/(bosses.length>1?1.15:1),x=W/2-bw/2,y=(ui.touch?ui.safe.t+26*u+(s.roster.length>1?64*u:8):H-46*u)+(ui.touch?i:-i)*42*u,k=max(0,p.hp/p.max),bx=solo?W-bw-16-ui.safe.r:x
    Look.bar(g,{x:bx,y,w:bw,h:10*u,k,col:d.col});for(let j=1;j<(d.phases?.length||1);j++)rect(ink,bx+bw*j/d.phases.length-1,y,2,10*u)
    if(p.poiseMax)rect(p.broken?(t%10<5?'#fff':'#dcb871'):'#dcb871',bx+7*u,y+14*u,(bw-7*u)*(p.broken?p.broken/210:max(0,p.poise/p.poiseMax)),3*u)
    L(p.broken?'Odsłania się!':d.title,bx+2,y-9*u,(p.broken?19:22)*u,p.broken?'#dcb871':cream,'left')

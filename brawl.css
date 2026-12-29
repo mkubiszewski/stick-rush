@@ -238,3 +238,8 @@ body,button,select,.seat .tag+.tag{font-size:23px}.main{font-size:clamp(36px,3.4
 @keyframes hungry{0%,100%{transform:none}50%{transform:scale(1.045)}}.hungry #again{animation:hungry 1.1s ease-in-out infinite}@media(prefers-reduced-motion:reduce){.hungry #again{animation:none}}
 @media(orientation:portrait){#book .mid{display:block}#ranks{margin-bottom:18px}#advice{max-width:100%}}
 @media(max-height:480px) and (orientation:landscape){#end:has(#advice:not([hidden])) .dream{display:none}#end:has(#advice:not([hidden])) #endText{display:none}}
+
+#arrange{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:max(16px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-left));background:#0b0e16d9;font-size:21px;pointer-events:none}#arrange[hidden]{display:none}#arrange p{max-width:17em}#arrange nav{display:flex;flex-direction:column;align-items:flex-start;pointer-events:auto}#touch.edit{z-index:6}#touch.edit #stick{pointer-events:none}#touch.edit #acts{width:100%;height:100%;pointer-events:none}#touch.edit #acts button{pointer-events:auto;touch-action:none;transition:none;outline:2px dashed #dcb871a0;outline-offset:3px}
+.lefty~#arrange,body:has(#touch.lefty) #arrange{align-items:flex-end}
+/* The canvas knows its shape before the first letter is drawn, so the menu under it never moves. */
+#logo{aspect-ratio:1/.262}@media(orientation:portrait){#logo{aspect-ratio:1/.98}}

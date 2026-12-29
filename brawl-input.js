@@ -63,6 +63,8 @@ const Pads=(()=>{
   }
   return best
  }
+ // While the buttons are being arranged the thumbs press nothing.
+ let frozen=false
  const starts=new Map()
  function hold(id,btn){
   const old=touch.held.get(id)
@@ -74,7 +76,7 @@ const Pads=(()=>{
   const down=[...touch.held.values()]
   for(const q of buttons)q.classList.toggle('on',down.includes(q))
  }
- acts.addEventListener('pointerdown',e=>{e.preventDefault();acts.setPointerCapture(e.pointerId);starts.set(e.pointerId,e.clientY);hold(e.pointerId,nearest(e.clientX,e.clientY))})
+ acts.addEventListener('pointerdown',e=>{if(frozen)return;e.preventDefault();acts.setPointerCapture(e.pointerId);starts.set(e.pointerId,e.clientY);hold(e.pointerId,nearest(e.clientX,e.clientY))})
  acts.addEventListener('pointermove',e=>{
   if(!touch.held.has(e.pointerId))return
   if(simple){if(touch.held.get(e.pointerId).dataset.b==='HIT'&&starts.get(e.pointerId)-e.clientY>22)hold(e.pointerId,buttons.find(q=>q.dataset.b==='HEAVY'));return}
@@ -124,5 +126,5 @@ const Pads=(()=>{
   const i=dev==='me'?0:dev.startsWith('pad')?+dev[3]:-1
   navigator.getGamepads?.()[i]?.vibrationActuator?.playEffect?.('dual-rumble',{duration:90+power*110,strongMagnitude:power,weakMagnitude:power}).catch?.(()=>{})
  }
- return {setSimple:v=>{simple=v},buzz,buzzing:()=>buzzes,setBuzz:v=>{buzzes=v},flush,claim:list=>{taken=list},read,clear,rumble,pads:()=>[...navigator.getGamepads?.()||[]].filter(Boolean),setPlaying:f=>{playing=f}}
+ return {freeze:v=>{frozen=v},setSimple:v=>{simple=v},buzz,buzzing:()=>buzzes,setBuzz:v=>{buzzes=v},flush,claim:list=>{taken=list},read,clear,rumble,pads:()=>[...navigator.getGamepads?.()||[]].filter(Boolean),setPlaying:f=>{playing=f}}
 })()
