@@ -332,7 +332,7 @@ const HOPS=[[640,640],[1000,640],[1370,600],[1690,500],[2010,640],[2930,640],[32
     const c=t.props('kokon')[0]
     if(n===80){t.hold();t.talk('lina2')}
     if(n===90){t.cam({x:750,y:388,z:.9,k:.05});t.goal(1440)}
-    if(n>90){if(t.use(c.x,'Ciotka Lina',664,90))t.talk('mapa');if(t.p.x>1370||n>1100)t.cut('hustawka')}
+    if(n>90){if(t.use(c.x,'Ciotka Lina',664,90))t.say('mapa');if(t.p.x>1370||n>1100)t.cut('hustawka')}
    }},
   // Soup on one side, a gap on the other.
   hustawka:{map:'e',at:300,check:true,f:1,

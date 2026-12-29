@@ -128,8 +128,8 @@ function nextStep(t,b){
   kluska:[['kluska','Posadzili mnie obok tortu. Też mam karteczkę.'],['ja','Co na niej jest?'],['kluska','„Eksponat. Nie karmić”. A te kluski są moje.']],
   kluska2:[['kluska','Bożena dostała własny talerz. Zachowuje się lepiej niż wujek.']],
   bronia:[['bronia','Śpiewam drugą zwrotkę. Oni pierwszą. Spotkamy się przy refrenie.']],
-  rosol:[['ja','Rosół. Łyżka stoi. To chyba dobrze.']],
-  rosol2:[['ja','Teraz łyżka się położyła. Rosół wygrał.']],
+  rosol:[['ja','Łyżka stoi. To chyba dobrze.']],
+  rosol2:[['ja','Położyła się. Rosół wygrał.']],
   ges:[['ja','Gęś. Ma krzesło i winietkę: „Gęś”.']],
   ges2:[['ja','Syknęła na „raz”. Ma lepszy takt niż Olek.']],
   gesznajoma:[['ja','Poznała mnie. Odwróciła się, ale z szacunkiem.']],
@@ -183,10 +183,10 @@ function nextStep(t,b){
   tbabcia:[['babcia','Będę to opowiadać sześćset dni. Potem zdejmą, to opowiem dalej.']],
   spi:[['ja','Śpi. Przez sen woła: „Gorzko”.']],
   deska:[['ja','Pod blatem ktoś odpisał: „NIE PAN. HALINA. LUBI PAN ZUPĘ?”'],['ja','No to już się znają.']],
-  stara:[['ja','Bardzo stara deska. „SPÓŹNIONA I KRZYWO”.'],['ja','Gwoździem. Ktoś się naprawdę pogniewał.']],
-  jablko:[['ja','Kładę na środku. Idzie do lewej.'],['ja','Czwarte dzisiaj. Wszystkie w jedną stronę.']],
+  stara:[['ja','„SPÓŹNIONA I KRZYWO”.'],['ja','Gwoździem. Ktoś się naprawdę pogniewał.']],
+  jablko:[['ja','Czwarte dzisiaj. Wszystkie w jedną stronę.']],
   pora:[['dyszel','No. Pora na ostatnie deski. Szeptem, bo wujek.']],
-  dwie:[['lena','Wit! Ja już wsiadłam! Jedziemy, jak chciałeś!'],['wit','A ja rozpakowałem okno! Zostajemy, jak chciałaś!'],['lena','Nie chciałam, żebyś chciał!'],['wit','To kto teraz ustąpił?']],
+  dwie:[['lena','Wit! Ja już wsiadłam! Jedziemy, jak chciałeś!'],['wit','A ja rozpakowałem okno! Zostajemy, jak chcia —'],['lena','Nie chciałam, żebyś chciał!'],['wit','To kto teraz ustąpił?']],
   konce:[['olek','Iga! Szarfa ma dwa końce!']],
   trzymaw:[['wit','Ciągnie pani? Bo ja już stoję na jednej nodze!']],
   trzymal:[['lena','Ciągnie pani? Suknia już jedzie, ja jeszcze nie!']],
@@ -196,7 +196,7 @@ function nextStep(t,b){
   oboje:[['lena','To gdzie my teraz mieszkamy?'],['wit','Tutaj. Metr na pół.'],['dyszel','Ta deska też jest na liście. …Dobrze. Jutro.']],
   dalej:[['bronia','No, dalej. Kto śpiewał, ten pcha.']],
   rachunek:[['dyszel','Podłoga, sztuk siedemnaście. Wujek, sztuk jeden, ze spodem.']],
-  resztka:[['ja','Ostatni kawałek. Zostawili widelczyk i kwit na widelczyk.']]
+  resztka:[['ja','Zostawili widelczyk. I kwit na widelczyk.']]
  },
  beats:{
   // A skipping rope across the road. Somebody older shows how.
@@ -339,7 +339,7 @@ function nextStep(t,b){
      if(b.t===20)t.say((g.goscie??4)>0?'wrocil':'wrocilsam','wujek')
      if(b.t===150){const o=t.who('olek');o.hold='wisienka';t.pose(o,'cheer');t.say('wisienka',o)}
      if(b.t===260){t.walk(d,3340,2.2,-1);t.pose(t.who('olek'),'')}
-     if(b.t===380){t.g.still=0;t.talk('podloga')}
+     if(b.t===380){t.g.still=0;t.say('podloga')}
      if(b.t===386){t.say(t.f.dyszel?'cien1':'cien0',d)}
      if(b.t===520){b.w=1;for(const k of ['olek','wujek'])t.walk(t.who(k),k==='olek'?1660:1600,3.4,1);t.walk(d,3560,3,-1);for(const p of [l,w]){t.walk(p,p===l?1900:1950,2.6);p.pose=''}t.lock(1730,3390);t.mood(1);t.crew(1);for(const x of [3330,3250,3160]){const p=t.foe('zdejmak',x,undefined,{wait:50});if(x===3250)p.hold='plank'}t.tip('cios',620);t.say('srodek',d);pry(t,8)}
      return

@@ -196,7 +196,7 @@ function wet(t,p){t.gone(p);t.hab.lost=(t.hab.lost||0)+1;const o=t.npc(p.kind,ed
    start(t,b){for(const k in t.f)if(k.startsWith('los.')||k==='sprawa9')delete t.f[k];t.mood(0);t.g.bare=1;t.g.r=ST+810;t.goal(END-330);b.n=0;t.all.forEach(p=>p.shoes=1)},
    step(t,b){podsadz(t);
     const r=t.who('rownia')
-    if(t.use(ST+470,'Dorota',undefined,60))t.talk('lad9')
+    if(t.use(ST+470,'Dorota',undefined,60))t.say('lad9')
     if(!b.p&&t.near(t.p,END-260,220)){b.p=b.t;t.goal(null);t.hold();t.talk('plan')}
     if(!b.p)return
     const n=b.t-b.p

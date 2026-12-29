@@ -24,7 +24,9 @@ Silnik kampanii (`saga.js`) prowadzi rozdział złożony z **kroków** (beats). 
 | `t.p` `t.all` `t.time` `t.s` `t.g` | prowadzący bohater, wszyscy żywi, wiek wizyty, stan, `s.saga` |
 | `t.f` `t.hab` | flagi świata (zapisywane) i zwyczaje gracza |
 | `t.go(krok)` `t.cut(krok)` `t.fail()` `t.end()` | przejście, przejście przez ściemnienie (wejście na zimno), łagodny powrót do punktu, koniec rozdziału |
-| `t.say(klucz,kto?)` `t.quiet` | dymek bez zatrzymania gry; `true`, gdy nikt nie mówi |
+| `t.say(klucz,kto?)` `t.quiet` | dymek bez zatrzymania gry (ponowne pytanie przewija na następny); `true`, gdy nikt nie mówi |
+| kwestia z ` —` na końcu | urwana: następna osoba wchodzi w słowo bez czekania na gracza |
+| kwestia `…` | cisza: znika ramka tekstu, zostają twarze, po ok. 1,4 s rozmowa idzie dalej |
 | `t.talk(klucz)` | rozmowa, która zatrzymuje świat (gracz może pominąć) |
 | `t.tip(klucz)` `t.card(tytuł,podtytuł)` | podpowiedź, karta tytułowa |
 | `t.foe(rodzaj,x,y?,o?)` `t.foes` `t.wave([...])` | przeciwnik, lista żywych, grupa z obu stron blokady |

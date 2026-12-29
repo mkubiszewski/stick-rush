@@ -95,7 +95,7 @@ function goscie(t){
   rzut:[['bec','Upuszczam zawodowo. Ale rzucam lepiej.']],
   znowu:[['dorota','Znowu wy.'],['dorota','Spóźnieni. I krzywo.']],
   czyto:[['ja','Dzień dobry. Czy to jest Ląd?'],['dorota','To jest filar. Ląd to ja mam w doniczkach.'],['ja','Skąd pani ma takie buty?'],['dorota','Z pudełka. Do chodzenia są.']],
-  siostry:[['bronia','Łóżko było puste.'],['dorota','Bo z niego wstałam.'],['bronia','Szukałam cię w wodzie. Sześćdziesiąt lat.'],['dorota','A ja ci świeciłam.'],['bronia','Myślałam, że to gwiazda.']],
+  siostry:[['bronia','Łóżko było puste.'],['dorota','Bo z niego wstałam.'],['bronia','Szukałam cię w wodzie. Sześćdziesiąt lat.'],['dorota','A ja ci świeciłam.'],['bronia','…'],['bronia','Myślałam, że to gwiazda.']],
   siostry2:[['bronia','Ty nie słodzisz.'],['dorota','Słodzę. Dużo cię ominęło.']],
   ilu:[['dorota','Ilu was jest?'],['ja','Cały kraj.'],['dorota','To krzesła przynieście swoje.']],
   toast:[['ocalony','Za Igę! Leciałem jak worek. Bez butów, bez walizki, bez planu.'],['ocalony','Gdyby nie ona, byłbym teraz mokry i bardzo nieżywy.']],
@@ -103,7 +103,7 @@ function goscie(t){
   talerz:[['rownia','To jest Most. Ta kluska.'],['rownia','Proszę patrzeć.']],
   talerz2:[['rownia','Zawsze odrobinkę w lewo. Celują po światłach z tyłu, a świateł ubywa.']],
   talerz3:[['ja','…To ten sam brzeg talerza.'],['rownia','Siedem lat liczyłam. Miałam nadzieję, że komary.']],
-  gwiazda:[['ja','Nie zdążyłam go złapać.'],['pipa','Nie. I całe szczęście.'],['pipa','Trzecia od lewej. Ma na imię Marek.'],['pipa','Dobranoc mówi się i tak.']],
+  gwiazda:[['ja','Nie zdążyłam go złapać.'],['pipa','Nie. I całe szczęście.'],['ja','…'],['pipa','Trzecia od lewej. Ma na imię Marek.'],['pipa','Dobranoc mówi się i tak.']],
   gwiazda2:[['ja','Wiedziałaś.'],['pipa','Byłaś taka dumna. I czasem ktoś naprawdę spada.'],['pipa','Skąd miałam wiedzieć, ile ci wolno powiedzieć?']],
   numer:[['kluska','Państwo pozwolą. Mój popisowy numer. Gram ja, a szarfę gra firanka.']],
   numer2:[['ja','Dziękował pan. Jedenaście razy.'],['kluska','Wypadało. Pani się tak cieszyła.'],['ja','Mógł pan powiedzieć!'],['kluska','Mogłem. Jedenaście razy. Za pierwszym było mi głupio, za trzecim klaskali.'],['ja','Ja klaskałam najgłośniej.']],
@@ -124,8 +124,8 @@ function goscie(t){
    set(t){front(t)},
    start(t,b){t.mood(0);t.goal(1500);if(t.f.light)t.say('swieci','olek');else t.say('tysiac','olek')},
    step(t,b){
-    if(t.use(520,'Świeża deska',undefined,54)){t.talk('deska');t.flag('find.p7')}
-    if(t.use(860,'Kamyk z Lądu')){t.talk(b.h?'stragan2':'stragan');b.h=1}
+    if(t.use(520,'Świeża deska',undefined,54)){t.say('deska');t.flag('find.p7')}
+    if(t.use(860,'Kamyk z Lądu')){t.say(b.h?'stragan2':'stragan');b.h=1}
     if(t.use(1225,'Celownik',452,60)){t.talk('celuje');t.cam({x:300,y:430,z:.9,k:.04});b.c=b.t}
     if(b.c&&b.t-b.c===150)t.cam()
     if(!b.m&&t.p.x>1050){b.m=1;t.say('medalik','bronia')}

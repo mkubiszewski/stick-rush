@@ -495,6 +495,10 @@ Ranking znajomych: każdy zaczyna od 1000 punktów, wygrana z mocniejszym daje w
 
 Przyciski można ustawić palcem, osobno dla każdego układu i ułożenia telefonu; nie da się ich nałożyć na siebie, drążek zawsze ma co najmniej 30% szerokości. Wstrząsy (pełne, łagodne, brak) i kamera (żywa, spokojna) mają osobne ustawienia. Naprawione: paski życia i zegar chowały się pod wyspą i w zaokrąglonych rogach iPhone'a; menu główne przesuwało się po wczytaniu pisma (przesunięcie układu 0,080 → 0,011). Nowy test `tests/ui.cjs`: przeciąganie i dotyk na nowym miejscu na trzech ekranach, odrzucanie nakładania, zapis po odświeżeniu, brak skoków układu na sześciu ekranach. Emulacja, nie telefon. Cache 79.
 
+## 2026-12-29 · audyt, etap 9: fabuła, dialogi, reżyseria / fabuła, integrator
+
+Kwestie, które tylko opisywały obraz, wycięte albo zastąpione ciszą. Rozmówcy wchodzą sobie w słowo (kwestia urwana myślnikiem nie czeka na przycisk). Cisza jest osobnym ujęciem: znika ramka tekstu i zostają twarze. Czternaście drobnych rozmów i oględzin nie zatrzymuje już gry; ponowne naciśnięcie przewija odpowiedź. Próby: urwana kwestia, cisza i rozmowa w biegu w `tests/saga.cjs`; pełna kampania czterema trasami i siedem historii pobocznych (zwykła, bezczynna, dwie osoby) bez błędów. Protokół online v17: obaj gracze muszą odświeżyć grę. Cache 80.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

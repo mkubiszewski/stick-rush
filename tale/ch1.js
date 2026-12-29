@@ -56,7 +56,6 @@ const crowd=(t,l,r,n,o={})=>{for(let i=0;i<n;i++){const p=t.npc(['monter','sasia
   dobra:[['drzwiarz','Dobrze, dobrze. Stoję.'],['drzwiarz','U nas wieje. Dziecko kaszle od przeciągu. To tylko drzwi.']],
   oddane:[['drzwiarz','Trudno. Powieszę koc. Tylko jak ludzie mają pukać w koc?']],
   wzial:[['drzwiarz','Pozdrowię je od pani!']],
-  uciekl:[['ja','Kto kradnie drzwi, a zostawia klucz?']],
   drabina:[['ja','Hej! Proszę się trzymać!']],
   olek:[['olek','Mam! Mam? Mam!'],['olek','Pierwszy raz byłem przed tobą. To się liczy?']],
   kluska:[['ja','Mam pana! Dziewiąty raz!'],['kluska','…Dziękuję.'],['ja','Zdradliwa ta drabina.'],['kluska','Drabina zachowała się bez zarzutu.'],['ja','W butach? Buty są na Ląd.'],['kluska','Rozchadzam. Na zapas.'],['ja','I z firanką? I z krzakiem?'],['kluska','Bożena to grusza. W trudnej sytuacji.']],
@@ -68,7 +67,7 @@ const crowd=(t,l,r,n,o={})=>{for(let i=0;i<n;i++){const p=t.npc(['monter','sasia
   zimno:[['bronia','Ręce mi zmarzły. Daj no koniec tej szarfy. Nie ciągnij, tylko daj.']],
   rece:[['bronia','O. Od razu lepiej. Palce wróciły.']],
   kubki:[['ja','Bronia zawsze stawia dwa kubki.'],['ja','Drugi zawsze pusty.']],
-  sciana:[['ja','Każda kreska to ktoś, kto został na górze.'],['ja','Jednej brakuje. Marek, tata Pipy. Byłam za wolna. Od tamtej pory nie jestem.'],['ja','Pipa znowu coś dorysowała. Buciki?']],
+  sciana:[['ja','Każda kreska to ktoś, kto został na górze.'],['ja','Jednej brakuje. Marek, tata Pipy. Byłam za wolna.'],['ja','Pipa znowu coś dorysowała. Buciki?']],
   pipa:[['pipa','Mapa Mostu! Od rana potaniała o połowę.'],['ja','Bo most się skrócił?'],['pipa','Bo rano była aktualna.']],
   pipa2:[['pipa','Nie przeszkadzaj. Mówię dobranoc.'],['ja','Komu?'],['pipa','Tamtej. Trzeciej od lewej.']],
   mruga:[['ja','Mrugnęła?'],['pipa','Tobie się zdaje. Ty mrużysz oczy nawet do zupy.']],
@@ -205,7 +204,7 @@ const crowd=(t,l,r,n,o={})=>{for(let i=0;i<n;i++){const p=t.npc(['monter','sasia
      const d=p.x-t.p.x;p.go={x:6060,v:b.t<70?0:d<170?4.6:d<330?3.7:2.4,f:1};if(b.t<70)p.go=null
      p.inv=0
      if(p.hp<p.max-1||p.held>=0||p.stun){b.st=1;b.at=b.t;p.inv=0}
-     if(p.x>6030){b.st=3;b.at=b.t;t.f.door=1;t.gone(p);t.say('uciekl');t.save()}
+     if(p.x>6030){b.st=3;b.at=b.t;t.f.door=1;t.gone(p);t.save()}
     }
     if(b.st===1){
      if(p.dead||!t.s.players.includes(p)){b.st=2;b.at=b.t;t.f.door=2;t.save();return}
@@ -262,11 +261,11 @@ const crowd=(t,l,r,n,o={})=>{for(let i=0;i<n;i++){const p=t.npc(['monter','sasia
     if(t.use(1240,b.medal?'Bronia':'Usiądź z Bronią')){if(!b.medal){b.medal=1;t.talk('medal');t.goal(2600);t.tip('')}else t.talk('medal2')}
     // An open hand, long before anybody needs one.
     if(b.medal&&!b.rece&&br){if(t.near(t.p,br.x,90)){b.zimno=(b.zimno||0)+1;if(b.zimno===200)t.say('zimno',br);if(b.zimno>200)t.cue('hold')}else if(b.zimno>200)t.cue();if(t.offer(br)>50){b.rece=1;t.cue();t.say('rece',br);t.emit('took',br.x-20,540);t.heal(1)}}
-    if(t.use(1130,'Dwa kubki',undefined,44))t.talk('kubki')
-    if(t.use(980,'Ściana złapanych',undefined,50))t.talk('sciana')
-    if(t.use(1560,'Olek'))t.talk('olek2')
-    if(t.use(1840,'Stara deska',undefined,54)){t.talk('deska');f['find.p1']=1;t.save()}
-    if(t.use(620,'Pipa',undefined,70)){t.talk(b.pi?'pipa2':'pipa');b.pi=(b.pi||0)+1;if(b.pi>1){b.star=b.t}}
+    if(t.use(1130,'Dwa kubki',undefined,44))t.say('kubki')
+    if(t.use(980,'Ściana złapanych',undefined,50))t.say('sciana')
+    if(t.use(1560,'Olek'))t.say('olek2')
+    if(t.use(1840,'Stara deska',undefined,54)){t.say('deska');f['find.p1']=1;t.save()}
+    if(t.use(620,'Pipa',undefined,70)){t.say(b.pi?'pipa2':'pipa');b.pi=(b.pi||0)+1;if(b.pi>1){b.star=b.t}}
     // Stay a little and the third light from the left answers.
     if(t.near(t.p,620,90)&&(b.stay=(b.stay||0)+1)===420||b.star&&b.t-b.star===200&&!b.wink){b.wink=b.t;t.g.wink=t.time;t.emit('lampon',300,430,{n:.3})}
     if(b.wink&&b.t-b.wink===70&&t.near(t.p,620,240))t.say('mruga')

@@ -195,7 +195,7 @@ async function main(){
  // The guest opens a conversation and moves it on.
  // The released key has to reach the host first, otherwise the guest walks away from the table again.
  await lead.waitForFunction(()=>!s.pads[1].b&&Math.abs(s.players[1].vx)<.1)
- await lead.evaluate(()=>{const p=s.players[1];Object.assign(p,{x:1130,vx:0})});await mate.waitForSelector('#badge:not([hidden])')
+ await lead.evaluate(()=>{const p=s.players[1];Object.assign(p,{x:1250,vx:0})});await mate.waitForSelector('#badge:not([hidden])')
  await mate.keyboard.press('KeyJ',{delay:160});await mate.waitForSelector('#talkbox:not([hidden])');await shot(mate,'saga-guest')
  const line=await lead.evaluate(()=>s.talk.i);await mate.waitForTimeout(400);await mate.click('#talkbox');await lead.waitForFunction(i=>s.talk?.i!==i,line)
  if(await lead.evaluate(()=>s.phase==='talk'))await mate.click('#skip');await lead.waitForFunction(()=>s.phase==='fight')

@@ -231,7 +231,7 @@ function gather(t,ok){
   zupa:[['bec','Dziś zupa z tego, co wpadło drzwiami.'],['ja','To guzik?'],['bec','To przyprawa.']],
   bozena:[['kluska','Nowy listek. W taką pogodę.'],['kluska','Uparta. Nie wiem, po kim.']],
   bozena2:[['kluska','Dziękuje. Ona też zawsze trochę później.']],
-  prawie:[['kluska','Pani Igo. Mam niezręczne pytanie.'],['ja','Że mnie pan dziś łapał? Nikomu nie powiem.'],['kluska','Nie o to. Kiedy to pani łapie mnie…'],['ja','Jedenaście razy! I dwunasty też złapię, słowo Straży!'],['kluska','…Dziękuję.'],['ja','Co pan chciał zapytać?'],['kluska','Czy dolać pani zupy.']],
+  prawie:[['kluska','Pani Igo. Mam niezręczne pytanie.'],['ja','Że mnie pan dziś łapał? Nikomu nie powiem.'],['kluska','Nie o to. Kiedy to pani łapie mnie —'],['ja','Jedenaście razy! I dwunasty też złapię, słowo Straży!'],['kluska','…Dziękuję.'],['ja','Co pan chciał zapytać?'],['kluska','Czy dolać pani zupy.']],
   prawie2:[['kluska','Dolałem. Proszę jeść, póki ciepła.']],
   list:[['ja','Pański list! Teraz mam okulary. Przeczytam, jak wyschnie.'],['kluska','Nie ma pośpiechu. Już się przyzwyczaiłem.']],
   spiewa:[['bronia','Hej, wieje nam, hej, zwiało nam płot…'],['olek','Potem jest o koniach. Zawsze jest o koniach.']],
@@ -494,10 +494,10 @@ function gather(t,ok){
     if(t.use(1010,b.sat?'Kluska':'Usiądź do zupy',undefined,60)){if(!b.sat){b.sat=b.t;t.emit('tea',1040,540);t.heal(1)}else t.talk('prawie2')}
     if(b.sat){t.all.forEach(p=>{if(abs(p.vx)<.6&&abs(p.x-1010)<90&&!p.act)p.pose='sit';else p.pose=''});if(b.t-b.sat===70){t.talk('prawie');b.q=b.t;t.goal(1390)}if(b.t-b.sat===90&&t.f.letter)t.say('list',k)}
     if(t.use(1130,'Podlej Bożenę',undefined,44)){b.leaf++;tree.n=min(5,3+b.leaf);t.emit('tea',1130,560);t.say(b.leaf===1?'bozena':'bozena2',k)}
-    if(t.use(700,'Mama Bęc',undefined,50))t.talk('zupa')
-    if(t.use(800,'Olek',undefined,44))t.talk('olek')
+    if(t.use(700,'Mama Bęc',undefined,50))t.say('zupa')
+    if(t.use(800,'Olek',undefined,44))t.say('olek')
     if(t.use(440,'Adres',undefined,56))t.say(t.g.one?'adres1':'adres0','zero')
-    if(flap.on&&t.use(570,'Luźna deska',undefined,50)){t.talk('deska');t.f['find.p6']=1;t.save()}
+    if(flap.on&&t.use(570,'Luźna deska',undefined,50)){t.say('deska');t.f['find.p6']=1;t.save()}
     // Straightness, demonstrated.
     if(b.t===420)t.walk(r,905,1.5,1);if(b.t===560){t.pose(r,'point');t.say('rownia',r)}if(b.t===600){sg.straight=1;t.emit('knock',930,300)}if(b.t===680){sg.fell=1;t.emit('stamp',930,600);t.shake(5);t.pose(r,'')}if(b.t===720)t.say('rownia2',r)
     if(b.q&&b.t-b.q===260){t.emit('tea',1040,540);t.say('cicho','bec')}

@@ -470,13 +470,17 @@ const Saga=(()=>{
   const g=s.saga,q=g.say,list=q&&lines(s,q.k)
   if(q&&!list)g.say=null
   if(g.next&&(!g.say||++g.next.w>180)){g.say=g.next;g.next=null;return}
-  if(!g.say||++q.t<=52+list[q.i][1].length*1.75)return
+  if(!g.say||++q.t<=(cut(list[q.i][1])?12:52)+list[q.i][1].length*1.75)return
   q.t=0;if(++q.i>=list.length)g.say=null
  }
+ // Nobody finishes a line that breaks off: whoever speaks next comes in at once. A line that is only dots is a look, not words.
+ const cut=x=>x.endsWith(' —'),hushed=x=>x==='…'
  // A passing remark waits for a conversation in progress; a third one replaces the waiting one.
  function utter(s,k,by,now){
   const g=s.saga,q=g.say,list=q&&lines(s,q.k),line={k,i:0,t:0,by}
   if(!now&&list&&list.length>1&&q.k!==k){g.next={...line,w:0};return}
+  // Asking again about the same thing moves the answer on instead of starting it over.
+  if(!now&&list&&list.length>1&&q.k===k){if(q.t>10&&(q.t=0,++q.i>=list.length))g.say=null;return}
   g.next=null;g.say=line
  }
  // ---- Conversations stop the world: any main button moves on, Dodge skips.
@@ -498,7 +502,8 @@ const Saga=(()=>{
   q.age++
   const go=all.some(p=>p.tap&(HIT|HEAVY|JUMP)),skip=all.some(p=>p.tap&GUARD)
   for(const id in s.pads)s.pads[id].tap=0
-  if(go||skip||robots&&q.age>12)next(s,skip)
+  const x=lines(s,q.key)[q.i][1]
+  if(go||skip||robots&&q.age>12||hushed(x)&&q.age>84||cut(x)&&q.age>10+x.length*1.5)next(s,skip)
  }
  function menu(s){
   const m=s.menu

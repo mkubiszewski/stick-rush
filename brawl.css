@@ -14,7 +14,7 @@ h1,h2,h3,p{margin:0;font-weight:400}h2{font:400 clamp(28px,3.6vw,46px)/1.05 var(
 #shade.road{background:radial-gradient(ellipse 30% 46% at 50% 48%,#0000 40%,color-mix(in srgb,var(--d) 82%,#0000)),linear-gradient(#0000 60%,var(--d) 88%)}
 #shade.gift{background:linear-gradient(#0000 58%,var(--d) 80%),radial-gradient(ellipse 34% 60% at 50% 46%,#0000 30%,color-mix(in srgb,var(--d) 90%,#0000))}
 #shade.pause{background:linear-gradient(90deg,#0a0c15f0,#0a0c15d6)}
-body:has(#scenebox:not([hidden])) #shade{background:linear-gradient(#0a0c1500 44%,#0a0c15e6 78%)}body:has(#askbox:not([hidden])) #shade{background:radial-gradient(ellipse 60% 90% at 50% 50%,#0a0c15f2 30%,#0a0c1566)}
+body:has(#scenebox:not([hidden]) #talkbox:not([hidden])) #shade{background:linear-gradient(#0a0c1500 44%,#0a0c15e6 78%)}body:has(#askbox:not([hidden])) #shade{background:radial-gradient(ellipse 60% 90% at 50% 50%,#0a0c15f2 30%,#0a0c1566)}
 /* ---- Pages */
 .over,#gift{position:fixed;inset:0;display:flex;padding:max(14px,env(safe-area-inset-top)) max(5vw,calc(env(safe-area-inset-right) + 14px)) max(12px,env(safe-area-inset-bottom)) max(5vw,calc(env(safe-area-inset-left) + 14px))}
 .over>main{width:100%;max-width:1180px;margin:auto;height:100%;max-height:860px;display:flex;flex-direction:column;min-height:0}

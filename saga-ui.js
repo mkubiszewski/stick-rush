@@ -32,7 +32,7 @@ const SagaUi=(()=>{
   $('scenebox').hidden=!on
   if(coarse)$('touch').hidden=on||['intro','lost'].includes(s.phase)||$('menuBtn').hidden
   if(!on)return
-  $('talkbox').hidden=!line;$('askbox').hidden=!m;$('skip').hidden=!line
+  $('talkbox').hidden=!line||line[1]==='…';$('askbox').hidden=!m;$('skip').hidden=!line
   if(line){
    const q=line[0]==='opis'?{name:''}:Saga.look(s,line[0]),name=line[0]==='ja'?q.name:line[0]==='ty'?s.roster[1]?.name||'':q.name
    $('talkbox').className=name?'':'tell';$('talkbox').style.setProperty('--c',q.col||'#dcb871')

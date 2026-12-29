@@ -231,7 +231,7 @@ function ride(t,b){
   przegrana:[['rownia','Siedem błędów. Ale pani wstaje. To nie jest w tabeli.'],['ja','Mogę jeszcze raz.'],['rownia','Wiem. Dlatego proszę wziąć notes. Dzwon jest wolny, ja też już nie wiem.']],
   zwazyc:[['rownia','Jak zadzwonimy, nie zasną. Jak nie zadzwonimy, nie zasnę ja.']],
   bije:[['mieszczka','Pali się?'],['ja','Most skręca. Tu jest wszystko, siedem lat pomiarów.'],['mieszczanin','A my myśleliśmy, że to tylko u nas!'],['klinarz','Czterdzieści klinów na ulicę… Ja je wbijałem i nic nie mówiłem.'],['rownia','Ja też nie mówiłam.'],['mieszczka','To co stoimy? Kto ma poziomicę?']],
-  cicho:[['ja','Proszę. Do Czoła nikomu nie powiem.'],['rownia','Tam powiem sama. Przy ludziach i przy łopatach.'],['rownia','Od siedmiu lat pierwszy raz mi się…']],
+  cicho:[['ja','Proszę. Do Czoła nikomu nie powiem.'],['rownia','Tam powiem sama. Przy ludziach i przy łopatach.'],['rownia','Od siedmiu lat pierwszy raz mi się —']],
   cicho2:[['olek','Biegłem! Co przegapiłem?'],['ja','Cii. Komary.']],
   rano:[['mieszczka','Sześćset dziewięćdziesiąt dziewięć. No i proszę, nowy dzień.']],
   rano1:[['mieszczanin','Poziomic zabrakło o siódmej rano. Kliny oddają na opał.']],

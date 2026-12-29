@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),{start,B,S}=require('./play.cjs'),b=B
 const log=[]
 S.add({id:'ch0',name:'Próba',first:'a',people:{x:['X','#fff','']},foes:{},
  maps:{a:{sky:'hill',w:2400,solids:[[-200,600,1100,200,0],[1100,600,1500,200,0]],hooks:[]},b:{sky:'hill',w:1500,solids:[[-200,600,2000,200,0]]}},
- lines:{hi:[['x','Raz'],['x','Dwa']],long:[['x','Tekst']]},tips:{},
+ lines:{hi:[['x','Raz'],['x','Dwa']],long:[['x','Tekst']],cut:[['x','Bo ja —'],['x','Nie.']],dots:[['x','…'],['x','No.']]},tips:{},
  beats:{
   a:{map:'a',at:300,check:true,set(t){t.put('box',700,600,{silk:1})},start(t,b){b.w=t.fall('x',520,260).id},step(t,b){const o=t.who(b.w);if(o?.part.st==='lost')b.lost=1;if(o?.part.st==='safe')b.ok=1;if(t.got(t.props('box')[0]?.id)){b.box=1;t.take(t.props('box')[0].id)}if(t.use(840,'Dalej'))t.go('b')}},
   b:{start(t,b){b.q=t.solid(900,540,120,20,0,{look:'raft'}).id;t.npc('x',860,undefined,{tag:'friend'})},step(t,b){const q=t.floor(b.q);t.move(q,q.x+1.5,q.y);b.palm=Math.max(b.palm||0,t.offer(t.who('friend')));if(q.x>1090)t.cut('c')}},
@@ -26,6 +26,10 @@ g=start('ch0');{const n=g.t.npc('x',300);g.wait(5);const id=n.id;n.y=900;g.wait(
 g=start('ch0');g.wait(3);g.s.blocks[0]=0;g.wait(120);assert.ok(g.p.x>1090&&!g.p.dead)
 // Conversation stops the world, Dodge skips it.
 g=start('ch0',{text:'read'});g.t.talk('hi');assert.equal(g.s.phase,'talk');for(let i=0;i<12;i++)B.step(g.s,{});B.step(g.s,{0:{b:b.HIT}});assert.equal(g.s.talk.i,1);for(let i=0;i<4;i++)B.step(g.s,{});B.step(g.s,{0:{b:b.GUARD}});assert.equal(g.s.phase,'fight')
+// A line that breaks off and a line of silence move on by themselves; a full sentence waits for the reader.
+for(const [k,min,max] of [['cut',8,40],['dots',60,110]]){g=start('ch0',{text:'read'});g.t.talk(k);let n=0;while(g.s.talk.i===0&&n<400){B.step(g.s,{});n++}assert.ok(n>min&&n<max,k+' '+n);for(let i=0;i<300;i++)B.step(g.s,{});assert.equal(g.s.phase,'talk')}
+// Words in passing do not stop anybody, and asking again turns the page.
+g=start('ch0');g.t.say('hi');g.wait(20);assert.equal(g.s.phase,'fight');g.t.say('hi');assert.equal(g.g.say.i,1);g.wait(20);g.t.say('hi');assert.equal(g.g.say,null)
 // Saves: own ones pass, broken and older ones are refused.
 const w=JSON.parse(JSON.stringify(g.s.world));assert.ok(S.sound({world:w,cards:[[]]}));for(const bad of [null,{},{world:{...w,at:'zz'},cards:[]},{world:{...w,beat:'b'},cards:[]},{world:{...w,falls:NaN},cards:[]},{world:w,cards:[[999]]},{v:2,world:{at:'miasto',f:{}},cards:[]}])assert.ok(!S.sound(bad))
 assert.ok(S.older({v:2,world:{at:'miasto',f:{}},cards:[]}))

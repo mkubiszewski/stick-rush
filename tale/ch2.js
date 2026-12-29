@@ -55,7 +55,7 @@ const riders=t=>{t.npc('bronia',6190,undefined,{f:-1,pose:'sit'});t.npc('olek',6
   dyszel2:[['dyszel','To był mój ulubiony wóz! Miał imię!']],
   dyszel3:[['dyszel','Krystyna też?!']],
   wygrana:[['dyszel','Dobra. Cień jest twój. Ja i tak się nie opalam.']],
-  przegrana:[['dyszel','Pomacham wam z cienia!'],['ja','Pomachał. Naprawdę pomachał.']],
+  przegrana:[['dyszel','Pomacham wam z cienia!'],['ja','…']],
   rownia:[['rownia','Dobry wieczór. Urząd Prostowania. Proszę stać prosto.'],['ja','Stoję.'],['rownia','Pani tak. Pytałam latarnię.']],
   rownia2:[['rownia','Deski: trzysta dwanaście. Kapusty: czterdzieści. Eksponat: jeden.'],['kluska','Dzień dobry.'],['rownia','Eksponat proszę nie mówić.']],
   liczy:[['rownia','…siedem, osiem, dziewięć. Dziewięć.'],['ja','Co pani liczy?'],['rownia','Nic. Komary.']],
@@ -65,8 +65,8 @@ const riders=t=>{t.npc('bronia',6190,undefined,{f:-1,pose:'sit'});t.npc('olek',6
   bronia:[['bronia','Spójrz na pana Kluskę. Dziewięć razy na krawędzi i ani razu nie narzekał.'],['ja','Bo zawsze zdążyłam.'],['bronia','Bo zawsze zdążyłaś.']],
   spij:[['bronia','Spać. Rano mostu będzie więcej, niż było.']],
   gdzie:[['olek','Iga? Eksponat zszedł z ekspozycji.']],
-  mam:[['ja','Mam pana! Dziesiąty raz!'],['kluska','…Dziękuję.'],['ja','Okrągła liczba!'],['kluska','Tak. Też to zauważyłem.'],['ja','Co panu wypadło?'],['kluska','List. Do pani. Miałem go wysłać… już z domu.'],['ja','Drobne literki. Przeczytam później!'],['kluska','Nie ma pośpiechu. Teraz to już naprawdę nie ma.']],
-  mam2:[['olek','Dziesiąty raz! Tym razem ja!'],['kluska','…Dziękuję.'],['ja','Znowu się zagapiłam.'],['kluska','Pani patrzyła. Mało kto patrzy.'],['ja','Co panu wypadło?'],['kluska','List. Do pani. Miałem go wysłać… już z domu.'],['ja','Drobne literki. Przeczytam później!'],['kluska','Nie ma pośpiechu. Teraz to już naprawdę nie ma.']],
+  mam:[['ja','Mam pana! Dziesiąty raz!'],['kluska','…Dziękuję.'],['ja','Okrągła liczba!'],['kluska','Tak. Też to zauważyłem.'],['ja','Co panu wypadło?'],['kluska','List. Do pani. Miałem go wysłać z domu, jak już bym —'],['ja','Drobne literki. Przeczytam później!'],['kluska','Nie ma pośpiechu. Teraz to już naprawdę nie ma.']],
+  mam2:[['olek','Dziesiąty raz! Tym razem ja!'],['kluska','…Dziękuję.'],['ja','Znowu się zagapiłam.'],['kluska','Pani patrzyła. Mało kto patrzy.'],['ja','Co panu wypadło?'],['kluska','List. Do pani. Miałem go wysłać z domu, jak już bym —'],['ja','Drobne literki. Przeczytam później!'],['kluska','Nie ma pośpiechu. Teraz to już naprawdę nie ma.']],
   bec:[['bec','To ty nikogo nie upuszczasz?'],['ja','Od tysiąca dni.'],['bec','Ładnie. Ja upuszczam zawodowo.']],
   bec2:[['bec','Obie łopatki?'],['ja','Obie. Wygrałam!'],['bec','Wygrała zupa. Ty jej pomogłaś.'],['bec','Sześć na dziesięć. Jutro ogórkowa. Przyjdź głodna.']],
   bec3:[['ja','Sześć? Za co cztery w dół?'],['bec','Za minę. Walczysz, jakbyś kogoś ratowała. Przede mną nie trzeba.']],
@@ -197,7 +197,7 @@ const riders=t=>{t.npc('bronia',6190,undefined,{f:-1,pose:'sit'});t.npc('olek',6
     const n=b.t-b.won
     if(n===90)t.talk('bec2')
     if(n===96){t.pose(m,'');t.props('inn')[0].mark=6;t.emit('knock',1180,500);t.goal(1760)}
-    if(n>100){if(t.use(m.x,'Mama Bęc'))t.talk('bec3');if(t.use(1700,'Dalej',undefined,120)||t.p.x>1840)t.end()}
+    if(n>100){if(t.use(m.x,'Mama Bęc'))t.say('bec3');if(t.use(1700,'Dalej',undefined,120)||t.p.x>1840)t.end()}
    }}
  }
 })
