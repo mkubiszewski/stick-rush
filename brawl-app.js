@@ -408,7 +408,7 @@ function goHome(error=''){
  climb=-1;quick=yard=false;Solo.stop()
  if(role==='guest')history.replaceState(null,'',location.pathname+location.search)
  BrawlNet.close();room='';role='';s=null;lobby=null;paused=false;rejoin=0;seats=[]
- signature='';BrawlView.reset();BrawlSound.tune(false);SagaMusic.stop()
+ signature='';BrawlView.reset();BrawlSound.tune(false);BrawlSound.quiet();SagaMusic.stop()
  $('error').textContent=error;note('');if(tale&&!error)openWorld();else show('home')
 }
 
@@ -879,6 +879,7 @@ function tick(){
  judge()
  if(Replay.on())return void(Replay.tick(e=>BrawlSound.event(e))||(signature=''))
  if(!paused)BrawlView.update(smooth(s))
+ if(paused)BrawlSound.quiet();else BrawlSound.frame(s,role==='guest'?me:0,BrawlView.cam().x,BrawlView.ground(s))
  if(!paused&&!s.saga&&s.mode!=='lab')Replay.record(s)
  if(!paused&&role!=='guest'&&Moments.watch(s)&&s.phase==='fight')BrawlSound.event({t:'grow'})
  if(s.phase==='end'&&!s.saga&&!filmed){filmed=true;Replay.start()}

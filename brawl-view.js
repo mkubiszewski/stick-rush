@@ -1140,5 +1140,8 @@ const BrawlView=(()=>{
  }
   // Is a fighter under the buttons right now?
  const covered=(s,box)=>s.players.some(p=>{if(p.dead||p.hide||p.npc)return false;const x=W/2+(p.x-cam.x)*cam.z,y=H/2+(p.y-p.h/2-cam.y)*cam.z,r=30*cam.z;return x+r>box.left&&x-r<box.right&&y+r*1.4>box.top&&y-r*1.4<box.bottom})
- return {covered,setRecord:t=>{record=t},init,reset,consume,update,draw,colors,setBlood:v=>{blood=v},setButtons:v=>{keep=v},setCalm,isCalm:()=>calm,cam:()=>cam}
+ // What the ground is made of here, for the ear.
+ const grounds={hill:'grass',dusk:'grass',grove:'grass',snow:'snow',peak:'snow',forge:'metal',train:'metal',roofs:'stone',town:'stone',fort:'stone',dojo:'wood',pit:'wood',harbor:'wood'}
+ const ground=s=>s.saga?'wood':grounds[painted(Arenas.maps[s.map])?.[0]]||'stone'
+ return {ground,covered,setRecord:t=>{record=t},init,reset,consume,update,draw,colors,setBlood:v=>{blood=v},setButtons:v=>{keep=v},setCalm,isCalm:()=>calm,cam:()=>cam}
 })()

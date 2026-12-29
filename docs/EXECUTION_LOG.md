@@ -483,6 +483,10 @@ Obejrzane klatka po klatce w `tests/motion.html` (nowe próby: spadek z wysoka, 
 
 Ślady walki na ciele: rozdarcia i siniak od 75%, 50% i 25% życia, błoto po upadkach, pot po długim wysiłku; krew tylko przy włączonej krwi. W opowieści droga zostawia łatę, bandaż i strzępy na końcach szarfy. Każdy z sześciu zawodników ma drugi własny nawyk w spoczynku, na zmianę z pierwszym. Czarne sylwetki sześciu obejrzane obok siebie: rozróżnialne postawą, włosami i nakryciem. Próba botów: dla fal granica czasu rundy 12000 kroków zamiast 6300, bo drużyna ratująca się szarfą dochodzi do 21. fali i słabe boty dłużej ją kończą (1 przypadek na 7 uruchomień). Cache 76.
 
+## 2026-12-29 · audyt, etap 6: dźwięk / dźwięk, QA
+
+W walce: cios słychać z tej strony, z której padł; lądowanie i kroki brzmią inaczej na drewnie, kamieniu, metalu, trawie i śniegu; miecz i młot mają własny metal, pancerz odpowiada dźwiękiem. Napięta szarfa śpiewa tym wyżej, im szybciej niesie, i milknie po puszczeniu. Oddech rośnie z wysiłkiem i przy resztce życia. Utwór walki czeka za zasłoną (filtr) i otwiera się wraz z ciosami, przy resztce życia dochodzi serce, po nokaucie zapada cisza. Sześciu zawodników ma po pięć własnych nut zwycięstwa. Miejsca mają rzadkie odgłosy z lewej lub prawej. Łagodny przester dodaje alikwoty basu dla głośnika telefonu. Nowy test `tests/sound.cjs` liczy dźwięk bez głośników: strony, podłoża, brak przesterowania, napięcie, motywy. Nie odsłuchano uchem ani na telefonie. Cache 77.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola
