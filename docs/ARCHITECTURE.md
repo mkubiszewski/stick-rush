@@ -13,7 +13,7 @@ Statyczna strona, zwykłe skrypty, Canvas 2D i DOM. Bez kompilacji i bez zależn
 | `silk.js`, `logo.js`, `menu-stage.js` | Ekrany: pociągnięcia szarfy jako przyciski i przejścia, znak, żywe postacie w menu |
 | `brawl-sound.js`, `saga-music.js` | Dźwięk z tych samych zdarzeń |
 | `brawl-input.js` | Dotyk, klawiatura, mysz i pady zamienione na bity przycisków |
-| `brawl-net.js`, `brawl-app.js` | Pokoje online i ekrany. Liczy gospodarz, gość przewiduje swój ruch i odtwarza go po każdym stanie |
+| `brawl-net.js`, `brawl-app.js` | Pokoje online i ekrany. Liczy gospodarz, gość przewiduje swój ruch i odtwarza go po każdym stanie. `Even` wyrównuje szanse: ciosy gospodarza czekają pół drogi pakietu, a gość zna je z góry (`h` w pakiecie). Kontrakt: `tests/even.cjs` |
 | `brawl-course.js` | Bieg na czas przez plac zabaw: zegar, medale, duch, sztuczki, przejście zapisane w linku (`#bieg=…`, sprawdzane przy odczycie). Tylko czyta stan walki |
 | `brawl-road.js`, `brawl-solo.js`, `brawl-replay.js`, `brawl-clip.js` | Postęp i stroje, szkoła i turniej, powtórka i `Moments` (sam wybiera najlepszą akcję), film do udostępnienia (MediaRecorder z samego canvasu, nic nie wychodzi z urządzenia bez dotknięcia) |
 | `lang.js`, `lang-en.js` | Angielski: słownik nakładany na tekst w chwili pokazania. Polski jest w kodzie |
@@ -26,6 +26,8 @@ Pola postaci: `silk` (odpoczynek), `tie` / `tied` (kto na linie i od kiedy), `gr
 **Ciało.** `Poses.joints` zwraca 14 punktów. Punkt 13 to pas, przez który `figure.js` prowadzi łuk tułowia. `r.bend`, `r.push` i `r.sink` to bezwładność pleców, klatki i kolan, tylko obraz.
 
 **Lot.** `flow` (dobieg po szybkim lądowaniu), `air` (licznik sztuczek w jednym locie), `steps` (od kogo już się odbito w tym locie), `left` (obręcz, którą właśnie puszczono), `bump` (prędkość przy uderzeniu w ścianę). Obręcz przejmuje całą prędkość, a lina ma 108–155 jednostek zależnie od wysokości. Trzymana szarfa w locie sama łapie następną obręcz (`nextRing`). Skok przy przeciwniku to odbicie (`vault`), a szybkie ciało przebija szybę (poza kampanią). Zdarzenia: `loop`, `vault`, `pane`, `rush`, `flow`. Plac zabaw to mapa z polem `yard`, tryb `lab`. Kontrakt: `tests/flow.cjs`.
+
+**Granice walki.** `woe` liczy klatki bez kontroli, po 170 następny cios uwalnia (`letGo`). `shut` chroni po zakończonej serii, aż ciało znów słucha. `chain.runs`: najwyżej dwa pościgi. Żadna opcja nie może wygrywać z każdą inną. Kontrakty: `tests/lock.cjs`, `tests/trade.cjs`, `tests/ladder.cjs`.
 
 ## Ciała i obraz
 

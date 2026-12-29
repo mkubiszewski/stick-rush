@@ -1,6 +1,6 @@
 // Rooms over PeerJS. Carries strings only; the app decides what they mean.
 const BrawlNet=(()=>{
- const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',prefix='sr-brawl-v18-'
+ const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',prefix='sr-brawl-v19-'
  const random=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>alphabet[x%32]).join('')
  const valid=c=>c.length===6&&[...c].every(x=>alphabet.includes(x))
  let peer,epoch=0,links=[]
@@ -75,7 +75,7 @@ const BrawlNet=(()=>{
   if(peer&&!peer.destroyed&&peer.disconnected)try{peer.reconnect()}catch{}
   for(const l of links)l.seen=Math.max(l.seen,performance.now()-6000)
  }
- setInterval(()=>{
+ if(typeof window!=='undefined')setInterval(()=>{
   for(const l of [...links]){
    if(performance.now()-l.seen>9000)l.drop()
    else l.send({k:'ping'})
@@ -83,3 +83,27 @@ const BrawlNet=(()=>{
  },1500)
  return {host,join,close,wake,random,valid,links:()=>links}
 })()
+// The same fight for both ends of the line. The host decides everything, so without help the host's blows start sooner and the
+// guest sees them later. The host's own buttons wait for half of the way there and back, and what already waits is told to the guest.
+// Walking and jumping never wait.
+const Even=(()=>{
+ const WAYS=15,ACTS=32|64|128|512|1024,MOST=5
+ // A blow takes along the direction it was pressed with; otherwise the stick is the present one.
+ const blend=(was,old,now)=>(old&ACTS)|(now&~ACTS&~WAYS)|((old&ACTS&~was?old:now)&WAYS)
+ // Ticks from a picture sent to the first input that has seen it.
+ const learn=(loop,seen)=>loop===undefined?seen:loop+(Math.min(seen,60)-loop)*.06
+ // Half of the longest way, moved only by a clear change.
+ function wait(held,loops){
+  const want=Math.min(MOST,Math.max(0,...loops)/2)
+  return Math.abs(want-held)>.7?Math.round(want):held
+ }
+ // One frame in, one frame out, `held` ticks later. A shorter wait skips frames but keeps every press.
+ function pass(line,held,now){
+  line.push(now)
+  let b=0,out=null
+  while(line.length>held){out=line.shift();b|=out.b}
+  return out?{b,a:out.a}:null
+ }
+ return {ACTS,blend,learn,wait,pass}
+})()
+if(typeof module!=='undefined')module.exports={Even}

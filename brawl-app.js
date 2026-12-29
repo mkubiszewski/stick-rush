@@ -21,7 +21,7 @@ try{blood=localStorage.rushRed!=='off'}catch{}
 const seatKey=()=>{try{return sessionStorage.seat||=BrawlNet.random(8)}catch{return BrawlNet.random(8)}}
 let key=seatKey(),newest=0,seq=0,pending=[],shift=new Map(),rejoin=0,code=''
 // Host side
-let serial=0
+let serial=0,sentAt=[],hurry=false,ahead=[],due=0
 // The title picture stands in for the fight until one begins.
 const poster=$('poster'),brushy=poster.getContext('2d')
 // The menus happen in the world of the campaign: where the hero stopped, at that hour, with whoever walks along.
@@ -465,7 +465,7 @@ function inputs(){
   else if(q.dev==='bot3')out[i]={b:Solo.dummy(s,i),a:null}
   else if(q.dev.startsWith('bot')||q.gone)out[i]=Bot.think(s,i,minds[i]??={},q.gone?1:+q.dev[3])
   else if(q.dev==='net')out[i]=nextNet(q)
-  else out[i]=Pads.read(q.dev,cam)
+  else out[i]=evenly(q,Pads.read(q.dev,cam))
  })
  if(s.mode!=='saga')for(const p of s.players)if(p.id>9)out[p.id]=Bot.think(s,p.id,minds[p.id]??={},s.wave>11?2:s.wave>4?1:0)
  return out
@@ -476,9 +476,21 @@ function aimAt(m,state,id){
  const y=(m.y-innerHeight/2)*(state.twist==='flip'?-1:1)
  return Math.atan2(y/c.z+c.y-Brawl.chest(p),(m.x-innerWidth/2)/c.z+c.x-p.x)
 }
-// One guest input per tick. When they pile up, take two and keep every press.
+// Online the host's own blows wait as long as the picture travels, so both sides get the same warning. The story has no sides.
+let held=0
+function evenly(q,now){
+ if(!room||mode==='saga'||s.phase!=='fight'){q.line=[];q.was=now.b;return now}
+ const old=Even.pass(q.line??=[],held,now),b=Even.blend(q.was||0,old?old.b:q.was||0,now.b)
+ const a=old&&old.b&Even.ACTS&~(q.was||0)?old.a:now.a
+ if(now.b&Even.ACTS&~(q.press||0))hurry=true
+ q.press=now.b;q.was=b;return {b,a}
+}
+const measure=()=>{held=Even.wait(held,seats.filter(q=>q.link&&!q.gone&&q.loop!==undefined).map(q=>q.loop))}
+// One guest input per tick. When they pile up, take two and keep every press. A reserve nobody needed for a second is only delay.
 function nextNet(q){
- const n=q.queue.length>4?2:1
+ q.spare=Math.min(q.spare??9,q.queue.length)
+ if(count%60===0){q.trim=q.spare>0;q.spare=9}
+ const n=q.queue.length>4||q.trim&&q.queue.length>1?2:1;q.trim=false
  let b=0,used=0
  for(let i=0;i<n&&q.queue.length;i++){
   const [id,bits,a]=q.queue.shift()
@@ -494,6 +506,7 @@ function hurried(keys){
 }
 function hostTick(){
  if(paused||!s||s.phase==='fight'&&Replay.on())return // The game waits while its best moment plays.
+ if(count%30===0)measure()
  const keys=inputs()
  Brawl.step(s,keys)
  BrawlView.consume(s,heard)
@@ -506,7 +519,7 @@ function guestSays(l,m){
  if(m.k==='hi')return welcome(l,m)
  if(!q)return
  const i=seats.indexOf(q)
- if(m.k==='i'&&Array.isArray(m.l)&&s)takeInputs(q,m.l)
+ if(m.k==='i'&&Array.isArray(m.l)&&s){if(Number.isInteger(m.n)&&sentAt[m.n%256]!==undefined)q.loop=Even.learn(q.loop,count-sentAt[m.n%256]+q.queue.length);takeInputs(q,m.l)}
  else if(m.k==='who'&&!s&&Gear.fighters[m.n]){q.fighter=m.n;renderLobby()}
  else if(m.k==='card'&&s&&m.r===s.round)Brawl.card(s,i,m.n)
  else if(m.k==='saga'&&s?.saga)answer(m.n)
@@ -552,8 +565,8 @@ function snapshot(){
  if(role!=='host'||!s)return
  const links=seats.filter(q=>q.link&&!q.link.busy())
  if(!links.length)return
- const body=Brawl.pack(s);serial++
- for(const q of links)q.link.send(`{"k":"s","n":${serial},"ack":${q.ack},"p":${paused},"w":${JSON.stringify(pauseText)},"s":${body}}`)
+ const body=Brawl.pack(s),ahead=JSON.stringify(seats.map(q=>q.line?.length&&!q.link?q.line.map(k=>k.b):0));serial++;sentAt[serial%256]=count
+ for(const q of links)q.link.send(`{"k":"s","n":${serial},"ack":${q.ack},"p":${paused},"w":${JSON.stringify(pauseText)},"h":${ahead},"s":${body}}`)
 }
 
 // ---- Guest
@@ -599,6 +612,7 @@ function accept(m){
  BrawlView.consume(next,heard)
  pending=pending.filter(p=>p[0]>m.ack).slice(-40)
  s=next;paused=m.p;pauseText=m.w;if(first)freshMatch()
+ ahead=Array.isArray(m.h)?m.h:[];due=0
  if(!paused)for(const [,b,a] of pending)predict({b,a})
  for(const p of s.players){
   const old=same&&before.get(p.id),had=shift.get(p.id)||[0,0]
@@ -609,7 +623,10 @@ function accept(m){
 // Stops short of deciding a round. Only the host does that.
 function predict(input){
  s.echo=1
- if(s.phase==='fight')Brawl.step(s,{[me]:input})
+ if(s.phase!=='fight')return
+ const all={[me]:input}
+ ahead.forEach((h,i)=>{const pad=s.pads[i];if(h&&h[due]!==undefined&&pad&&i!==me)all[i]={b:Even.blend(pad.b,h[due],pad.b),a:pad.a}})
+ due++;Brawl.step(s,all)
 }
 function guestTick(){
  if(!s)return
@@ -617,7 +634,7 @@ function guestTick(){
  const inp=s.phase==='cards'||s.phase==='end'?Pads.read('me',()=>0):now
  pending.push([++seq,inp.b,inp.a])
  if(pending.length>60)pending.shift()
- BrawlNet.links()[0]?.send({k:'i',l:pending.slice(-4)})
+ BrawlNet.links()[0]?.send({k:'i',l:pending.slice(-4),n:newest})
  if(!paused)predict(inp)
  // The own body answers at once; the rival's surprise is spread over a few more ticks, so a turn never looks like a jump.
  for(const [id,o] of shift){const far=Math.hypot(...o),k=id===me?.8:Math.max(.87,1-8/(far||1));shift.set(id,[o[0]*k,o[1]*k])}
@@ -948,7 +965,9 @@ function tick(){
  else{
   hostTick()
   if(!s)return // The last lesson ends the match from inside.
-  if(count%(s.phase==='fight'&&!paused?2:6)===0)snapshot()
+  // A blow just pressed is told at once, not with the next picture.
+  if(hurry||count%(s.phase==='fight'&&!paused?2:6)===0)snapshot()
+  hurry=false
  }
  Pads.flush()
  judge()

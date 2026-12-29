@@ -1,41 +1,13 @@
 // Two real pages in one browser. By default a fake Peer with delay, jitter and reordering.
 // PEER_DIR=<folder with node_modules/peerjs and node_modules/peer> uses real PeerJS and WebRTC.
 const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path')
-const {chromium}=require('playwright')
+const {chromium}=require('playwright'),{fakePeer}=require('./peer.cjs')
 const root=path.join(__dirname,'..'),real=process.env.PEER_DIR,shots=process.env.SHOTS
 const types={html:'text/html',css:'text/css',js:'text/javascript',wav:'audio/wav',mp3:'audio/mpeg',png:'image/png'}
 const server=http.createServer((q,r)=>{
  const f=path.join(root,q.url.split(/[?#]/)[0])
  fs.readFile(f,(e,b)=>{r.writeHead(e?404:200,{'content-type':types[f.split('.').pop()]||'text/plain'});r.end(b)})
 })
-// Half of the round trip in each direction, a third of it more at worst. window.mute loses everything this page sends.
-function fakePeer(rtt=175){
- const bus=new BroadcastChannel('peers'),lag=()=>rtt*.4+Math.random()*rtt*.2,all={}
- bus.onmessage=({data:m})=>setTimeout(()=>all[m.to]?.(m),lag())
- class Emitter{on(k,f){(this.h??={})[k]=[...(this.h[k]||[]),f]}emit(k,v){for(const f of this.h?.[k]||[])f(v)}}
- class Conn extends Emitter{
-  constructor(me,to,id){super();Object.assign(this,{me,to,id,open:false,dataChannel:{bufferedAmount:0}})}
-  send(d){if(window.mute)return;bus.postMessage({t:'data',to:this.to,from:this.me,id:this.id,d})}
-  close(){if(!this.open)return;this.open=false;bus.postMessage({t:'close',to:this.to,from:this.me,id:this.id});this.emit('close')}
- }
- window.Peer=class extends Emitter{
-  constructor(id){
-   super();this.id=id;this.c={}
-   all[id]=m=>{
-    if(m.t==='ask'){const c=this.c[m.id]=new Conn(id,m.from,m.id);this.emit('connection',c);c.open=true;bus.postMessage({t:'ok',to:m.from,from:id,id:m.id});c.emit('open')}
-    const c=this.c[m.id]
-    if(!c)return
-    if(m.t==='ok'){c.open=true;c.emit('open')}
-    if(m.t==='data'&&c.open)c.emit('data',m.d)
-    if(m.t==='close'&&c.open){c.open=false;c.emit('close')}
-   }
-   setTimeout(()=>this.emit('open'),20)
-  }
-  connect(to){const id=Math.random()+'',c=this.c[id]=new Conn(this.id,to,id);bus.postMessage({t:'ask',to,from:this.id,id});return c}
-  destroy(){this.destroyed=true;delete all[this.id]}
-  reconnect(){}
- }
-}
 async function realPeer(context){
  const {PeerServer}=require(path.join(real,'node_modules/peer'))
  PeerServer({port:9123,path:'/',host:'127.0.0.1'})
@@ -70,7 +42,7 @@ async function distance(browser,url,rtt){
  const [h,g]=await Promise.all([host,guest].map(p=>p.evaluate(()=>smooth(s).players.map(q=>[q.x,q.y]))))
  const off=Math.max(...h.map((q,i)=>Math.hypot(q[0]-g[i][0],q[1]-g[i][1]))),still=await host.evaluate(()=>seats.length===2&&!seats[1].gone)
  await context.close();console.log(`RTT ${rtt} ms: reakcja ${look.react|0} ms, skok obrazu p99 ${look.jump.toFixed(1)} px na krok, trafienie widoczne po ${hit|0} ms, po sekundzie ciszy różnica ${off.toFixed(1)} px`)
- assert.deepEqual(bad,[]);assert.ok(look.react<65,'own body answers at once');assert.ok(look.jump<16,'no teleports '+look.jump);assert.ok(hit<rtt*1.5+330,'a hit is seen '+hit);assert.ok(off<8&&still,'both see the same after a second of silence '+off)
+ assert.deepEqual(bad,[]);assert.ok(look.react<65,'own body answers at once');assert.ok(look.jump<16,'no teleports '+look.jump);assert.ok(hit<250,'a hit is seen '+hit);assert.ok(off<8&&still,'both see the same after a second of silence '+off)
 }
 async function main(){
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok))

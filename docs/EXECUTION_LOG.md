@@ -519,6 +519,18 @@ Baza `71abb04`, zestaw zastany w całości zielony. Każda wada najpierw zmierzo
 
 Modele graczy to programy, nie ludzie. Na drugim szczeblu przypadkowe klikanie nadal dorównuje wiedzy (58% i 59%). Odrzucona próba: bot cofający się w przerwie, bo karał myślącego bardziej niż klikającego. Protokół online v18, cache 83. Pełny zestaw, cztery trasy, siedem historii i online OK.
 
+## 2026-12-29 · niezależny audyt, pętla 2: online / integrator, QA
+
+Dotychczasowe próby online pytały, czy gość szybko widzi siebie. Nikt nie pytał, czy może się obronić. Nowa próba `tests/even.cjs`: dwie strony w przeglądarce, sieć symulowana, mediana kilku powtórzeń. Przed zmianą → po zmianie:
+
+| RTT | Zamach gospodarza widoczny u gościa | Przewaga gospodarza w czasie na reakcję | Kto zaczyna wcześniej przy równym naciśnięciu | Własny cios gospodarza |
+|---|---|---|---|---|
+| 50 ms | 16 → 82 ms | 145 → −11 ms | gospodarz o 5 → 0 klatek | 31 → 101 ms |
+| 100 ms | 0 → 55 ms | 135 → 17 ms | 6 → 3 | 26 → 96 ms |
+| 150 ms | 0 → 0 ms | 148 → 83 ms | 8 → 2 | 24 → 97 ms |
+
+Przyciski ciosów, bloku i szarfy gospodarza czekają pół drogi pakietu (najwyżej 5 klatek), a gość dostaje je z wyprzedzeniem. Bieg i skok nie czekają. Zbędny zapas w kolejce gościa jest co sekundę skracany. Kampania dla dwojga bez zmian. Cena: gospodarz czuje własne ciosy później; przy 150 ms gość nadal nie zobaczy mocnego kopnięcia na czas. Próg „trafienie widoczne" w `brawl-web` zaciśnięty z RTT × 1,5 + 330 do 250 ms (zmierzone 124–170). To nie są dwa telefony. Protokół v19, cache 84.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola
