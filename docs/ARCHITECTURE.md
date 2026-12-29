@@ -22,6 +22,8 @@ Statyczna strona, zwykłe skrypty, Canvas 2D i DOM. Bez kompilacji i bez zależn
 
 Pola postaci: `silk` (odpoczynek), `tie` / `tied` (kto na linie i od kiedy), `grip` (lot do celu). Akcje: `scarf` → `leash` → `whirl`, a na obręczy `swing`. Obręcze to `hooks` mapy: `[x, y]`, około 208 jednostek nad podłożem. Zmieniając je, sprawdź `tests/scarf.cjs`, także odtwarzanie u gościa.
 
+**Lot.** `flow` (dobieg po szybkim lądowaniu), `air` (licznik sztuczek w jednym locie), `steps` (od kogo już się odbito w tym locie), `left` (obręcz, którą właśnie puszczono), `bump` (prędkość przy uderzeniu w ścianę). Obręcz przejmuje całą prędkość, a lina ma 108–155 jednostek zależnie od wysokości. Trzymana szarfa w locie sama łapie następną obręcz (`nextRing`). Skok przy przeciwniku to odbicie (`vault`), a szybkie ciało przebija szybę (poza kampanią). Zdarzenia: `loop`, `vault`, `pane`, `rush`, `flow`. Plac zabaw to mapa z polem `yard`, tryb `lab`. Kontrakt: `tests/flow.cjs`.
+
 ## Ciała i obraz
 
 - Stojący trzymają odległość ramienia: `crowd()` odsuwa tego, kto się nie zatacza. Odległość pilnuje `tests/balance.cjs`.

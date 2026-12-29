@@ -60,6 +60,16 @@ const Arenas=(()=>{
  maps.push(pitch)
  const hard=['Kuźnia','Windy','Kruszarnia','Jeże','Karuzela','Kosmos','Bagno','Prasa']
  for(const m of maps)m.level=m.arena?0:hard.includes(m.name)?2:1
- return {maps,pitch:maps.length-1,types:{S,O,B,J,I,C,X,L}}
+ const pitchAt=maps.length-1
+ // A yard to play in: nothing to win, everything to push off from.
+ const wall=(x,y,h,w=36)=>[x,y,w,h,S],pane=(x,y)=>[0,1,2].map(i=>[x,y+i*70,16,70,B])
+ maps.push({name:'Plac zabaw',theme:1,yard:true,decor:'yard',level:9,w:5200,spawn:[[200,560],[640,560],[2760,560],[4700,560]],
+  hooks:[[1420,330],[1690,270],[1960,300],[2230,250],[2700,120],[3000,60],[3720,40],[4010,250],[4270,190],[4530,260],[4790,200]],
+  solids:[[-400,600,6000,200,S],[-400,-3000,440,3800,S],[5160,-3000,440,3800,S],
+   [560,470,190,16,O],[840,380,150,16,O],[1080,470,140,16,O],
+   [2470,330,520,24,S],wall(2470,354,36),...pane(2480,390),wall(2954,354,36),...pane(2964,390),[2600,200,200,16,O],
+   [3130,578,150,22,J],wall(3430,120,330),wall(3620,60,390),[3656,300,120,16,O],[3300,240,130,16,O],
+   [4150,440,170,16,O],[4600,400,180,16,O]]})
+ return {maps,pitch:pitchAt,types:{S,O,B,J,I,C,X,L}}
 })()
 if(typeof module!=='undefined')module.exports=Arenas

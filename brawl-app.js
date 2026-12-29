@@ -14,7 +14,7 @@ let ended=0 // Whether an ending has been seen: the title music knows.
 let screen='front',s=null,me=0,role='',seats=[],mode=store.get('style','duel'),goal=store.get('goal',5),paused=false,why='',minds={}
 let room='',lobby=null,signature='',counted=false,blood=true
 const heroes=['Ren','Kai']
-let quick=false,field=store.get('arena',-1),pickFor=-1,climb=-1,came='home'
+let quick=false,yard=false,field=store.get('arena',-1),pickFor=-1,climb=-1,came='home'
 try{blood=localStorage.rushRed!=='off'}catch{}
 // Guest side
 let key=BrawlNet.random(8),newest=0,seq=0,pending=[],shift=new Map(),rejoin=0,code=''
@@ -262,7 +262,7 @@ function openLobby(online,story){
  BrawlSound.unlock()
  const name=clean($('myName').value||store.get('name','')||heroes[0])
  if($('myName').value)store.set('name',name)
- role='host';me=0;s=null;paused=false;climb=-1;quick=false;Solo.stop()
+ role='host';me=0;s=null;paused=false;climb=-1;quick=yard=false;Solo.stop()
  seats=online||coarse?[{name,dev:'me',fighter:look()}]:[{name,dev:'kb1',fighter:look()},{name:store.get('second',heroes[1]),dev:'kb2',fighter:store.get('fighter2',0)}]
  if(story==='solo')seats=[{name,dev:'me'}]
  if(coarse&&!online&&!story)seats.push({name:'Robot',dev:'bot1',fighter:Math.random()*6|0})
@@ -396,7 +396,7 @@ $('share').onclick=()=>navigator.share({title:'Stick Rush',url:link()}).catch(()
 function goHome(error=''){
  Replay.clear();BrawlView.setRecord('');roadLabel()
  const tale=mode==='saga'
- climb=-1;quick=false;Solo.stop()
+ climb=-1;quick=yard=false;Solo.stop()
  BrawlNet.close();room='';role='';s=null;lobby=null;paused=false;rejoin=0;seats=[]
  signature='';BrawlView.reset();BrawlSound.tune(false);SagaMusic.stop()
  $('error').textContent=error;note('');if(tale&&!error)openWorld();else show('home')
@@ -408,7 +408,7 @@ function begin(){
  BrawlSound.unlock()
  if(mode==='lab'&&seats.length<2)seats.push({name:'Manekin',dev:'bot3'})
  const kept=mode==='saga'?savedWorld():null
- s=Brawl.create({world:kept?.world,grade:store.get('grade','normal'),arena:climb>=0?Solo.rivals[climb].arena:Solo.on()?Solo.roof:quick?-1:field,roster:seats.map((q,i)=>({name:q.name,fighter:q.fighter,wear:q.dev==='net'?q.wear:roadOf(i)>=0?roads[roadOf(i)].wear:[0,0,0],cards:kept?.cards?.[i]||kept?.cards?.[0],bot:q.dev.startsWith('bot'),level:+q.dev[3]||0})),mode,goal:climb>=0?Solo.rivals[climb].goal:quick?2:goal,seed:crypto.getRandomValues(new Uint32Array(1))[0]})
+ s=Brawl.create({world:kept?.world,grade:store.get('grade','normal'),arena:climb>=0?Solo.rivals[climb].arena:Solo.on()?Solo.roof:yard?Solo.yard:quick?-1:field,roster:seats.map((q,i)=>({name:q.name,fighter:q.fighter,wear:q.dev==='net'?q.wear:roadOf(i)>=0?roads[roadOf(i)].wear:[0,0,0],cards:kept?.cards?.[i]||kept?.cards?.[0],bot:q.dev.startsWith('bot'),level:+q.dev[3]||0})),mode,goal:climb>=0?Solo.rivals[climb].goal:quick?2:goal,seed:crypto.getRandomValues(new Uint32Array(1))[0]})
  Pads.claim(seats.map(q=>q.dev))
  minds={};paused=false;counted=false;signature=''
  for(const q of seats){q.queue=[];q.now={b:0,a:null};q.ack=0;q.last=0}
@@ -590,14 +590,18 @@ function smooth(state){
 let pauseText=''
 // Keys stay on screen until the first real fight has started; training keeps the moves in view.
 const legend={kb1:'WASD ruch · F atak · G mocny · H unik · R szarfa',kb2:'Strzałki ruch · K atak · L mocny · ; unik · O szarfa',me:'A D ruch · Spacja skok · J atak · K mocny · L unik · E szarfa',pad:'A skok · X atak · Y mocny · B unik · RB szarfa'}
-const drills=['A A A','A A M obrotówka','A M A podbródkowy','A M M topór','M wybicie → Unik → A → M meteor','Dół+M → M salto']
+// The yard shows one hint at a time and drops it once the body has done it.
+const flights=[['hook','Skocz i trzymaj szarfę: sama złapie obręcz'],['letgo','Puść, gdy lecisz w górę'],['vault','Skok w powietrzu przy manekinie: odbicie w dowolną stronę'],['loop','Na linie pchaj w stronę, w którą lecisz, aż zrobisz pętlę'],['pane','Z rozpędu przelecisz przez szybę']]
+let flown=0
+const
+ drills=['A A A','A A M obrotówka','A M A podbródkowy','A M M topór','M wybicie → Unik → A → M meteor','Dół+M → M salto']
 function hints(){
  teach()
- const lab=s.mode==='lab'&&!Solo.on(),on=!screen&&(lab||!coarse&&s.round===1&&s.phase!=='talk'&&(!s.saga||s.world.at==='ch1')&&(s.phase==='intro'||s.time<420)&&!Replay.on()&&!s.players.some(p=>p.boss)),box=$('keys'),sig=on&&s.mode+s.round
+ const lab=s.mode==='lab'&&!Solo.on(),on=!screen&&(lab||!coarse&&s.round===1&&s.phase!=='talk'&&(!s.saga||s.world.at==='ch1')&&(s.phase==='intro'||s.time<420)&&!Replay.on()&&!s.players.some(p=>p.boss)),box=$('keys'),sig=on&&s.mode+s.round+yard+flown
  box.hidden=!on
  if(!on||hints.sig===sig)return
- hints.sig=sig;box.className=lab?'tips':''
- const rows=lab?drills.map(t=>[t]):role==='guest'?[[legend.me,me]]:seats.map((q,i)=>[legend[q.dev]||q.dev.startsWith('pad')&&legend.pad,i]).filter(r=>r[0])
+ hints.sig=sig;box.className=yard?'one':lab?'tips':''
+ const rows=lab?(yard?flights.slice(flown,flown+1).map(q=>q[1]):drills).map(t=>[t]):role==='guest'?[[legend.me,me]]:seats.map((q,i)=>[legend[q.dev]||q.dev.startsWith('pad')&&legend.pad,i]).filter(r=>r[0])
  box.replaceChildren(...rows.map(([t,i])=>{
   const e=document.createElement('span'),b=document.createElement('b')
   if(i>=0){b.style.setProperty('--c',colors[i]);b.textContent=(s.saga?i?'2':Saga.look(s,'ja').name:s.roster[i].name)+': ';e.append(b)}
@@ -668,7 +672,7 @@ $('again').onclick=()=>{
 }
 function backToLobby(){
  if(climb>=0){s=null;paused=false;signature='';BrawlView.reset();return openTour()}
- if(Solo.at()>=0||quick)return goHome()
+ if(Solo.at()>=0||quick||yard)return goHome()
  // Alone in the open world there is no lobby to go back to.
  if(mode==='saga'&&seats.length<2){keep();return goHome()}
  if(mode==='saga')keep()
@@ -778,7 +782,7 @@ function renderEnd(){
 function heard(e){
  if(e.t==='save')return keep()
  if(e.t==='card'&&s?.saga)setTimeout(keep,900)
- BrawlSound.event(e);if(s?.saga)SagaSound.play(e,s);Solo.saw(e);witness(e)
+ BrawlSound.event(e);if(s?.saga)SagaSound.play(e,s);Solo.saw(e);if(yard&&e.a===0&&e.t===flights[flown]?.[0])flown++;witness(e)
  if(e.t!=='hit'&&e.t!=='ko')return
  if(role==='guest'){if(e.a===me){Pads.rumble('me',e.t==='ko'?1:.5);Pads.buzz(e.t==='ko'?60:e.big?30:10)}}
  else if(seats[e.a]&&human(seats[e.a])){Pads.rumble(seats[e.a].dev,e.t==='ko'?1:.5);if(seats[e.a].dev==='me')Pads.buzz(e.t==='ko'?60:e.big?30:10)}
@@ -980,6 +984,12 @@ function boast(name){const news=Road.deed(roads[0],name);if(news.length){keepRoa
 function finishSchool(){store.set('school',1);BrawlSound.event({t:'grow'});goHome();note('Szkoła ukończona. Czas na Turniej.',4200)}
 $('lesson').querySelector('button').onclick=()=>{store.set('school',1);goHome()}
 $('schoolBtn').onclick=openSchool
+// Nothing to win here: rings, walls, panes and two dummies to push off from.
+$('yardBtn').onclick=()=>{
+ climb=-1;role='host';mode='lab';room='';me=0;quick=false;yard=true;flown=0;Solo.stop()
+ seats=[{name:clean(store.get('name','')||'Ty'),dev:'me',fighter:look()},...[1,2,3].map(()=>({name:'Manekin',dev:'bot3',fighter:0}))]
+ begin();s.drop=1e9
+}
 roadLabel()
 if(location.search==='?swiat')openWorld()
 if(location.search==='?pvp')show('home')

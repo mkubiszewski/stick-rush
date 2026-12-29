@@ -113,7 +113,7 @@ const Brawl=(()=>{
   return s
  }
  function body(s,r,i){
-  const spots=arenas.maps[s.map].spawn,[x,y]=spots[(i+(s.kind==='ball'||arenas.maps[s.map].arena||saga(s)?0:s.round))%spots.length]
+  const spots=arenas.maps[s.map].spawn,[x,y]=spots[(i+(s.kind==='ball'||arenas.maps[s.map].arena||arenas.maps[s.map].yard||saga(s)?0:s.round))%spots.length]
   const p=person(r.id,team(s,i),x,y,statsOf(s,r))
   p.f=x<640?1:-1;p.rage=r.rage
   outfit(s,p)
@@ -121,7 +121,7 @@ const Brawl=(()=>{
  }
  function person(id,side,x,y,st){
   return {id,team:side,x,y,vx:0,vy:0,w:13*st.size,h:66*st.size,f:1,aim:0,st,hp:st.hp,max:st.hp,
-   jumps:0,grabBuf:0,furyBuf:0,dodge:0,coy:0,buf:0,wall:0,ground:-1,ride:-1,fall:0,stun:0,inv:0,haz:0,guard:0,stam:100,dash:0,dashDir:0,dashCd:0,chase:-1,
+   jumps:0,flow:0,air:0,steps:[],left:null,bump:0,bumpT:0,grabBuf:0,furyBuf:0,dodge:0,coy:0,buf:0,wall:0,ground:-1,ride:-1,fall:0,stun:0,inv:0,haz:0,guard:0,stam:100,dash:0,dashDir:0,dashCd:0,chase:-1,
    act:null,link:0,step:0,want:0,wantKey:0,chain:{n:0,fam:[],ttl:0,to:-1},gun:null,cool:0,grab:0,burn:0,burnBy:-1,cold:0,frozen:0,calm:0,
    by:-1,byAt:-999,revive:st.revive,talk:0,line:0,dead:false,back:0,hen:300,boss:false,run:0,
    str:'',kd:0,down:0,bounce:0,splat:0,stick:0,zone:'head',held:-1,lock:0,pace:0,rage:0,silk:0,tie:-1,tied:0,grip:0,flung:0,snap:0}
@@ -308,7 +308,7 @@ const Brawl=(()=>{
  }
  function live(s,p){
   const pad=s.pads[p.id]
-  for(const k of ['buf','coy','stun','inv','haz','dashCd','stick','link','want','cool','grab','fall','talk','silk','flung','snap'])if(p[k]>0)p[k]--
+  for(const k of ['buf','coy','stun','inv','haz','dashCd','stick','link','want','cool','grab','fall','talk','silk','flung','snap','flow','bumpT'])if(p[k]>0)p[k]--
   if(p.tied&&!--p.tied)p.tie=-1
   p.calm++
   if(p.part&&saga(s)&&rules.part(s,p)){if(s.pads[p.id])s.pads[p.id].tap=0;return}
@@ -363,6 +363,9 @@ const Brawl=(()=>{
   if(p.furyBuf){p.furyBuf--;if(fury(s,p))return}
   if(['hold','fury','leash','whirl','swing'].includes(p.act?.k))return
   if(shieldUp(s,p,b,tap,dir))return
+  // Held down in flight, the scarf takes the next ring by itself.
+  // A miss on the ground just before the jump must not cost the ring.
+  if(b&THROW&&!p.act&&!p.gun&&p.ground<0&&nextRing(s,p,dir)){p.silk=min(p.silk,8);if(!p.silk&&!p.grabBuf)p.grabBuf=2}
   if(p.grabBuf){p.grabBuf--;if((!p.act||p.act.hit)&&!p.grab){p.grabBuf=0;p.act=null;toss(s,p)}}
   walk(s,p,dir,b,tap)
   leap(s,p,b,dir)
@@ -413,16 +416,19 @@ const Brawl=(()=>{
   if(!dir)p.vx*=p.ground>=0?icy?.985:.76:.975
   else if(p.vx*dir<top)p.vx+=dir*min(grip,top-p.vx*dir)
   // Friction on excess momentum must not knock a steady run below cruising speed.
-  else if(planted)p.vx=dir*max(top,p.vx*dir*.88)
-  else p.vx*=p.ground>=0&&!icy?.88:.985
+  // A fast landing runs out slowly while the stick agrees; letting go still stops at once.
+  else if(planted)p.vx=dir*max(top,p.vx*dir*(p.flow?.98:.88))
+  else p.vx*=p.ground>=0&&!icy?.88:.992
   if(tap&DOWN&&p.ground>=0)p.fall=9
   if(b&DOWN&&p.ground<0&&p.vy>-2&&p.vy<13)p.vy+=.5
  }
  function leap(s,p,b,dir){
   const boost=1/(twist(s,'moon')||arenas.maps[s.map].gravity?1.25:1)
   if(p.buf){
-   if(p.wall&&p.y>60&&p.ground<0&&!p.coy){
-    p.vx=-p.wall*8.5;p.vy=-12*boost;p.buf=0;p.jumps=1;p.f=-p.wall
+   if(vault(s,p,dir))return
+   if(p.wall&&(p.y>60||wide(s)>1280)&&p.ground<0&&!p.coy){
+    // Whoever came fast leaves fast.
+    p.vx=-p.wall*(p.bumpT?clamp(p.bump,8.5,13):8.5);trick(p);p.vy=-12*boost;p.buf=0;p.jumps=1;p.f=-p.wall
     emit(s,'jump',p.x,p.y,{a:p.id})
    }else if(p.coy||p.jumps<p.st.jumps){
     if(!p.coy&&!p.jumps)p.jumps=1
@@ -476,8 +482,27 @@ const Brawl=(()=>{
   unstick(p)
   const n=ceil(max(abs(p.vx),abs(p.vy))/11)||1,vx=p.vx/n,vy=p.vy/n
   for(let k=0;k<n;k++){slide(s,p,vx);drop(s,p,vy)}
-  if(p.ground>=0){p.coy=7;p.jumps=0;if(was<0)emit(s,'land',p.x,p.y,{a:p.id})}
+  if(p.ground>=0){p.coy=7;p.jumps=0;if(was<0&&p.act?.k!=='swing')touchDown(s,p)}
   else if(was>=0&&p.vy<0)p.coy=0
+ }
+ // ---- Flight. Rings, walls, windows and bodies are all things to push off from; the count ends on the ground.
+ function trick(p){p.air++}
+ function touchDown(s,p){
+  emit(s,'land',p.x,p.y,{a:p.id})
+  if(abs(p.vx)>6.5&&!p.stun)p.flow=34
+  if(p.air>2&&!p.stun){p.rage=min(100,p.rage+min(18,p.air*3));emit(s,'flow',p.x,chest(p),{a:p.id,n:p.air})}
+  p.air=0;p.steps=[];p.left=null
+ }
+ // Jump off somebody: up, and the way the stick points. The same body serves once per flight.
+ function vault(s,p,dir){
+  if(p.ground>=0||p.coy||p.act&&!p.act.hit)return false
+  const o=foes(s,p).find(o=>!o.inv&&!o.down&&o.held<0&&!o.npc&&!p.steps.includes(o.id)&&abs(o.x-p.x)<54&&p.y<o.y+8&&p.y>o.y-o.h-34)
+  if(!o)return false
+  const side=dir||sign(p.x-o.x)||p.f
+  p.steps=[...p.steps,o.id];trick(p)
+  Object.assign(p,{vx:side*max(9,min(13,abs(p.vx)*1.05)),vy:-13,buf:0,jumps:1,silk:0,act:null,f:side})
+  hurt(s,o,{by:p.id,dmg:5*p.st.melee,kx:-side*5,ky:o.ground<0?7:-3,stun:20,kind:'vault',x:p.x,stop:5})
+  emit(s,'vault',p.x,p.y,{a:p.id,b:o.id,d:side});return true
  }
  function unstick(p){
   for(const q of world)if(hard(q)&&touching(q,p.x,p.y,p.w,p.h)){
@@ -492,8 +517,10 @@ const Brawl=(()=>{
   if(!v||!p.vx)return
   p.x+=v
   for(const q of world)if(hard(q)&&touching(q,p.x,p.y,p.w,p.h)){
+   // A flying body goes through a pane, somebody walking does not.
+   if(q.t===B&&p.ground<0&&abs(p.vx)>9.5&&!saga(s)){chip(s,q.i,999);p.vx*=.93;trick(p);emit(s,'pane',q.x+q.w/2,chest(p),{a:p.id,d:sign(v)});continue}
    p.x=v>0?q.x-p.w:q.x+q.w+p.w
-   p.wall=sign(v)
+   p.wall=sign(v);if(abs(p.vx)>3){p.bump=abs(p.vx);p.bumpT=9}
    if(p.stun&&abs(p.vx)>6.5&&splat(s,p,q))return
    if(p.stun&&abs(p.vx)>9){thud(s,p,abs(p.vx));chip(s,q.i,20);p.vx*=-.55}
    else p.vx=0
@@ -654,17 +681,20 @@ const Brawl=(()=>{
  // ---- The scarf. It catches what the hands cannot reach: a rival, a weapon, a wall.
  // Tap to pull, push the stick at the rival to fly in, hold to whirl them overhead and let go to throw.
  const silkLong=330
+ // The silk follows the ring it was thrown at, however fast the thrower flies.
+ const toRing=(p,h)=>{if(p.act)p.act.ring=h;return atan2(h[1]-chest(p),h[0]-p.x)}
  function throwAngle(s,p){
   const b=s.pads[p.id].b,dir=(b&RIGHT?1:0)-(b&LEFT?1:0)
   if(s.pads[p.id].a!==null)return p.aim
   const wish=saga(s)&&s.roster[p.id]&&rules.aim(s,p);if(wish||wish===0)return wish
   // Up is always up, so a beam or a ledge can be reached on purpose.
   const h=b&(UP|JUMP)&&hookNear(s,p,dir)
-  if(h)return atan2(h[1]-chest(p),h[0]-p.x)
+  if(h)return toRing(p,h)
+  const far=p.ground<0&&abs(p.vx)>4&&b&THROW&&nextRing(s,p,dir);if(far)return toRing(p,far)
   if(b&UP)return dir?-PI/2+dir*.75:-PI/2+p.f*.12
   const o=foes(s,p).filter(q=>(q.x-p.x)*p.f>0&&hypot(q.x-p.x,q.y-p.y)<silkLong*p.st.reach+60).sort((q,w)=>abs(q.x-p.x)-abs(w.x-p.x))[0]
   // Standing on a floor, only a ring in front counts: nobody is pulled back while running on.
-  if(!o){const h=(p.ground<0||saga(s))&&hookNear(s,p,dir||(p.ground<0?0:p.f));return h?atan2(h[1]-chest(p),h[0]-p.x):p.f>0?0:PI}
+  if(!o){const h=(p.ground<0||saga(s))&&hookNear(s,p,dir||(p.ground<0?0:p.f));return h?toRing(p,h):p.f>0?0:PI}
   // A small lead, so running away in a straight line does not help.
   return atan2(chest(o)+o.vy*3-chest(p),o.x+clamp(o.vx,-6,6)*6-p.x)
  }
@@ -680,7 +710,8 @@ const Brawl=(()=>{
    if(d<44||a.age>60){p.act=null;p.link=0;return}
    a.tip=[a.tip[0]+dx/d*40,a.tip[1]+dy/d*40];return
   }
-  for(let i=0;i<4&&!a.back;i++){
+  if(a.ring&&!a.back)a.ang=atan2(a.ring[1]-a.tip[1],a.ring[0]-a.tip[0])
+  for(let i=0;i<(a.ring?6:4)&&!a.back;i++){
    a.tip=[a.tip[0]+cos(a.ang)*8.5,a.tip[1]+sin(a.ang)*8.5]
    if(snare(s,p,a))return
    if(hypot(a.tip[0]-x,a.tip[1]-y)>silkLong*p.st.reach)a.back=1
@@ -689,7 +720,7 @@ const Brawl=(()=>{
  function snare(s,p,a){
   const [x,y]=a.tip
   if(saga(s)&&s.roster[p.id]&&rules.grasp(s,p,a))return true
-  const ring=(arenas.maps[s.map].hooks||[]).find(h=>sin(a.ang)<-.3&&hypot(h[0]-x,h[1]-y)<46)
+  const ring=a.ring?hypot(a.ring[0]-x,a.ring[1]-y)<20&&a.ring:(arenas.maps[s.map].hooks||[]).find(h=>sin(a.ang)<-.3&&hypot(h[0]-x,h[1]-y)<46)
   if(ring)return hang(s,p,ring)
   // Silk stops what steel cannot: a shot caught by the scarf goes back to its owner.
   const shot=s.shots.find(q=>q.team!==p.team&&hypot(q.x-x,q.y-y)<34)
@@ -796,36 +827,56 @@ const Brawl=(()=>{
   return (arenas.maps[s.map].hooks||[]).filter(h=>h[1]<y-40&&hypot(h[0]-p.x,h[1]-y)<far&&(!dir||(h[0]-p.x)*d>-70))
    .sort((a,b)=>hypot(a[0]-p.x-d*90,a[1]-y)-hypot(b[0]-p.x-d*90,b[1]-y))[0]
  }
+ // The next ring on the way: ahead, not the one just left.
+ function nextRing(s,p,dir){
+  const y=chest(p),d=dir||sign(p.vx)||p.f,far=silkLong*p.st.reach
+  return (arenas.maps[s.map].hooks||[]).filter(h=>h[0]!==p.left&&h[1]<y-10&&(h[0]-p.x)*d>20&&hypot(h[0]-p.x,h[1]-y)<far).sort((a,b)=>hypot(a[0]-p.x,a[1]-y)-hypot(b[0]-p.x,b[1]-y))[0]
+ }
  function hang(s,p,[x,y]){
   if(!(s.pads[p.id].b&THROW))return haul(s,p,x,y)
   const dx=p.x-x,dy=chest(p)-y,len=hypot(dx,dy),ang=atan2(dx,dy)
-  p.act={k:'swing',age:0,hits:[],hit:false,ang,at:[x,y],len,spin:clamp((p.vx*cos(ang)-p.vy*sin(ang))/len+p.f*.016,-.06,.06)}
-  Object.assign(p,{ground:-1,jumps:1,guard:0,str:''})
+  p.act={k:'swing',age:0,hits:[],hit:false,ang,at:[x,y],len,rope:rope(s,x,y),spin:into(p,ang)/len}
+  trick(p);Object.assign(p,{left:x,ground:-1,jumps:1,guard:0,str:''})
   emit(s,'hook',x,y,{a:p.id,n:1});return true
+ }
+ // All the speed goes into the circle, whichever way it came: a rope turns it, it does not eat it.
+ function into(p,ang){
+  const v=p.vx*cos(ang)-p.vy*sin(ang),all=hypot(p.vx,p.vy)*.86,way=sign(abs(v)>1?v:p.vx||p.f)
+  return clamp(way*max(abs(v),all)+p.f*1.6,-15,15)
+ }
+ // High rings give a long rope and a wide arc; near the floor the feet still clear it.
+ function rope(s,x,y){
+  const under=world.filter(q=>q.t!==O&&x>q.x&&x<q.x+q.w&&q.y>y+60).map(q=>q.y)
+  return clamp(min(600,...under)-y-60,108,155)
  }
  function swing(s,p,a){
   const b=s.pads[p.id].b,dir=(b&RIGHT?1:0)-(b&LEFT?1:0),[x,y]=a.at
   a.age++
   // The rope draws in, so the feet clear the floor: rings hang about two hundred above it.
-  a.len+=(min(a.len,108)-a.len)*.12
-  a.spin=clamp((a.spin-.85/a.len*sin(a.ang)+dir*.0016)*.997,-.085,.085);a.ang+=a.spin
+  const was=a.len,cap=19.5/a.len;a.len+=(min(a.len,a.rope||108)-a.len)*.12;a.spin*=was/a.len
+  // Pushing the way it already goes makes it grow; pushing against it brakes gently.
+  const push=dir*a.spin>=0?.3:.17
+  a.spin=clamp((a.spin-.62/a.len*sin(a.ang)+dir*push/a.len)*.998,-cap,cap);a.ang+=a.spin
+  if(abs(a.ang)>PI){a.turns=(a.turns||0)+sign(a.ang);a.ang-=sign(a.ang)*PI*2;a.loops=(a.loops||0)+1;trick(p);emit(s,'loop',x,y,{a:p.id,n:a.loops})}
   const nx=x+sin(a.ang)*a.len,ny=y+cos(a.ang)*a.len+p.h*.62
-  const blocked=world.some(q=>hard(q)&&touching(q,nx,ny-3,p.w,p.h))||abs(a.ang)>1.75
+  const blocked=world.some(q=>hard(q)&&touching(q,nx,ny-3,p.w,p.h))
   const v=a.spin*a.len;p.vx=cos(a.ang)*v;p.vy=-sin(a.ang)*v;p.ground=-1;if(abs(v)>1.5)p.f=sign(v)
   // Feet still on the ground at the start: pull up first.
-  if(blocked&&a.age<30&&a.len>112){a.len-=6;a.ang-=a.spin;p.vx=p.vy=0;if(b&THROW)return}
+  if(blocked&&a.age<30&&a.len>100){a.len-=6;a.ang-=a.spin;p.vx=p.vy=0;if(b&THROW)return}
   if(!blocked){p.x=nx;p.y=ny}
   if(kickThrough(s,p,a,v))return
-  if(!blocked&&b&THROW&&!p.buf&&!p.want&&a.age<200)return
+  if(!blocked&&b&THROW&&!p.buf&&!p.want&&a.age<240)return
   // Momentum is kept and a little is added for a well timed release.
-  p.act=null;p.silk=max(p.silk,26);p.buf=0;p.jumps=1
-  if(blocked){p.vx*=.3;return}
-  p.vx=clamp(p.vx*1.45,-15,15);p.vy=min(-7.5,p.vy*1.3-3.5)
+  p.act=null;p.silk=7;p.buf=0;p.jumps=1
+  if(blocked){p.vx*=-.4;return}
+  // Down on the stick lets go into a dive, everything else gets a little lift.
+  p.vx=clamp(p.vx*1.22,-16.5,16.5);p.vy=b&DOWN?p.vy:clamp(p.vy*1.15-2.5,-17,-6)
   emit(s,'letgo',p.x,chest(p),{a:p.id,d:sign(v)||p.f})
  }
  // Both feet first through whoever stands in the way.
  function kickThrough(s,p,a,v){
   if(abs(v)<5)return false
+  v=clamp(v,-13,13)
   for(const o of foes(s,p)){
    if(o.inv||o.held>=0||a.hits.includes(o.id)||abs(o.x-p.x-sign(v)*16)>40||abs(chest(o)-chest(p))>84)continue
    a.hits.push(o.id);const c=chainUp(s,p,o,'swing')
@@ -1064,12 +1115,15 @@ const Brawl=(()=>{
   if(bound)p.chain.bound=1
   // A body already in the air floats a little less with every hit.
   const lift=bound?-16:up?m[11]*max(.55,1-.05*p.chain.n):m[7]
-  const dmg=m[5]*p.st.melee*c.power+(c.finish?8:0)
-  const res=hurt(s,o,{by:p.id,dmg,kx:x*(up&&!c.finish&&m[12]!=='kd'?min(kb,2.2):kb),ky:-lift*(c.finish?1.1:1),stun:m[8]*c.stun+(c.finish?14:0),
+  // Speed is a weapon: a blow thrown in full flight lands heavier.
+  const rush=p.ground<0?1+clamp((hypot(p.vx,p.vy)-8)*.06,0,.45):1
+  const dmg=m[5]*p.st.melee*c.power*rush+(c.finish?8:0)
+  const res=hurt(s,o,{by:p.id,dmg,kx:x*(up&&!c.finish&&m[12]!=='kd'?min(kb,2.2):kb*rush),ky:-lift*(c.finish?1.1:1),stun:m[8]*c.stun+(c.finish?14:0),
    kind:c.finish?'finish':a.k,melee:true,x:p.x,big:m[9]>=8||c.finish,chain:p.chain.n,stop:c.finish?18:m[9],zone:m[10],kd:up||m[12]||c.finish?1:0,bounce:bound?1:0})
   if(res==='hit')p.chain.dmg=(p.chain.dmg||0)+dmg
   if(res!=='hit')return
   a.hit=true
+  if(rush>1.15){trick(p);emit(s,'rush',o.x,chest(o),{a:p.id,d:x})}
   if(p.ground<0)p.vy=min(p.vy,-3.4)
   if(p.st.chill)chillOut(s,o,p.st.chill)
   if(gear.weapons[a.k]&&p.gun?.k===a.k)spend(s,p)
@@ -1571,6 +1625,8 @@ const Brawl=(()=>{
  }
  function practice(s){
   comeAlive(s)
+  // Broken panes come back once nobody stands there.
+  if(arenas.maps[s.map].yard&&s.time%300===0)arenas.maps[s.map].solids.forEach((q,i)=>{if(q[4]===B&&!s.blocks[i]&&!s.players.some(p=>abs(p.x-q[0])<130))s.blocks[i]=20})
   for(const p of s.players){if(p.calm>100&&!p.dead)p.hp=min(p.max,p.hp+4);p.rage=min(100,p.rage+.15)}
  }
  function judge(s){

@@ -408,6 +408,16 @@ Baza bff59af. Na życzenie właściciela integracja do main. Cache 67, protokó�
 
 DONE · `node tests/stride.cjs` (6 postaci, oba kierunki, lód i lot), testy z README, 4 trasy i 7 historii, Chromium z emulacją dotyku oraz dwie karty z symulowaną siecią. Test rewanżu zatrzymywał się też na bazie, teraz zamyka nagrody przed wyborem areny. Bez próby na fizycznym telefonie i przez publiczny serwer. Cofnięcie przez revert całego zestawu ze zmianą numeru cache na kolejny.
 
+## 2026-12-29 · Etap 1: ruch jako zabawa
+
+Baza 5229894. Kierunek z oceny właściciela: najpierw ruch i walka, potem grafika, wydajność, kampania i PvP. Fabuła, liczba rozdziałów i nowe systemy zamrożone. Cache 68, protokół v11 (zmiana zasad ruchu, stare i nowe wersje się nie połączą).
+
+**Zmiana:** obręcz zachowuje prędkość wejścia, da się na niej rozpędzić i zrobić pełną pętlę. Trzymana szarfa łapie w locie następną obręcz. Odbicie od przeciwnika w dowolną stronę, raz na lot. Rozpęd zostaje po lądowaniu, a puszczenie kierunku nadal zatrzymuje. Odbicie od ściany oddaje prędkość. Cios z rozpędu jest do 45% mocniejszy. Ciało leży na linie, a kamera wyprzedza lot. **Plac zabaw** w menu PvP: obręcze, ściany, szyby, trzy manekiny i jedna podpowiedź naraz.
+
+**Pomiar w symulacji:** 1660 jednostek po obręczach w 175 kroków, biegiem 333 (wyliczone z prędkości 4,982). Kopniak w locie 7,0 obrażeń, z pełnego rozpędu 9,8.
+
+DONE · `flow.cjs` (nowy, dziewięć prób) i testy z README, osiem tras, siedem historii, Chromium z emulacją dotyku, dwie karty z symulowaną siecią. **Nie wykonano:** fizyczny telefon, odsłuch, próba z ludźmi. To, czy ruch bawi przez 15 minut, mogą ocenić tylko gracze.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

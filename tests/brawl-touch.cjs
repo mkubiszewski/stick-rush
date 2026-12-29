@@ -67,9 +67,22 @@ async function endings(browser,url){
   await p.waitForFunction(()=>screen==='end');assert.deepEqual(bad,[],k);await c.close()
  }))
 }
+// The playground: opens from the menu on small screens, the first ring is caught with keys alone, and leaving goes back to the menu.
+async function yard(browser,url){
+ // One after another: a second page would take the keyboard away.
+ for(const n of ['iPhone SE landscape','iPhone SE','iPhone 13 landscape']){
+  const c=await browser.newContext({...devices[n],locale:'pl-PL',serviceWorkers:'block'}),p=await c.newPage(),bad=[];p.on('pageerror',e=>bad.push(e.stack))
+  await p.goto(url+'?pvp');const box=async id=>p.evaluate(id=>{const r=$(id).getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth},id)
+  await p.waitForSelector('#yardBtn');for(const id of ['friend','quick','yardBtn','schoolBtn','tourBtn'])assert.ok(await box(id),n+' '+id+' on the screen')
+  await p.tap('#yardBtn');await p.waitForFunction(()=>s?.phase==='fight');const first=await p.locator('#keys').innerText();assert.ok(first,'a hint')
+  await p.evaluate(()=>{s.players[0].x=1240});await p.keyboard.down('d');await p.keyboard.down('e');await p.keyboard.down('Space');await p.waitForFunction(()=>s.players[0].act?.k==='swing',null,{timeout:8000})
+  await p.waitForFunction(t=>$('keys').innerText!==t,first,{timeout:6000});await p.keyboard.up('e');await p.keyboard.up('d');await p.keyboard.up('Space')
+  await p.keyboard.press('Escape');await p.waitForSelector('#quit');await p.tap('#quit');await p.waitForFunction(()=>screen==='home');assert.deepEqual(bad,[],n);await c.close()
+ }
+}
 server.listen(0,'127.0.0.1',async()=>{
  const url='http://127.0.0.1:'+server.address().port+'/index.html',browser=await chromium.launch()
- try{const part=process.argv[2];if(part!=='phones')await endings(browser,url);if(part!=='endings')await Promise.all(['iPhone SE landscape','iPhone 13 landscape','iPhone 13','Pixel 7'].map(n=>phone(browser,n,url)));console.log('Dotyk OK · 4 ekrany, 3 rozmiary, 6 przycisków, 6 zakończeń')}
+ try{const part=process.argv[2];if(!part||part==='yard')await yard(browser,url);if(!part||part==='endings')await endings(browser,url);if(!part||part==='phones')await Promise.all(['iPhone SE landscape','iPhone 13 landscape','iPhone 13','Pixel 7'].map(n=>phone(browser,n,url)));console.log('Dotyk OK · 4 ekrany, 3 rozmiary, 6 przycisków, 6 zakończeń')}
  catch(e){console.error(e);process.exitCode=1}
  await browser.close();server.close()
 })

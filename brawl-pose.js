@@ -233,7 +233,8 @@ const Poses=(()=>{
  }
  const grips={
   // Hanging: the arm points at the ring, the legs stay behind the way the body flies and shoot forward at the end.
-  swing:p=>{const u=p.act.ang*p.f/D,v=p.act.spin*p.f*900;return {key:'swing',pose:P(0,-6-v*.35,-10,180+u,180+u,-40-v,-70-v,36-v*.8,-8-v,-6-v*.8,-60-v*.7,0,36),rate:.45,free:1,roll:0}},
+  // The body lies along the rope, all the way round.
+  swing:p=>{const u=(p.act.ang+(p.act.turns||0)*PI*2)*p.f/D,v=max(-32,min(32,p.act.spin*p.f*300));return {key:'swing',pose:P(0,-6-v*.35,-10,180,180,-40-v,-70-v,36-v*.8,-8-v,-6-v*.8,-60-v*.7,0,36),rate:.45,free:1,roll:-u}},
   leash:()=>({key:'leash',pose:states.haul,rate:.6}),
   whirl:p=>{const c=[...states.orbit],u=cos(p.act.ang)*p.f;c[3]+=u*-34;c[4]+=u*-46;c[1]+=u*-9;c[0]+=u*-4;return {key:'whirl',pose:c,rate:.8}},
   hold:p=>{const q=p.act.age;return {key:'hold',pose:q<12?moves.grab[1]:q<28?states.lift:mix(states.lift,moves.hook[1],.8),rate:.4}}

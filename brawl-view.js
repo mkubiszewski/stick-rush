@@ -90,6 +90,12 @@ const BrawlView=(()=>{
   fling(s,e){const c=colors[e.a]||cream;ring(e.x,e.y,e.n?150:80,c,18);if(e.n){say('CZYSTY RZUT!',e.x,e.y-90,34,Look.gold,56);heavy(s,e,1,c)}},
   hook(s,e){burst(e.x,e.y,16,cream);spark(e.x,e.y,8,'#ffe6a1',5)},
   letgo(s,e){ring(e.x,e.y,70,colors[e.a]||cream,14);const r=rigs.get(e.a);if(r)r.whoosh=9},
+  // Tricks in flight. The words are short: what counts is seen on the body.
+  loop(s,e){ring(e.x,e.y,120,colors[e.a]||cream,20);say(e.n>1?'PĘTLA ×'+e.n:'PĘTLA!',e.x,e.y-60,28,Look.gold,44);punch=max(punch,.03)},
+  vault(s,e){const r=rigs.get(e.a);if(r){r.trick=18;r.whoosh=9}ring(e.x,e.y,90,colors[e.a]||cream,16);dust(e.x,e.y,10);say('ODBICIE!',e.x,e.y-96,24,Look.gold,40);kick[1]+=6;shake=max(shake,5)},
+  pane(s,e){spark(e.x,e.y,34,'#d8f6ff',12,{sq:0});spark(e.x,e.y,14,'#ffffff',7);ring(e.x,e.y,120,'#d8f6ff',18);shake=max(shake,11);kick[0]+=e.d*9;punch=max(punch,.04)},
+  rush(s,e){ring(e.x,e.y,110,colors[e.a]||cream,16);spark(e.x,e.y,14,'#ffe9a0',12,{g:.04});say('Z ROZPĘDU!',e.x,e.y-84,26,Look.gold,44)},
+  flow(s,e){dust(e.x,e.y+40,14);ring(e.x,e.y+40,60+min(9,e.n)*14,Look.gold,22);say('LOT ×'+e.n,e.x,e.y-70,24+min(9,e.n)*2.4,Look.gold,62)},
   whip(s,e){burst(e.x,e.y,30,'#ffe9a0');spark(e.x,e.y,16,colors[e.a]||cream,10,{g:.04});say('ODESŁANE!',e.x,e.y-50,26,Look.gold);shake=max(shake,5)},
   bowl(s,e){burst(e.x,e.y,46,cream);ring(e.x,e.y,110,colors[e.a]||cream,16);say('KRĘGLE!',e.x,e.y-80,32,Look.gold,54);shake=max(shake,10);heavy(s,{...e,d:1},1,colors[e.a]||cream)},
   comeback(s,e){flash=3;ring(e.x,e.y,150,colors[e.a]||cream,20);say('NIE TAK SZYBKO!',e.x,e.y-70,32,colors[e.a]||cream,56);punch=max(punch,.05)},
@@ -217,8 +223,8 @@ const BrawlView=(()=>{
   const pts=Poses.move(r,p,{t:ticks,hold,m,by:p.held>=0?Brawl.get(s,p.held):null,carry:ride?.dx||0,...moodOf(s,p)})
   r.p.forEach((o,i)=>{o.vx=pts[i][0]-o.x;o.vy=pts[i][1]-o.y;o.x=pts[i][0];o.y=pts[i][1]})
   if(r.slide&&!hold&&ticks%2)dust(p.x+sign(p.vx)*14*r.k,p.y-2,1)
-  // Two fading copies of the body behind the big blows only.
-  const at=r.at,big=r.exact&&m?.[1]>10&&at&&p.act.age>2&&p.act.age<=m[0]+2
+  // Two fading copies of the body behind the big blows and the fastest flights.
+  const at=r.at,big=r.exact&&m?.[1]>10&&at&&p.act.age>2&&p.act.age<=m[0]+2||p.ground<0&&!p.stun&&hypot(p.vx,p.vy)>12.5&&ticks%2
   if(big&&!hold)r.ghosts.push(pts)
   if(r.ghosts.length>5||!big&&!hold)r.ghosts.shift()
   if(hold&&r.trail.length>2)return
@@ -493,8 +499,8 @@ const BrawlView=(()=>{
 
  // ---- World
  // Walled arenas borrow a place from the painted world.
- const homes={dojo:['hill',false],ring:['pit',false],neon:['roofs',false],forge:['forge',false],shrine:['grove',true],dock:['harbor',false]}
- const painted=map=>map.arena&&homes[map.decor]
+ const homes={dojo:['hill',false],ring:['pit',false],neon:['roofs',false],forge:['forge',false],shrine:['grove',true],dock:['harbor',false],yard:['hill',false]}
+ const painted=map=>(map.arena||map.yard)&&homes[map.decor]
  function backdrop(s,map){
   const arena=painted(map)
   if(arena)return World.backdrop(g,W,H,cam,arena[0],arena[1],ticks,dpr,calm,thumb&&keep.tall)
@@ -515,8 +521,17 @@ const BrawlView=(()=>{
   }
   g.globalAlpha=1
  }
+ // Walls of the yard: a plain dark face with a lit edge, so a foot always knows where the wall is.
+ function yardWall({x,y,w,h}){
+  g.fillStyle='#2b3340';g.fillRect(x,y,w,h);g.fillStyle='#151b24';g.fillRect(x+6,y+6,w-12,h-12)
+  g.fillStyle='#3a4553';const top=max(y+20,Math.ceil((cam.y-700)/56)*56),end=min(y+h-20,cam.y+700);for(let v=top;v<end;v+=56)g.fillRect(x+6,v,w-12,3)
+  line(Look.gold,2.5,x,y,x,y+h);line(Look.gold,2.5,x+w,y,x+w,y+h)
+ }
+ function glass({x,y,w,h}){g.fillStyle='#a9e4ff55';g.fillRect(x,y,w,h);line('#e8fbff',2,x+w*.3,y+6,x+w*.7,y+h-10);line('#e8fbffcc',2.5,x,y,x,y+h);line('#e8fbffcc',2.5,x+w,y,x+w,y+h);line(ink,3,x-2,y,x+w+2,y)}
  function paintSolid(q,s,map){
   if(s.saga&&SagaView.solid(g,q,s))return
+  if(map.yard&&q.t===0&&(q.y<590&&q.h>60))return yardWall(q)
+  if(map.yard&&q.t===2)return glass(q)
   const edge=themes[map.theme][3],dark=themes[map.theme][2]
   let {x,y,w,h,t}=q
   if((s.saga||painted(map))&&World.solid(g,q,t===5&&s.blocks[q.i]<38?sin(ticks*1.7)*2.5:0,t===2?s.blocks[q.i]<15:s.blocks[q.i]<38))return
@@ -610,6 +625,7 @@ const BrawlView=(()=>{
   }
  }
  function headBar(p,s,me){
+  if(Arenas.maps[s.map].yard)return
   if(p.boss&&s.saga||p.kind&&!p.team||p.meek)return
   if(s.saga&&p.id<4){if(s.roster.length>1)label(s.roster[p.id].name,p.x,p.y-p.h-26,13,colorOf(p));return}
   if(s.scene||s.roster.length===2&&p.id<4&&!p.gun&&s.time>150)return
@@ -630,6 +646,7 @@ const BrawlView=(()=>{
  const lift=(floor,y,z)=>thumb&&keep.tall?floor-(H/2-keep.h-70)/z:y
  function follow(s,snap){
   if(s.saga)return roam(s,snap)
+  if(Arenas.maps[s.map].yard&&!s.scene)return glide(s,snap)
   // Whoever is swung overhead must not drag the camera round with them.
   const swung=new Set(s.players.filter(o=>o.held>=0&&Brawl.get(s,o.held)?.act?.k==='whirl').map(o=>o.id))
   const pts=s.players.filter(p=>!p.dead&&!swung.has(p.id)).map(p=>[p.x,p.y-40])
@@ -653,6 +670,13 @@ const BrawlView=(()=>{
   y=lift(min(610,max(...ys)+40),y,z)
   const k=snap?1:.045
   cam.x+=(x-cam.x)*k;cam.y+=(y-cam.y)*k;cam.z+=(z-cam.z)*k
+ }
+ // The yard: look where the body flies and step back when it flies fast.
+ function glide(s,snap){
+  const p=s.players[0],a=p.act?.k==='swing'?p.act.at:null,v=hypot(p.vx,p.vy),k=snap?1:.09
+  const z=max(W/1700,(thumb?1.55:1.2)*H/720*(1-min(.24,max(0,v-5)*.02))),hw=W/z/2,hh=H/z/2
+  const x=max(hw-60,min(Arenas.maps[s.map].w+60-hw,(a?(a[0]+p.x)/2:p.x)+max(-230,min(230,p.vx*20)))+aside()*.4/z),y=lift(p.y,min(740-hh,(a?(a[1]+p.y)/2:p.y-60)+max(-60,min(110,p.vy*7))),z)
+  cam.x+=(x-cam.x)*k;cam.y+=(y-cam.y)*k;cam.z+=(z-cam.z)*(snap?1:.04)
  }
  // Nobody who matters stands under the thumbs: the frame gives way before the fighters do.
  const clear=(xs,x,z,rim=46)=>{const w=aside(),hold=thumb&&!keep.tall?max(rim,W*.17):rim,l=((w<0?rim:hold)-W/2-min(0,w))/z,r=(W/2-(w<0?hold:rim)-max(0,w))/z,a=max(...xs)-r,b=min(...xs)-l;return a>b?mid(xs):max(a,min(b,x))}
@@ -754,7 +778,7 @@ const BrawlView=(()=>{
  }
  function scenery(s,map,zoom){
   if(s.saga)SagaView.behind(s)
-  if(painted(map)){World.behind(g,60,1220,()=>600,()=>false);Life.behind(g,s,homes[map.decor][0],60,1220,ticks,calm)}
+  if(painted(map)){const [l,r]=map.yard?[cam.x-W/zoom/2-60,cam.x+W/zoom/2+60]:[60,1220];World.behind(g,l,r,()=>600,()=>false);if(!map.yard)Life.behind(g,s,homes[map.decor][0],l,r,ticks,calm)}
   else if(map.arena)Decor.back(g,map,ticks,{line,circle,ink,cream})
   for(const q of Brawl.solids(s))if(q.x<cam.x+W/zoom&&q.x+q.w>cam.x-W/zoom)paintSolid(q,s,map)
   if(map.arena)cracks(s)
@@ -826,7 +850,7 @@ const BrawlView=(()=>{
   line(ink,4,x,y-900,x,y-26);line(ink,4,x,y-26,x+lean,y-12)
   if(!calm&&near||used)World.soft(g,x+lean,y,70,70,Look.gold,used?.5:.22+.08*sin(ticks/12))
   g.lineWidth=7;g.strokeStyle=ink;g.beginPath();g.arc(x+lean,y,12,0,PI*2);g.stroke()
-  g.lineWidth=2.5;g.strokeStyle=near||used?Look.gold:'#8d7a63';g.beginPath();g.arc(x+lean,y,12,0,PI*2);g.stroke()
+  g.lineWidth=2.5;g.strokeStyle=near||used||Arenas.maps[s.map].yard?Look.gold:'#8d7a63';g.beginPath();g.arc(x+lean,y,12,0,PI*2);g.stroke()
  }
  function cracks(s){
   for(const [i,x,d] of [[0,120,-1],[1,1160,1]]){
@@ -881,6 +905,7 @@ const BrawlView=(()=>{
   // A breath of shade under the bars, so they read on a bright sky too.
   if(!s.saga||!['talk','menu'].includes(s.phase)){const q=g.createLinearGradient(0,0,0,96*u);q.addColorStop(0,'#0b0e16a6');q.addColorStop(1,'#0b0e1600');g.fillStyle=q;g.fillRect(0,0,W,96*u)}
   if(s.saga){SagaView.hud(s,me,max(u,.8),{g,W,H,t:ticks,label,lag,touch:!!thumb,line,person},colors);counters(s,u);return}
+  if(Arenas.maps[s.map].yard)return s.scene?.tug!==undefined&&tug(s,me,u)
   if(n===2)s.roster.forEach((r,i)=>bigBar(s,r,i,me,u))
   else s.roster.forEach((r,i)=>smallBar(s,r,i,me,u,n))
   if(s.mode!=='coop')counters(s,u)
@@ -934,7 +959,7 @@ const BrawlView=(()=>{
  }
  const names={}
  function status(s){
-  if(s.mode==='lab')return 'TRENING'
+  if(s.mode==='lab')return Arenas.maps[s.map].yard?'':'TRENING'
   if(Arenas.maps[s.map].arena&&s.kind==='ko'){const q=max(0,Math.ceil((Brawl.limit-s.time)/60));return String(q)}
   if(s.ball)return s.ball.score.join(' : ')+'   '+max(0,Math.ceil((4500-s.time)/60))
   if(s.crown)return s.roster.map(r=>((s.crown.time[r.id]||0)/60).toFixed(1)).join('  /  ')+'   do 10'

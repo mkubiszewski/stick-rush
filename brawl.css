@@ -138,6 +138,7 @@ body:has(#scenebox:not([hidden])) #menuBtn{display:none}
 .teach #menuBtn{left:12px;top:64px}
 #keys{position:fixed;left:0;right:0;bottom:14px;display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:center;pointer-events:none;padding:0 10px}
 #keys span,#badge,#note{background:radial-gradient(closest-side,#0b0e16d9 55%,#0b0e1600);padding:7px 30px 8px}#keys b{color:var(--c,var(--gold))}
+#keys.one{top:16px;bottom:auto;font-size:19px}
 #keys.tips{top:104px;bottom:auto;right:auto;flex-direction:column;align-items:flex-start;gap:4px;font-size:17px}#keys.tips span{padding-block:3px 4px}
 #badge{position:fixed;left:50%;top:50%;transform:translate(-50%,-100%);font:700 16px var(--text);letter-spacing:.02em;color:var(--gold);pointer-events:none;white-space:nowrap}
 #note{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);text-align:center;pointer-events:none;width:max-content;max-width:92vw;font-weight:700;z-index:3}
@@ -170,7 +171,7 @@ h2{font-size:30px}header{min-height:44px}.main{min-height:54px;font-size:28px}.o
 }
 @media(max-width:760px) and (orientation:landscape){.main{font-size:25px}#lobby .mid{gap:4px 16px}.seat{gap:2px 4px}#guide{margin-left:-2vw}}
 @media(max-height:400px) and (orientation:landscape){#lobby .line{margin:0}#modeText{margin:0;line-height:1.15}#lobby .mid{padding-top:4px}#modes button{min-height:44px;font-size:18px;padding:4px 7px}.seat{margin:0}#end main{gap:1px}#end h2{font-size:38px}#end .foot{margin-top:0}#end .dock{padding-top:2px}#tour b{font-size:17px;padding:2px 0}}
-@media(max-height:350px) and (orientation:landscape){.lede{display:none}}
+@media(max-height:350px) and (orientation:landscape){.lede{display:none}.alone{margin-top:0}#home .alone .opt,#home .foot button{min-height:44px}#home main{gap:0}#home header{min-height:40px}#ways{gap:0;max-width:64%}.alone{display:flex;flex-wrap:wrap;gap:0 14px}}
 /* ---- Big screens: the words grow with the picture and stand in its middle */
 @media(min-width:1000px) and (min-height:600px){
 body,button,select,.seat .tag+.tag{font-size:23px}.main{font-size:clamp(36px,3.4vw,52px);min-height:76px}.opt{font-size:clamp(28px,2.6vw,40px);min-height:62px}.alone .opt{font-size:clamp(26px,2.3vw,35px)}

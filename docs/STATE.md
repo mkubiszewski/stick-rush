@@ -6,11 +6,16 @@ Bez spoilerów. Nikt z zewnątrz jeszcze nie grał w tę wersję.
 
 - Dwa wejścia: **Kampania** i **PvP**. Poziom bota dopasowuje się do wyników.
 - **Szarfa**: przyciąganie, lot z kopniakiem, karuzela, węzeł, huśtanie na obręczach, odbijanie pocisków, przechwycenie broni. Każdy z tych ruchów ma obronę.
+- **Lot**: rozpęd przechodzi z biegu na obręcz, z obręczy na następną, na ścianę, przez szybę i na odbicie od przeciwnika. **Plac zabaw** w menu PvP służy tylko do tego.
 - **Kampania napisana od nowa**: dziewięć rozdziałów, siedem historii pobocznych, sześć zakończeń. Każdy rozdział ma własną czynność, a zachowanie gracza wraca w finale i w menu. Zapis po każdej scenie, jedna lub dwie osoby.
 - **Telefon**: układ pełny, prosty i dla leworęcznych. Kamera omija przyciski, a w scenach do oglądania przyciski bledną.
 - Polski i angielski, działanie offline, aplikacja iOS w `ios/`.
 
 Zapis ze starej kampanii nie pasuje do nowej historii. Gra zachowuje go osobno i zaczyna nową od początku.
+
+## Kierunek
+
+Ocena przekazana przez właściciela: 6,5/10. Kolejność prac: 1. ruch i walka (zrobione w kodzie, czeka na graczy), 2. grafika i animacja, 3. płynne 60 klatek na telefonach, 4. kampania z większą liczbą zdarzeń do zagrania, 5. PvP ze znajomymi. Do tego czasu nie przybywa fabuły, rozdziałów, nowych systemów ani sklepu.
 
 ## Ocena
 
