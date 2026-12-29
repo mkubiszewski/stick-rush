@@ -25,12 +25,15 @@ const Impact=(()=>{
  }
  function tear(x,y,power,col){
   const n=5+power*2
-  scars.push({x,y,life:300,col,hot:26*power,rays:Array.from({length:n},(_,i)=>{const a=-1+2*i/(n-1);return [a*(50+power*34)*(.6+random()*.5),6+random()*16,a*(18+power*9)]})})
-  if(scars.length>7)scars.shift()
+  scars.push({x,y,life:1,col,hot:26*power,rays:Array.from({length:n},(_,i)=>{const a=-1+2*i/(n-1);return [a*(50+power*34)*(.6+random()*.5),6+random()*16,a*(18+power*9)]})})
+  if(scars.length>26)scars.shift()
   for(let i=0;i<7+power*7;i++)rubble.push({x:x+(random()-.5)*70*power,y:y-3,vx:(random()-.5)*8*power,vy:-3-random()*5*power,r:1.5+random()**3*(5+power*2),a:random()*6,va:(random()-.5)*.3,floor:y,life:50+random()*40})
   if(rubble.length>90)rubble.splice(0,rubble.length-90)
  }
+ // The ground keeps every mark until the next round or the next place.
+ let where=''
  function update(s,rigs,floor){
+  const at=[s.round,s.map,s.world?.at,s.saga?.beat].join();if(at!==where){where=at;scars=[]}
   ticks++
   if(mono)mono--;if(rest)rest--
   const still=s.freeze>1&&s.phase==='fight'||s.phase==='outro'&&!!held&&held.age<12
@@ -43,8 +46,7 @@ const Impact=(()=>{
   if(still)return
   for(const q of streaks){q.x+=q.vx;q.y+=q.vy;q.vx*=.9;q.vy*=.9;q.life--}
   streaks=streaks.filter(q=>q.life>0)
-  for(const q of scars){q.life--;if(q.hot)q.hot--}
-  scars=scars.filter(q=>q.life>0)
+  for(const q of scars)if(q.hot)q.hot--;else if(q.life>.55)q.life-=.002
   for(const q of rubble){
    q.life--
    if(q.lift){q.y-=q.lift;q.a+=q.va;continue}
@@ -76,7 +78,7 @@ const Impact=(()=>{
  function under(g){
   g.lineCap='round'
   for(const q of scars){
-   g.globalAlpha=min(1,q.life/60)
+   g.globalAlpha=q.life
    for(const [w,c] of q.hot?[[9,q.col+'77'],[4,'#fff8dd']]:[[5,'#0a0610']]){
     g.strokeStyle=c;g.lineWidth=w;g.beginPath()
     for(const [x,y,m] of q.rays){g.moveTo(q.x,q.y+2);g.lineTo(q.x+m,q.y+y*.4+5);g.lineTo(q.x+x*.7,q.y+y*.5+2);g.lineTo(q.x+x,q.y+y+3)}

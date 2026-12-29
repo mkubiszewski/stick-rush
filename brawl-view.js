@@ -56,7 +56,16 @@ const BrawlView=(()=>{
   for(const q of Brawl.solids(s))if(q.t!==7&&x>q.x&&x<q.x+q.w&&q.y>=y-6&&(best===null||q.y<best))best=q.y
   return best
  }
- const heavy=(s,e,power,col)=>Impact.blow(s,e,power,col||colors[e.b]||colors[e.a]||cream,floorUnder(s,e.x,e.y))
+ let flatLook=false,tremor={x:0,k:0,t:0}
+ // What lies on the ground of this place jumps when somebody is thrown at it: leaves, snow, embers, paper, spray.
+ const litters={hill:['#e8a23c','#c9622e','#f0c25a'],dusk:['#e8a23c','#b8472e'],grove:['#8fbf5a','#5f8f3c','#d6e08a'],snow:['#ffffff','#dfeaf8'],peak:['#ffd9ec','#ffffff'],forge:['#ff9a3c','#ffd98a'],dojo:['#ff8a34','#ffd9a0'],fort:['#ff7a4a','#3a2430'],town:['#f3e2c0','#d9b48a'],roofs:['#cfe2ff','#8aa8cc'],pit:['#8a6a4a','#c9a27a'],train:['#cfe0ff','#8fa8cc'],harbor:['#dff3f7','#9fc4cc']}
+ function shock(s,x,y,power){
+  tremor={x,k:min(1.5,power*.6),t:ticks}
+  const name=(World.look()?.name||'').replace('Night',''),cols=litters[name],low=floorUnder(s,x,y);if(calm||!cols||low===null||low-y>190||parts.length>170)return
+  const spray=['forge','dojo','harbor'].includes(name)
+  for(let i=0;i<5+power*6;i++){const u=(random()-.5)*2,far=abs(u)*(60+power*50);parts.push({x:x+sign(u)*far,y:low-2,vx:u*(2+power*1.6),vy:-(2.4+random()*2.6*power)*(1.3-abs(u)*.7),r:1.8+random()*2.6,col:cols[i%cols.length],life:spray?24:54+random()*40,g:spray?.16:.055,leaf:spray?0:random()*6})}
+ }
+ const heavy=(s,e,power,col)=>(Light.flash(e.x,e.y,col||colors[e.a]||cream,power),shock(s,e.x,e.y,power),Impact.blow(s,e,power,col||colors[e.b]||colors[e.a]||cream,floorUnder(s,e.x,e.y)))
  const handlers={
   break(s,e){say('ODSŁONIĘTY!',e.x,e.y-90,38,'#ffd23f',60);ring(e.x,e.y,150,'#ffd23f',22);burst(e.x,e.y,60,'#ffd23f');spark(e.x,e.y,26,'#ffd23f',11);shake=max(shake,15);heavy(s,e,2,'#ffd23f')},
   quake(s,e){dust(e.x,e.y,26);ring(e.x,e.y,170,cream,20);shake=max(shake,18);kick[1]+=14},
@@ -327,14 +336,23 @@ const BrawlView=(()=>{
   const own=s.roster?.[p.id]&&(!s.saga||r.who==='ja'||r.who==='ty')
   return {suit:own?wears[p.id]?.[3]||0:0,who:r.who,mood:c.mood==='win'?'joy':c.mood==='lose'?'sad':s.players?temper(p,s):p.mood||'focus',talk:spoken?.p===p&&spoken.open?1:0,gaze:[x,y],grit:!!p.act}
  }
+ // The box around a body with everything that hangs from it.
+ function extent(r,q,k){
+  let l=1e9,t=1e9,m=-1e9,d=-1e9;const put=(x,y,a)=>{l=min(l,x-a);m=max(m,x+a);t=min(t,y-a);d=max(d,y+a)}
+  for(const [x,y] of q)put(x,y,15*k);put(q[0][0],q[0][1],34*k)
+  for(const c of r.tails||(r.scarf?[r.scarf]:[]))for(const a of c.p)put(a.x,a.y,9*k)
+  return [l,t,m,d]
+ }
  function paintRig(r,p,s){
   const q=r.p.map(a=>[a.x,a.y]),k=r.k,hurt=p&&s.freeze>2&&p.stun>5&&ticks%4<2,ice=p?.frozen
   if(p?.inv>6&&!p.down&&!p.act){g.globalAlpha=.55+.35*sin(ticks/2)}
   ghosts(r,k)
   ribbon(r)
   const f=p?p.f:1,swing=p?.vx||0
-  Figure.paint(g,q,{...soul(r,p,s),k,f,col:r.col,hat:r.hat,turn:r.turn,boss:r.boss,chain:r.scarf?.p,tails:r.tails,sway:r.sway,sole:r.feet&&p?r.feet.map(a=>a.flat):null,floor:p&&p.ground>=0?p.y:undefined,ticks,vx:swing,id:p?.kind?SagaView.seed(p.kind)+p.id*5:r.id,dead:r.dead,calm:p?.npc,shut:p?.stun>5||p?.down>8,grit:!!p?.act,flat:ice?'#a9ecff':hurt?'#fff5df':null,
-   hatter:r.hat&&cos((r.turn||0)*PI/180)>-.4&&(()=>SagaView.hat(r.hat,q[0][0],q[0][1],f,k*.89,r.col,g))})
+  const sheet=!flatLook&&!hurt&&!ice&&Light.open(g,...extent(r,q,k)),to=sheet||g
+  Figure.paint(to,q,{...soul(r,p,s),k,f,col:r.col,hat:r.hat,turn:r.turn,boss:r.boss,chain:r.scarf?.p,tails:r.tails,sway:r.sway,sole:r.feet&&p?r.feet.map(a=>a.flat):null,floor:p&&p.ground>=0?p.y:undefined,ticks,vx:swing,id:p?.kind?SagaView.seed(p.kind)+p.id*5:r.id,dead:r.dead,calm:p?.npc,shut:p?.stun>5||p?.down>8,grit:!!p?.act,flat:ice?'#a9ecff':hurt?'#fff5df':null,
+   hatter:r.hat&&cos((r.turn||0)*PI/180)>-.4&&(()=>SagaView.hat(r.hat,q[0][0],q[0][1],f,k*.89,r.col,to))})
+  if(sheet)Light.close(g)
   if(p&&(p.shoes||p.luggage||p.hold||p.wet))SagaView.dress(p,q,g,k)
   if(ice)for(const i of [0,2,4]){g.globalAlpha=.5;circle(q[i][0],q[i][1],11*k,'#dff8ff');g.globalAlpha=1}
   if(r.arms&&p&&!p.act?.fake)paintGun(r.arms,r.p[4].x,r.p[4].y,atan2(r.p[4].y-r.p[3].y,r.p[4].x-r.p[3].x)-.5*f,k)
@@ -555,7 +573,9 @@ const BrawlView=(()=>{
  // ---- World
  // Walled arenas borrow a place from the painted world.
  const homes={dojo:['hill',false],ring:['pit',false],neon:['roofs',false],forge:['forge',false],shrine:['grove',true],dock:['harbor',false],yard:['hill',false]}
- const painted=map=>(map.arena||map.yard)&&homes[map.decor]
+ // The open maps stand in the same painted world. Kosmos keeps its own sky: there is no ground to paint there.
+ const lands={Port:['dusk',false],Dachy:['town',false],Kuźnia:['forge',false],Lodowisko:['snow',false],Tartak:['fort',false],Magazyn:['train',false],Windy:['roofs',false],Trampoliny:['hill',false],Kruszarnia:['dojo',false],Wieża:['peak',false],Jeże:['grove',true],Most:['harbor',false],Karuzela:['town',false],Prasa:['pit',false],Bagno:['grove',false],Boisko:['hill',true]}
+ const painted=map=>homes[map.decor]||lands[map.name]
  function backdrop(s,map){
   const arena=painted(map)
   if(arena)return World.backdrop(g,W,H,cam,arena[0],arena[1],ticks,dpr,calm,thumb&&keep.tall)
@@ -847,6 +867,7 @@ const BrawlView=(()=>{
    }
    if(q.ring){const u=q.life/q.max;g.globalAlpha=u*.75;g.strokeStyle=q.col;g.lineWidth=1.5+4.5*u;g.beginPath();g.arc(q.x,q.y,q.ring*(1-.6*u**2.6),0,PI*2);g.stroke();continue}
    g.globalAlpha=min(1,q.life/10)
+   if(q.leaf){const a=q.leaf+q.life*.13;g.fillStyle=q.col;g.beginPath();g.ellipse(q.x+sin(a)*3,q.y,q.r*1.7,q.r*(.25+.6*abs(cos(a))),a*.7,0,PI*2);g.fill();continue}
    if(q.sq){g.fillStyle=q.col;g.fillRect(q.x-5,q.y-5,10,10)}
    else circle(q.x,q.y,q.puff?q.r*min(1,q.life/14):q.r,q.col)
   }
@@ -854,7 +875,7 @@ const BrawlView=(()=>{
  }
  function scenery(s,map,zoom){
   if(s.saga)SagaView.behind(s)
-  if(painted(map)){const [l,r]=map.yard?[cam.x-W/zoom/2-60,cam.x+W/zoom/2+60]:[60,1220];World.behind(g,l,r,()=>600,()=>false);if(!map.yard)Life.behind(g,s,homes[map.decor][0],l,r,ticks,calm)}
+  if(homes[map.decor]){const [l,r]=map.yard?[cam.x-W/zoom/2-60,cam.x+W/zoom/2+60]:[60,1220];World.behind(g,l,r,()=>600,()=>false);if(!map.yard)Life.behind(g,s,homes[map.decor][0],l,r,ticks,calm)}
   else if(map.arena)Decor.back(g,map,ticks,{line,circle,ink,cream})
   for(const q of Brawl.solids(s))if(q.x<cam.x+W/zoom&&q.x+q.w>cam.x-W/zoom)paintSolid(q,s,map)
   if(map.arena)cracks(s)
@@ -871,6 +892,7 @@ const BrawlView=(()=>{
   if(s.twist==='flip'){g.translate(0,H);g.scale(1,-1)}
   const pair=Impact.frame(),lens=Impact.lens()
   if(!pair)backdrop(s,map)
+  flatLook=!!pair;Light.begin((s.saga||painted(map))&&!pair?World.look():null,W,thumb&&keep.tall?H*.6:H,dpr,!World.lean())
   const k=calm?0:shake,sx=(random()-.5)*k+(calm?0:kick[0]),sy=(random()-.5)*k+(calm?0:kick[1]),zoom=cam.z*(1+(calm?0:punch+lens.zoom)),cx=cam.x+(lens.x-cam.x)*lens.k,cy=cam.y+(lens.y-cam.y)*lens.k*.6
   const onScreen=(x,y)=>[W/2+sx+(x-cx)*zoom,H/2+sy+(y-cy)*zoom]
   if(pair)Impact.paper(g,W,H,...onScreen(lens.x,lens.y),pair)
@@ -918,11 +940,17 @@ const BrawlView=(()=>{
   if(wipe)curtain(s)
   if(!quiet)hud(s,me)
  }
+ // Where the sun is in the picture, seen from a place in the world.
+ const slope=x=>{const look=World.look();if(!look)return 0;return max(-1,min(1,(W/2+(x-cam.x)*cam.z-W*look.sun[0])/(W*.6)))}
  function shadow(p,s){
-  if(!Arenas.maps[s.map].arena&&!(s.saga&&p.ground>=0))return
-  if(s.saga){g.fillStyle='#00000055';g.beginPath();g.ellipse(p.x,p.y+2,26*p.h/66,5,0,0,PI*2);g.fill();return}
-  const h=max(0,600-p.y),w=30*(1-min(.6,h/500))
-  g.fillStyle='#00000055';g.beginPath();g.ellipse(p.x,603,w,5,0,0,PI*2);g.fill()
+  const low=p.ground>=0?p.y:floorUnder(s,p.x,p.y-4);if(low===null||low-p.y>420)return
+  // Two shadows: a wide soft one that leans away from the sun, and a dark small one where the feet press the ground.
+  const h=max(0,low-p.y),k=p.h/66,near=1-min(1,h/300),lie=p.down>19||p.act?.k==='drop',w=(lie?44:27)*k,away=slope(p.x)*k
+  g.fillStyle='#000';g.globalAlpha=.1+.12*near;g.beginPath();g.ellipse(p.x+away*(14+h*.18),low+2.5,w*(1.15+abs(away)*.5+h/420),5.2*k,0,0,PI*2);g.fill()
+  const feet=rigs.get(p.id)?.feet;g.globalAlpha=.34*near
+  if(p.ground>=0&&!lie&&feet&&!p.kind)for(const f of feet){const up=max(0,low-f.y);if(up<16){g.beginPath();g.ellipse(f.x+p.f*3*k,low+1.6,(11-up*.3)*k,2.7*k,0,0,PI*2);g.globalAlpha=.42*(1-up/16);g.fill()}}
+  else{g.beginPath();g.ellipse(p.x,low+2,w*.72,3.6*k,0,0,PI*2);g.fill()}
+  g.globalAlpha=1
  }
  // An iron ring on a chain. It warms up when the scarf of a fighter can reach it.
  // The ring or the falling person the scarf would take right now wears a light, so nobody has to guess the distance.
@@ -933,7 +961,8 @@ const BrawlView=(()=>{
  }
  function lantern(s,[x,y]){
   const near=s.players.some(p=>p.id<4&&!p.dead&&!p.act&&hypot(p.x-x,p.y-p.h*.62-y)<330),used=s.players.find(p=>p.act?.k==='swing'&&p.act.at[0]===x)
-  const lean=used?max(-1,min(1,(used.x-x)/170))*7:sin(ticks/50+x)*2
+  const age=ticks-tremor.t,rock=age<110&&!calm?tremor.k*9*max(0,1-abs(x-tremor.x)/760)*sin(age/6.5)*(1-age/110):0
+  const lean=used?max(-1,min(1,(used.x-x)/170))*7:sin(ticks/50+x)*2+rock
   line(ink,4,x,y-900,x,y-26);line(ink,4,x,y-26,x+lean,y-12)
   if(!calm&&near||used)World.soft(g,x+lean,y,70,70,Look.gold,used?.5:.22+.08*sin(ticks/12))
   g.lineWidth=7;g.strokeStyle=ink;g.beginPath();g.arc(x+lean,y,12,0,PI*2);g.stroke()

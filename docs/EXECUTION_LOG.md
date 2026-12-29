@@ -475,6 +475,10 @@ Z listy audytu istniały już i mają testy: pęd, przyciąganie, dolot do cię�
 
 Obejrzane klatka po klatce w `tests/motion.html` (nowe próby: spadek z wysoka, spadek w biegu, lekki i ciężki cios). Lądowanie z wysoka na jednej ręce, z biegu z pochyleniem i wymachem, z niska jak dotąd. Hamowanie zależne od ciężaru i postawy. Chwianie na krawędzi. Wciąganie się na krawędź. Wielkość reakcji na cios zależy od siły i mija przed odzyskaniem sterowania. Naprawiony błąd: ciało po wyrzuceniu prostowało się na 3 klatki tuż przed upadkiem na plecy; teraz pada na bliższy bok, plecami albo na brzuch, i ma dwa sposoby wstawania. Bez zmian symulacji. Cache 74.
 
+## 2026-12-29 · audyt, etap 4: światło i grafika / obraz, integrator, QA
+
+`brawl-light.js`: każda postać ma jasną krawędź od strony słońca lub księżyca i cień po drugiej; mocny cios na moment oświetla wszystkich swoim kolorem. Szesnaście starszych aren (płaskie prostokąty) przeniesionych do malowanego świata; Kosmos zachował własne niebo. Cień miękki odchylony od światła i osobny pod stopami, teraz na każdej arenie. Ślady uderzeń zostają na ziemi do końca rundy (było 5 s). Mocny cios podrywa liście, śnieg, iskry albo krople zależnie od miejsca i kołysze latarniami. Koszt na czterokrotnie spowolnionym procesorze bez karty graficznej: mediana 3,5 → 9 ms (1 na 1), 7,4 → 12 ms (rozdział 1); gdy klatki się spóźniają, światło gaśnie samo. Pierwsza wersja kosztowała 20–28 ms i została odrzucona. Nie zmierzono na telefonie. Cache 75.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

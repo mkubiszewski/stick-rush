@@ -9,7 +9,7 @@ Statyczna strona, zwykłe skrypty, Canvas 2D i DOM. Bez kompilacji i bez zależn
 | `brawl-bot.js` | Boty. Widzą to samo co gracz i naciskają te same przyciski |
 | `saga*.js` | Kampania na tej samej symulacji, wpięta przez `Brawl.plug`. Szczegóły: [CHAPTERS.md](CHAPTERS.md) |
 | `tale/` | Rozdziały (`chN`) i historie poboczne (`sN`): po trzy pliki, logika i tekst, obraz (`-view`), angielski (`-en`). Zawiera spoilery |
-| `brawl-view.js`, `brawl-pose.js`, `scarf-cloth.js`, `figure.js`, `brawl-decor.js`, `brawl-impact.js`, `title.js` | Obraz. Czyta stan i zdarzenia `s.fx`, niczego w nim nie zmienia |
+| `brawl-view.js`, `brawl-pose.js`, `scarf-cloth.js`, `figure.js`, `brawl-decor.js`, `brawl-impact.js`, `brawl-light.js`, `title.js` | Obraz. Czyta stan i zdarzenia `s.fx`, niczego w nim nie zmienia |
 | `silk.js`, `logo.js`, `menu-stage.js` | Ekrany: pociągnięcia szarfy jako przyciski i przejścia, znak, żywe postacie w menu |
 | `brawl-sound.js`, `saga-music.js` | Dźwięk z tych samych zdarzeń |
 | `brawl-input.js` | Dotyk, klawiatura, mysz i pady zamienione na bity przycisków |

@@ -6,7 +6,7 @@ const root=process.env.MOTION_ROOT||path.join(__dirname,'..'),{abs,max,min,hypot
 const any=()=>{const f=()=>p,p=new Proxy(f,{get:(t,k)=>k===Symbol.toPrimitive?()=>0:k===Symbol.iterator?function*(){}:k==='length'?0:p,set:()=>true});return p}
 function stage(){
  const ctx=vm.createContext({console,performance:{now:()=>0},matchMedia:()=>({matches:false}),innerWidth:844,innerHeight:390,devicePixelRatio:1,anything:any()})
- for(const f of ['brawl-gear','brawl-maps','brawl','brawl-bot','brawl-pose','figure','brawl-impact'])vm.runInContext(fs.readFileSync(path.join(root,f+'.js'),'utf8'),ctx,{filename:f})
+ for(const f of ['brawl-gear','brawl-maps','brawl','brawl-bot','brawl-pose','figure','brawl-impact','brawl-light'])vm.runInContext(fs.readFileSync(path.join(root,f+'.js'),'utf8'),ctx,{filename:f})
  vm.runInContext('const Look=anything,Lang={t:t=>t},World=anything,Life=anything,Decor=anything,SagaView=anything,SagaData=anything,Road=anything,SagaMore=anything',ctx)
  for(const f of ['scarf-cloth','brawl-view'])if(fs.existsSync(path.join(root,f+'.js')))vm.runInContext(fs.readFileSync(path.join(root,f+'.js'),'utf8'),ctx,{filename:f})
  return vm.runInContext(`(()=>{const seen=new Map();Figure.paint=(g,q,r)=>{if(r.id!==undefined)seen.set(r.id,{q:q.map(a=>[a[0],a[1]]),f:r.f,k:r.k,dead:r.dead,cloth:(r.tails?r.tails.map(c=>c.p):[r.chain]).map(c=>c&&c.map(a=>[a.x,a.y]))})}
