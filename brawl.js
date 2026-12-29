@@ -237,7 +237,7 @@ const Brawl=(()=>{
   s.round=s.wave=0
   nextRound(s)
   // They know each other by now.
-  s.wait=min(s.wait,85)
+  s.wait=min(s.wait,55)
  }
  function win(s,ids){
   if(s.phase!=='fight')return

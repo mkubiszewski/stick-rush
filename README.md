@@ -38,6 +38,7 @@ export NODE_PATH=$(npm root -g)   # niżej potrzebny Playwright
 node tests/sound.cjs; node tests/ui.cjs; node tests/solo.cjs; node tests/brawl-web.cjs; node tests/brawl-touch.cjs
 node tests/course.cjs           # bieg przez plac: zegar, duch w linku, wszystkie sztuczki wykonane klawiszami
 node tests/run-web.cjs          # ten sam bieg na ekranie telefonu, link od znajomego
+node tests/perf.cjs             # pomiar: frames, start, touch, soak [minuty]; każda część osobno
 for r in kind rough hands explore; do ROUTE=$r node tests/route.cjs; done   # cała kampania samymi klawiszami
 for s in 1 2 3 4 5 6 7; do node tests/side.cjs s$s; done   # historie poboczne
 ```

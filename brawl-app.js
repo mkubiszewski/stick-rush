@@ -1147,3 +1147,5 @@ rivalRun=Course.unpack(location.hash);if(rivalRun){rivalRun.name||='Gość';hist
 if(BrawlNet.valid(invited)){show('home');$('code').value=invited;history.replaceState(null,'',location.pathname);friends(true);$('join').querySelector('button').dataset.hold='';$('error').textContent='Masz zaproszenie. Wpisz imię i kliknij „Dołącz”.'}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})
 requestAnimationFrame(loop)
+// A finger faster than the network: the press made while the scripts were still coming counts now.
+window.booted=true;if(window.early?.isConnected&&!s)setTimeout(()=>window.early.click())

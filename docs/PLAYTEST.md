@@ -58,3 +58,15 @@ Nikt jeszcze nie przeprowadził tej próby. Tabele niżej są puste i wypełnia 
 - Nikt nie utknął w tym samym miejscu co ktoś inny.
 
 To progi ustalone przed próbą. Jeśli wynik ich nie spełni, zmień grę, nie progi.
+
+## Dziesięć osób: progi z audytu
+
+Zapisuj tylko to, co naprawdę się stało. Puste pole znaczy „nie sprawdzono”.
+
+| Próg | Jak sprawdzić | Wynik |
+|---|---|---|
+| 9 z 10 opanowuje podstawy bez pomocy | po trzech minutach: przyciąga, uderza, puszcza się obręczy bez podpowiedzi | |
+| 8 z 10 chce jeszcze jednej walki | samo klika „Rewanż” albo „Jeszcze raz” | |
+| 7 z 10 pamięta chwilę z kampanii | pytanie następnego dnia, bez naprowadzania | |
+| 6 z 10 wraca następnego dnia | bez przypominania | |
+| 3 z 10 wysyła grę dalej | link, film albo bieg wysłany z własnej woli | |

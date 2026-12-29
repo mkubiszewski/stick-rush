@@ -503,6 +503,10 @@ Kwestie, które tylko opisywały obraz, wycięte albo zastąpione ciszą. Rozmó
 
 Plac zabaw ma bieg na czas od flagi do flagi: zegar, złoto (10 s), srebro (14 s), brąz (22 s), duch najlepszego przejścia i różnica w setnych. „Jeszcze raz” stawia na starcie bez menu. Własne przejście można wysłać linkiem; znajomy ściga się z jego duchem, bez konta i bez serwera, a uszkodzony link jest odrzucany. Osiem sztuczek do wymyślenia, każda wykonana w teście samymi klawiszami. Pełny bieg obręczami w teście: 8,65 s, pieszo 23 s. Usunięty z repozytorium zbędny podgląd roboczy. Nowe testy `tests/course.cjs`, `tests/run-web.cjs`. Cache 81.
 
+## 2026-12-29 · audyt, etap 11–12: wydajność i lista kontrolna / integrator, QA
+
+Nowy pomiar `tests/perf.cjs` (klatki, start, dotyk, długa sesja). P99 kodu klatki 7–15 ms w czterech scenach. Rewanż oddaje kontrolę po 0,92 s zamiast 1,41 s. Polska wersja nie pobiera angielskich słowników: 17 plików i ok. 77 kB mniej; menu przy 9 Mb/s po 2,2 s. Dotknięcie przycisku przed wczytaniem skryptów nie przepada. 45 minut walk w przyspieszeniu: pamięć stoi na 8–9 MB, bez błędów. Chromium bez karty graficznej, nie telefon. Punkty audytu wraz z tym, czego nie da się tu sprawdzić: [CHECKLIST.md](CHECKLIST.md); progi dla dziesięciu graczy w [PLAYTEST.md](PLAYTEST.md). Cache 82.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

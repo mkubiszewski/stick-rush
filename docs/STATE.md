@@ -6,7 +6,7 @@ Bez spoilerów. Nikt z zewnątrz jeszcze nie grał w tę wersję.
 
 - Dwa wejścia: **Kampania** i **PvP**. Poziom bota dopasowuje się do wyników.
 - **Szarfa**: przyciąganie, lot z kopniakiem, karuzela, węzeł, huśtanie na obręczach, odbijanie pocisków, przechwycenie broni. Każdy z tych ruchów ma obronę.
-- **Lot**: rozpęd przechodzi z biegu na obręcz, z obręczy na następną, na ścianę, przez szybę i na odbicie od przeciwnika. **Plac zabaw** w menu PvP służy tylko do tego.
+- **Lot**: rozpęd przechodzi z biegu na obręcz, z obręczy na następną, na ścianę, przez szybę i na odbicie od przeciwnika. **Plac zabaw** w menu PvP służy tylko do tego: ma bieg na czas z duchem, osiem sztuczek i przejście, które można wysłać znajomemu linkiem.
 - **Kampania napisana od nowa**: dziewięć rozdziałów, siedem historii pobocznych, sześć zakończeń. Każdy rozdział ma własną czynność, a zachowanie gracza wraca w finale i w menu. Zapis po każdej scenie, jedna lub dwie osoby.
 - **Początek**: kampania otwiera się lotem na szarfie, który wykonuje gracz. Bez dotknięcia nic się nie wydarzy, a jeden przycisk wystarczy, by przelecieć całość. Motyw z otwarcia wraca w środku i pod koniec kampanii, za każdym razem z inną rolą gracza. Zapis z trwającą historią zobaczy go dopiero po zaczęciu od nowa.
 - **Postacie**: sześciu wojowników, każdy z własną sylwetką, włosami, twarzą i strojem. Dorośli mają kanciaste twarze i mniejsze głowy, dzieci zostały okrągłe. Rozmowy mają kadry i portret mówiącego przy każdej kwestii.
@@ -20,6 +20,8 @@ Zapis ze starej kampanii nie pasuje do nowej historii. Gra zachowuje go osobno i
 ## Kierunek
 
 Ocena przekazana przez właściciela: wersja 70 dostała 8/10 (69: 7,5, wcześniej 6,5). Wersja 71 odpowiada na trzy z czterech uwag: wyrazistość postaci, sprawczość w otwarciu i fabułę. Nowej oceny jeszcze nie ma. Czwartej uwagi, czyli płynności na telefonie i jakości online, nie da się sprawdzić z komputera. Służy do tego [próba z pięcioma osobami](PLAYTEST.md).
+
+Po wersji 71 przyszedł audyt z listą piętnastu obszarów. Co z niej jest zrobione, co trzeba sprawdzić na telefonie, a co mogą rozstrzygnąć tylko ludzie: [CHECKLIST.md](CHECKLIST.md).
 
 ## Ocena
 
@@ -57,4 +59,4 @@ Wcześniejszy pomiar z 27.12, symulator iPhone'a (GitHub Actions, Xcode 26.6): m
 
 ## Następne
 
-Dźwięk (najpierw uderzenia i muzyka bossów) → próba z graczami → strojenie → TestFlight.
+Pomiar na iPhonie → próba z graczami → strojenie → TestFlight.
