@@ -62,7 +62,8 @@ function goscie(t){
  },
  tips:{podaj:'Szarfa podaje deski.',ciag:'Szarfa bierze ze sobą każdego, kto się guzdrze.'},
  lines:{
-  tysiac:[['olek','Tysiąc! Ta podłoga ma tysiąc dni!'],['ja','Pachnie jeszcze lasem. Cokolwiek to jest.']],
+  swieci:[['ja','W nocy coś świeciło. Z przodu.'],['olek','Mrużysz oczy nawet do zupy. Patrz pod nogi: tysiąc dni podłogi!']],
+  tysiac:[['olek','Tysiąc! Ta podłoga ma przed sobą tysiąc dni!'],['ja','Pachnie jeszcze lasem. Cokolwiek to jest.']],
   medalik:[['bronia','Plecy prosto, dziecko. Medal jest z blachy, ale klaskać będą naprawdę.']],
   stragan:[['hipolit','Kamyk z Lądu! Prawdziwy. Gwarancja ważna do dnia, w którym dopłyniemy.'],['ja','A potem?'],['hipolit','Potem nikt nie będzie potrzebował kamyka.']],
   stragan2:[['hipolit','Mam też łyżkę z Lądu. Podobna do zwykłej. To właśnie dowód.']],
@@ -70,11 +71,11 @@ function goscie(t){
   deskidaj:[['budowniczy','Ręce zajęte! Pani z szarfą, deskę poproszę!']],
   d1:[['budowniczy','Leży. Następna!']],
   d2:[['budowniczka','Tu za tysiąc dni ktoś się potknie. Pozdrawiamy.']],
-  d3:[['budowniczy','Trzy deski dalej od ogona. Każdemu wolno dziś spać.'],['ja','Ja to położyłam?'],['budowniczka','Pani. Trochę krzywo.']],
+  d3:[['budowniczy','Trzy deski. Cały Most może iść spać.'],['ja','Ja to położyłam?'],['budowniczka','Pani. Trochę krzywo.']],
   celuje:[['budowniczka','Prosto? Patrzymy do tyłu, na gwiazdy. Równo z nimi, to prosto.'],['ja','A jak któraś zgaśnie?'],['budowniczka','To z tymi, co zostały.']],
-  ordery:[['rownia','W imieniu Biura Prostoty. Dni: tysiąc. Strat: zero.'],['ja','Dziękuję. Wisi krzywo?'],['rownia','Medal wisi prosto. To pani.'],['bronia','Brawo! Brawo, moje dziecko!'],['kluska','Zasłużenie. Mówię jako osoba… wielokrotnie zainteresowana.']],
+  ordery:[['rownia','W imieniu Urzędu Prostowania. Dni: tysiąc. Strat: zero.'],['ja','Dziękuję. Wisi krzywo?'],['rownia','Medal wisi prosto. To pani.'],['bronia','Brawo! Brawo, moje dziecko!'],['kluska','Zasłużenie. Mówię jako osoba… wielokrotnie zainteresowana.']],
   swiatlo:[['pipa','Światło!']],
-  swiatlo2:[['pipa','Z PRZODU!']],
+  swiatlo2:[['pipa','Z PRZODU!'],['ja','Mówiłam.']],
   lad:[['budowniczy','…Ląd?'],['hipolit','Niemożliwe! To znaczy: a nie mówiłem.']],
   buty:[['bronia','Masz, dziecko. Wzięłam ci pudełko spod łóżka.'],['ja','Są za sztywne.'],['bronia','Bo nikt w nich jeszcze nigdzie nie doszedł.']],
   start:[['pipa','Na co czekacie? Mapa do Lądu, ostatnia, za darmo: TAM!']],
@@ -100,16 +101,16 @@ function goscie(t){
   toast:[['ocalony','Za Igę! Leciałem jak worek. Bez butów, bez walizki, bez planu.'],['ocalony','Gdyby nie ona, byłbym teraz mokry i bardzo nieżywy.']],
   zupa:[['bec','Pomidorowa. Pomidory stąd, z grządki. Rosły. Wiedziałaś, że one rosną?'],['ja','A z czego były dotąd?'],['bec','Z dobrych chęci.']],
   talerz:[['rownia','To jest Most. Ta kluska.'],['rownia','Proszę patrzeć.']],
-  talerz2:[['rownia','Zawsze odrobinkę w lewo. Bo do tyłu zostało za mało świateł, żeby celować.']],
-  talerz3:[['ja','…To ten sam brzeg talerza.'],['rownia','Osiem lat liczyłam. Miałam nadzieję, że komary.']],
-  gwiazda:[['ja','Mówiłaś, że spadł.'],['pipa','Mówiłam to, co mówią wszyscy.'],['pipa','Trzecia od lewej. Ma na imię Marek.'],['pipa','Dobranoc mówi się i tak.']],
+  talerz2:[['rownia','Zawsze odrobinkę w lewo. Celują po światłach z tyłu, a świateł ubywa.']],
+  talerz3:[['ja','…To ten sam brzeg talerza.'],['rownia','Siedem lat liczyłam. Miałam nadzieję, że komary.']],
+  gwiazda:[['ja','Mówiłaś, że twój tata spadł.'],['pipa','Mówiłam to, co mówią wszyscy.'],['pipa','Trzecia od lewej. Ma na imię Marek.'],['pipa','Dobranoc mówi się i tak.']],
   gwiazda2:[['ja','Wiedziałaś.'],['pipa','Byłaś taka dumna. I czasem ktoś naprawdę spada.'],['pipa','Skąd miałam wiedzieć, ile ci wolno powiedzieć?']],
   numer:[['kluska','Państwo pozwolą. Mój popisowy numer. Gram ja, a szarfę gra firanka.']],
-  numer2:[['ja','Dziękował pan. Jedenaście razy.'],['kluska','Wypadało. Pani się tak cieszyła.'],['ja','Mógł pan powiedzieć!'],['kluska','Mogłem. Jedenaście razy. Za pierwszym było mi głupio, za trzecim klaskali.']],
+  numer2:[['ja','Dziękował pan. Jedenaście razy.'],['kluska','Wypadało. Pani się tak cieszyła.'],['ja','Mógł pan powiedzieć!'],['kluska','Mogłem. Jedenaście razy. Za pierwszym było mi głupio, za trzecim klaskali.'],['ja','Ja klaskałam najgłośniej.']],
   zawahala:[['kluska','A raz się pani zawahała. Byłem już jedną nogą w domu.']],
-  list:[['opis','„Szanowna Pani Igo! Zapraszam na kluski. Filar, drugi od pralni.”'],['opis','„Proszę nie łapać gospodarza. Z szacunkiem, T. Kluska.”'],['kluska','Zaproszenie nadal ważne. Kluski już nie.']],
+  list:[['opis','„Szanowna Pani Igo! Zapraszam na kluski. Filar, drugi od pralni. Proszę zabrać łyżkę.”'],['opis','„I proszę nie łapać gospodarza. Z poważaniem, T. Kluska.”'],['kluska','Zaproszenie nadal ważne. Kluski już nie.']],
   dzwon2:[['sasiad7','Ktoś dzwonił? Zimno u nas, koc zamiast drzwi. Ale zupę czuć aż na drugim filarze!']],
-  dzwon1:[['sasiad7','Dobry wieczór! Zapukałaś? U nas się teraz puka. Mamy w co.'],['ja','…Ładne drzwi.'],['sasiad7','Prawda? Dziecko przestało kaszleć.']],
+  dzwon1:[['sasiad7','Dobry wieczór! Pani dzwoni? U nas się teraz puka. Mamy w co.'],['ja','…Ładne drzwi.'],['sasiad7','Prawda? Dziecko przestało kaszleć.']],
   stoje:[['bronia','Nie patrz tak na mnie, dziecko. Jestem zajęta. Jem z siostrą.']],
   kolana:[['dorota','Ciemno się robi. A mnie kolana bolą na schodach. Kto młody?']],
   lampa:[['rownia','Prosto…'],['rownia','Prosto jest tam. Wcale nie tam, gdzie kładziemy.']],
@@ -121,7 +122,7 @@ function goscie(t){
   // The newest floor in the country.
   czolo:{map:'a',at:160,check:true,
    set(t){front(t)},
-   start(t,b){t.mood(0);t.goal(1500);t.say('tysiac','olek')},
+   start(t,b){t.mood(0);t.goal(1500);if(t.f.light)t.say('swieci','olek');else t.say('tysiac','olek')},
    step(t,b){
     if(t.use(520,'Świeża deska',undefined,54)){t.talk('deska');t.flag('find.p7')}
     if(t.use(860,'Kamyk z Lądu')){t.talk(b.h?'stragan2':'stragan');b.h=1}
@@ -159,8 +160,8 @@ function goscie(t){
     if(n===120)t.cam({x:2480,y:430,z:1.05,k:.05})
     if(n===150){t.hush(1);t.say('swiatlo','pipa')}
     if(n===158)for(const p of t.s.players)if(p.npc){p.pose='';p.f=1}
-    if(n===210){t.say('swiatlo2','pipa');t.g.light=t.time;t.emit('lampon',2700,400,{n:.4});t.all.forEach(p=>p.f=1)}
-    if(n===300)t.say('lad')
+    if(n===210){t.say('swiatlo2','pipa');t.g.light=t.time;t.emit('lampon',2700,400,{n:.4});t.all.forEach(p=>p.f=1);t.cam({x:2860,y:400,z:1.16,k:.035})}
+    if(n===340){t.say('lad');t.cam({x:2480,y:440,z:1.05,k:.05})}
     // Nobody gives a sign. Everybody sits down at once.
     if(n===430)for(const p of t.s.players)if(p.npc&&p.kind!=='pipa')p.pose='sit'
     if(n===430)t.say('buty','bronia')
@@ -233,7 +234,7 @@ function goscie(t){
     if(t.use(P.brzeg+60,'Pipa',undefined,70)){if(has(t,1))t.say('gwiazda2','pipa');else{sup(t,1);t.talk('gwiazda');b.star=b.t}}
     if(b.star&&b.t-b.star===10)t.cut('gwiazda')
     if(t.use(P.stol+92,'Talerz',undefined,36))talerz(t,b)
-    if(t.use(P.plotno+70,has(t,4)&&t.f.letter?'List od pana Kluski':'Pan Kluska',undefined,56)){if(!has(t,4)&&!b.nu){b.nu=b.t;t.talk('numer');t.g.still=1;t.cam({x:P.plotno,y:470,z:1.5,k:.06});t.props('plotno')[0].at=t.time}else if(has(t,4)&&t.f.letter)t.talk('list');else if(has(t,4))t.talk('numer2')}
+    if(t.use(P.plotno+70,has(t,4)&&t.f.letter?'List od pana Kluski':'Pan Kluska',undefined,56)){if(!has(t,4)&&!b.nu){b.nu=b.t;t.talk('numer');t.g.still=1;t.cam({x:P.plotno,y:470,z:2.1,k:.05});t.props('plotno')[0].at=t.time}else if(has(t,4)&&t.f.letter)t.talk('list');else if(has(t,4))t.talk('numer2')}
     if(b.pl)talerz2(t,b)
     if(b.nu)numer(t,b)
     if(t.use(P.dzwon,'Dzwonek kolejki',undefined,50)&&!b.dz){b.dz=b.t;t.emit('bellbig',P.dzwon,430)}
@@ -297,10 +298,11 @@ function talerz2(t,b){
 // Shadows on a sheet: three steps down, a pull, applause. The delays are the player's own.
 function numer(t,b){
  const n=b.t-b.nu,q=t.props('plotno')[0]
- if(n===30||n===230||n===390)t.emit('knock',q.x,560)
- if(n===150||n===330||n===460){t.emit('snag',q.x,480,{n:1});t.emit('clap',q.x,500)}
- q.k7=n
- if(n===560){t.hush(1);t.cam({x:P.plotno+30,y:490,z:1.7,k:.05})}
- if(n===640){t.talk('numer2');if((t.hab.kl||[]).includes(-1)||(t.hab.kl||[]).some(v=>v>230))t.say('zawahala','kluska');t.hush(0);sup(t,4);q.k7=0;b.nu=0;t.g.still=0;t.cam()}
+ // The three pauses are the player's own: as long as it took back then.
+ if(!q.rytm){let a=0;q.rytm=[0,1,2].map(i=>{const v=(t.hab.kl||[])[i]??120,d=v<0?170:Math.round(t.clamp(v*.62,50,170)),r=[a,a+d,v<0?1:0];a+=d+60;return r})}
+ for(const [a,z] of q.rytm){if(n===a+30)t.emit('knock',q.x,560);if(n===z){t.emit('snag',q.x,480,{n:1});t.emit('clap',q.x,500)}}
+ q.k7=n;const over=q.rytm[2][1]+100
+ if(n===over){t.hush(1);t.cam({x:P.plotno+30,y:490,z:2.2,k:.05})}
+ if(n===over+80){t.talk('numer2');if((t.hab.kl||[]).includes(-1)||(t.hab.kl||[]).some(v=>v>230))t.say('zawahala','kluska');t.hush(0);sup(t,4);q.k7=0;b.nu=0;t.g.still=0;t.cam()}
 }
 }

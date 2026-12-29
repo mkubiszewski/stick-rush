@@ -124,7 +124,7 @@ const HOPS=[[640,640],[1000,640],[1370,600],[1690,500],[2010,640],[2930,640],[32
   hipolit:[['hipolit','Autentyczny kamyk z Lądu! Certyfikat!'],['ja','Wczoraj też był jeden.'],['hipolit','Ląd jest duży, proszę pani. Kamyków wystarczy. Oby.']],
   wanna:[['kapiel','Zajęte! Czy ja pani zaglądam do wanny?']],
   szachy:[['szach','Mat w trzech ruchach.'],['szach','W czterech. Zrobił się przeciąg.']],
-  buty:[['butny','Białe buty. Nieużywane. Klient się rozmyślił.'],['ja','Takich się nie sprzedaje.'],['butny','Dlatego za zasłoną.']],
+  buty:[['butny','Białe buty. Na Ląd. Nieużywane. Klient się rozmyślił.'],['ja','Takich się nie sprzedaje.'],['butny','Dlatego za zasłoną.']],
   dom1:[['drzwiarz','Puka się! Od czegoś w końcu mam drzwi!']],
   dom2:[['drzwiarz','Proszę zapukać w koc. Nie słychać? No właśnie.']],
   sam:[['kluska','Dzień dobry. Czekam, aż mnie pani znajdzie, ale już mi drętwieją nogi.']],
@@ -162,7 +162,7 @@ const HOPS=[[640,640],[1000,640],[1370,600],[1690,500],[2010,640],[2930,640],[32
   nieteraz:[['kluska','Nie teraz, proszę! Mam doniczkę!']],
   licze:[['kwit','I dwa guziki! I dwa! I dwa!']],
   siatka:[['ja','Zaplątał się pan! Już pana wyciągam!']],
-  mam:[['ja','Mam pana! Jedenasty raz!'],['kluska','…Dziękuję.'],['ja','Czemu nikt nie klaszcze?'],['kluska','Tu ludzie późno wstają.'],['ja','Z kielnią pan spadał?'],['kluska','Miałem w planach drobną budowę.'],['ja','Dobrze, że ta sieć pana zatrzymała.'],['kluska','Tak. Sieć też była bardzo uczynna.']],
+  mam:[['ja','Mam pana! Jedenasty raz!'],['kluska','…Dziękuję.'],['ja','Czemu nikt nie klaszcze?'],['kluska','Tu ludzie późno wstają.'],['ja','Z kielnią pan spadał?'],['kluska','Miałem w planach drobną budowę.'],['ja','Myślałam, że pan się zatrzyma.'],['kluska','Ja też tak myślałem. Potem nadszedł Olek.']],
   mam2:[['olek','Jedenasty raz! Mam pana!'],['kluska','…Dziękuję.'],['ja','Czemu nikt nie klaszcze?'],['kluska','Tu ludzie późno wstają.'],['ja','Z kielnią pan spadał?'],['kluska','Miałem w planach drobną budowę.'],['ja','Dobrze, że ta sieć pana zatrzymała.'],['kluska','Tak. Sieć też była bardzo uczynna.']],
   pogoda:[['babka','Ładna dziś pogoda.'],['drwal','Bardzo ładna.']],
   reklamacja:[['kwit','Drabina od Ciotki Liny? Pierwsza reklamacja w historii.'],['kluska','Drabina była bez zarzutu.'],['kwit','To jeszcze rachunek tej pani.'],['ja','Zapłaci Straż!'],['kluska','…Ja zapłacę. To w końcu przeze mnie.']],
@@ -274,22 +274,22 @@ const HOPS=[[640,640],[1000,640],[1370,600],[1690,500],[2010,640],[2930,640],[32
    start(t,b){t.g.bare=1;t.mood(1);t.goal(2960);t.tip('kolejka',460);t.say('ostatni','kupiec');b.back=0;b.from=[300,1130,1780]},
    step(t,b){
     toczy(t,b,2500,700,'guzik')
-    const men=[0,1,2].map(i=>t.who('lat'+i)),kind=t.f.under===1
+    const men=[0,1].map(i=>t.who('lat'+i)),kind=t.f.under===1
     // The whole line runs to another window. It always does.
-    if(!b.free&&b.t>2350&&t.p.x<2500){b.free=b.t;t.emit('bellbig',400,300);t.say('okienko',t.who('panienka'));t.uncone();for(const p of t.s.players)if(p.tag==='kol'){p.pose='';p.hold='';t.walk(p,p.x>1500?-200-p.x*.1:-200,3.6+(p.id%4)*.35)}}
+    if(!b.free&&b.t>1500&&t.p.x<2500){b.free=b.t;t.emit('bellbig',400,300);t.say('okienko',t.who('panienka'));t.uncone();for(const p of t.s.players)if(p.tag==='kol'){p.pose='';p.hold='';t.walk(p,p.x>1500?-200-p.x*.1:-200,3.6+(p.id%4)*.35)}}
     men.forEach((m,i)=>{
      if(b.free||!m)return
-     const slow=1+min(3,b.back)*.18,u=((t.time/slow+i*90)%340)/340,s=u<.36?-1+u/.36*2:u<.5?1:u<.86?1-(u-.5)/.36*2:-1,x=960+i*650-110,off=kind&&i===0
+     const slow=1+min(3,b.back)*.18,u=((t.time/slow+i*90)%(i?260:340))/(i?260:340),s=u<.36?-1+u/.36*2:u<.5?1:u<.86?1-(u-.5)/.36*2:-1,x=960+i*650-110,off=kind&&i===0
      m.f=s>=0?1:-1;t.cone('l'+i,x,322,PI/2-(off?0:s*.72),off?90:400,off?.5:.19);b['s'+i]=s
      if(off)m.pose='doze'
     })
     for(const p of t.all){
      const still=p.ground>=0&&abs(p.vx)<.5&&p.y>560&&t.s.players.some(q=>q.tag==='kol'&&abs(q.x-p.x)<115);p.shade=still?1:0
-     if(still&&!b.said&&[0,1,2].some(i=>!t.g.surf&&lit(t,'l'+i,p))){b.said=1;t.say('stoi','lat1')}
+     if(still&&!b.said&&[0,1].some(i=>!t.g.surf&&lit(t,'l'+i,p))){b.said=1;t.say('stoi','lat1')}
      if(p.y<300&&p.ground>=0&&!b.staff&&!b.free){b.staff=1;t.say('personel',men.sort((a,c)=>abs(a.x-p.x)-abs(c.x-p.x))[0])}
     }
     // Caught: handed back over the heads, with great care.
-    if(!t.g.surf&&!b.free&&[0,1,2].some(i=>t.seen('l'+i)>13)){
+    if(!t.g.surf&&!b.free&&[0,1].some(i=>t.seen('l'+i)>13)){
      const p=t.all.slice().sort((a,c)=>c.x-a.x)[0],to=[...b.from].reverse().find(x=>x<p.x-150)??150
      b.back++;t.g.surf={id:p.id,to:b.from.includes(to)?to:150};t.uncone();t.hold();t.emit('crowd',p.x,500);t.say('niestala'+(1+(b.back-1)%3),t.s.players.filter(q=>q.tag==='kol').sort((a,c)=>abs(a.x-p.x)-abs(c.x-p.x))[0])
      for(const q of t.s.players)if(q.tag==='kol'){q.old=q.pose;t.pose(q,'cheer')}
@@ -405,7 +405,7 @@ const HOPS=[[640,640],[1000,640],[1370,600],[1690,500],[2010,640],[2930,640],[32
      if(age%16===8&&age<100)t.emit('knock',4930,640)
      if(age>30)t.cue('tap')
      if(age>70){q.stop=0;q.v=.24}
-     if(age>262&&!b.olek){b.olek=1;const o=t.npc('olek',4640,undefined,{f:1});Object.assign(q,{was:'climb',st:'reel',by:o.id,x:k.x,y:k.y,r:0,late:age});t.emit('snag',k.x,k.y-30,{a:o.id,b:k.id,n:1})}
+     if(age>330&&!b.olek){b.olek=1;const o=t.npc('olek',4640,undefined,{f:1});Object.assign(q,{was:'climb',st:'reel',by:o.id,x:k.x,y:k.y,r:0,late:age});t.emit('snag',k.x,k.y-30,{a:o.id,b:k.id,n:1})}
     }
     if(q.st==='safe'&&!b.done){b.done=b.t;t.cue();(t.hab.kl??=[]).push(b.olek?-1:age);k.hold='kielnia';t.pose(k,'sit');t.hold();t.g.still=1;t.hush(1);t.cam({x:k.x-60,y:500,z:1.4,k:.06})}
     if(!b.done)return

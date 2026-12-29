@@ -1,6 +1,8 @@
 // English of chapter 4. Polish=>English, the same Polish as in the game.
 Lang.add(String.raw`
 Spód=>Underneath
+Ja też tak myślałem. Potem nadszedł Olek.=>So did I. Then Olek arrived.
+Myślałam, że pan się zatrzyma.=>I thought you'd stop.
 Targ=>The Market
 Kolejka=>The Queue
 U Ciotki Liny=>Auntie Line's
@@ -76,7 +78,7 @@ Ląd jest duży, proszę pani. Kamyków wystarczy. Oby.=>The Land is big, miss. 
 Zajęte! Czy ja pani zaglądam do wanny?=>Occupied! Do I go peering into your bath?
 Mat w trzech ruchach.=>Mate in three.
 W czterech. Zrobił się przeciąg.=>In four. There's a draught now.
-Białe buty. Nieużywane. Klient się rozmyślił.=>White shoes. Never worn. The customer changed his mind.
+Białe buty. Na Ląd. Nieużywane. Klient się rozmyślił.=>White shoes. For Land. Never worn. The customer changed his mind.
 Takich się nie sprzedaje.=>You don't sell those.
 Dlatego za zasłoną.=>Hence the curtain.
 Puka się! Od czegoś w końcu mam drzwi!=>Knock first! What else have I got a door for?

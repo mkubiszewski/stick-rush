@@ -148,7 +148,7 @@ function ride(t,b){
   wybor:'Dzwon albo notes.'
  },
  lines:{
-  hej:[['mieszczka','Dzień dobry! Ile macie?'],['ja','W drodze. A wy?'],['mieszczka','Czterysta. I sześć stopni.']],
+  hej:[['mieszczka','Dzień dobry! Ile macie?'],['ja','W drodze. A wy?'],['mieszczka','Siedemset. I sześć stopni.']],
   hej2:[['mieszczka','W lewo mówimy „w dół”. W prawo mówimy „zaraz przyjdę”.']],
   walizka:[['olek','Postawiłem tylko na chwilę. Walizka! Stój!']],
   ser:[['mieszczanin','Ser!']],
@@ -171,7 +171,7 @@ function ride(t,b){
   pomylka2:[['prawy','Sól mam. Od jedenastu lat mam tylko sól.']],
   chlup:[['gospodyni','Nic się nie stało. Podłoga też jadła mało.']],
   srodek:[['rownia','Proszę postawić to na środku. I nie oddychać.']],
-  zero:[['rownia','Zero. Pierwsze zero w tym mieście.'],['ja','Zapisuje pani zupę?'],['rownia','Zupa jest jedyna uczciwa.']],
+  zero:[['rownia','Zero. Pierwsze zero w tym mieście.'],['ja','Zapisuje pani zupę?'],['rownia','Zupa jedna tu nie kłamie.']],
   sam:[['prawy','Dobrze, przejdę się. Nogi i tak mi zdrętwiały z tej zasady.']],
   bronia:[['bronia','Siedzę od rana i jestem już przy trzecim stoliku.']],
   deska:[['ja','Na spodzie stołu: „OGÓRKOWA TO KWAŚNA WODA.”'],['ja','Już się kłócą. Czyli się polubili.']],
@@ -181,7 +181,7 @@ function ride(t,b){
   kosz1:[['klinarz','Ja tu nie pomagam! Ja tu tylko siedzę!']],
   kosz2:[['kluska','Dzień dobry. Proszę uważać na liście.']],
   kosz3:[['klinarz','Kolega też? No to chociaż się posuń.']],
-  och:[['gospodyni','No dobrze, wchodzę. Nikt nie pyta, ile ważę.']],
+  och:[['gospodyni','No dobrze, wchodzę. I niech nikt nie pyta, ile ważę.']],
   och2:[['prawy','My razem.'],['lewy','Pierwszy raz od jedenastu lat.']],
   stoi:[['mieszczka','Stoi…'],['mieszczanin','Nie ruszajcie się. Nikt się nie rusza.']],
   zero2:[['rownia','Zero.']],
@@ -221,7 +221,7 @@ function ride(t,b){
   miara:[['rownia','Potrzebuję czegoś długiego, czerwonego i prostego.'],['rownia','Proszę wziąć koniec i iść.']],
   naciag:[['rownia','Jeszcze. Jeszcze. Stop. Prosto.']],
   kreska:[['rownia','Czerwone to pani. Kropki to my.']],
-  sekret:[['ja','One skręcają.'],['rownia','Most skręca. Każda deska kładziona prosto, a most skręca.'],['ja','Mówiła pani, że Czoło patrzy na Niskie Gwiazdy.'],['rownia','Patrzy. Było ich czternaście, jest osiem. Z ośmiu wychodzi krzywo.'],['ja','A czemu gasną?'],['rownia','…Komary.'],['ja','Kto o tym wie?'],['rownia','Ja. Od siedmiu lat. A teraz pani. Przepraszam, już nie mogłam sama.']],
+  sekret:[['ja','One skręcają.'],['rownia','Most skręca. Każda deska kładziona prosto, a most skręca.'],['ja','To jak oni celują?'],['rownia','Do tyłu, na Niskie Gwiazdy. Było ich czternaście, jest osiem. Wychodzi krzywo.'],['ja','A czemu gasną?'],['rownia','…Komary.'],['ja','Kto o tym wie?'],['rownia','Ja. Od siedmiu lat. A teraz pani. Przepraszam, już nie mogłam sama.']],
   dzwon:[['ja','Im zupa ucieka ze stołu. Trzeba im powiedzieć. Tam jest dzwon.'],['rownia','Do dzwonu prowadzi jedna linia prosta.'],['rownia','Stoję na niej.']],
   prosto:[['rownia','Linia.']],
   krzywo:[['rownia','To było krzywo!']],
@@ -231,7 +231,7 @@ function ride(t,b){
   bije:[['mieszczka','Pali się?'],['ja','Most skręca. Tu jest wszystko, siedem lat pomiarów.'],['mieszczanin','A my myśleliśmy, że to tylko u nas!'],['klinarz','Czterdzieści klinów na ulicę… Ja je wbijałem i nic nie mówiłem.'],['rownia','Ja też nie mówiłam.'],['mieszczka','To co stoimy? Kto ma poziomicę?']],
   cicho:[['ja','Proszę. Do Czoła nikomu nie powiem.'],['rownia','Tam powiem sama. Przy ludziach i przy łopatach.'],['rownia','Od siedmiu lat pierwszy raz mi się…']],
   cicho2:[['olek','Biegłem! Co przegapiłem?'],['ja','Cii. Komary.']],
-  rano:[['mieszczka','Trzysta dziewięćdziesiąt dziewięć. No i proszę, nowy dzień.']],
+  rano:[['mieszczka','Sześćset dziewięćdziesiąt dziewięć. No i proszę, nowy dzień.']],
   rano1:[['mieszczanin','Poziomic zabrakło o siódmej rano. Kliny oddają na opał.']],
   rano0:[['klinarz','Bez urazy. Tu jest klin na drogę. Dębowy.']],
   konie:[['bronia','Gdzie konie?'],['olek','Furman mówi, że do Czoła jest z górki. Dziś.']],
@@ -239,7 +239,7 @@ function ride(t,b){
   pipa2:[['pipa','Masz oczy. To teraz przeczytaj, co jest małym drukiem.'],['ja','„Mapa może się nie zgadzać z Mostem.”'],['pipa','Nikt nigdy nie czytał. Nikt.']]
  },
  // The small print of a letter needs good glasses.
- notes:w=>[w.f.letter&&(w.f.glasses?['List pana Kluski','„Szanowna Pani Igo, zapraszam na kluski. Filar, drugi od pralni. Proszę zabrać łyżkę. I proszę nie łapać gospodarza. Z poważaniem, T. Kluska.”']:['List pana Kluski','Drobne literki. Same smugi.']),w.f.glasses&&['Okulary','Od optyka z Przechyłu. Szyld doliczył.']],
+ notes:w=>[w.f.letter&&((w.f.sup||0)&4?['List pana Kluski','„Szanowna Pani Igo, zapraszam na kluski. Filar, drugi od pralni. Proszę zabrać łyżkę. I proszę nie łapać gospodarza. Z poważaniem, T. Kluska.”']:['List pana Kluski',w.f.glasses?'Mokry. Schnie. Widać tylko: „kluski”.':'Drobne literki. Same smugi.']),w.f.glasses&&['Okulary','Od optyka z Przechyłu. Szyld doliczył.']],
  beats:{
   // Up the main street, against everything that has ever been put down in it.
   ulica:{map:'a',at:300,check:true,
@@ -310,7 +310,7 @@ function ride(t,b){
     top.ix=b.x;top.cal=b.n===2?min(1,b.still/100):0
     if(b.good&&b.t-b.good===100){t.pose(L,'sit');t.pose(R,'sit')}
     // Nobody has to be good at this.
-    if(b.n<3&&(b.t>3000||b.fell>7&&b.t-(b.good||0)>1500)&&!b.sam){b.sam=1;t.say('sam',R);t.pose(R,'');t.walk(R,TX+TL-80,1);b.n=3;t.goal(4400)}
+    if(b.n<3&&(b.t>1700||b.fell>4&&b.t-(b.good||0)>900)&&!b.sam){b.sam=1;t.say('sam',R);t.pose(R,'');t.walk(R,TX+TL-80,1);b.n=3;t.goal(4400)}
     if(b.t===900)t.goal(b.n<3?TX+60:4400)
     if(t.use(3158,'Stary blat')){t.say('deska');t.f['find.p5']=1;t.save()}
     if(t.use(3090,'Bronia'))t.say('bronia','bronia')
@@ -322,7 +322,7 @@ function ride(t,b){
    start(t,b){t.tune('lean');t.mood(0);b.w=0;b.in=0;b.n=0;b.last=0;b.pins=0;b.kosz=t.solid(1405,470,170,14,1,{look:'none'}).id;t.say('swieto','mieszczanin');t.goal(1100);b.tow=-.3
     t.put('klin',700,600,{silk:1,high:24,w:44,h:48,n:0});t.put('klin',520,600,{silk:1,high:24,w:44,h:48,n:1})},
    step(t,b){
-    const q=t.floor(b.kosz),need=6,tower=t.props('wieza')[0],bx=1490,k=t.who('kluska')
+    const q=t.floor(b.kosz),need=4,tower=t.props('wieza')[0],bx=1490,k=t.who('kluska')
     // Whoever stands in the basket counts as well.
     const guests=t.all.filter(p=>p.ground===500+q.id).length,load=b.w+guests*.9,part=min(1,load/need)
     tilt(t,b.up?b.to:-1+part*.8,b.up?.03:.008);b.tow+=((b.up?b.to*.3:-.3+part*.27)-b.tow)*.05;tower.a=b.tow;tower.load=part
@@ -338,7 +338,7 @@ function ride(t,b){
     for(const r of t.props('klin'))if(t.got(r.id)){t.take(r.id);b.w++;t.emit('rip',r.x,560);t.emit('tilt',r.x,560);t.shake(6);b.last=b.t}
     if(t.foes.length<2&&b.n<6&&b.t-b.fight>200&&b.t%70===0){const s=b.n%2?1:-1,p=t.foe(['klinarz','podklad','klinarz','klinarz','podklad','klinarz'][b.n],s>0?1850:380,undefined,{wait:40});if(p.kind==='klinarz')p.hold='mlot';b.n++}
     // Bystanders get bored of watching and climb in themselves.
-    b.last=max(b.last,b.fight);if(b.t-b.last>(b.n>=6&&!t.foes.length?110:760)){b.last=b.t;const g=t.s.players.find(p=>p.tag==='tlum'&&!p.part&&!p.boarded&&p.kind!=='kluska');if(g){g.boarded=1;put(t,b,g,q);t.say(g.kind==='gospodyni'?'och':g.kind==='prawy'?'och2':'kosz2',g.kind==='gospodyni'||g.kind==='prawy'?g:k)}else b.w++}
+    b.last=max(b.last,b.fight);if(b.t-b.last>(b.n>=6&&!t.foes.length?110:420)){b.last=b.t;const g=t.s.players.find(p=>p.tag==='tlum'&&!p.part&&!p.boarded&&p.kind!=='kluska');if(g){g.boarded=1;put(t,b,g,q);t.say(g.kind==='gospodyni'?'och':g.kind==='prawy'?'och2':'kosz2',g.kind==='gospodyni'||g.kind==='prawy'?g:k)}else b.w++}
     if(b.w+guests*.9>=need){b.up=b.t;b.to=0;t.free();t.mood(0);t.tip('');t.hush(1);t.g.haz=[];t.goal(null)
      for(const p of [...t.foes]){const n=t.npc(p.kind,p.x,p.y,{pose:'arms',f:p.x<1100?1:-1,tag:'tlum'});n.hold=p.hold;t.gone(p)}t.emit('tilt',1100,400)}
    }},
@@ -434,6 +434,7 @@ function ride(t,b){
    step(t,b){
     if(b.hold&&!--b.hold)b.to=0
     tilt(t,b.to,.045,.34)
+    if(t.foes.length)t.cam({x:750,y:470,z:.94,k:.05})
     for(const q of t.props('uchwyt')){q.on=b.hold&&b.to===q.n?1:0;if(q.tug===t.s.tick&&!q.on){b.to=q.n;b.hold=300;t.emit('tilt',q.x,500);t.shake(7);b.used=1}}
     const p=t.s.players.find(q=>q.id===b.id)
     if(t.foes.length)roll(t)
@@ -461,7 +462,7 @@ function ride(t,b){
      if(b.t===520)t.say('zwazyc',r)
      if(t.use(1290,'Zadzwoń',undefined,80)){b.ch=1;b.at=b.t;t.f.told=1;t.save();t.emit('bellbig',1290,400);t.shake(8);t.props('dzwon')[0].ring=t.time;t.g.lamps=t.time;t.pose(r,'')
       ;[['mieszczka',60,860],['mieszczanin',20,620],['klinarz',1480,1130],['spioch',1470,1010],['gospodyni',-20,500]].forEach(([k,x,to])=>{const p=t.npc(k,t.clamp(x,30,1470),undefined,{tag:'tlum'});if(k!=='spioch')p.hold='lantern';p.go={x:to,v:2.6,f:to<760?1:-1}})}
-     else if(t.use(r.x,'Oddaj notes',undefined,70)||b.t>1700){b.ch=2;b.at=b.t;t.f.told=0;t.save();t.all.forEach(p=>p.hold='');r.hold='notes';t.say('cicho',r);t.tip('')}
+     else if(t.use(r.x,'Oddaj notes',undefined,70)){b.ch=2;b.at=b.t;t.f.told=0;t.save();t.all.forEach(p=>p.hold='');r.hold='notes';t.say('cicho',r);t.tip('')}
      return
     }
     const n=b.t-b.at
@@ -470,7 +471,7 @@ function ride(t,b){
    }},
   // A new number, and a waggon that needs no horses.
   rano:{map:'g',at:330,check:true,
-   set(t){t.f.glasses=1;t.g.lean=0;t.put('adres',560,600,{n:399,small:1});t.put('woz',1240,600);t.npc('mieszczka',470,undefined,{f:1,pose:'cheer'});t.npc('pipa',760,undefined,{f:1});t.npc(t.f.told?'mieszczanin':'klinarz',900,undefined,{f:-1,tag:'zegna'}).hold=t.f.told?'':'klinek';const y=544;for(const [k,x,o] of [['bronia',1190,{pose:'sit'}],['kluska',1320,{pose:'sit',shoes:1}],['olek',1130,{}]]){const p=t.npc(k,x,y,{f:1,...o});if(k==='kluska')p.hold='tree'}b0(t)},
+   set(t){t.f.glasses=1;t.g.lean=0;t.put('adres',560,600,{n:699,small:1});t.put('woz',1240,600);t.npc('mieszczka',470,undefined,{f:1,pose:'cheer'});t.npc('pipa',760,undefined,{f:1});t.npc(t.f.told?'mieszczanin':'klinarz',900,undefined,{f:-1,tag:'zegna'}).hold=t.f.told?'':'klinek';const y=544;for(const [k,x,o] of [['bronia',1190,{pose:'sit'}],['kluska',1320,{pose:'sit',shoes:1}],['olek',1130,{}]]){const p=t.npc(k,x,y,{f:1,...o});if(k==='kluska')p.hold='tree'}b0(t)},
    start(t,b){t.mood(0);t.tune('lean');t.goal(1240);b.v=0;t.say('rano','mieszczka')},
    step(t,b){
     tilt(t,b.off?.6:0,.006,0)

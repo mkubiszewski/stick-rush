@@ -1,7 +1,7 @@
 'use strict'
 // Pictures of chapter 9.
 {
-const {sin,cos,PI,min,max,abs,floor,hypot}=Math,ink='#1a1520',wood=['#d2a06a','#9a6c46','#5e4032','#2f2430'],ST=4290,END=4160
+const {sin,cos,PI,min,max,abs,floor,hypot}=Math,ink='#1a1520',wood=['#d2a06a','#9a6c46','#5e4032','#2f2430'],ST=11010,END=10880
 const beam=(v,c,w,...p)=>{v.line(ink,w+3,...p);v.line(c,w,...p);v.line('#ffe0b033',max(1,w*.25),...p)}
 const box=(v,c,x,y,w,h)=>{v.rect(ink,x-1.5,y-1.5,w+3,h+3);v.rect(c,x,y,w,h);v.rect('#ffe0b033',x,y,w,2.5)}
 const COATS=['#8a4f45','#5f7a86','#b98a4a','#6d7c56','#7d6488','#a56a4c','#4f6a78','#94795a']
@@ -16,11 +16,26 @@ const smallTree=(v,x,y,k=0,season=1)=>{
 }
 const things={
  // The iron clamp of the last plank, tied with a red string.
- klamra9(v,q){const {x,y}=q,p=v.calm?0:abs(sin(v.t/16))*4;v.glow('#ff8a5a',x,y-22,70,.5);v.line(ink,11,x-26,y+2,x-26,y-22-p,x+26,y-22-p,x+26,y+2);v.line('#8a90a0',6,x-26,y+2,x-26,y-22-p,x+26,y-22-p,x+26,y+2);v.line('#d8452f',4,x-10,y-24-p,x,y-34-p,x+10,y-24-p);v.disc('#d8452f',x,y-34-p,4)},
+ klamra9(v,q){const {x,y}=q,p=q.on?10:v.calm?0:abs(sin(v.t/16))*4;v.glow('#ff8a5a',x,y-22,70,.5);v.line(ink,11,x-26,y+2,x-26,y-22-p,x+26,y-22-p,x+26,y+2);v.line(q.rust?'#a4552c':'#8a90a0',q.rust?9:6,x-26,y+2,x-26,y-22-p,x+26,y-22-p,x+26,y+2);v.line('#d8452f',4,x-10,y-24-p,x,y-34-p,x+10,y-24-p);v.disc('#d8452f',x,y-34-p,4)},
  haz_garnek9(v,q){v.g.save();v.g.translate(q.x,q.y);v.g.rotate((v.T||0)/6);Props.pot(v,{x:0,y:16,on:0,s:.85});v.g.restore()},
- tree9(v,q){smallTree(v,q.x,q.y,0,1)}
+ tree9(v,q){smallTree(v,q.x,q.y,0,1)},
+ leci9(v,q){const {g}=v;g.save();g.translate(q.x,q.y);g.rotate(q.a||0);box(v,wood[0],-78,-6,156,12);g.restore()},
+ miska9(v,q){const {x,y}=q;box(v,wood[1],x-24,y-26,48,7);beam(v,wood[2],4,x-18,y,x-18,y-20);beam(v,wood[2],4,x+18,y,x+18,y-20);v.poly(ink,x-17,y-42,x+17,y-42,x+10,y-26,x-10,y-26);v.poly('#e8dcc0',x-14,y-40,x+14,y-40,x+8,y-28,x-8,y-28);for(let i=0;i<3;i++)v.disc('#fff4dc',x-8+i*8,y-43,5);v.line('#d8432f',4,x-20,y-30,x-30,y-20,x-26,y-10);if(!v.calm)for(let i=0;i<3;i++){const k=(v.t/80+i/3)%1;v.soft('#ffffff',x-6+i*6+sin(v.t/20+i)*4,y-50-k*34,6+k*7,6+k*7,.3*(1-k))}},
+ dom9(v,q){home(v,q)}
 }
 const people=(v,x,y,k,i,col,up)=>{const b=v.calm?0:sin(v.T/9+i*2)*2;v.poly(col,x-9*k,y,x-7*k,y-38*k,x+7*k,y-38*k,x+9*k,y);v.disc(col,x,y-49*k-b,8.5*k);if(up)for(const d of [-1,1])v.line(col,4*k,x+d*5*k,y-34*k,x+d*13*k,y-52*k-b*2)}
+
+// One sign of who lives here, and a lamp that somebody finally lights.
+const signs={
+ zofia(v,x,y){box(v,wood[1],x-20,y-28,40,6);beam(v,wood[2],4,x-14,y,x-14,y-22);beam(v,wood[2],4,x+14,y,x+14,y-22);v.disc(ink,x-4,y-37,9);v.disc('#d8432f',x-4,y-37,7);v.line(ink,3,x+4,y-37,x+12,y-42);box(v,'#fff4dc',x+8,y-35,7,7)},
+ kluska(v,x,y){smallTree(v,x+26,y,.12,1);v.line(ink,6,x-14,y,x-14,y-30);v.disc(ink,x-14,y-32,11);v.disc('#8a90a0',x-14,y-32,8)},
+ lena(v,x,y){box(v,wood[1],x-20,y-62,40,50);v.rect('#ffd98a',x-14,y-56,28,38);v.line(ink,3,x,y-56,x,y-18);v.line(ink,3,x-14,y-38,x+14,y-38)},
+ wit(v,x,y){box(v,'#a56a4c',x-26,y-26,52,16);box(v,'#8a4f45',x-26,y-44,12,30);for(const d of [-18,18]){v.disc(ink,x+d,y-5,7);v.disc('#c8a070',x+d,y-5,4)}},
+ tragarz(v,x,y){for(let i=0;i<3;i++)box(v,wood[i%2],x-22+i*3,y-14-i*13,44-i*6,12)},
+ hipolit(v,x,y){beam(v,wood[2],5,x,y,x-3,y-40);v.g.save();v.g.translate(x-3,y-48);v.g.rotate(-.09);box(v,'#f0e4c4',-30,-12,60,24);for(let i=0;i<3;i++)v.disc(ink,-16+i*16,0,5.5),v.disc(['#8a90a0','#a08a78','#c8b8a0'][i],-16+i*16,0,4);v.g.restore()},
+ sasiadka(v,x,y){for(let i=0;i<5;i++){const a=x-28+i*14;v.poly('#4a3a30',a-7,y+1,a,y-7,a+7,y+1);v.line('#7a9a4c',3,a,y-5,a-4,y-16);v.line('#7a9a4c',3,a,y-5,a+5,y-14)}}
+}
+function home(v,q){signs[q.who]?.(v,q.x,q.y);const x=q.x+46,y=q.y;beam(v,wood[2],4,x,y,x,y-74);v.rect(ink,x-7,y-90,14,18);v.rect(q.on?'#ffe08a':'#3a3448',x-5,y-88,10,14);if(q.on)lamp(v,x,y-81,110,.75)}
 
 // A country at work: planks off here, on over there.
 function works(v,s,night){
@@ -74,7 +89,7 @@ SagaView.add('ch9',{
   stone(v,s);works(v,s,id(s)==='b')
  },
  front(v,s,b){
-  if(b?.k==='latarnia'){const p=s.players.find(o=>o.id===0),q=s.saga.lant;if(p&&q)whirl(v,p.x+p.f*5,p.y-p.h-34,q,1)}
+  if(b?.k==='latarnia'){const p=s.players.find(o=>o.id===0),q=s.saga.lant;if(p&&q)whirl(v,p.x+p.f*5,p.y-p.h-34,q,1);const o=s.saga.drugi&&s.players.find(c=>c.tag==='obok');if(o)whirl(v,o.x-4,o.y-o.h-20,{a:v.calm?1.5:-v.t/9,v:(s.saga.ans?.k||0)*.17},.6)}
   const e=s.saga.edge;if(e&&e<END&&!v.calm&&b?.k==='krawedz')for(let i=0;i<3;i++){const k=(v.t/60+i/3)%1;v.soft('#ffe0b0',e+20+i*22,620+k*60,8+k*8,5+k*5,.35*(1-k))}
  },
  screen(v,s,b){
@@ -84,12 +99,11 @@ SagaView.add('ch9',{
 })
 // The horizon at night. For a long while there is nothing on it.
 function answer(v,s,b){
- const q=s.saga,a=q.ans,{W,H}=v,u=H/720,left=s.world.f.side!=='bridge',X=W*(left?.2:.8),Y=H*.47,lit=q.lit9||0
+ const q=s.saga,a=q.ans,{W,H}=v,u=H/720,left=s.world.f.side!=='bridge',go=min(.12,(a?.far||0)/9000),X=W*(left?.2-go:.8),Y=H*.47,lit=q.lit9||0
  v.g.fillStyle='#050816';v.g.fillRect(0,0,W,H);const m=v.g.createLinearGradient(0,0,0,H);m.addColorStop(0,'#070a1c');m.addColorStop(.5,'#141a38');m.addColorStop(.56,'#0b1024');m.addColorStop(1,'#050713');v.g.fillStyle=m;v.g.fillRect(0,0,W,H);for(let i=0;i<9;i++)v.soft('#8fa0d0',W*v.hash(i),H*(.56+.04*i),W*.12,2*u,.10)
  // Everybody else, one by one, along the whole edge of the world.
- const n=a?.who==='all'?24:a?.who==='olek'?16:11;for(let i=0;i<n;i++){const on=cl(lit*n*1.15-i);if(!on)continue;const d=(i%2?1:-1)*(floor(i/2)+1),x=X+d*W*.034+(v.hash(i)-.5)*10*u,y=Y+H*.012*abs(d)*.6+(v.hash(i+4)-.5)*9*u;if(x<-20||x>W+20)continue
-  const r=(13+8*v.hash(i+8))*u*(v.calm?1:.85+.15*sin(v.t/26+i*2));v.soft('#ffc46a',x,y,r*2.4*on,r*2*on,.6*on);v.soft('#fff4d0',x,y,r*.5,r*.5,on)
-  if(i%3===0&&lit>=.8){const t=v.t/11+i;v.soft('#ff8a5a',x+cos(t)*9*u,y+sin(t)*9*u,5*u,5*u,.8*(lit-.8)*5)}}
+ SagaView.lowstars(s.world.f).forEach((o,i,all)=>{const on=o.on*cl(lit*all.length*1.1-i);if(on<=0)return;const d=(i%2?1:-1)*(floor(i/2)+1),x=X+d*W*.042+(v.hash(i)-.5)*10*u,y=Y+H*.012*abs(d)*.6+(v.hash(i+4)-.5)*9*u+(o.low||0)*u;if(x<-20||x>W+20)return
+  const r=(o.name?20:14)*u*o.beat(v.calm?0:v.t);v.soft('#ffc46a',x,y,r*2.4*on,r*2*on,.6*on);v.soft('#fff4d0',x,y,r*.5,r*.5,on)})
  if(!a||!a.k)return
  v.soft('#ff9a5a',X,Y,60*u*a.k,44*u*a.k,.35*a.k);whirl(v,X,Y,{a:-a.a,v:max(.02,a.v)},.46*u*a.k,1);v.soft('#fff0d0',X,Y,26*u*a.k,20*u*a.k,.35*a.k)
  v.soft('#ff8a4a',X,Y+52*u,16*u,56*u,.22*a.k)

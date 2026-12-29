@@ -216,14 +216,24 @@ const SagaView=(()=>{
  }
  function wrap(text,w){const out=[''];for(const q of text.split(' ')){const n=(out.at(-1)+' '+q).trim();if(g.measureText(n).width>w&&out.at(-1))out.push(q);else out[out.length-1]=n}return out}
  const tell=(s,x)=>x.replace('{ja}',s.roster[0].name).replace('{ty}',s.roster[1]?.name||s.roster[0].name)
+ // Somebody out of sight still has a face beside the words.
+ const heads={}
+ function face(s,who,x,y,u){
+  const q=Saga.look(s,who);if(!q)return
+  const c=heads[who]??=(()=>{const e=document.createElement('canvas');e.width=e.height=150;portrait(e,who==='ja'?BrawlView.colors[0]:q.col,q.hat);return e})()
+  World.soft(g,x,y,30*u,30*u,'#0a0612',.5);g.drawImage(c,x-22*u,y-22*u,44*u,44*u)
+ }
  function bubble(s,q,u){
   const [who,text]=Saga.lines(s,q.k)?.[q.i]||[];if(!text)return
   const at=who==='opis'?null:mouth(s,who,q.by),size=max(16,19*u)
   g.font=Look.font(size);const rows=wrap(tell(s,Lang.t(text)),min(W*.5,330*u)),w=max(...rows.map(r=>g.measureText(r).width))+30*u,h=rows.length*size*1.22+16*u
-  const room=kit.touch&&W>H?W*.62:W-10,x=at?max(w/2+10,min(room-w/2,at[0])):W/2,y=at?max(h+16*u,min(H*.72,at[1]-12*u)):H*.3,k=calm?1:min(1,q.t/7)
+  const room=kit.touch&&W>H?W*.62:W-10,off=at&&(at[0]<-10||at[0]>W+10)?Math.sign(at[0]):0,x=at?max(w/2+10+(off<0?46*u:0),min(room-w/2-(off>0?46*u:0),at[0])):W/2,y0=at?max(h+16*u,min(H*.72,at[1]-12*u)):H*.3,k=calm?1:min(1,q.t/7)
+  // Never under the pause button.
+  const y=at&&abs(x-W/2)<w/2+34*u&&y0-h<64*u?h+64*u:y0
   g.save();g.globalAlpha=k;g.translate(x,y);g.scale(.9+.1*k,.9+.1*k)
   if(!at)World.soft(g,0,-h/2,w*.7,h,'#0a0612',.7)
   else{g.fillStyle='#0a061288';g.beginPath();g.roundRect(-w/2+2,-h+4,w,h,10*u);g.fill();g.fillStyle='#fbf0d8';g.beginPath();g.roundRect(-w/2,-h,w,h,10*u);g.fill();const d=max(-w/2+18*u,min(w/2-18*u,at[0]-x));poly('#fbf0d8',d-8*u,-1,d+8*u,-1,d,10*u)}
+  if(off)face(s,who,off*(w/2+22*u),-h/2,u)
   g.font=Look.font(size);g.textAlign='center';g.fillStyle=at?'#2a1a22':'#fff0c4';rows.forEach((r,i)=>g.fillText(r,0,-h+size*1.05+7*u+i*size*1.22));g.restore();g.globalAlpha=1
  }
  // One short word at the hero says which gesture is wanted. The button on a phone breathes along.

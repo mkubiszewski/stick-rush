@@ -129,7 +129,7 @@ function gather(t,ok){
 
 ;(typeof Saga!=='undefined'?Saga:require('../saga.js')).add({
  id:'ch6',name:'Wichura',first:'zero',tune:'gale',
- people:{sasiad:['Pan spod 150','#8a9a78','straw'],gracz:['Gracz','#7f8f6a','cap'],graczka:['Graczka','#b48a94','bun'],spioch:['Ktoś w łóżku','#8fb0c4','']},
+ people:{sasiad:['Pan spod 850','#8a9a78','straw'],gracz:['Gracz','#7f8f6a','cap'],graczka:['Graczka','#b48a94','bun'],spioch:['Ktoś w łóżku','#8fb0c4','']},
  foes:{
   balast:{...base.zbir,col:'#7d8f9c',hat:'cap',hp:44,dmg:.36},
   chudy:{...base.noz,col:'#b99a5a',hat:'hood',hp:34,dmg:.36},
@@ -173,7 +173,7 @@ function gather(t,ok){
   auc:[['kluska','Przepraszam pana słupa!']],
   auc2:[['kluska','To było moje drugie kolano.']],
   piana:[['kluska','Buty! Moje dobre buty!']],
-  sto:[['sasiad','Sto pięćdziesiąt! Proszę świadków, było sto pięćdziesiąt!']],
+  sto:[['sasiad','Osiemset pięćdziesiąt! Proszę świadków, było osiemset pięćdziesiąt!']],
   piec:[['sasiad','Pięćdziesiąt. Trudno. Pięćdziesiąt też ładnie.']],
   zero:[['sasiad','Zero?! Dopiero powiesiłem firanki!']],
   setki:[['sasiad','Moje setki! Pani złapała moje setki!']],
@@ -239,7 +239,7 @@ function gather(t,ok){
   rownia:[['rownia','Prosto.']],
   rownia2:[['rownia','Szyld wisiał krzywo. Teraz leży prosto.']],
   adres0:[['sasiad','Zero to też adres. Krótszy i łatwiej zapamiętać.']],
-  adres1:[['sasiad','Dziesięć! Dzięki pani mam jeszcze dziesięć. Od rana dziewięć.']],
+  adres1:[['sasiad','Osiemdziesiąt! Dzięki pani mam osiemdziesiąt. Od rana siedemdziesiąt dziewięć.']],
   deska:[['ja','Pod łatą ktoś pisał: „PRZEPRASZAM. MOŻE BYĆ POMIDOROWA.”'],['ja','„JESTEM NA 604.” No nareszcie jakiś adres.']],
   cicho:[['bec','Ucichło. Nie wychodź, bo się znowu… A, idź. I tak pójdziesz.']],
   kladka:[['kluska','Dobry wieczór. Wyszedłem na chwilę, a tu ubyło podłogi.'],['kluska','Ja nie skaczę. Ja drobię.']],
@@ -252,14 +252,14 @@ function gather(t,ok){
  beats:{
   // An address in the wind, and nobody walks where they meant to.
   zero:{map:'z',at:240,check:true,
-   set(t){t.g.wc=0;t.put('adres',500,600,{text:'150',w:120});t.npc('sasiad',640,undefined,{tag:'zero',f:-1});pair(t,4030);t.put('maszt',820,600,{small:1});t.put('maszt',1960,600,{small:1});t.put('maszt',3940,600,{small:1});t.put('wegiel',1180,600,{w:110});t.put('pranie',2150,600,{w:130})},
+   set(t){t.g.wc=0;t.put('adres',500,600,{text:'850',w:120});t.npc('sasiad',640,undefined,{tag:'zero',f:-1});pair(t,4030);t.put('maszt',820,600,{small:1});t.put('maszt',1960,600,{small:1});t.put('maszt',3940,600,{small:1});t.put('wegiel',1180,600,{w:110});t.put('pranie',2150,600,{w:130})},
    start(t,b){t.mood(1);t.goal(2250);t.tip('wiatr',420);b.n=0;t.g.bare=1;t.g.mum=1;const k=pal(t);k.anchor=1;t.pose(k,'sit');k.f=-1
     b.q=t.solid(2300,600,210,14,0,{look:'stolik'}).id;t.npc('gracz',2350,598,{tag:'g1',pose:'sit',f:1});t.npc('graczka',2462,598,{tag:'g2',pose:'sit',f:-1})},
    step(t,b){
     const q=t.floor(b.q),ride=t.all.some(p=>p.x>q.x-4&&p.x<q.x+214&&p.ground>=0),last=t.p.x>3890;t.g.edge=last?1:0
     const on=wind(t,last?1.3:.85,ride),a=t.props('adres')[0],z=t.who('zero'),k=pal(t);if(t.p.x>3700)saves(t,k)
     if(t.now('back'))t.heal(.1)
-    if(t.g.wc===BLOW+8&&b.n<2){b.n++;a.text=['','50','0'][b.n];const d=t.put('cyfra',440+b.n*40,520,{n:b.n===1?1:5,vx:6.5,vy:-1.6,va:.05,silk:1,w:60,h:90,front:1});b['d'+b.n]=d.id;t.emit('rip',500,500);t.say(b.n===1?'sto':'zero',z)}
+    if(t.g.wc===BLOW+8&&b.n<2){b.n++;a.text=['','50','0'][b.n];const d=t.put('cyfra',440+b.n*40,520,{n:b.n===1?8:5,vx:6.5,vy:-1.6,va:.05,silk:1,w:60,h:90,front:1});b['d'+b.n]=d.id;t.emit('rip',500,500);t.say(b.n===1?'sto':'zero',z)}
     if(b.n===1&&t.g.wc===20)t.say('piec',z)
     for(const n of [1,2])if(b['d'+n]&&t.got(b['d'+n])){t.take(b['d'+n]);b['d'+n]=0;if(n===1)t.g.one=1;t.say(n===1?'setki':'dziesiatki',z);t.emit('coin',t.p.x,500)}
     if(b.n===2&&!b.run&&t.g.wc===60){b.run=1;z.hold='zerko';a.text='';t.walk(z,1400,3.4)}
@@ -500,7 +500,7 @@ function gather(t,ok){
    }},
   // Afterwards. Eight behind, as always.
   cisza:{map:'c',at:420,check:true,
-   set(t){t.put('adres',250,600,{text:'510',w:120});t.put('ladder6',250,600,{small:1});t.npc('sasiad',292,undefined,{f:-1,tag:'zero'}).hold='mlotek';const k=t.npc(FOLK,1290,undefined,{shoes:1,f:-1,speed:.7,luggage:1});k.hold='tree';t.put('lampa6',760,600,{small:1});t.put('reling',1900,600,{small:1})},
+   set(t){t.put('adres',250,600,{text:'910',w:120});t.put('ladder6',250,600,{small:1});t.npc('sasiad',292,undefined,{f:-1,tag:'zero'}).hold='mlotek';const k=t.npc(FOLK,1290,undefined,{shoes:1,f:-1,speed:.7,luggage:1});k.hold='tree';t.put('lampa6',760,600,{small:1});t.put('reling',1900,600,{small:1})},
    start(t,b){t.g.wk=0;t.g.wn=0;t.mood(0);t.tune('lamp');t.g.bare=1;t.g.ahead=0;t.goal(860);t.g.r=2100;b.st=0},
    step(t,b){
     const k=pal(t),p=t.p

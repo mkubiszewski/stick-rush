@@ -44,8 +44,8 @@ const riders=t=>{t.npc('bronia',6190,undefined,{f:-1,pose:'sit'});t.npc('olek',6
  },
  tips:{znaki:'Wysoki znak: zejdź niżej. Niski: przeskocz.',sworzen:'Szarfą wyrwij czerwony sworzeń.',zupa:'Zupa jest śliska. Dla wszystkich.'},
  lines:{
-  hej:[['woznica','Dzień dobry na sianie! Trzy tygodnie drogi, jedna zasada.'],['woznica','Nie pytaj, co jest w skrzyni.']],
-  skrzynia:[['ja','Co jest w skrzyni?'],['woznica','No i trzeba będzie zacząć od nowa.']],
+  hej:[['woznica','Witamy na sianie!'],['woznica','Trzeci dzień nikt nie pyta, co jest w skrzyni.']],
+  skrzynia:[['ja','Co jest w skrzyni?'],['woznica','…I liczę od nowa.']],
   abordaz:[['woz','Dyszel pozdrawia! Odczepiamy, co się odczepi!'],['ja','Po co?'],['woz','Kto pierwszy, ten rozładowuje w cieniu!']],
   worek:[['worek','Ja tylko niosę worek. Ale mogę nim machnąć.']],
   kapusta:[['kluska','Dzień dobry! Jadę jako eksponat!'],['kluska','Podobno jestem dowodem na pani talent. Nie wypadało odmówić.']],
@@ -56,7 +56,7 @@ const riders=t=>{t.npc('bronia',6190,undefined,{f:-1,pose:'sit'});t.npc('olek',6
   dyszel3:[['dyszel','Krystyna też?!']],
   wygrana:[['dyszel','Dobra. Cień jest twój. Ja i tak się nie opalam.']],
   przegrana:[['dyszel','Pomacham wam z cienia!'],['ja','Pomachał. Naprawdę pomachał.']],
-  rownia:[['rownia','Dobry wieczór. Biuro Prostoty. Proszę stać prosto.'],['ja','Stoję.'],['rownia','Pani tak. Pytałam latarnię.']],
+  rownia:[['rownia','Dobry wieczór. Urząd Prostowania. Proszę stać prosto.'],['ja','Stoję.'],['rownia','Pani tak. Pytałam latarnię.']],
   rownia2:[['rownia','Deski: trzysta dwanaście. Kapusty: czterdzieści. Eksponat: jeden.'],['kluska','Dzień dobry.'],['rownia','Eksponat proszę nie mówić.']],
   liczy:[['rownia','…siedem, osiem, dziewięć. Dziewięć.'],['ja','Co pani liczy?'],['rownia','Nic. Komary.']],
   liczy2:[['rownia','Komary, proszę pani. Dobranoc.']],
@@ -66,7 +66,7 @@ const riders=t=>{t.npc('bronia',6190,undefined,{f:-1,pose:'sit'});t.npc('olek',6
   spij:[['bronia','Spać. Rano mostu będzie więcej, niż było.']],
   gdzie:[['olek','Iga? Eksponat zszedł z ekspozycji.']],
   mam:[['ja','Mam pana! Dziesiąty raz!'],['kluska','…Dziękuję.'],['ja','Okrągła liczba!'],['kluska','Tak. Też to zauważyłem.'],['ja','Co panu wypadło?'],['kluska','List. Do pani. Miałem go wysłać… już z domu.'],['ja','Drobne literki. Przeczytam później!'],['kluska','Nie ma pośpiechu. Teraz to już naprawdę nie ma.']],
-  mam2:[['olek','Dziesiąty raz! Mój drugi!'],['kluska','…Dziękuję.'],['ja','Znowu się zagapiłam.'],['kluska','Zdarza się. Mnie właśnie przestało się zdarzać.'],['ja','Co panu wypadło?'],['kluska','List. Do pani. Miałem go wysłać… już z domu.'],['ja','Drobne literki. Przeczytam później!'],['kluska','Nie ma pośpiechu. Teraz to już naprawdę nie ma.']],
+  mam2:[['olek','Dziesiąty raz! Tym razem ja!'],['kluska','…Dziękuję.'],['ja','Znowu się zagapiłam.'],['kluska','Pani patrzyła. Mało kto patrzy.'],['ja','Co panu wypadło?'],['kluska','List. Do pani. Miałem go wysłać… już z domu.'],['ja','Drobne literki. Przeczytam później!'],['kluska','Nie ma pośpiechu. Teraz to już naprawdę nie ma.']],
   bec:[['bec','To ty nikogo nie upuszczasz?'],['ja','Od tysiąca dni.'],['bec','Ładnie. Ja upuszczam zawodowo.']],
   bec2:[['bec','Obie łopatki?'],['ja','Obie. Wygrałam!'],['bec','Wygrała zupa. Ty jej pomogłaś.'],['bec','Sześć na dziesięć. Jutro ogórkowa. Przyjdź głodna.']],
   bec3:[['ja','Sześć? Za co cztery w dół?'],['bec','Za minę. Walczysz, jakbyś kogoś ratowała. Przede mną nie trzeba.']],
@@ -91,9 +91,7 @@ const riders=t=>{t.npc('bronia',6190,undefined,{f:-1,pose:'sit'});t.npc('olek',6
     if(b.w===0&&t.p.x>1130){b.w=1;t.lock(1080,1780);const a=t.foe('woz',1720);t.foe('woz',1640,300);t.foe('chudy',1100,240,{wait:80});t.say('abordaz',a)}
     if(b.w===1&&!t.foes.length){b.w=2;t.free();t.tip('');t.cue('hold');b.at=b.t}
     if(b.w===2&&(t.p.x>1830||b.t-b.at>500))t.cue()
-    if(b.w===2&&t.p.x>2120){b.w=3;t.cue();t.lock(2080,2880);const w=t.foe('worek',2780);w.hold='sack';t.foe('woz',2300,430,{wait:70});t.foe('chudy',2860,280,{wait:120});t.say('worek',w)}
-    if(b.w===3&&!t.foes.length){t.free();b.w=4}
-    if(b.w===4&&t.p.x>2940)t.go('znaki')
+    if(b.w===2&&t.p.x>2940)t.go('znaki')
     kapusta(t,b)
    }},
   // Signs at two heights. They hit everybody who does not read.
@@ -102,9 +100,9 @@ const riders=t=>{t.npc('bronia',6190,undefined,{f:-1,pose:'sit'});t.npc('olek',6
    start(t,b){t.mood(1);t.lock(3010,3810);b.n=0;b.next=60;t.say('znaki','woznica');t.tip('znaki',600);t.g.bare=1},
    step(t,b){
     ride(t,7)
-    if(!--b.next&&b.n<9){sign(t,[1,0,1,0,0,1,0,1,0][b.n],b.n%7);b.n++;b.next=[120,130,96,100,86,110,80,90,150][b.n-1]
-     if(b.n===2)t.foe('chudy',3760,300,{wait:100});if(b.n===3)t.say('znaki2',t.foes[0]);if(b.n===4){t.foe('woz',3050,300);t.foe('woz',3780,300)}if(b.n===7)t.foe('chudy',3700,300)}
-    if(b.n>=9&&!t.foes.length&&!t.g.haz.length){t.free();t.g.bare=0;t.heal(.3);t.go('wyscig')}
+    if(!--b.next&&b.n<5){sign(t,[1,0,1,1,0][b.n],b.n%7);b.n++;b.next=[120,130,96,100,86,110,80,90,150][b.n-1]
+     if(b.n===2)t.foe('chudy',3760,300,{wait:100});if(b.n===3)t.say('znaki2',t.foes[0]);if(b.n===4)t.foe('woz',3780,300)}
+    if(b.n>=5&&!t.foes.length&&!t.g.haz.length){t.free();t.g.bare=0;t.heal(.3);t.go('wyscig')}
    }},
   // One road, two floors. Pull a pin and a wagon stays behind.
   wyscig:{map:'a',at:3560,check:true,
@@ -119,11 +117,14 @@ const riders=t=>{t.npc('bronia',6190,undefined,{f:-1,pose:'sit'});t.npc('olek',6
        const p=t.foe(i===2?'dyszelek':i?'worek':'chudy',x+260,428,{wait:200+i*120,sees:1200,quiet:1});p.car=f.id}}
      return}
     const age=b.t-b.on
+    if(age===330)t.say('worek',t.foes.find(p=>p.kind==='worek'))
+    if(!b.pulled&&age>400)t.cue(age%90<60?'tap':'')
+    if(b.pulled&&!b.quiet){b.quiet=1;t.cue()}
     // His train overtakes above; what is cut loose falls back.
     for(const c of b.cars){
      const f=t.floor(c.f);if(!f)continue
-     const v=c.off?-Math.min(9,(b.t-c.off)*.09):age<1150?Math.max(-1.2,Math.min(3,(4230-640*0-(f.x))*.008))*(1)+0:7
-     const lead=b.cars.find(q=>!q.off),x=c.off?f.x+v:f.x+(age>1150?7:(c===lead?t.clamp((4240-f.x)*.012,-2,3.4):t.clamp((t.floor(lead.f).x-650*b.cars.filter(q=>!q.off).indexOf(c)-f.x)*.03,-4,4)))
+     const v=c.off?-Math.min(9,(b.t-c.off)*.09):age<760?Math.max(-1.2,Math.min(3,(4230-640*0-(f.x))*.008))*(1)+0:7
+     const lead=b.cars.find(q=>!q.off),x=c.off?f.x+v:f.x+(age>760?7:(c===lead?t.clamp((4240-f.x)*.012,-2,3.4):t.clamp((t.floor(lead.f).x-650*b.cars.filter(q=>!q.off).indexOf(c)-f.x)*.03,-4,4)))
      t.move(f,x,430+Math.sin(b.t/22+c.x)*2)
      const r=t.prop(c.pin);if(r){r.x=f.x+548;r.y=f.y
       if(t.got(r.id)&&!c.off){c.off=b.t;t.take(r.id);b.pulled++;t.emit('knock',f.x+520,430);t.emit('rip',f.x,430);t.shake(8);t.say(b.pulled===1?'dyszel2':b.pulled===2?'dyszel3':'wygrana')}}
@@ -166,7 +167,7 @@ const riders=t=>{t.npc('bronia',6190,undefined,{f:-1,pose:'sit'});t.npc('olek',6
     if(!b.go&&(t.p.x>6620||b.t>300))b.go=b.t
     if(b.go&&!b.done&&q.st==='climb'){
      q.stop=0;q.v=.52;const age=b.t-b.go;if(age>30)t.cue('tap')
-     if(age>264){b.olek=1;const o=t.who('olek');Object.assign(q,{was:'climb',st:'reel',by:o.id,x:k.x,y:k.y,r:0,late:age});o.x=6800;t.emit('snag',k.x,k.y-30,{a:o.id,b:k.id,n:1})}
+     if(age>330){b.olek=1;const o=t.who('olek');Object.assign(q,{was:'climb',st:'reel',by:o.id,x:k.x,y:k.y,r:0,late:age});o.x=6800;t.emit('snag',k.x,k.y-30,{a:o.id,b:k.id,n:1})}
      b.age=age
     }
     if(q.st==='safe'&&!b.done){b.done=b.t;t.cue();(t.hab.kl??=[]).push(b.olek?-1:b.age);t.pose(k,'sit');t.hold();t.cam({x:k.x,y:500,z:1.45,k:.06})}

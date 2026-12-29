@@ -141,8 +141,8 @@ const Saga=(()=>{
   end(k){if(t.g.veil)return;t.g.moved=1;t.g.veil={end:1,k:k||'',t:0}},
   save(){save(t.s)},flag(k,v=1){t.f[k]=v;save(t.s)},
   // -- words
-  say(k,who){t.g.say={k,i:0,t:0,by:who===undefined?-1:typeof who==='object'?who?.id??-1:t.who(who)?.id??-1}},
-  mute(){t.g.say=null},
+  say(k,who,now){utter(t.s,k,who===undefined?-1:typeof who==='object'?who?.id??-1:t.who(who)?.id??-1,now)},
+  mute(){t.g.say=t.g.next=null},
   talk(k){speak(t.s,k)},
   ask(k,items){t.s.menu={k:'ask',title:k,at:0,age:0,items};t.s.phase='menu';t.g.answer=null;t.hold()},
   answer(){const a=t.g.answer;t.g.answer=null;return a},
@@ -438,16 +438,22 @@ const Saga=(()=>{
  // ---- Lines said over the play. They never stop it, one bubble at a time.
  const lines=(s,k)=>tale(s)?.lines[k]
  function voice(s){
-  const q=s.saga.say,list=q&&lines(s,q.k)
-  if(!q)return
-  if(!list){s.saga.say=null;return}
-  if(++q.t<=52+list[q.i][1].length*1.75)return
-  q.t=0;if(++q.i>=list.length)s.saga.say=null
+  const g=s.saga,q=g.say,list=q&&lines(s,q.k)
+  if(q&&!list)g.say=null
+  if(g.next&&(!g.say||++g.next.w>180)){g.say=g.next;g.next=null;return}
+  if(!g.say||++q.t<=52+list[q.i][1].length*1.75)return
+  q.t=0;if(++q.i>=list.length)g.say=null
+ }
+ // A passing remark waits for a conversation in progress; a third one replaces the waiting one.
+ function utter(s,k,by,now){
+  const g=s.saga,q=g.say,list=q&&lines(s,q.k),line={k,i:0,t:0,by}
+  if(!now&&list&&list.length>1&&q.k!==k){g.next={...line,w:0};return}
+  g.next=null;g.say=line
  }
  // ---- Conversations stop the world: any main button moves on, Dodge skips.
  function speak(s,key){
   if(!lines(s,key))return
-  s.talk={key,i:0,age:0};s.phase='talk';s.menu=null;s.saga.say=null
+  s.talk={key,i:0,age:0};s.phase='talk';s.menu=null;s.saga.say=s.saga.next=null
   for(const id in s.pads)s.pads[id].tap=0
   for(const p of alive(s))Object.assign(p,{vx:0,guard:0,act:null,dash:0,chase:-1,run:0})
  }

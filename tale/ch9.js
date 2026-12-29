@@ -3,8 +3,8 @@
 {
 const cast=typeof SagaCast!=='undefined'?SagaCast:require('../saga-cast.js')
 // The country lies on the left, stone on the right. Planks of the last stretch leave from the right.
-const B=160,N=26,END=N*B,ST=END+130,deck=Array.from({length:N},(_,i)=>[i*B,600,B+1,44,0]),FEET=[4010,3530,3050,2570,2090]
-const maps=night=>({sky:'spur',night,w:5300,name:'Trzydzieści kroków',solids:[...deck,[END,600,ST-END,14,1],[ST,600,1100,400,0],...FEET.map(x=>[x-95,726,190,300,0])],hooks:[]})
+const B=160,N=68,END=N*B,ST=END+130,deck=Array.from({length:N},(_,i)=>[i*B,600,B+1,44,0]),FEET=Array.from({length:19},(_,i)=>END-150-i*480)
+const maps=night=>({sky:'spur',night,w:ST+1010,name:'Trzydzieści kroków',solids:[...deck,[END,600,ST-END,14,1],[ST,600,1100,400,0],...FEET.map(x=>[x-95,726,190,300,0])],hooks:night?[]:[[6640,310]]})
 const G=N,S=N+1
 const edge=t=>t.g.edge??END
 // Lifts everything right of x, one plank after another.
@@ -19,53 +19,47 @@ function praca(t){
 }
 // Nobody stays below: whoever stands on an old footing is heaved back up.
 function podsadz(t){for(const p of t.all){const low=p.ground>=0&&p.y>690;p.low9=low?(p.low9||0)+1:0;if(p.low9>34){p.low9=0;const e=edge(t);if(p.x<e){p.y=599;p.ground=-1;continue}const to=p.x>END+20?ST+60:e-70,d=to-p.x;t.push(p,t.clamp(d/46,-11,11),-14.5);p.inv=Math.max(p.inv||0,20);t.emit('heave',p.x,p.y)}}}
-const light=t=>{t.f.lights=(t.f.lights||0)+1;t.save()}
+// What became of whom: 1 on stone, 2 back on the Bridge. The years, the last night and the menu all read it.
+const fate=(t,k,v)=>{t.f['los.'+k]=v;t.save()},PLACES=['zofia','kluska','lena','tragarz','hipolit','sasiadka','wit']
 
 // ---- People on the edge. kind, how they go, what they say; who really wants to go wears shoes and has both feet on a rung.
 const CASES=[
- {k:'monter',how:'fall',x:3700,line:'spada1'},
  {k:'sasiadka',how:'ladder',x:3530,line:'idzie1',after:'poszla1',back:'wrocila1'},
  {k:'tragarz',how:'both',x:3050,line:'idzie2',after:'poszedl2',back:'wrocil2'},
  {k:'dziadek',how:'stand',x:2900,line:'stoi',after:'zostal'},
- {k:'zofia',how:'ladder',x:2570,line:'zofia1',after:'zofia2',back:'zofia3',flag:'zofia'},
- {k:'monterka',how:'fall',x:2330,line:'spada2'},
+ {k:'zofia',how:'ladder',x:2570,line:'zofia1',after:'zofia2',back:'zofia3'},
  {k:'hipolit',how:'ladder',x:2090,line:'hipolit1',after:'hipolit2',back:'hipolit3'}
 ]
-const EDGE=[3680,3520,3040,2880,2560,2240,2080]
+// Somebody whose tea nobody sat down to is a stranger here, and says so.
+const OBCY={line:'obcy1',after:'obcy2',back:'obcy3'},caseOf=(t,i)=>CASES[i].k==='zofia'&&t.f.zofia!==1?{...CASES[i],...OBCY,obcy:1}:CASES[i]
+const EDGE=[3520,3040,2880,2560,2080]
 
 function begin(t,b,c){
  const x=EDGE[b.i],foot=c.x
- if(c.how==='fall')b.w=t.fall(c.k==='monterka'?'monterka':'monter',x+110,300,{tag:'sprawa',v:1.9,to:960}).id
- else if(c.how==='stand'){const p=t.npc(c.k,x-70,undefined,{tag:'sprawa',f:1,pose:'arms'});b.w=p.id}
- else{const p=t.ladder(c.k==='zofia'&&t.f.zofia!==1?'sasiad':c.k,foot,560,{tag:'sprawa',to:726,reach:-1,v:0,shoes:1,luggage:1,f:-1});p.part.stop=1;p.wide=190;if(c.k==='zofia'){p.hold='tea'}b.w=p.id;b.lad=t.put('ladder',foot,726,{h:152,small:1}).id;t.emit('knock',foot,600)}
+ if(c.how==='stand'){const p=t.npc(c.k,x-70,undefined,{tag:'sprawa',f:1,pose:'arms'});b.w=p.id}
+ else{const p=t.ladder(c.obcy?'sasiad':c.k,foot,560,{tag:'sprawa',to:726,reach:-1,v:0,shoes:1,luggage:1,f:-1});p.part.stop=1;p.wide=190;if(c.k==='zofia'){p.hold='tea'}b.w=p.id;b.lad=t.put('ladder',foot,726,{h:152,small:1}).id;t.emit('knock',foot,600)}
  if(c.how==='ladder'||c.how==='both')t.cam({x:x-60,y:520,k:.05});else t.cam()
  t.say(c.line,b.w);b.at=b.t;b.st=0;b.pn=0
 }
 // Whoever stays on stone walks to the pier over the old footings and waves.
-function odchodzi(t,p){p.part=null;p.wet=0;p.pose='wave';p.tag='kamien';p.f=-1;p.ground=726;light(t)}
+function odchodzi(t,p,k){p.part=null;p.wet=0;p.pose='wave';p.tag='kamien';p.f=-1;p.ground=726;fate(t,k,1)}
 function sprawa(t,b){
- const c=CASES[b.i],p=t.s.players.find(q=>q.id===b.w),age=b.t-b.at
+ const c=caseOf(t,b.i),p=t.s.players.find(q=>q.id===b.w),age=b.t-b.at
  if(!p)return true
  const q=p.part
- if(c.how==='fall'){
-  if(age>12&&q?.st==='fall')t.cue('tap');else t.cue()
-  if(q?.st==='safe'){t.pose(p,'cheer');t.say(b.i?'zlapana':'zlapany',p);p.tag='';t.walk(p,edge(t)-900,2);return true}
-  if(q?.st==='lost'){t.gone(p);t.hab.lost=(t.hab.lost||0)+1;const o=t.npc(p.kind,edge(t)-150,undefined,{tag:'mokry'});if(t.f.under===1){t.say('siatka',o);t.emit('takeoff',o.x,600)}else{o.wet=1;t.emit('splash',o.x,600);t.say('mokry',o)}t.walk(o,o.x-800,1.8);return true}
-  return false
- }
  if(c.how==='stand'){
   const n=t.offer(p);if(age>50)t.cue(n?'':'hold')
-  if(n>45||age>900){t.cue();t.pose(p,'');t.say(c.after,p);t.walk(p,edge(t)-1000,1.4);p.tag='';return true}
+  if(n>45||age>900){t.cue();t.pose(p,'');t.say(c.after,p);fate(t,c.k,2);t.walk(p,edge(t)-1000,1.4);p.tag='';return true}
   return false
  }
  // On a ladder: a quick scarf brings back, an open hand helps down, and doing nothing is an answer too.
  if(b.st===0){
   if(q.st==='reel')return false
-  if(q.st==='safe'){t.cue();b.st=9;b.back=b.t;t.say(c.back,p);t.take(b.lad);return false}
-  if(q.st==='down'){t.take(b.lad);odchodzi(t,p);t.say(c.after,p);return true}
+  if(q.st==='safe'){t.cue();b.st=9;b.back=b.t;fate(t,c.k,2);t.say(c.back,p);t.take(b.lad);return false}
+  if(q.st==='down'){t.take(b.lad);odchodzi(t,p,c.k);t.say(c.after,p);return true}
   const n=t.offer(p);if(n)b.pn=n
   // The first one shows it: feet on the rungs, shoes, a case. Only then the hands are explained.
-  if(age===70&&b.i<3)t.tip('dlon',300);if(age>70&&!n)t.cue(near(t.p,p,190)?'hold':'tap')
+  if(age===70&&b.i<2)t.tip('dlon',300);if(age>70&&!n)t.cue(near(t.p,p,190)?'hold':'tap')
   if(!n&&b.pn&&b.pn<13){Object.assign(q,{was:'climb',st:'reel',by:t.p.id,x:p.x,y:p.y,r:0,late:age});t.hab.catches=(t.hab.catches||0)+1;t.emit('snag',p.x,p.y-30,{a:t.p.id,b:p.id,n:1});b.pn=0;return false}
   if(!n)b.pn=0
   if(n>34){q.stop=0;q.v=1.5;b.held=1}
@@ -77,21 +71,56 @@ function sprawa(t,b){
  if(b.st===2){
   if(q.st==='fall')t.cue('tap')
   if(q.st==='safe'){t.cue();b.st=3;b.back=b.t;t.say('jeszczeraz',p)}
-  if(q.st==='lost'){t.cue();p.hide=0;p.wet=1;p.x=c.x;p.y=726;p.ground=726;odchodzi(t,p);p.wet=1;t.emit('splash',p.x,740);t.say('mokro',p);t.take(b.lad);return true}
+  if(q.st==='lost'){t.cue();p.hide=0;p.wet=1;p.x=c.x;p.y=726;p.ground=726;odchodzi(t,p,c.k);p.wet=1;t.emit('splash',p.x,740);t.say('mokro',p);t.take(b.lad);return true}
   return false
  }
- if(b.st===3){if(b.t-b.back>150){t.take(b.lad);p.x=c.x;p.y=726;p.vy=0;p.ground=726;odchodzi(t,p);t.say(c.after,p);return true}return false}
+ if(b.st===3){if(b.t-b.back>150){t.take(b.lad);p.x=c.x;p.y=726;p.vy=0;p.ground=726;odchodzi(t,p,c.k);t.say(c.after,p);return true}return false}
  // Brought back. They say thank you, a little late, and the ladder goes away.
  if(b.t-b.back>210){p.tag='';t.pose(p,'');t.walk(p,edge(t)-1100,1.2);return true}
  return false
 }
 
+// ---- The run. Clamps come loose in any order; the planks leave strictly from the end, and they leave fast.
+const STOP=3840,DROP=[[8900,'monter','spada1','zlapany'],[5400,'monterka','spada2','zlapana']]
+const clamp9=(t,i)=>t.props('klamra9').find(q=>q.i===i)
+function clamps(t){for(let i=STOP/B;i<N-1;i++)if(t.shown(i))t.put('klamra9',i*B+80,600,{i,rust:i%9===4?1:0,silk:1,w:80,h:40,high:8,small:1})}
+function loosen(t,b,q){q.on=1;q.silk=0;b.kick=(b.kick||0)+1;t.emit('snag',q.x,570,{n:1});t.emit('knock',q.x,590,{n:b.kick%8})}
+// A rusty one takes three blows, or one good pull.
+function strike(t,b){
+ for(const q of t.props('klamra9')){
+  if(q.on)continue
+  if(t.got(q)){loosen(t,b,q);continue}
+  if(b.t-(q.last||-99)<16||!t.all.some(p=>p.act&&p.act.k!=='scarf'&&Math.abs(p.x+p.f*34-q.x)<64&&p.y>500&&p.y<640))continue
+  q.last=b.t;q.blows=(q.blows||0)+1;if(!q.rust||q.blows>2)loosen(t,b,q);else{t.emit('knock',q.x,585,{n:q.blows});t.shake(3)}
+ }
+}
+function runaway(t,b){
+ if(edge(t)<=STOP)return
+ const i=Math.round(edge(t)/B)-1,q=clamp9(t,i)
+ if(!t.shown(i)){t.g.edge=i*B;return}
+ if(q&&!q.on){b.stuck=(b.stuck||0)+1;if(b.stuck>(b.kick?150:420))loosen(t,b,q),b.stuck=0;b.dom=0;return}
+ if(b.t%13)return
+ b.stuck=0;b.dom=(b.dom||0)+1;if(q)t.take(q);t.hide(i);t.g.edge=i*B;t.shake(Math.min(9,2+b.dom));t.emit('plank',i*B+80,600,{n:b.dom%8});t.emit('rip',i*B,590);t.put('leci9',i*B+80,596,{vx:3+b.dom*.4,vy:-7-(b.dom%3)*2,va:.12,front:1,born:b.t})
+ if(b.dom%4===0)t.emit('clap',i*B-200,480)
+ for(const p of t.all)if(p.x>i*B-30&&p.ground>=0){t.push(p,-9,-7);p.inv=Math.max(p.inv||0,14)}
+}
+// They really are falling. Nobody has to think, and that is what is dangerous about it.
+function drops(t,b){
+ const d=DROP[b.d||0];if(d&&!b.w&&edge(t)<=d[0]){b.w=t.fall(d[1],Math.min(edge(t)-60,t.p.x-150),250,{tag:'sprawa',v:1.9,to:960}).id;t.say(d[2],b.w,1);b.at=b.t}
+ const p=b.w&&t.s.players.find(q=>q.id===b.w),q=p?.part;if(!b.w)return
+ if(q?.st==='fall'&&b.t-b.at>12)t.cue('tap')
+ if(p&&q?.st!=='safe'&&q?.st!=='lost')return
+ t.cue();if(q?.st==='safe'){t.pose(p,'cheer');t.say(d[3],p,1);p.tag='';t.walk(p,edge(t)-900,3)}else if(p)wet(t,p)
+ b.w=0;b.d=(b.d||0)+1
+}
+function wet(t,p){t.gone(p);t.hab.lost=(t.hab.lost||0)+1;const o=t.npc(p.kind,edge(t)-150,undefined,{tag:'mokry'});if(t.f.under===1){t.say('siatka',o);t.emit('takeoff',o.x,600)}else{o.wet=1;t.emit('splash',o.x,600);t.say('mokry',o)}t.walk(o,o.x-800,1.8)}
+
 ;(typeof Saga!=='undefined'?Saga:require('../saga.js')).add({
  id:'ch9',name:'Trzydzieści kroków',first:'zmierzch',tune:'spur',knot:false,
- people:{monter:['Monter','#b98a5a','cap'],monterka:['Monterka','#9fb7c9','cap'],tragarz:['Tragarz','#7e8fa8','cap',1.08],sasiad:['Sąsiad','#8a9a78','straw'],sasiadka:['Sąsiadka','#b7808a','bun'],dziadek:['Pan z pustymi rękami','#a59a86','bun',.94],mieszczka:['Mieszczka','#c0a070','bun'],sprawa:['Sąsiad','#8a9a78'],kamien:['Sąsiad','#8a9a78'],mokry:['Monter','#b98a5a'],ekipa:['Monter','#b98a5a'],opis:['','#fff']},
+ people:{monter:['Monter','#b98a5a','cap'],monterka:['Monterka','#9fb7c9','cap'],tragarz:['Tragarz','#7e8fa8','cap',1.08],sasiad:['Sąsiad','#8a9a78','straw'],sasiadka:['Sąsiadka','#b7808a','bun'],dziadek:['Pan z pustymi rękami','#a59a86','bun',.94],mieszczka:['Mieszczka','#c0a070','bun'],sprawa:['Sąsiad','#8a9a78'],gonia:['Monter','#b98a5a'],kamien:['Sąsiad','#8a9a78'],mokry:['Monter','#b98a5a'],ekipa:['Monter','#b98a5a'],opis:['','#fff']},
  foes:{bec9:{...cast.foes.osil,title:'Mama Bęc',hp:230,speed:.62,size:1.42,dmg:.7,col:'#c98a5a',hat:'horns',boss:true,sub:'runda ostatnia',poise:46,phases:[['bufet','chwyt9','combo'],['chwyt9','bufet','leap','chwyt9']],gap:150,plans:[['axe'],['hook','axe'],['launch']]}},
  maps:{a:maps(false),b:maps(true)},
- tips:{dlon:'Dotknij SZARFY: złapiesz. Stań obok i przytrzymaj: podasz rękę.',stan:'Stań tam, gdzie chcesz zostać.',krec9:'Przytrzymaj SZARFĘ. Puść, kiedy chcesz.'},
+ tips:{klamry:'Uderzaj w klamry albo łap je szarfą. Deski polecą za tobą.',dlon:'Dotknij SZARFY: złapiesz. Stań obok i przytrzymaj: podasz rękę.',stan:'Stań tam, gdzie chcesz zostać.',krec9:'Przytrzymaj SZARFĘ. Puść, kiedy chcesz.'},
  moves:{
   // Pots and a tray, all of them announced.
   bufet(t,p,q,foe){if(q.age===1){p.warn=30;t.say('bufet',p)}if(q.age===34)for(let i=0;i<3;i++)t.threat({k:'garnek9',x:p.x+p.f*30,y:470-i*50,w:44,h:40,vx:p.f*(7+i*2.2),vy:-3-i*2,g:.32,warn:4,live:90,dmg:7});return q.age>84},
@@ -103,16 +132,16 @@ function sprawa(t,b){
   notes1:[['rownia','Oni nie wiedzą. Mam tu wszystko, w zeszycie. Tylko nie mogę przewrócić kartki.']],
   notes2:[['mieszczka','To… kółko?'],['rownia','Kółko.'],['mieszczka','Mój dziadek mówił, że już tu był. Dostał za to po łapach.'],['mieszczka','No to gdzie ten łom?']],
   deska1:[['monter','Pani pierwsza. Pani kładła, pani zdejmie.']],
-  lad9:[['dorota','Lampy trzymamy zapalone. Na każdym filarze, gdzie ktoś zechce. Wtedy trafią prosto.'],['pipa','A ilu trzeba?'],['dorota','Tylu, ilu chce. Ani jednego więcej.']],
-  lista1:[['olek','Buty? Zupa? Sąsiad? Kto ma wszystko trzy, ten wysiada.'],['ja','Kto to wymyślił?'],['olek','Bronia. Dziś rano. Sześćdziesiąt lat po czasie, ale dziś rano.']],
+  lad9:[['dorota','Lampy trzymamy zapalone. Na każdym filarze, gdzie ktoś zechce. Wtedy trafią prosto.'],['pipa','A ilu trzeba?'],['dorota','Czternastu. Krzeseł mam osiem. Resztę niech przyniosą.']],
+  lista1:[['olek','Buty? Zupa? Sąsiad? Kto ma wszystko trzy, ten wysiada.'],['ja','Kto to wymyślił?'],['olek','Florek. Dziś rano. Bronia dopisała: „i nie w nocy”.'],['olek','Sześćdziesiąt lat po czasie, ale dziś rano.']],
   lista0:[['olek','Skąd będziemy wiedzieć, kto spada, a kto wysiada?'],['ja','Buty. Zupa. Sąsiad. I popatrz na ręce.']],
   bec91:[['bec','Zanim zdejmą mi podłogę. Runda ostatnia. Menu: wszystko, co zostało.']],
   bufet:[['bec','Podano!']],
-  bec92:[['bec','Obie łopatki.'],['ja','Obie.'],['bec','Dziesięć na dziesięć. Nareszcie nikogo nie ratowałaś. Śmiałaś się.']],
-  bec93:[['bec','Poleżę. Pierwszy raz leżę na czymś, co nigdzie nie jedzie.'],['bec','Piec też zostaje. Nie pytałam go. Czułam.']],
+  bec92:[['bec','Obie łopatki.'],['ja','Obie.'],['bec','Dziesięć na dziesięć. O. Ona się śmieje.']],
+  bec93:[['bec','Poleżę. Pierwszy raz leżę na czymś, co nigdzie nie jedzie.'],['bec','Piec też zostaje. Pytałam. Nie protestował.']],
   spada1:[['sprawa','Aaa! To nie jest wysiadanie!']],
   zlapany:[['sprawa','To było spadanie! Bez dwóch zdań!']],
-  spada2:[['sprawa','Znowu jaaa! To znaczy pierwszy raz jaaa!']],
+  spada2:[['sprawa','Łooom! To znaczy: po łom! Po łom szłam!']],
   zlapana:[['sprawa','Dzięki! Wracam do łomu.']],
   mokry:[['mokry','Woda. Informuję służbowo.']],
   siatka:[['mokry','Siatki od Ciotki Liny. Wystawiła mi rachunek jeszcze w locie.']],
@@ -126,19 +155,23 @@ function sprawa(t,b){
   poszedl2:[['kamien','Obie nogi! Policzyłem!']],
   wrocil2:[['sprawa','Aha. No to… ładny dziś most.']],
   stoi:[['sprawa','Wszyscy schodzą. To chyba i ja powinienem. Butów nie mam.']],
-  zostal:[['sprawa','Zimne ma pani ręce. Dobrze. To ja wrócę na kolację.']],
+  zostal:[['sprawa','Nikt mnie nie spytał, czy chcę. Nie chcę. Idę na kolację.']],
   zofia1:[['sprawa','Potrzyma mi ktoś rękę? W drugiej mam herbatę.']],
   zofia2:[['kamien','Ani kropli. Mąż na trzecim filarze. Wieczorem będę u niego, zawsze miga za wcześnie.']],
+  obcy1:[['sprawa','Raz mnie pani minęła, z herbatą. Nic nie szkodzi. Potrzyma ktoś rękę?']],
+  obcy2:[['kamien','Czajnik mam. Teraz to pani zapuka do mnie.']],
+  obcy3:[['sprawa','…Dziękuję. To herbata, dobrze? Tym razem się pani nie wywinie.']],
+  jazda9:[['gonia','Klamra puszcza, deska leci! Kto pierwszy na dole ulicy?']],
   zofia3:[['sprawa','…Dziękuję, dziecko. Wystygła. Zaparzę drugą.']],
   hipolit1:[['sprawa','Skoro Ląd to filar, otworzę Muzeum Mostu. Eksponaty przywiozę później.']],
   hipolit2:[['kamien','Pierwszy eksponat: ja! Proszę nie dotykać!']],
   hipolit3:[['sprawa','…Dziękuję. Wracam do kamyków. Gwarancja przepadła.']],
-  zapytaj1:[['wit','Ona zostaje z oknem, ja jadę po resztę domu. Wrócę z dachem.'],['lena','Okrążenie trwa sześćdziesiąt lat.'],['wit','To niedaleko. Zrobiłem koła do kanapy.']],
+  zapytaj1:[['wit','Ona zostaje z oknem, ja jadę po resztę domu. Wrócę z dachem.'],['lena','Most już nie zawraca.'],['wit','Ja zawracam. Zrobiłem koła do kanapy.']],
   zapytaj2:[['lena','Zostajemy. Wit robi już koła do domu.'],['wit','Na wszelki wypadek.'],['lena','Na wszelki wypadek.']],
   zapytaj3:[['lena','Na trzy. Raz, dwa…'],['wit','Lewa noga czy prawa?'],['lena','Wszystko jedno. Byle ta sama.']],
   gesod:[['ja','Złaź z deski.'],['goose','Gę.'],['monter','To ją zostawimy na koniec.']],
-  kl1:[['kluska','Dobry wieczór pani. Bożena pyta, czy to już.']],
-  kl2:[['ja','Panie Kluska…'],['kluska','Buty. Zupa, w planie. Sąsiad: starsza pani, krzyczy na mnie od rana. Doskonały.']],
+  kl1:[['kluska','Dobry wieczór. Pani Bronia orzekła, że to jeszcze nie noc. Bożena pyta, czy to już.']],
+  kl2:[['ja','Panie Kluska. Spada pan czy wysiada?'],['kluska','Wysiadam. Buty mam. Zupa w planie. Sąsiadka krzyczy od rana. Doskonała.']],
   klzlap:[['kluska','…Dziękuję.']],
   klzlap2:[['kluska','Dwunasty raz. Zaczynam podejrzewać, że ja też to lubię. Trochę.']],
   klpusc:[['kluska','…Stoi. Bożeno, stoi. Nic nie jedzie.'],['kluska','Dziękuję!']],
@@ -159,7 +192,7 @@ function sprawa(t,b){
   // The wrong way round, for the first time.
   zmierzch:{map:'a',at:ST+330,check:true,f:-1,
    set(t){start9(t)},
-   start(t,b){t.mood(0);t.g.bare=1;t.g.r=5100;t.goal(END-330);b.n=0;t.all.forEach(p=>p.shoes=1)},
+   start(t,b){for(const k in t.f)if(k.startsWith('los.')||k==='sprawa9')delete t.f[k];t.mood(0);t.g.bare=1;t.g.r=ST+810;t.goal(END-330);b.n=0;t.all.forEach(p=>p.shoes=1)},
    step(t,b){podsadz(t);
     const r=t.who('rownia')
     if(t.use(ST+470,'Dorota',undefined,60))t.talk('lad9')
@@ -176,34 +209,46 @@ function sprawa(t,b){
   // Ten out of ten, or not at all.
   bec:{map:'a',at:ST+300,check:true,
    set(t){start9(t);t.hide(N-1);t.g.edge=END-B;for(const p of t.s.players)if(p.tag==='miasto')t.pose(p,'cheer')},
-   start(t,b){t.g.bare=1;t.g.r=5100;t.goal(ST+520);b.w=-1;const z=t.who('bec')||t.npc('bec',ST+640,undefined,{f:-1,hold:'pot'});z.x=ST+640;z.hold='pot'},
+   start(t,b){t.g.bare=1;t.g.r=ST+810;t.goal(ST+520);b.w=-1;const z=t.who('bec')||t.npc('bec',ST+640,undefined,{f:-1,hold:'pot'});z.x=ST+640;z.hold='pot'},
    step(t,b){podsadz(t);
     const z=t.who('bec')
     if(b.w<0&&!b.won){if(t.near(t.p,z,240)){t.goal(null);t.hold();t.talk('bec91');t.gone(z);const p=t.foe('bec9',ST+640,undefined,{wait:30});b.w=p.id;t.lock(ST+10,ST+1060);t.mood(2);t.tune('inn')}else if(t.p.x<ST-20&&b.t>500)t.goal(ST+520);return}
-    if(b.w>=0&&!b.won&&!t.foes.length){b.won=b.t;t.free();t.g.r=5100;t.mood(0);t.tune('spur');t.f.bec=10;t.save();t.npc('bec',Math.min(ST+900,Math.max(ST+160,t.p.x+90)),undefined,{f:-1,pose:'sleep'});t.heal(1)}
+    if(b.w>=0&&!b.won&&!t.foes.length){b.won=b.t;t.free();t.g.r=ST+810;t.mood(0);t.tune('spur');t.f.bec=10;t.save();t.npc('bec',Math.min(ST+900,Math.max(ST+160,t.p.x+90)),undefined,{f:-1,pose:'sleep'});t.heal(1)}
     if(!b.won)return
     const n=b.t-b.won
     if(n===70){t.hold();t.talk('bec92')}
-    if(n===90){t.say('bec93','bec');light(t)}
-    if(n===330)t.cut('krawedz')
+    if(n===90){t.say('bec93','bec');fate(t,'bec',1)}
+    if(n===330)t.cut('rozbior')
+   }},
+  // Once upon a time the floor chased her. Now it is the other way round.
+  rozbior:{map:'a',at:END-420,check:true,f:-1,
+   set(t){gone(t,END-B);for(const i of [40,41,42,55])t.hide(i);for(let i=0;i<5;i++){const p=t.npc(crew[i%4],END-900-i*90,undefined,{tag:'gonia',f:-1,speed:1});p.ph=i;p.hold='lom9'}clamps(t)},
+   start(t,b){t.g.bare=1;t.mood(2);t.tune('spur');t.all.forEach(p=>p.shoes=1);t.g.r=edge(t);t.goal(STOP-300);t.tip('klamry',420);t.say('jazda9','gonia');b.t0=0},
+   step(t,b){podsadz(t);
+    if(b.done){if(b.t-b.done===110)t.go('krawedz');return}
+    strike(t,b);runaway(t,b);drops(t,b);t.g.r=Math.max(700,edge(t)+4)
+    for(const q of t.props('leci9')){q.x+=q.vx;q.y+=q.vy;q.vy+=.34;q.a=(q.a||0)+q.va;if(q.y>900)t.take(q)}
+    for(const p of [...t.s.players])if(p.tag==='gonia'&&p.y>680)t.gone(p);else if(p.tag==='gonia'&&p.x>edge(t)-900)t.walk(p,edge(t)-1500-p.ph*80,6.6,-1)
+    if(!b.w&&!b.kick)t.cue(b.t%100<70?'tap':'');else if(!b.w)t.cue()
+    if(edge(t)<=STOP&&!b.w){b.done=b.t;t.g.edge=STOP;t.goal(null);t.cue();t.mood(0);t.hush(.7);t.shake(8)}
    }},
   // Tap or hold. Look at the shoes, look at the hands.
   krawedz:{map:'a',at:3420,check:true,
-   set(t){gone(t,3840);ludzie(t,3840);for(const [k,x] of [['dorota',ST+470],['bronia',ST+420]])t.npc(k,x,undefined,{f:-1,shoes:1});t.npc('bec',ST+200,undefined,{f:-1,pose:'sleep'});t.npc('olek',3200,undefined,{f:1})},
-   start(t,b){t.g.bare=1;t.tune('spur');t.mood(1);t.all.forEach(p=>p.shoes=1);b.i=0;b.w=-1;b.gap=60;t.g.r=edge(t);t.say(t.f.olek===1?'lista1':'lista0','olek')},
+   set(t){const e=(EDGE[t.f.sprawa9||0]??EDGE[4])+(t.f.sprawa9?B:2*B);gone(t,e);ludzie(t,e);for(const [k,x] of [['dorota',ST+470],['bronia',ST+420]])t.npc(k,x,undefined,{f:-1,shoes:1});t.npc('bec',ST+200,undefined,{f:-1,pose:'sleep'});t.npc('olek',e-560,undefined,{f:1})},
+   start(t,b){t.g.bare=1;t.tune('spur');t.mood(1);t.all.forEach((p,i)=>{p.shoes=1;p.x=Math.min(p.x,edge(t)-160-i*50)});b.i=t.f.sprawa9||0;b.w=-1;b.gap=60;t.g.r=edge(t);if(!b.i)t.say(t.f.olek===1?'lista1':'lista0','olek')},
    step(t,b){podsadz(t);
     praca(t);sciana9(t)
     if(b.gap){
      // Between two people the edge walks on to the next one.
      const to=EDGE[b.i];if(to!==undefined&&edge(t)>to+B*.5&&b.t%26===0)lift(t,edge(t)-B),t.g.edge=edge(t)-0
      while(t.g.edge>0&&!t.shown(Math.floor((t.g.edge-1)/B)))t.g.edge-=B
-     if(--b.gap<=0){b.gap=0;if(b.i<CASES.length)begin(t,b,CASES[b.i])}
+     if(--b.gap<=0){b.gap=0;if(b.i<CASES.length)begin(t,b,caseOf(t,b.i))}
      else if(b.gap<30&&to!==undefined&&edge(t)>to+B)b.gap=30
      if(b.i>=CASES.length&&b.gap===0)t.go('para')
      return
     }
     if(b.i>=CASES.length)return void t.go('para')
-    if(sprawa(t,b)){t.cue();b.i++;b.gap=b.i===3||b.i===6?100:140;b.st=0;b.slip=0;b.held=0
+    if(sprawa(t,b)){t.cue();b.i++;t.f.sprawa9=b.i;t.save();b.gap=b.i===3?100:140;b.st=0;b.slip=0;b.held=0
      const o=t.who('olek');if(o)t.walk(o,(EDGE[b.i]??2000)-330,2.4,1)
      // A second thing happens while hands are full.
      if(b.i===2)t.say('gesod',t.npc('goose',edge(t)-300,undefined,{pose:'sit',f:1,tag:'ges'}))}
@@ -217,7 +262,7 @@ function sprawa(t,b){
     if(!b.a&&t.near(t.p,l,190)){b.a=b.t;t.goal(null);t.say('zapytaj'+w,l)}
     if(!b.a&&b.t>900)b.a=b.t
     if(b.a&&b.t-b.a===(w===3?170:260)){
-     t.put('ladder',2090,726,{h:152,small:1});const go=w===1?[l]:[l,m];go.forEach((p,i)=>{p.tag='kamien';p.x=2066+i*48;p.y=726;p.ground=726;p.vy=0;p.pose='wave';p.f=-1});light(t);t.emit('knock',2090,726);t.emit('clap',1900,500)}
+     t.put('ladder',2090,726,{h:152,small:1});const go=w===1?[l]:[l,m];go.forEach((p,i)=>{p.tag='kamien';p.x=2066+i*48;p.y=726;p.ground=726;p.vy=0;p.pose='wave';p.f=-1});fate(t,'lena',1);fate(t,'wit',w===1?2:1);t.emit('knock',2090,726);t.emit('clap',1900,500)}
     if(b.a&&b.t-b.a===420)t.go('kluska')
    }},
   // A man, a suitcase, a tree and a ladder.
@@ -231,25 +276,25 @@ function sprawa(t,b){
     const k=t.s.players.find(p=>p.id===b.id),q=k?.part
     if(!b.hi){if(t.near(t.p,1830,230)){b.hi=b.t;t.goal(null);t.say('kl1',k)}return}
     const n=b.t-b.hi
-    if(n===170)t.say('kl2',k)
+    if(n===170){t.say('kl2',k);t.cam({x:1935,y:600,z:1.42,k:.035})}
     if(b.end)return koniecKl(t,b,k)
     if(!q)return
     if(q.st==='climb'){
-     t.cam({x:1930,y:575,z:1.12,k:.03})
+     if(n<170)t.cam({x:1930,y:575,z:1.12,k:.03})
      const m=t.offer(k)
      // The button lights up, exactly as it always has.
-     if(n>250&&!m)t.cue('tap');else t.cue()
+     if(n>490&&!m)t.cue('tap');else t.cue()
      if(m)b.pn=m
      if(!m&&b.pn&&b.pn<13){Object.assign(q,{was:'climb',st:'reel',by:t.p.id,x:k.x,y:k.y,r:0,late:n});t.hab.catches=(t.hab.catches||0)+1;t.emit('snag',k.x,k.y-30,{a:t.p.id,b:k.id,n:1});b.pn=0;return}
      if(!m)b.pn=0
      if(m>40&&!b.hand){b.hand=1;t.hush(1)}
      if(b.hand&&m)q.stop=0,q.v=.75
      else if(b.hand)q.stop=1,b.hand=q.y>670?1:b.hand
-     if(n>760&&!m){q.stop=0;q.v=.42}
+     if(n>980&&!m){q.stop=0;q.v=.42}
     }
     if(q.st==='safe'){b.end='caught'}
     if(q.st==='down'){b.end=b.hand?'offered':'let'}
-    if(b.end){b.e=b.t;t.cue();t.f.kl9=b.end;(t.hab.kl??=[]).push(b.end==='caught'?n:-9);if(b.end!=='caught')light(t);t.save();t.hush(1)}
+    if(b.end){b.e=b.t;t.cue();t.f.kl9=b.end;(t.hab.kl??=[]).push(b.end==='caught'?n:-9);fate(t,'kluska',b.end==='caught'?2:1);t.hush(1)}
    }},
   // One plank between here and there.
   kladka:{map:'b',at:ST-60,check:true,
@@ -274,11 +319,11 @@ function sprawa(t,b){
    }},
   // Evening after evening.
   lata:{map:'b',at:ST+300,check:true,
-   set(t){t.g.still=1;t.g.bare=1;t.all.forEach(p=>p.hide=9999);t.hide(G)},
-   start(t,b){t.g.edge=END;t.tune('lamp');t.hush(0);t.mood(0);t.cam({x:ST-300,y:470,z:.8,k:1});t.g.years=t.time},
-   step(t,b){podsadz(t);t.all.forEach(p=>{p.hide=99;p.inv=9});
+   set(t){t.g.still=1;t.g.bare=1;t.hide(G);lata9(t)},
+   start(t,b){t.g.edge=END;t.tune('lamp');t.hush(0);t.mood(0);t.cam({x:ST-420,y:480,z:.74,k:1});t.g.years=t.time},
+   step(t,b){t.all.forEach(p=>{p.inv=9;if(t.f.side==='bridge')p.hide=99;else{p.x=ST+70;p.y=599;p.f=-1;p.pose='sit'}});wieczory(t,b)
     // The country walks away, one plank at a time; whoever left with it looks back at the stone.
-    if(t.f.side==='bridge')t.cam({x:ST-300-b.t*2.1,y:470,z:.8,k:1})
+    if(t.f.side==='bridge')t.cam({x:ST-420-b.t*2.1,y:480,z:.74,k:1})
     if(b.t>40&&b.t%(t.f.side==='bridge'?34:26)===0)lift(t,edge(t)-B),t.g.edge=(t.g.edge||END)-B
     if([140,300,460,620].includes(b.t))t.emit('bellbig',ST,300,{n:.2});if(b.t>780)t.cut('latarnia')}},
   // The last thing the scarf is for.
@@ -286,7 +331,7 @@ function sprawa(t,b){
    set(t){t.g.bare=1;t.g.still=0;if(t.f.side==='bridge')for(let i=0;i<N;i++)i<8?t.show(i):t.hide(i);else for(let i=0;i<N;i++)t.hide(i);t.hide(G)},
    start(t,b){
     const left=t.f.side==='bridge',x=left?1030:ST+260;t.all.forEach((p,i)=>{p.x=x-i*60;p.y=599;p.f=left?1:-1;p.shoes=1});t.g.l=x-200;t.g.r=x+200
-    t.hush(1);t.keys('THROW');const o=t.npc('opis',x,undefined,{tag:'wiatr',hide:99999,size:.3});o.wide=400;b.turn=0;b.sum=0;b.rep=0;b.idle=0;b.round=0;t.cam({x:x+(left?190:-190),y:430,z:1.02,k:1});t.tip('krec9',360)},
+    t.hush(1);t.keys('THROW');const o=t.npc('opis',x,undefined,{tag:'wiatr',hide:99999,size:.3});o.wide=400;b.turn=0;b.sum=0;b.rep=0;b.idle=0;b.round=0;towarzysz(t,x);t.cam({x:x+(left?190:-190),y:430,z:1.02,k:1});t.tip('krec9',360)},
    step(t,b){podsadz(t);
     const o=t.who('wiatr'),h=t.offer(o),q=t.g.lant??={a:-1.2,v:0,on:0};o.hide=99;o.x=t.p.x
     // Hold: the lantern gathers speed. Release: it swings out and comes back.
@@ -297,7 +342,7 @@ function sprawa(t,b){
     const who=kto(t),need=b.sum>=7
     if(need&&!b.seen){b.seen=b.t;b.rep=t.clamp(b.last||b.sum,3,9);b.wait=who.late;b.r0=0}
     if(b.seen){
-     const age=b.t-b.seen,a=t.g.ans??={k:0,a:-1.2,v:0,who:who.k,n:0};a.k=t.clamp((age-who.late)/50,0,1)
+     const age=b.t-b.seen,a=t.g.ans??={k:0,a:-1.2,v:0,who:who.k,n:0};a.far=t.f.side==='stone'&&t.f.kl9==='caught'?age:0;if(age===who.late+300)t.cam({x:t.p.x+(t.f.side==='bridge'?70:-70),y:505,z:1.34,k:.012});a.k=t.clamp((age-who.late)/50,0,1)
      const going=age>who.late&&a.n<b.rep+who.d;a.v+=((going?.19:0)-a.v)*.05;const w=Math.floor(a.a/6.2832);a.a+=a.v;if(Math.floor(a.a/6.2832)>w){a.n++;t.emit('beat',t.p.x,500,{n:.4,far:1})}
      if(age===who.late){t.hush(0);t.tune('menu2');t.emit('lampon',t.p.x,400,{n:.3})}
      // All the others, one by one.
@@ -311,7 +356,25 @@ function sprawa(t,b){
  }
 })
 // Who answers, how late and how many turns off.
-function kto(t){const s=t.f.side,k=t.f.kl9;if(s==='bridge')return k==='caught'?{k:'dorota',late:70,d:-1}:{k:'kluska',late:150,d:0};return k==='caught'?{k:'kluska',late:150,d:0}:k==='let'?{k:'olek',late:60,d:0}:{k:'all',late:90,d:0}}
+function kto(t){const s=t.f.side,k=t.f.kl9;if(s==='bridge')return k==='caught'?{k:'dorota',late:70,d:-1}:{k:'kluska',late:k==='offered'?20:150,d:0};return k==='caught'?{k:'kluska',late:150,d:0}:k==='let'?{k:'olek',late:60,d:0}:{k:'all',late:90,d:0}}
+// Who is where while the years go by, and who is near on the last night.
+const spot9=i=>i<4?[FEET[i],726]:[ST+[330,560,720][i-4],600]
+function lata9(t){
+ let n=0,m=0;t.g.stay=[]
+ for(const k of PLACES){const v=t.f['los.'+k];if(v===1){const [x,y]=spot9(n++);const p=t.npc(k,x-26,y,{f:-1,shoes:1,tag:'zostal'});p.ground=y;t.g.stay.push(t.put('dom9',x+24,y,{who:k,small:1}).id)}
+  else if(v===2)t.npc(k,END-170-m++*62,undefined,{f:1,shoes:1,tag:'jedzie',luggage:k==='kluska',hold:k==='kluska'?'tree':k==='zofia'?'tea':''}).ph=m}
+}
+function wieczory(t,b){
+ const i=Math.floor((b.t-95)/70),q=t.g.stay[i]&&t.prop(t.g.stay[i]);if(q&&!q.on&&b.t>95){q.on=1;t.emit('lampon',q.x,q.y-60,{n:.4})}
+ for(const p of t.s.players)if(p.tag==='jedzie'&&p.x>edge(t)-120-p.ph*50&&!p.go)t.walk(p,edge(t)-150-p.ph*62,2.6,1)
+}
+function towarzysz(t,x){
+ const k=t.f.side+'-'+t.f.kl9
+ if(k==='bridge-caught')t.npc('kluska',x-120,undefined,{f:1,shoes:1,hold:'tree',tag:'obok'})
+ if(k==='bridge-offered')t.put('miska9',x-58,600,{small:1})
+ if(k==='stone-offered'){t.npc('kluska',x+104,undefined,{f:-1,shoes:1,tag:'obok'});t.g.drugi=1}
+ if(k==='stone-let'){t.npc('kluska',FEET[0]-30,726,{f:1,shoes:1,tag:'obok',pose:'wave'}).ground=726;t.put('dom9',FEET[0]+24,726,{who:'kluska',on:1,small:1})}
+}
 function koniecKl(t,b,k){
  const n=b.t-b.e
  if(b.end==='caught'){
@@ -319,11 +382,11 @@ function koniecKl(t,b,k){
   if(n===170){t.say('klzlap',k)}if(n===340){t.say('klzlap2',k);t.pose(k,'bow')}
   if(n===560)t.cut('kladka')
   return}
- if(n===1){k.part=null;k.ground=726;k.y=726;k.vy=0;k.f=1}
- if(n===60){k.f=-1;t.pose(k,'kneel');t.put('tree9',k.x+44,726,{small:1});k.hold='';t.emit('knock',k.x,726)}
- if(n===150){t.pose(k,'wave');t.say(b.end==='offered'?'klreka':'klpusc',k)}
- if(n===330&&b.end==='offered'){t.say('klreka2',k);t.emit('took',k.x-40,700)}
- if(n===560)t.cut('kladka')
+ if(n===1){k.part=null;k.ground=726;k.y=726;k.vy=0;k.f=1;t.cam({x:1975,y:665,z:1.62,k:.05})}
+ if(n===130){k.f=-1;t.pose(k,'kneel');t.put('tree9',k.x+44,726,{small:1});k.hold='';t.emit('knock',k.x,726)}
+ if(n===190){t.pose(k,'wave');t.cam({x:1950,y:620,z:1.3,k:.03});t.say(b.end==='offered'?'klreka':'klpusc',k)}
+ if(n===360&&b.end==='offered'){t.say('klreka2',k);t.emit('took',k.x-40,700)}
+ if(n===600)t.cut('kladka')
 }
 function sciana9(t){t.g.r=Math.max(700,edge(t)+4)}
 function start9(t){

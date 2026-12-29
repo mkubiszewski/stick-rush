@@ -30,7 +30,7 @@ const wheel=(v,x,y,r,a)=>{v.disc(ink,x,y,r+2);v.disc(wood[1],x,y,r);v.disc('#543
 const slip=(v,x,y,k=1,a=.08)=>turn(v,x,y,a,()=>{v.rect(ink,-14,-20,28,38);v.rect('#fffaf0',-12.5,-18.5,25,35);for(let i=0;i<5;i++)v.line('#6a5a66',1.4,-9,-13+i*5,i%2?4:9,-13+i*5);v.g.strokeStyle=red;v.g.lineWidth=1.8;v.g.beginPath();v.g.arc(5,11,4,0,7);v.g.stroke()},k)
 
 const things={
- adres(v,q){World.address(v.g,q.x,q.y,'904',.62)},
+ adres(v,q){World.address(v.g,q.x,q.y,'604',.62)},
  // The couple's house: narrow, one window, a wreath on the door.
  dom(v,q,s){if(has('house'))Props.house(v,{x:q.x,y:q.y,n:3,w:116,h:176},s);v.g.strokeStyle='#5f8a4a';v.g.lineWidth=6;v.g.beginPath();v.g.arc(q.x+27,q.y-44,9,0,7);v.g.stroke();v.disc(red,q.x+27,q.y-34,3)},
  stol(v,q){

@@ -37,11 +37,11 @@ const things={
   v.poly('#fff1cf',l,t0,l+w,t0,l+w-4+sin(v.t/40)*3,y-22,l+3+sin(v.t/36)*3,y-20);v.rect('#fff8e4',l+6,t0+4,w-12,8);for(const d of [-6,w+6])beam(v,wood[1],7,l+d,y,l+d,t0-12);beam(v,wood[1],5,l-6,t0-6,l+w+6,t0-6);for(const d of [.1,.5,.9])box(v,wood[1],l+w*d-3,t0-7,6,14)
   if(!n)return
   // three rounds, each a little shorter
-  const at=[[0,150],[200,330],[350,460]],r=n>=350?2:n>=200?1:0,[a,b]=at[r],u=(n-a)/(b-a),c='#3a2a33',deck=y-120,out=u<1?min(1,max(0,u*1.15)):max(0,1-(n-b)/12),py=deck+out*62,px=x+18
+  const at=q.rytm||[[0,150],[200,330],[350,460]],r=n>=at[2][0]?2:n>=at[1][0]?1:0,[a,b,other]=at[r],u=(n-a)/(b-a),c='#3a2a33',deck=y-120,out=u<1?min(1,max(0,u*1.15)):max(0,1-(n-b)/12),py=deck+out*62,px=x+18
   g.save();g.beginPath();g.rect(l,t0,w,176);g.clip()
   v.rect(c,l,deck,92,8);for(const d of [0,14])v.line(c,3,px-7+d,deck-12,px-7+d,y-26);for(let i=0;i<7;i++)v.line(c,2,px-7,deck+i*13,px+7,deck+i*13);v.rect(c,x+18,y-46,70,30)
   man(v,px,py,c,1);v.rect(c,px+12,py-22,15,11);v.line(c,2.4,px-14,py-26,px-14,py-46);v.disc(c,px-14,py-48,5)
-  const pull=u>=1&&n-b<40;man(v,l+40,deck,c,.95,pull);if(pull||n>560){const k=pull?1:0;if(k)v.line('#c8321f',4,l+48,deck-34,px-4,py-34)}
+  const pull=u>=1&&n-b<40;man(v,l+40,deck,c,.95,pull);if(pull||n>b+60){const k=pull?1:0;if(k)v.line(other?'#d9a83a':'#c8321f',4,l+48,deck-34,px-4,py-34)}
   const clap=u>=1;for(let i=0;i<4;i++)people(v,l+8+i*13,deck,.42,i,c,clap)
   g.restore()
  },
@@ -98,7 +98,7 @@ function choir(v,s,b){
  for(let i=0;i<7;i++){const k=n-(6-i)*34,on=k<0?0:v.calm?1:k<60?(k%20<11?1:.15):.85+.15*sin(v.now/30+i),x=W*(.09+.075*i),y=H*(.4+.05*v.hash(i+2)),r=(20+on*40)*u;v.soft('#ffcf7a',x,y,r*1.8,r*1.3,(.25+.5*on)*dim);v.soft('#fff4d0',x,y,r*.36,r*.36,dim);if(on>.5)v.soft('#ffd98a',x,y+50*u,r*.5,60*u,.3*dim)}
 }
 // The light nobody has ever seen: on the right.
-function ahead(v,s,id){const q=s.saga,on=id==='ch7.b'?1:q.light?min(1,(q.time-q.light)/80):0;if(!on)return;const k=id==='ch7.b'?min(1,max(0,v.cam.x/8200)):0,x=v.W*(.93-.1*k),y=v.H*(.55-.05*k),r=(26+k*70)*v.H/720;v.soft('#ffd27a',x,y,r*3.4,r*2.6,.42);v.soft('#fff1c4',x,y,r*.7,r*.7,.95);for(const d of [-1,1])v.soft('#ffe6a8',x+d*r*1.7,y,r*2,r*.13,.5)}
+function ahead(v,s,id){const q=s.saga,on=id==='ch7.b'?1:q.light?min(1,(q.time-q.light)/80):0;if(!on)return;const k=id==='ch7.b'?min(1,max(0,v.cam.x/8200)):0,first=id!=='ch7.b',x=v.W*(first?.74:.93-.1*k),y=v.H*(first?.44:.55-.05*k),r=((first?58:26)+k*70)*v.H/720;v.soft('#ffd27a',x,y,r*3.4,r*2.6,.42);v.soft('#fff1c4',x,y,r*.7,r*.7,.95);for(const d of [-1,1])v.soft('#ffe6a8',x+d*r*1.7,y,r*2,r*.13,.5)}
 // Builders work on whatever else is going on.
 function gang(v,s){for(let i=0;i<5;i++){const x=300+i*430,k=(v.T/34+i*.37)%1,up=k<.6?k/.6:1-(k-.6)/.4;people(v,x,598,.78,i,'#4d5668',0);v.line('#4d5668',4,x+5,570,x+16,560-up*16);v.line('#8a7a60',4,x+16,560-up*16,x+26,562-up*22);if(k>.96&&!v.calm)v.soft('#ffe0a0',x+27,592,9,6,.7)}
  // the frame of the next days, reaching out over the water

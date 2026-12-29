@@ -219,8 +219,9 @@ function matron(t,b){
   if(w.n>=3)w.m='tired';return
  }
  const c=t.s.players.find(q=>q.id===w.h)
- if(w.m==='haul'){if(!c||c.dead){w.m='come';w.t=60;return}if(c.part?.st==='safe'||--w.t<0){c.part=null;w.m='carry';w.from=p.x;w.t=0;const [far,v]=REACH[min(2,w.n)];w.to=max(DECK+50,p.x-far);w.v=v;t.say(JOKES[min(2,w.n)],p)}return}
+ if(w.m==='haul'){if(!c||c.dead){w.m='come';w.t=60;return}if(c.part?.st==='safe'||--w.t<0){c.part=null;w.m='carry';w.from=p.x;w.t=0;t.hush(.4);const [far,v]=REACH[min(2,w.n)];w.to=max(DECK+50,p.x-far);w.v=v;t.say(JOKES[min(2,w.n)],p)}return}
  if(w.m==='carry'){
+  if(c)t.cam({x:p.x-40,y:500,z:1.36,k:.06});
   w.t++;const wait=w.n===2&&w.t<70;p.go=wait?null:{x:w.to,v:w.v,f:-1};p.pose=wait?'carry':'';const b2=t.s.pads[c?.id]?.b||0;if(b2&~(w.b||0)&&w.t>30&&!b.wrig){b.wrig=1;w.wr=t.time}w.b=b2
   if(c)Object.assign(c,{x:p.x+2,y:p.y-p.h-5+(wait?Math.sin(t.time/2)*2:0),vx:0,vy:0,ground:-1,stun:3,act:null,inv:5,f:1,pose:'sleep'})
   if(!c||p.x<=w.to+12||w.t>900){w.m='tidy';w.t=0;p.go=null;if(c){Object.assign(c,{x:p.x+52,y:599,ground:600,pose:'',f:-1,stun:3})}p.f=1}
@@ -243,9 +244,9 @@ function matron(t,b){
   dorota1:[['dorota','Trzy obroty korbą. Potem cisza.'],['ja','Dla lampy?'],['dorota','Dla mnie. Lampa jest głucha.']],
   dorota2:[['dorota','Do śniadania ma się świecić. Ta z linijką kreśli wzdłuż.'],['ja','A pani?'],['dorota','Idę spać na most. Podobno jedzie. Chcę to sprawdzić na leżąco.']],
   dorota3:[['dorota','Olej jest na dole, pod drabiną. Kapusty nie zagadywać, bo twardnieje.']],
-  puka:[['ja','Odpowiadają. Dorotko, one odpowiadają!'],['dorota','To Wacek. Sprawdza, czy umiesz.']],
+  puka:[['ja','Pani Doroto, one znowu odpowiadają!'],['dorota','To Wacek. Sprawdza, czy umiesz.']],
   kap:[['ja','Pusta bańka. Drabina. Na dole olej. Minuta roboty.']],
-  mam:[['olek','Mam! Mam cię! Pierwszy raz!'],['ja','…Dziękuję.'],['olek','Zdradliwa ta drabina.'],['ja','Drabina zachowała się bez zarzutu.'],['olek','Spadałaś z bańką?'],['ja','Schodziłam. Po olej.'],['florek','Punkt czwarty: „Mówi, że tylko schodzi. Trzymać”.'],['florek','To pani pisała. Uczymy się na pamięć.']],
+  mam:[['olek','Mam! Pierwszy raz ciebie!'],['ja','…Dziękuję.'],['olek','Zdradliwa ta drabina.'],['ja','Drabina zachowała się bez zarzutu.'],['olek','Spadałaś z bańką?'],['ja','Schodziłam. Po olej.'],['florek','Punkt czwarty: „Mówi, że tylko schodzi. Trzymać”.'],['florek','To pani pisała. Uczymy się na pamięć.']],
   lawka1:[['kluska','Dobry wieczór. Pani pierwszy raz? Proszę się ukłonić, krócej klaszczą.']],
   lawka2:[['kluska','Przy oklaskach mają zajęte ręce. Ja zawsze wtedy zerkałem na drabinę.']],
   mam1:[['florek','Mam! Pani Igo, już dobrze! Już po wszystkim!'],['ja','Po czym?']],
@@ -276,7 +277,7 @@ function matron(t,b){
   szukaja:[['zenka','Lampę zostawiła! W nocy! To podręcznikowe!'],['ja','To mój podręcznik!'],['bolek','I bardzo dobry.']],
   po:[['zenka','Uparta jesteś. Jak ci wszyscy, których trzymałam.'],['ja','Oni też mówili, że nie spadają?'],['zenka','Każdy. Myśleliśmy, że to z nerwów.']],
   zupa:[['bolek','Dobra ta kapusta. W zupie taka spokojna.']],
-  regul:[['florek','Punkt pierwszy: „Złapać”. Punkt drugi: „Zapytać”. Punkt drugi skreślony.'],['ja','Kto skreślił?'],['florek','Pani. Na marginesie jest: „szkoda czasu”.']],
+  regul:[['florek','Punkt pierwszy: „Złapać”. Punkt drugi: „Zapytać”. Punkt drugi skreślony.'],['ja','Kto skreślił?'],['florek','Pani. Na marginesie jest: „szkoda czasu”.'],['ja','…Miałam wtedy dużo pracy.']],
   drzwi1:[['sasiad8','Proszę zapukać! Mam teraz drzwi. Można pukać.']],
   drzwi2:[['sasiad8','Kto tam? …Przepraszam. Uwielbiam to. Jeszcze raz.']],
   drzwi3:[['sasiad8','Dziecko już nie kaszle. Teraz trzaska. Całymi dniami trzaska.']],
@@ -305,16 +306,16 @@ function matron(t,b){
   pudlo1:[['bronia','Ho, ho. Kto cię uczył uników? Ja cię uczyłam uników.']],
   pudlo2:[['bronia','Poczekaj no. Albo nie czekaj, ja poczekam.']],
   zart1:[['bronia','Ile desek trzeba, żeby dojść na koniec świata?'],['bronia','Jednej. Tylko ciągle ją ktoś przekłada.']],
-  zart2:[['bronia','Pyta furman w karczmie: daleko jeszcze?'],['bronia','A karczma: nie wiem, ja też tylko jadę.']],
+  zart2:[['bronia','Pyta furman w karczmie: daleko do karczmy?'],['bronia','Karczmarz: rano było bliżej.']],
   zart3:[['bronia','Przychodzi siostra do siostry…'],['bronia','…Zapomniałam, jak to szło.']],
   szalik1:[['bronia','I szalik. Kto widział tak latać z szalikiem.']],
   szalik2:[['bronia','Szalik. …Przytyłaś? Ktoś tu przytył.']],
   szalik3:[['bronia','Szalik masz dobrze. Tylko mi się ręce przyzwyczaiły.']],
   zmeczona:[['bronia','Rób, co tam masz do roboty. Popatrzę.']],
   zaciela:[['ja','Zacięła się.'],['bronia','Pokaż no.']],
-  swieci:[['bronia','I to tak co noc? Ręką?'],['ja','Kreski ma w studni. Możesz policzyć.'],['bronia','Nie muszę. Ja mam swoje, na tej samej wysokości.']],
+  swieci:[['bronia','I to tak co noc? Ręką?'],['ja','Kreski ma w studni. Możesz policzyć.'],['bronia','Nie muszę. Mam tyle samo. Na ścianie.']],
   slizga:[['bronia','Ojej.']],
-  mamcie:[['ja','Mam cię. Pierwszy raz.'],['bronia','…Dziękuję. Szybciej nie umiem, dech mi zabrało.']],
+  mamcie:[['ja','Mam cię. Pierwszy raz.'],['bronia','…Dziękuję. Dech mi zabrało.']],
   sama1:[['bronia','Sama. Widzisz? Jeszcze umiem.']],
   brzeg:[['zenka','Szefowo, deski się skończyły.'],['bronia','Jak to skończyły?'],['bolek','Poszły pod stół. Śniadanie będzie.']],
   daje:[['ja','Tu jest trawa. Sprawdzałam.']],
@@ -327,7 +328,7 @@ function matron(t,b){
   sasiad:[['florek','„Sąsiad?” Jest. Odpowiada i narzeka, że wcześnie.']],
   sam:[['florek','Dobrze, sam poszukam. Buty stoją. Zupa pachnie. A sąsiad dzwoni.']],
   trzy:[['florek','Buty? Zupa? Sąsiad? Trzy razy tak i nie łapać. Mieści się na dłoni.'],['bronia','I nie w nocy.'],['florek','I nie w nocy. Dopisuję.']],
-  kluska0:[['kluska','Dobrze pani spała?'],['ja','Nie dałam się złapać. Prawie.'],['kluska','Zazdroszczę techniki.']],
+  kluska0:[['kluska','Dobrze pani spała?'],['ja','Nie dałam się złapać. Prawie.'],['kluska','Zazdroszczę techniki.'],['kluska','Mógłbym zejść teraz. Wolałbym, żeby mnie ktoś spytał.']],
   kluska1:[['kluska','Podobno panią łapali.'],['ja','Łapali.'],['kluska','I co pani mówiła?'],['ja','…Dziękowałam.'],['kluska','No właśnie. Człowiek chce być miły.']],
   prosta:[['rownia','Mam kreskę. Całą noc, wzdłuż lampy. Prosta jak kreska.'],['olek','I gdzie teraz stoimy?'],['rownia','Trzydzieści kroków obok. Końcówka leży krzywo.'],['dorota','Mówiłam, że krzywo.'],['ja','To co się robi z krzywą końcówką?'],['rownia','Zdejmuje. Od tej strony. Dziś, zanim się ściemni.']]
  },

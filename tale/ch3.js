@@ -116,7 +116,7 @@ function nextStep(t,b){
   promocja:[['pipa','Promocja. Dla stojących bramka gratis.']],
   wejdz:[['pipa','Pięć! Proszę: mapa sali. Tort tu, wujek wszędzie.']],
   olekskok:[['olek','Teraz? Teraz. Teraz!'],['pipa','Olek, wcześniej było teraz.']],
-  adres:[['ja','Dziewięćset cztery. Jeszcze dwa lata podłogi. Rozpusta.']],
+  adres:[['ja','Sześćset cztery. Prawie dwa lata podłogi. Rozpusta.']],
   witaj:[['wiesiek','Straż na weselu! Dziś nikt nie spadnie z krzesła!'],['wiesiek','Wujek Wiesiek. Czyj wujek? Zależy, przy kim usiądę.']],
   zacznij:[['wit','Pani zacznie. My nie umiemy, a wszyscy patrzą.'],['lena','Oni zrobią to samo co pani. Zawsze tak robią.']],
   kopia:[['kuzynka','Teraz to! Wszyscy teraz to!']],
@@ -179,7 +179,7 @@ function nextStep(t,b){
   tkluska:[['kluska','Pani trzyma mnie, ja trzymam Bożenę. Stabilny układ.'],['ja','W tańcu ani razu się pan nie potknął.'],['kluska','Nie. W tańcu nigdy.']],
   tolek:[['olek','To teraz ja prowadzę?'],['ja','Teraz ty.'],['olek','O nie.']],
   tdyszel:[['dyszel','Minuta. Mam ją w kosztach.'],['dyszel','Dwie.']],
-  tbabcia:[['babcia','Będę to opowiadać dziewięćset dni. Potem zdejmą, to opowiem dalej.']],
+  tbabcia:[['babcia','Będę to opowiadać sześćset dni. Potem zdejmą, to opowiem dalej.']],
   spi:[['ja','Śpi. Przez sen woła: „Gorzko”.']],
   deska:[['ja','Pod blatem ktoś odpisał: „NIE PAN. HALINA. LUBI PAN ZUPĘ?”'],['ja','No to już się znają.']],
   stara:[['ja','Bardzo stara deska. „SPÓŹNIONA I KRZYWO”.'],['ja','Gwoździem. Ktoś się naprawdę pogniewał.']],
@@ -221,8 +221,8 @@ function nextStep(t,b){
       else{b.n++;g.lamp=b.n;t.emit('lampon',940,400)}
      }}
     if(b.out&&!b.n&&t.near(t.p,930,130)&&b.t%600<360)t.tip('skok',60)
-    const over=b.n>=5||b.trip>=7||b.t>1700
-    if(over&&!b.end){b.end=b.t;g.lamp=0;t.say(b.n>=5?'wejdz':'promocja',pipa);t.free();t.goal(1700);t.emit('clap',940,500);const o=t.who('olek');t.walk(o,935,3)}
+    const over=b.n>=3||b.trip>=7||b.t>1700
+    if(over&&!b.end){b.end=b.t;g.lamp=0;t.say(b.n>=3?'wejdz':'promocja',pipa);t.free();t.goal(1700);t.emit('clap',940,500);const o=t.who('olek');t.walk(o,935,3)}
     if(b.end&&b.t-b.end===210&&t.who('olek'))t.say('olekskok','olek')
     if(b.end&&t.p.x>1400)t.go('sala')
    }},
@@ -436,7 +436,7 @@ function nextStep(t,b){
      }
     }
     for(const q of t.props('swiatlo')){q.y+=(150+q.n*26-q.y)*.006;q.x-=.12}
-    if(!b.koniec&&!b.d&&(b.n>=5||b.n>=3&&t.near(t.p,2560,300)||b.nic>(b.n>=3?500:b.n?900:1800))){b.koniec=b.t;t.say('pora','dyszel');t.goal(2560)}
+    if(!b.koniec&&!b.d&&(b.n>=3||b.n>=3&&t.near(t.p,2560,300)||b.nic>(b.n>=3?500:b.n?900:1800))){b.koniec=b.t;t.say('pora','dyszel');t.goal(2560)}
     if(b.koniec&&b.t-b.koniec===200)t.cut('strony')
    }},
   // Two people, two edges, one scarf with two ends. Nobody says what is right.

@@ -36,7 +36,7 @@ const crowd=(t,l,r,n,o={})=>{for(let i=0;i<n;i++){const p=t.npc(['monter','sasia
  lines:{
   spioch:[['monter','Iga! Zaspałaś na podłogę!']],
   trzymaj:[['monter','Nie chcę poganiać. Ale lina ma inne zdanie.']],
-  jeden:[['monter','Dzięki! Ile masz?'],['ja','Zero. Od wczoraj.'],['monter','To biegnij, rozbieramy!']],
+  jeden:[['monter','Dzięki! Ile ci zostało podłogi?'],['ja','Zero dni. Od wczoraj.'],['monter','To biegnij, rozbieramy!']],
   mokry:[['monter','Zimna. Informuję, bo może kogoś to ciekawi.']],
   kanapka:[['tragarz','Kanapka cała! Ja też, ale kanapka cała!']],
   deski:[['zlodziej','Bierzemy tylko trochę mostu!'],['ja','Ja tu mieszkam!'],['zlodziej','Tylko trochę!']],
@@ -45,25 +45,26 @@ const crowd=(t,l,r,n,o={})=>{for(let i=0;i<n;i++){const p=t.npc(['monter','sasia
   biegnij:[['monter','Zdejmujemy! Kto stoi, ten leci!']],
   prosze:[['zofia','Drzwi otwarte. Ściany zaraz też.']],
   siadaj:[['zofia','Siadaj. Trzy łyki to nie kradzież czasu.']],
+  kubek2:[['zofia','Nalałam dwa kubki. Drugi nie jest dla tragarza.']],
   herbata1:[['zofia','Panowie, stół na końcu. Na stole jest czajnik.']],
   herbata2:[['zofia','Pan też wypije. Dziękuję, że pan nie chlapie.'],['tragarz','Pyszna.']],
-  herbata3:[['zofia','Mąż mi miga, że pora. On zawsze miga za wcześnie.'],['ja','Pakuje się pani?'],['zofia','A po co? Codziennie mam zero i codziennie parzę.']],
+  herbata3:[['zofia','Mąż mi miga, że pora. On zawsze miga za wcześnie.'],['ja','Pakuje się pani?'],['zofia','A po co? Zabiorą podłogę, nie herbatę.']],
   bezherbaty:[['zofia','Wystygnie! Trudno, wypije tragarz.']],
   drzwi:[['sasiad','Moje drzwi!'],['sasiad','Klucz mi zostawił. Uprzejmy.']],
   dobra:[['drzwiarz','Dobrze, dobrze. Stoję.'],['drzwiarz','U nas wieje. Dziecko kaszle od przeciągu. To tylko drzwi.']],
-  oddane:[['drzwiarz','Trudno. Powieszę koc. Koc też jest z drzwi… nie, to nie działa.']],
+  oddane:[['drzwiarz','Trudno. Powieszę koc. Tylko jak ludzie mają pukać w koc?']],
   wzial:[['drzwiarz','Pozdrowię je od pani!']],
   uciekl:[['ja','Kto kradnie drzwi, a zostawia klucz?']],
   drabina:[['ja','Hej! Proszę się trzymać!']],
   olek:[['olek','Mam! Mam? Mam!'],['olek','Pierwszy raz byłem przed tobą. To się liczy?']],
-  kluska:[['ja','Mam pana! Dziewiąty raz!'],['kluska','…Dziękuję.'],['ja','Zdradliwa ta drabina.'],['kluska','Drabina zachowała się bez zarzutu.'],['ja','Spadał pan z firanką?'],['kluska','Lubię być przygotowany.'],['ja','I z krzakiem?'],['kluska','Bożena to grusza. W trudnej sytuacji.']],
-  kluska2:[['olek','Dziewiąty raz, panie Kluska!'],['kluska','…Dziękuję.'],['ja','Zagapiłam się. Zdradliwa ta drabina.'],['kluska','Drabina zachowała się bez zarzutu.'],['ja','Spadał pan z firanką?'],['kluska','Lubię być przygotowany.'],['ja','I z krzakiem?'],['kluska','Bożena to grusza. W trudnej sytuacji.']],
+  kluska:[['ja','Mam pana! Dziewiąty raz!'],['kluska','…Dziękuję.'],['ja','Zdradliwa ta drabina.'],['kluska','Drabina zachowała się bez zarzutu.'],['ja','W butach? Buty są na Ląd.'],['kluska','Rozchadzam. Na zapas.'],['ja','I z firanką? I z krzakiem?'],['kluska','Bożena to grusza. W trudnej sytuacji.']],
+  kluska2:[['olek','Dziewiąty raz, panie Kluska!'],['kluska','…Dziękuję.'],['ja','Patrzyłam tylko. Zdradliwa ta drabina.'],['kluska','Drabina zachowała się bez zarzutu.'],['ja','W butach? Buty są na Ląd.'],['kluska','Rozchadzam. Na zapas.'],['ja','I z firanką? I z krzakiem?'],['kluska','Bożena to grusza. W trudnej sytuacji.']],
   tysiac:[['sasiadka','Tysiąc dni i nikogo nie zgubiła!'],['sasiad','Brawo, Iga!']],
-  straz:[['bronia','Siadaj, dziecko. Nogi masz jeszcze na wczorajszej desce.']],
+  straz:[['bronia','Siadaj, dziecko. Od rana stoisz na cudzej podłodze.']],
   medal:[['bronia','Przyszedł list z Czoła. Chcą ci przypiąć medal.'],['ja','Na Czole? Tam, gdzie kładą nowe deski?'],['bronia','Dwadzieścia kilometrów. Jadę z tobą, bo ktoś musi klaskać.'],['ja','A kto tu będzie łapał?'],['bronia','Nocna zmiana. Olek jedzie z nami, ćwiczył klaskanie.'],['bronia','Jedno pamiętaj: w nocy nikogo się nie puszcza. Do śniadania trzyma się każdego.']],
   medal2:[['bronia','Wóz stoi na końcu. Konie nie lubią czekać, a ja nie lubię koni.']],
   kubki:[['ja','Bronia zawsze stawia dwa kubki.'],['ja','Drugi zawsze pusty.']],
-  sciana:[['ja','Każda kreska to ktoś, kto został na górze.'],['ja','Pipa znowu coś dorysowała. Buciki?']],
+  sciana:[['ja','Każda kreska to ktoś, kto został na górze.'],['ja','Jednej brakuje. Marek, tata Pipy. Byłam za wolna. Od tamtej pory nie jestem.'],['ja','Pipa znowu coś dorysowała. Buciki?']],
   pipa:[['pipa','Mapa Mostu! Od rana potaniała o połowę.'],['ja','Bo most się skrócił?'],['pipa','Bo rano była aktualna.']],
   pipa2:[['pipa','Nie przeszkadzaj. Mówię dobranoc.'],['ja','Komu?'],['pipa','Tamtej. Trzeciej od lewej.']],
   mruga:[['ja','Mrugnęła?'],['pipa','Tobie się zdaje. Ty mrużysz oczy nawet do zupy.']],
@@ -155,6 +156,8 @@ const crowd=(t,l,r,n,o={})=>{for(let i=0;i<n;i++){const p=t.npc(['monter','sasia
     const dom=t.props('dom')[0],z=t.who('zofia'),near=t.p&&Math.abs(t.p.x-3330)<90
     if(!b.sat&&t.use(3330,'Usiądź',undefined,80)){b.sat=b.t;t.say('siadaj',z);t.emit('tea',3380,540)}
     if(!b.sat&&b.t===420)t.say('siadaj',z)
+    if(!b.sat&&b.t===700){t.say('kubek2',z);t.pose(z,'wave')}
+    if(!b.sat&&b.t===840)t.pose(z,'')
     // The room leaves piece by piece, whatever you do.
     const age=b.sat?b.t-b.sat:0,v=b.sat?age:b.t*.45
     dom.gone=Math.min(5,Math.floor(v/75))
@@ -222,7 +225,7 @@ const crowd=(t,l,r,n,o={})=>{for(let i=0;i<n;i++){const p=t.npc(['monter','sasia
     const age=b.t-b.go
     if(!b.done&&q.st==='climb'){t.cam({x:6090,y:560,k:.05})
      if(age>40)t.cue('tap')
-     if(age>262&&!b.olek){b.olek=1;const o=t.npc('olek',6420,undefined,{f:-1});Object.assign(q,{was:'climb',st:'reel',by:o.id,x:k.x,y:k.y,r:0,late:age});t.emit('snag',k.x,k.y-30,{a:o.id,b:k.id,n:1})}
+     if(age>330&&!b.olek){b.olek=1;const o=t.npc('olek',6420,undefined,{f:-1});Object.assign(q,{was:'climb',st:'reel',by:o.id,x:k.x,y:k.y,r:0,late:age});t.emit('snag',k.x,k.y-30,{a:o.id,b:k.id,n:1})}
     }
     if(q.st==='safe'&&!b.done){b.done=b.t;t.cue();(t.hab.kl??=[]).push(b.olek?-1:age);k.hold='tree';if(b.olek)t.say('olek','olek')}
     if(!b.done)return

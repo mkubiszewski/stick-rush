@@ -585,7 +585,7 @@ const legend={kb1:'WASD ruch · F atak · G mocny · H unik · R szarfa',kb2:'St
 const drills=['A A A','A A M obrotówka','A M A podbródkowy','A M M topór','M wybicie → Unik → A → M meteor','Dół+M → M salto']
 function hints(){
  teach()
- const lab=s.mode==='lab'&&!Solo.on(),on=!screen&&(lab||!coarse&&s.round===1&&s.phase!=='talk'&&(s.phase==='intro'||s.time<420)&&!Replay.on()&&!s.players.some(p=>p.boss)),box=$('keys'),sig=on&&s.mode+s.round
+ const lab=s.mode==='lab'&&!Solo.on(),on=!screen&&(lab||!coarse&&s.round===1&&s.phase!=='talk'&&(!s.saga||s.world.at==='ch1')&&(s.phase==='intro'||s.time<420)&&!Replay.on()&&!s.players.some(p=>p.boss)),box=$('keys'),sig=on&&s.mode+s.round
  box.hidden=!on
  if(!on||hints.sig===sig)return
  hints.sig=sig;box.className=lab?'tips':''
