@@ -70,10 +70,10 @@ function mate(t,o={}){
  const to=t.clamp(t.p.x-70*(t.p.x>k.x?1:-1),o.l??0,o.r??1e9);if(abs(to-k.x)>(k.go?20:70))t.walk(k,to,5.4);else if(!k.go)t.face(k,t.p)
  return k
 }
-const POSTS=[[2050,430,0],[3050,300,1],[4150,400,0],[4750,330,1],[5700,440,0],[6650,350,1],[7350,380,0],[8150,320,1],[9000,450,0],[9500,290,1],[10450,360,0],[11050,400,1],[11650,430,0],[12250,340,1],[12500,560,0]]
+const POSTS=[[1633,430,0],[2353,300,1],[3145,400,0],[4261,440,0],[4945,350,1],[5449,380,0],[6025,320,1],[6637,450,0],[6997,290,1],[7681,360,0],[8545,430,0],[8977,340,1],[9157,560,0]]
 // One curtain, two passengers. Hold to rise, let go to sink, lean to hurry.
 function sail(t,b,k){
- const n=b.t-b.at,sum=t.all.reduce((s,p)=>s|t.s.pads[p.id].b,0),up=sum&(4|16),dir=(sum&2?1:0)-(sum&1?1:0),end=b.x>13280
+ const n=b.t-b.at,sum=t.all.reduce((s,p)=>s|t.s.pads[p.id].b,0),up=sum&(4|16),dir=(sum&2?1:0)-(sum&1?1:0),end=b.x>9718
  b.vy=t.clamp(b.vy+(n<40?-.05:up?-.34:.2)-t.g.wk*.05,-5,4.6);b.vx+=((end?7:6.4+dir*2.2)+t.g.wk*2.4-b.vx)*.06
  if(b.y<130)b.vy=max(b.vy,.6)
  if(end)b.vy+=(400-b.y)*.004-b.vy*.05
@@ -89,18 +89,18 @@ function sail(t,b,k){
  if(n===60)t.say('lecimy',k)
  // Old acquaintances, met at eye level.
  const meet=(id,at,f)=>{if(!b[id]&&b.x>at){b[id]=b.t;f()}}
- meet('m1',1500,()=>{t.put('lozkol',b.x+760,430,{vx:3.4,vy:0,front:0,small:1,tag:'bed'})})
- meet('m2',3300,()=>{for(const [d,y,c] of [[820,300,'chudy'],[930,380,'balast']]){const p=t.npc(c,b.x+d,y,{tag:'par',pose:'climb',f:-1});p.hold='parasol';p.part={st:'down',a:0};p.fx=b.x+d;p.fy=y}})
- meet('m3',5900,()=>{const p=t.npc('dekarz',b.x+900,420,{tag:'dach',pose:'sit',f:-1});p.part={st:'down',a:0};p.fx=b.x+900;p.fy=430;t.put('dachl',b.x+900,430,{small:1})})
- meet('m4',7600,()=>{t.put('szyld',b.x-900,170,{vx:15,vy:.1,va:.012,front:0})})
+ meet('m1',1237,()=>{t.put('lozkol',b.x+760,430,{vx:3.4,vy:0,front:0,small:1,tag:'bed'})})
+ meet('m2',2533,()=>{for(const [d,y,c] of [[820,300,'chudy'],[930,380,'balast']]){const p=t.npc(c,b.x+d,y,{tag:'par',pose:'climb',f:-1});p.hold='parasol';p.part={st:'down',a:0};p.fx=b.x+d;p.fy=y}})
+ meet('m3',4405,()=>{const p=t.npc('dekarz',b.x+900,420,{tag:'dach',pose:'sit',f:-1});p.part={st:'down',a:0};p.fx=b.x+900;p.fy=430;t.put('dachl',b.x+900,430,{small:1})})
+ meet('m4',5629,()=>{t.put('szyld',b.x-900,170,{vx:15,vy:.1,va:.012,front:0})})
  // Tea is still being served.
- meet('m5',8700,()=>{const x=b.x+950,q=t.npc('bronia',x,330,{tag:'cz',pose:'sit',f:-1}),o=t.npc('olek',x-86,540,{tag:'cz',pose:'climb',f:-1});q.fx=x;q.fy=330;o.fx=x-86;o.fy=544;o.deaf=1;q.part={st:'down',a:0};o.part={st:'down',a:0};t.put('babcia',x,330,{tag:'cz',small:1,ox:x-90,oy:480})})
- meet('m6',11300,()=>{for(let i=0;i<9;i++)t.put('karta',b.x-700-i*46,b.y-160+(i*83)%320,{vx:14-i*.25,vy:.2,va:.15+i*.01,front:1,n:i})})
+ meet('m5',6421,()=>{const x=b.x+950,q=t.npc('bronia',x,330,{tag:'cz',pose:'sit',f:-1}),o=t.npc('olek',x-86,540,{tag:'cz',pose:'climb',f:-1});q.fx=x;q.fy=330;o.fx=x-86;o.fy=544;o.deaf=1;q.part={st:'down',a:0};o.part={st:'down',a:0};t.put('babcia',x,330,{tag:'cz',small:1,ox:x-90,oy:480})})
+ meet('m6',8293,()=>{for(let i=0;i<9;i++)t.put('karta',b.x-700-i*46,b.y-160+(i*83)%320,{vx:14-i*.25,vy:.2,va:.15+i*.01,front:1,n:i})})
  for(const p of [...t.s.players])if(p.fx!==undefined){p.fx+=p.tag==='par'?3.1:p.tag==='cz'?4.3:3.6;p.x=p.fx;p.y=p.fy+sin(b.t/23+(p.tag==='cz'?0:p.id))*16;p.vx=p.vy=0;p.ground=-1;if(p.tag==='cz'&&!p.deaf){const q=t.props('babcia')[0];if(q){q.x=p.x;q.y=p.y;q.ox=p.x-90;q.oy=p.y+150}}if(!p.hi&&!p.deaf&&p.fx-b.x<330){p.hi=1;if(t.quiet||p.tag!=='par')t.say({dach:'nadachu',cz:'herbata'}[p.tag]||'hej',p)}if(p.tag==='dach'){const q=t.props('dachl')[0];if(q){q.x=p.x;q.y=p.y+4}}if(p.fx<b.x-1000)t.gone(p)}
  // Beds and roofs are soft enough to land on.
  for(const [q,w,h,line] of [...t.props('lozkol').map(q=>[q,64,-34,'spioch']),...t.props('dachl').map(q=>[q,90,-60,''])])if(b.vy>0&&abs(q.x-b.x)<w&&abs(q.y+h-b.y)<16){b.vy=-6;t.emit('spring',b.x,b.y);if(line)t.say(line)}
- if(b.x>12900&&!b.bec){b.bec=1;t.say('karczma','bec')}
- if(b.x>13700){t.shake(12);t.emit('door',b.x,b.y);t.emit('stamp',b.x,b.y);t.all.forEach(p=>p.pose='');t.cut('karczma')}
+ if(b.x>9445&&!b.bec){b.bec=1;t.say('karczma','bec')}
+ if(b.x>10021){t.shake(12);t.emit('door',b.x,b.y);t.emit('stamp',b.x,b.y);t.all.forEach(p=>p.pose='');t.cut('karczma')}
 }
 // Before anybody jumps he tries it himself. Somebody has to hold the string.
 function kite(t,b,k){
@@ -137,7 +137,7 @@ function gather(t,ok){
  },
  maps:{
   z:{sky:'gale',w:4800,solids:[[-200,600,1010,44,0],[1010,600,420,44,0],[1790,600,500,44,0],[3190,600,370,44,0],[3760,600,330,44,0],[1120,470,170,16,1],[1900,455,190,16,1]],hooks:[]},
-  d:{sky:'gale',name:'Górą',w:14100,solids:[[-200,600,920,44,0],[13450,600,900,44,0]],hooks:[]},
+  d:{sky:'gale',name:'Górą',w:10309,solids:[[-200,600,920,44,0],[9841,600,900,44,0]],hooks:[]},
   a:{sky:'gale',w:8300,solids:[[-200,600,1010,44,0],[950,600,790,44,0],[2380,600,1300,44,0],[4220,600,500,44,0],[5720,600,520,44,0],[6240,600,200,44,0],[6440,600,1900,44,0],[1040,470,150,16,1],[2620,460,170,16,1],[3080,460,170,16,1],[7340,470,170,16,1]],hooks:[[3890,305]]},
   b:{sky:'tail',night:true,name:'Pod Łopatkami',w:1500,solids:[[-200,600,1900,44,0]],hooks:[]},
   c:{sky:'tail',night:true,name:'Po wszystkim',w:2300,solids:[[-200,600,1130,44,0],[1160,600,1300,44,0],[926,600,238,12,1]],hooks:[]}
@@ -445,9 +445,9 @@ function gather(t,ok){
    }},
   // Two people, one curtain and nothing underneath for a while.
   gora:{map:'d',at:360,check:true,
-   set(t){pair(t,440);t.put('maszt',560,600,{small:1});t.put('karczma6',13760,600,{w:320});t.npc('bec',13530,undefined,{size:1.42,f:-1,pose:'carry'});t.g.wc=0},
-   start(t,b){bind(t,300);t.mood(1);t.g.r=14100;t.g.l=60;t.goal(900);t.say('daleko',FOLK);b.st=0;b.hit=0
-    for(const [n,x,y] of [[1,2600,250],[5,5200,520]])t.put('cyfra',x,y,{n,a:.2,w:60,h:90,small:1,tag:'c'+n})
+   set(t){pair(t,440);t.put('maszt',560,600,{small:1});t.put('karczma6',10064,600,{w:320});t.npc('bec',9898,undefined,{size:1.42,f:-1,pose:'carry'});t.g.wc=0},
+   start(t,b){bind(t,300);t.mood(1);t.g.r=10309;t.g.l=60;t.goal(900);t.say('daleko',FOLK);b.st=0;b.hit=0
+    for(const [n,x,y] of [[1,2029,250],[5,3901,520]])t.put('cyfra',x,y,{n,a:.2,w:60,h:90,small:1,tag:'c'+n})
     for(const [x,y,up] of POSTS)t.put('zawada',x,y,{up,small:1})},
    step(t,b){
     const k=pal(t);t.g.edge=1;wind(t,1)
@@ -473,7 +473,7 @@ function gather(t,ok){
     if(on&&b.d>.12)t.wind(b.d*1.15)
     t.g.blow=on?b.d*t.g.wk:0
     if(on&&b.d>.5&&t.time%14===0)t.put('smiec',180,380+t.rnd()*150,{vx:10+t.rnd()*4,vy:-.1,va:.1,n:t.rnd()*5|0,front:1})
-    if(t.g.wc===2&&b.t>60){const ok=b.peak<.75||b.tries>2;b.peak=0;b.tries=(b.tries||0)+1;if(ok){b.n++;b.held++}else{t.shake(8);t.emit('door',180,500);t.all.forEach(p=>t.push(p,10,-7));t.tip('drzwi',300)}
+    if(t.g.wc===2&&b.t>60){const ok=b.peak<.75||b.tries>2;b.peak=0;b.tries=(b.tries||0)+1;if(ok){b.n++;b.held++;if(b.n<3)t.g.wc=BLOW-70}else{t.shake(8);t.emit('door',180,500);t.all.forEach(p=>t.push(p,10,-7));t.tip('drzwi',300)}
      if(b.n===1){b.team=1;t.say('olekd','olek');t.walk(o,250,4,-1)}
      if(b.n===2){b.team=2;t.say('bronia','bronia');t.walk(bz,300,3,-1)}}
     if(b.n>=1&&!o.go)t.pose(o,on?'lean':'');if(b.n>=2&&!bz.go)t.pose(bz,on?'lean':'')
@@ -531,9 +531,9 @@ function gather(t,ok){
      if(!b.see&&n>160&&p.x>1500){b.see=b.t;t.emit('lampon',p.x+500,430)}
     }
     if(b.see){
-     const n=b.t-b.see;t.g.ahead=min(1,n/90);if(n<700)t.cam({x:p.x+260,y:400,z:1,k:.025})
+     const n=b.t-b.see;t.g.ahead=min(1,n/90);if(n<700)t.cam({x:p.x+260,y:400,z:b.wipe?1.18:1,k:.03})
      if(n===120)t.say('przod')
-     if(!b.wipe&&n>120&&t.use(p.x,'Przetrzyj okulary',undefined,400)){b.wipe=b.t;t.g.wipe=t.time;t.emit('coin',p.x,540);t.hold();t.g.still=1}
+     if(!b.wipe&&n>215&&t.quiet&&t.use(p.x,'Przetrzyj okulary',undefined,400)){b.wipe=b.t;t.g.wipe=t.time;t.emit('coin',p.x,540);t.hold();t.g.still=1}
      if(!b.wipe&&n>900){b.wipe=b.t;t.g.wipe=t.time}
      if(b.wipe){const m=b.t-b.wipe;if(m===20)t.walk(k,p.x-90,2.6,1);if(m===110){t.g.blink=t.time;t.emit('lampon',p.x+500,430)}if(m===170){t.say('dalejjest');t.f.light=1;t.save()}if(m>420)t.end()}
     }

@@ -658,7 +658,8 @@ const Brawl=(()=>{
   if(h)return atan2(h[1]-chest(p),h[0]-p.x)
   if(b&UP)return dir?-PI/2+dir*.75:-PI/2+p.f*.12
   const o=foes(s,p).filter(q=>(q.x-p.x)*p.f>0&&hypot(q.x-p.x,q.y-p.y)<silkLong*p.st.reach+60).sort((q,w)=>abs(q.x-p.x)-abs(w.x-p.x))[0]
-  if(!o){const h=(p.ground<0||saga(s))&&hookNear(s,p,dir);return h?atan2(h[1]-chest(p),h[0]-p.x):p.f>0?0:PI}
+  // Standing on a floor, only a ring in front counts: nobody is pulled back while running on.
+  if(!o){const h=(p.ground<0||saga(s))&&hookNear(s,p,dir||(p.ground<0?0:p.f));return h?atan2(h[1]-chest(p),h[0]-p.x):p.f>0?0:PI}
   // A small lead, so running away in a straight line does not help.
   return atan2(chest(o)+o.vy*3-chest(p),o.x+clamp(o.vx,-6,6)*6-p.x)
  }

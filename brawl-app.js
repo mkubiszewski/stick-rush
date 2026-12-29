@@ -452,7 +452,7 @@ function nextNet(q){
 let eager=0
 function hurried(keys){
  const g=s.saga;if(!g?.still||s.phase!=='fight'||g.time<90){eager=0;return false}
- eager=seats.some((q,i)=>keys[i]?.b)?eager+1:0;return eager>20
+ eager=seats.some((q,i)=>keys[i]?.b)?Math.min(60,eager+2):Math.max(0,eager-1);return eager>20
 }
 function hostTick(){
  if(paused||!s)return
@@ -692,6 +692,7 @@ function sync(){
  if(coarse&&!s.saga&&!screen)$('touch').hidden=Replay.on()||s.phase==='intro'&&s.round===1
  const full=Math.min(100,Brawl.get(s,me<0?0:me)?.rage||0)|0
  $('furyBtn').classList.toggle('low',full<100);$('furyBtn').style.setProperty('--full',full+'%')
+ if(coarse&&s.saga)$('touch').classList.toggle('rest',!!s.saga.still&&!s.saga.veil&&s.phase==='fight')
  if(coarse&&!screen&&frameNo++%6===0){const box=$('acts').getBoundingClientRect();if(box.width)$('touch').classList.toggle('ghost',s.phase==='outro'||BrawlView.covered(s,box));$('menuBtn').style.opacity=s.phase==='outro'?0:''}
  const page=Replay.on()?'':paused?'pause':s.phase==='cards'&&s.picks.length?'cards':s.phase==='end'&&s.wait<=0?'end':''
  const sig=[page,s.round,pauseText,...s.picks.map(q=>[q.at,q.done,q.age>44]),...s.ready,s.ask,Replay.on()].join()

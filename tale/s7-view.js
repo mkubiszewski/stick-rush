@@ -29,7 +29,7 @@ SagaView.add('s7',{
  far(v,s){const k=s.saga.dusk||0;if(k>.7)v.stars(9,{sharp:true,k:(k-.7)/.3})},
  behind(v,s){
   const g=s.saga,k=g.dusk||0
-  if(g.stone&&typeof Pier!=='undefined'){Pier.house(v,300,600,{lit:.3+k*.7,open:1});Pier.garden(v,1880,2040,600,{n:4});Pier.lamp(v,2160,600,{on:k>.5?1:0})}
+  if(g.stone&&typeof Pier!=='undefined'){Pier.house(v,300,600,{lit:.3+k*.7,open:1});Pier.garden(v,1880,2040,600,{n:4});Pier.lamp(v,2160,600,{on:k>.5?1:0,beam:0})}
   else for(let i=0;i<6;i++){const x=120+i*400;leg(v,x,600,x,452,7);v.line(ink,3,x,458,x+400,458);for(let j=1;j<6;j++){const X=x+j*66;v.poly(['#c25a44','#e6b35a','#5d8a8c'][(i+j)%3],X-10,459,X+10,459,X,478)}v.soft('#ffc06a',x,450,60+k*60,60+k*60,.3+k*.4);v.disc('#fff0c4',x,450,4)}
  },
  front(v,s){wash(v,((s.saga.dusk||0)-.3)*.12)}

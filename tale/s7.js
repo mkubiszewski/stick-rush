@@ -109,13 +109,15 @@ const chair=t=>t.props('krzeslo7')[0]
   // Nothing happens here, and it may take as long as it likes.
   wieczor:{map:'a',at:1000,check:true,
    set(t){table(t);t.put('krzeslo7',1000,600,{w:60,mid:1});t.g.dusk=1},
-   start(t,b){t.g.still=1;t.tip('');t.goal(null);t.hush(.4);const x=chair(t).x;t.all.forEach((p,i)=>{p.x=x+(i?-34*i:0);p.vx=0;p.hold='';p.act=null;p.pose='sit';p.f=1});t.cam({x:x+(1180-x)*.5,y:470,z:.94,k:.012})},
+   start(t,b){t.g.still=2;t.tip('');t.goal(null);t.hush(.4);const x=chair(t).x;t.all.forEach((p,i)=>{p.x=x+(i?-34*i:0);p.vx=0;p.hold='';p.act=null;p.pose='sit';p.f=1});b.x=x;t.cam({x:x+90,y:505,z:1.5,k:.02})},
    step(t,b){
     t.g.dusk=min(1,t.g.dusk+1/240);for(const p of t.all)p.pose='sit'
-    if(b.t===330){t.props('puste7')[0].on=1;t.emit('lampon',spot(8),500,{n:.5})}
-    if(b.t===470)t.say('cisza',t.p)
-    if(b.t===700&&t.who('ges7'))t.say('ges','ges7')
-    if(b.t>860)t.end()
+    // Close first. The chair with the lamp comes into the picture last.
+    if(b.t===420)t.cam({x:b.x+(1180-b.x)*.4,y:480,z:1.1,k:.008})
+    if(b.t===540){t.props('puste7')[0].on=1;t.emit('lampon',spot(8),500,{n:.5})}
+    if(b.t===640)t.say('cisza',t.p)
+    if(b.t===800&&t.who('ges7'))t.say('ges','ges7')
+    if(b.t>1040)t.end()
    }}
  }
 })

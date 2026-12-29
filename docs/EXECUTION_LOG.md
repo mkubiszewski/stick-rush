@@ -388,6 +388,20 @@ Uruchomienie: `python3 -m http.server 8000 --bind 127.0.0.1`, kampania → pierw
 
 **Nie wykonano:** fizyczny telefon, Safari, odsłuch, gracze spoza projektu, ponowna ocena po poprawkach. Epilogi i zasady krain oglądane ze stanów przygotowanych, cała kampania przechodzona przez boty.
 
+## 2026-12-29 · Nowa kampania / integrator i agenci
+
+**Baza → integracja:** `9326ffc` → `claude/awesome-dirac-7xaihy` → `main` (polecenie właściciela). Cache 66, protokół online `v9`.
+
+**Zmiana:** kampania napisana od nowa: dziewięć rozdziałów, siedem historii pobocznych, sześć zakończeń, dziennik z mapą, menu pamiętające przejście, nowa muzyka i miejsca, angielski, nowe zdjęcia i film do sklepu. PvP bez zmian zasad. Silnik rozdziałów: [CHAPTERS.md](CHAPTERS.md).
+
+**Etapy:** pięć niezależnych pomysłów i wybór → księga świata → narzędzia → pierwsze 30 minut → reszta → obraz i dźwięk → pełne przejścia → dwie rundy trzech krytyków. Oceny i braki: [STATE.md](STATE.md).
+
+**Błędy znalezione w próbach:** upadek postaci pobocznej wywracał grę; nieruchomy drugi gracz blokował scenę; biegnący bohater zaczepiał szarfą obręcz za plecami i wracał; podpowiedź i dymek nachodziły na siebie na telefonie. Wszystkie naprawione.
+
+**Testy:** pełna regresja zielona (`lang`, `brawl`, `scarf`, `balance`, `motion`, `road`, `saga`, `world`, `solo`, `brawl-web`, `brawl-touch`). `route.cjs`: cztery sposoby gry, także z wczytywaniem zapisu i dla dwóch osób, wszystkie zakończenia. `side.cjs`: siedem historii, trzy warianty. Losowe klawisze na każdej scenie rozdziałów: bez awarii. Aktualizacja ze starej wersji i start bez internetu sprawdzone w Chromium.
+
+**Nie wykonano:** fizyczny telefon, Safari, odsłuch, gracze spoza projektu, pomiar czasu gry człowieka.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

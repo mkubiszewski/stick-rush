@@ -124,7 +124,7 @@ const near=(t,x,r)=>t.all.some(p=>abs(p.x-x)<r)
     for(const id of b.kos){const q=W(id);if(q.x<560){q.x+=2400;q.dx=0}else t.move(q,q.x-1.9,350+sin((b.t+q.n*50)/40)*5)}
     for(const q of t.props('list'))if(q.na){const s=W(q.na);q.x=s.x+s.w/2;q.y=s.y-26}
     // Whoever has been looking for long gets some help from the wind.
-    if(b.t>2400&&b.t%600===0)for(const q of t.props('list'))if(q.na){const l=q.i===1?b.w:b.kos,s=l.map(W).sort((a,c)=>abs(a.x-t.p.x)-abs(c.x-t.p.x))[0];q.na=s.id;t.emit('gust',t.p.x,400)}
+    if(b.t>900&&b.t%300===0)for(const q of t.props('list'))if(q.na){const l=q.i===1?b.w:b.kos,s=l.map(W).sort((a,c)=>abs(a.x-t.p.x)-abs(c.x-t.p.x))[0];q.na=s.id;t.emit('gust',t.p.x,400)}
     // A bar with a red lamp. It does not look who is coming.
     for(const X of [1450,2330])for(const p of t.all)if(abs(p.x-X)<20&&p.y>500&&p.y<560&&!(p.zd>b.t)){p.zd=b.t+30;t.push(p,-8,-7);t.emit('stamp',X,480);t.tip('ramie',240)}
     pick(t);const n=t.g.got.length

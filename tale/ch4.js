@@ -314,7 +314,7 @@ const HOPS=[[640,640],[1000,640],[1370,600],[1690,500],[2010,640],[2930,640],[32
     if(!b.fin&&p&&!p.dead){
      b.x=p.x;b.y=p.y;if(g.cuts===2&&!b.c){b.c=1;t.say('ciach',p)}
      // Sooner or later there is only one rope left, and she is a professional.
-     if(g.cuts>=(p.hp<p.max*.6?9:12)||b.t-b.on>4200){b.fin=1;b.at=b.t;t.gone(p);t.g.haz=[];const k=g.pl[4];if(k.st!==1)Object.assign(k,{st:1,id:t.solid(k.x,k.y,k.w,16,1,{look:'none'}).id});const q=t.npc('lina',1310,k.y-1,{f:-1,pose:'kneel',tag:'ciotka'});q.hold='nozyce';g.snip={n:4,at:t.time}}
+     if(g.cuts>=(p.hp<p.max*.6?9:12)||b.t-b.on>4200&&(p.hp<p.max*.6||(t.w.tries||0)>1)||b.t-b.on>7200){b.fin=1;b.at=b.t;t.gone(p);t.g.haz=[];const k=g.pl[4];if(k.st!==1)Object.assign(k,{st:1,id:t.solid(k.x,k.y,k.w,16,1,{look:'none'}).id});const q=t.npc('lina',1310,k.y-1,{f:-1,pose:'kneel',tag:'ciotka'});q.hold='nozyce';g.snip={n:4,at:t.time}}
      return
     }
     if(!b.fin){b.fin=3;b.at=b.t;b.x=t.clamp(b.x??700,150,1350);t.g.haz=[]}

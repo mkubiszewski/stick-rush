@@ -127,6 +127,8 @@ width:calc(var(--d)*var(--k)*1px);height:calc(var(--d)*var(--k)*1px);background:
 #furyBtn svg{animation:lick .5s infinite alternate}@keyframes lick{to{transform:scale(1.1,1.16)}}
 /* Somebody stands behind the glass: the glass gives way. */
 #touch.ghost #acts button:not(.on){opacity:.42}
+/* Nothing to press: the picture is what matters. */
+#touch.rest #acts button{opacity:.12}
 #acts button.on{transform:scale(1.07);color:var(--ink);background:var(--paper)}
 /* ---- Things over the fight */
 #menuBtn{position:fixed;left:calc(50% - 23px);top:max(58px,calc(env(safe-area-inset-top) + 52px));width:46px;height:46px;min-height:0;padding:0;border:0;background:none;color:#0000;font-size:0}

@@ -63,7 +63,7 @@ function chair(v,x,y,f=1,k=1){const {g}=v;g.save();g.translate(x,y);g.scale(f*k,
 const wax=['#c9b79a','#b9a68e','#cdbba6','#b7a99a','#c6b08c'],hats=['straw','helm','bun','cap','beard']
 const things={
  gablota(v,q,s){
-  pedestal(v,q.x);if(q.on||q.on===undefined)icons[q.n](v,q.x,526,q.n===4&&s.saga.b?.open);else oval(v,'#2b1c1a55',q.x,526,17,3);glass(v,q.x);plate(v,q.x,546,NAMES[q.n],92,13)
+  pedestal(v,q.x);if(q.on||q.on===undefined)icons[q.n](v,q.x,526,q.n===4&&s.saga.b?.open);else oval(v,'#2b1c1a55',q.x,526,17,3);glass(v,q.x);if(!s.saga.dusk||s.players.some(p=>!p.npc&&!p.team&&abs(p.x-q.x)<160))plate(v,q.x,546,NAMES[q.n],92,13)
   if(q.n===0){box(v,'#8a5a3c',q.x+50,574,46,26);for(let i=0;i<4;i++)v.disc(ink,q.x+59+i*9,572-i%2*5,7),v.disc('#8f949e',q.x+59+i*9,572-i%2*5,5.4)}
  },
  krzeslo(v,q){if(q.f===undefined){box(v,'#6d4634',q.x-42,584,84,16);chair(v,q.x,584,1,1.15);plate(v,q.x,470,'KRZESŁO, KTÓRE SIĘ NIE KOŁYSZE',118,13);v.line(ink,2,q.x-40,470,q.x-40,452)}else chair(v,q.x,600,q.f,1.15)},
@@ -147,7 +147,7 @@ SagaView.add('s4',{
  front(v,s,b){
   const dark=s.saga.dark||0,dusk=s.saga.dusk||0;if(!b)return
   if(dark&&id(s)==='s4.a')night(v,s,dark)
-  else if(dusk&&id(s)==='s4.a'){v.g.globalAlpha=.34;v.rect('#07101e',v.l,v.top-20,v.r-v.l,v.low-v.top+40);v.g.globalAlpha=1
+  else if(dusk&&id(s)==='s4.a'){v.g.globalAlpha=.22;v.rect('#07101e',v.l,v.top-20,v.r-v.l,v.low-v.top+40);v.g.globalAlpha=1
    for(const c of s.saga.cones){const f=abs(c.a)<1.5?1:-1;v.g.globalAlpha=.2;v.poly('#ffe09a',c.x,c.y,c.x+f*c.len,c.y-66,c.x+f*c.len,600,c.x+f*40,600);v.g.globalAlpha=1;oval(v,'#ffe09a44',c.x+f*c.len*.62,601,c.len*.4,7)}}
   // Who stands in the light gets a label, like everything here.
   if(b.k==='skok'&&!b.fin){for(const p of s.players){if(!p.npc&&b.stat?.includes(p.id))plate(v,p.x,614,TAGS[(b.fig||0)%3],150,14);if(p.kind==='hipolit'&&p.pose==='arms')plate(v,p.x,p.y-146,'WŁAŚCICIEL. WOSK, SKÓRA, DŁUGI',158,14)}

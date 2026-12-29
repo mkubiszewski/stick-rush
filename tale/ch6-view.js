@@ -141,7 +141,7 @@ SagaView.add('ch6',{
   v.stars(8,{sharp:s.world.f.glasses})
   const a=s.saga.ahead||0;if(!a)return
   // One more, where there has never been one.
-  const u=v.H/720,x=v.W*(v.touch?.65:.8)-(v.cam.x-1800)*.03*u,y=v.H*.612,g=v.g,sharp=!!s.saga.wipe,bl=s.saga.blink?s.saga.time-s.saga.blink:99,k=a*(bl<44&&(bl/11|0)%2===0?.12:1)*(.86+.14*sin(v.T/40)),z=(sharp?30:60)*u
+  const u=v.H/720,x=v.W*(v.touch?.55:.8)-(v.cam.x-1800)*.03*u,y=v.H*.612,g=v.g,sharp=!!s.saga.wipe,bl=s.saga.blink?s.saga.time-s.saga.blink:99,k=a*(bl<44&&(bl/11|0)%2===0?.12:1)*(.86+.14*sin(v.T/40)),z=(sharp?30:60)*u
   g.globalAlpha=1;v.soft('#ffd08a',x,y,z*2,z*1.6,.55*k);v.soft('#fff3cf',x,y,z*.5,z*.5,k);v.soft('#ffd08a',x,y+44*u,z*.5,52*u,.4*k);if(sharp){g.globalAlpha=k;v.rect('#fffbe8',x-2.4*u,y-2.4*u,4.8*u,4.8*u);v.line('#fff3cf',1.2*u,x-22*u,y,x+22*u,y);v.line('#fff3cf',1.2*u,x,y-15*u,x,y+15*u);g.globalAlpha=1}
  },
  behind(v,s,b){

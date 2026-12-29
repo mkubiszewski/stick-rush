@@ -6,7 +6,6 @@ Klamra puszcza, deska leci! Kto pierwszy na dole ulicy?=>Clamp lets go, plank fl
 Czajnik mam. Teraz to pani zapuka do mnie.=>I've got the kettle. Now you can knock at mine.
 Biegła pani kiedyś obok mojej herbaty. Nic nie szkodzi. Poda mi pani rękę?=>You ran past my tea once. No matter. Will you give me your hand?
 Uderzaj w klamry albo łap je szarfą. Deski polecą za tobą.=>Hit the clamps or catch them with the scarf. The planks will fly after you.
-Sześćdziesiąt lat po czasie, ale dziś rano.=>Sixty years late, but this morning.
 Monter=>Fitter
 Monterka=>Fitter
 Tragarz=>Porter

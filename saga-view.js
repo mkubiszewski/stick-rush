@@ -190,7 +190,7 @@ const SagaView=(()=>{
    if(p.poiseMax)rect(p.broken?(t%10<5?'#fff':'#dcb871'):'#dcb871',bx+7*u,y+14*u,(bw-7*u)*(p.broken?p.broken/210:max(0,p.poise/p.poiseMax)),3*u)
    L(p.broken?'Odsłania się!':d.title,bx+2,y-9*u,(p.broken?19:22)*u,p.broken?'#dcb871':cream,'left')
   })
-  if(q.tip&&!card&&q.time<q.tipAt&&s.phase==='fight'){const text=Saga.tales[s.world.at].tips[q.tip]||'',y=H*(ui.touch?.27:.8),m=max(22*u,17);if(text){Look.band(g,W*.5-W*.31,y-m*1.15,W*.62,m*1.75);L(text,W/2,y,m,'#ffe08a')}}
+  if(q.tip&&!card&&q.time<q.tipAt&&s.phase==='fight'){const text=Saga.tales[s.world.at].tips[q.tip]||'',y=H*(ui.touch?(q.say&&talked?.93:.27):.8),m=max(22*u,17);if(text){Look.band(g,W*.5-W*.31,y-m*1.15,W*.62,m*1.75);L(text,W/2,y,m,'#ffe08a')}}
   if(!busy&&!calm&&q.goal!==undefined&&q.goal!==null)arrow(s,me,u)
   if(q.card&&q.card.at!==shownCard){shownCard=q.card.at;card={t:Lang.t(q.card.a),s:q.card.b?Lang.t(q.card.b):'',life:210,max:210,land:1}}
   if(!q.card)shownCard=-1
@@ -198,7 +198,10 @@ const SagaView=(()=>{
   if(s.phase==='intro'){g.globalAlpha=min(1,s.wait/40);rect('#05060d',0,0,W,H);g.globalAlpha=1}
   if(s.phase==='lost'){rect('#0b0e16cc',0,0,W,H);Look.rule(g,W*.25,H*.47+14*u,W*.5,2,Look.red);L('Wstań',W/2,H*.47-4*u,80*u,cream,'center',null)}
   if(['talk','menu'].includes(s.phase)){rect(ink,0,0,W,H*.055);rect(ink,0,H*.945,W,H*.055)}
-  if(q.say&&!busy)bubble(s,q.say,u)
+  talked=q.say&&!busy?bubble(s,q.say,u)||talked:0
+  // While a scene only plays: any button makes it play faster.
+  waited=q.still===1&&s.phase==='fight'?waited+1:0
+  if(waited>90&&waited<330&&!busy){g.globalAlpha=.55*min(1,(waited-90)/20,(330-waited)/20);for(const d of [0,13])poly(cream,W-46*u+d*u,26*u,W-46*u+d*u,42*u,W-34*u+d*u,34*u);g.globalAlpha=1}
   if(q.cue&&!busy)press(s,me,q.cue,L,u)
   const c=q.veil;if(c){const top=c.again?40:30,k=c.t<top?c.t/(top*.8):(top+28-c.t)/26;g.globalAlpha=max(0,min(1,k));rect(c.col||'#05060d',0,0,W,H);g.globalAlpha=1;if(c.again&&c.line&&c.t>14&&c.t<56)L(Lang.t(c.line),W/2,H*.5,24*u,cream)}
  }
@@ -225,7 +228,9 @@ const SagaView=(()=>{
   const c=heads[who]??=(()=>{const e=document.createElement('canvas');e.width=e.height=150;portrait(e,who==='ja'?BrawlView.colors[0]:q.col,q.hat);return e})()
   World.soft(g,x,y,30*u,30*u,'#0a0612',.5);g.drawImage(c,x-22*u,y-22*u,44*u,44*u)
  }
- function bubble(s,q,u){
+ // Whether the words lie where a hint would, and how long the picture has been playing by itself.
+let talked=0,waited=0
+function bubble(s,q,u){
   const [who,text]=Saga.lines(s,q.k)?.[q.i]||[];if(!text)return
   const at=who==='opis'?null:mouth(s,who,q.by)||[-60,H*.42],size=max(16,19*u)
   g.font=Look.font(size);const rows=wrap(tell(s,Lang.t(text)),min(W*.5,330*u)),w=max(...rows.map(r=>g.measureText(r).width))+30*u,h=rows.length*size*1.22+16*u
@@ -265,4 +270,5 @@ const SagaView=(()=>{
   if(e.t==='name'){const d=Saga.def(s,{kind:e.k});if(d?.title)card={t:Lang.t(d.title),s:d.sub?Lang.t(d.sub):'',life:150,max:150,land:1}}
  }
  return {add,beast,tools:()=>v,dress,backdrop,behind,middle,front,solid,lens,mind,hat,portrait,hud,event,spot,setCalm:v=>{calm=v;World.calm(v)},clear:()=>{card=null;fade=0;shownCard=-1}}
+ return at&&kit.touch&&abs(y-h/2-H*.27)<h/2+24*u?1:0
 })()

@@ -5,7 +5,7 @@ const base=(typeof SagaCast!=='undefined'?SagaCast:require('../saga-cast.js')).f
 const {abs,min,max,sign,sin,cos,PI,floor,round}=Math
 const MENU=['zupa','rece','tyci','sufit','para'],DX=k=>720+MENU.indexOf(k)*170
 // What a very good round brings; nine marks out of ten, never more.
-const TOP={zupa:13,rece:14,tyci:18,sufit:24,para:40},LONG={zupa:3000,rece:3000,tyci:2900,sufit:3000,para:2800}
+const TOP={zupa:9,rece:10,tyci:13,sufit:17,para:34},LONG={zupa:2000,rece:2100,tyci:2000,sufit:2100,para:2400}
 const open=(w,k)=>k==='sufit'?w.done.includes('ch4'):k==='para'?w.done.includes('ch6'):true
 const best=(f,k)=>f['s3.'+k]
 const left=t=>MENU.filter(k=>open(t.w,k)&&best(t.f,k)===undefined)
@@ -237,7 +237,7 @@ function lie(t,b,x){heroes(t,(p,i)=>Object.assign(p,{x:x+i*46,y:599,vx:0,vy:0,ac
      b.has[p.id]=-1;p.hold='';const g=t.who('g'+i),ok=b.want[i]===n;b.eat=b.eat||[0,0,0];b.eat[i]=b.t;b.ate=b.ate||[0,0,0];b.ate[i]=n
      if(n===9){const o=t.npc('olek',SEATS[i]-34,undefined,{f:1,pose:'sit'});b.ol=o.id;b.want[1]=-1;b.o=0}
      if(ok){point(t,b,n===9?3:1,g.x,g.y-110);t.emit('eat',g.x,g.y-60);t.pose(g,'cheer');if(n===9)t.say('olekpodany',g);order(t,b,i);b.at[i]=b.t+50}
-     else{b.bad++;t.emit('knock',g.x,g.y-50);if(t.quiet)t.say(['nieto','nieto2','nieto3'][i],g);if(n===9)b.want[1]=floor(t.rnd()*5);order(t,b,i);b.at[i]=b.t+50}
+     else{b.bad++;t.emit('knock',g.x,g.y-50);if(t.quiet&&b.t-(b.nt||-999)>500){b.nt=b.t;t.say(['nieto','nieto2','nieto3'][i],g)};if(n===9)b.want[1]=floor(t.rnd()*5);order(t,b,i);b.at[i]=b.t+50}
     })
     for(let i=0;i<3;i++){const g=t.who('g'+i);if(g?.pose==='cheer'&&b.eat&&b.t-b.eat[i]>70)g.pose='sit'}
    }},
@@ -335,13 +335,13 @@ function lie(t,b,x){heroes(t,(p,i)=>Object.assign(p,{x:x+i*46,y:599,vx:0,vy:0,ac
     const seq=['gora1','','gora2','','gora3','ask','gora4','','gora5','','gora6','end']
     if(!t.quiet)return void(b.pause=0)
     b.pause=(b.pause||0)+1;const k=seq[b.q]
-    if(k===''){if(b.pause>(b.q===3?130:110)){b.q++;b.pause=0}return}
+    if(k===''){if(b.pause>(b.q===3?60:45)){b.q++;b.pause=0}return}
     if(k==='ask'){
      if(!b.asked){b.asked=1;t.ask('Kreda czeka',[['Szarfę',1],['Kapustę',2],['Rozbity talerz',3]]);return}
      const a=t.answer();if(a||b.pause>200){b.pick=a||1;t.f['s3.znak']=b.pick;t.save();b.drawn=b.t;t.emit('stamp',p.x,300);b.q++;b.pause=0;t.hush(0)}return
     }
     if(k==='end'){if(b.pause>90&&!b.bye){b.bye=1;t.f['s3.leze']=1;t.save();t.end()}return}
-    if(b.pause>(b.q===6?110:14)){if(k==='gora6'&&o)t.pose(o,'sit');t.say(k,k==='gora6'?o:m);b.q++;b.pause=0}
+    if(b.pause>(b.q===6?50:14)){if(k==='gora6'&&o)t.pose(o,'sit');t.say(k,k==='gora6'?o:m);b.q++;b.pause=0}
    }}
  }
 })

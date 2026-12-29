@@ -133,7 +133,7 @@ function wet(t,p){t.gone(p);t.hab.lost=(t.hab.lost||0)+1;const o=t.npc(p.kind,ed
   notes2:[['mieszczka','To… kółko?'],['rownia','Kółko.'],['mieszczka','Mój dziadek mówił, że już tu był. Dostał za to po łapach.'],['mieszczka','No to gdzie ten łom?']],
   deska1:[['monter','Pani pierwsza. Pani kładła, pani zdejmie.']],
   lad9:[['dorota','Lampy trzymamy zapalone. Na każdym filarze, gdzie ktoś zechce. Wtedy trafią prosto.'],['pipa','A ilu trzeba?'],['dorota','Czternastu. Krzeseł mam osiem. Resztę niech przyniosą.']],
-  lista1:[['olek','Buty? Zupa? Sąsiad? Kto ma wszystko trzy, ten wysiada.'],['ja','Kto to wymyślił?'],['olek','Florek. Dziś rano. Bronia dopisała: „i nie w nocy”.'],['olek','Sześćdziesiąt lat po czasie, ale dziś rano.']],
+  lista1:[['olek','Buty? Zupa? Sąsiad? Kto ma wszystko trzy, ten wysiada.'],['ja','Kto to wymyślił?'],['olek','Florek. Dziś rano. Bronia dopisała: „i nie w nocy”.']],
   lista0:[['olek','Skąd będziemy wiedzieć, kto spada, a kto wysiada?'],['ja','Buty. Zupa. Sąsiad. I popatrz na ręce.']],
   bec91:[['bec','Zanim zdejmą mi podłogę. Runda ostatnia. Menu: wszystko, co zostało.']],
   bufet:[['bec','Podano!']],
@@ -239,6 +239,8 @@ function wet(t,p){t.gone(p);t.hab.lost=(t.hab.lost||0)+1;const o=t.npc(p.kind,ed
    step(t,b){podsadz(t);
     praca(t);sciana9(t)
     if(b.gap){
+     // The ladder waits until the list has been read out.
+     if(!b.i&&!t.quiet&&b.t<900)b.gap=Math.max(b.gap,20)
      // Between two people the edge walks on to the next one.
      const to=EDGE[b.i];if(to!==undefined&&edge(t)>to+B*.5&&b.t%9===0)lift(t,edge(t)-B),t.g.edge=edge(t)-0
      while(t.g.edge>0&&!t.shown(Math.floor((t.g.edge-1)/B)))t.g.edge-=B
@@ -283,7 +285,7 @@ function wet(t,p){t.gone(p);t.hab.lost=(t.hab.lost||0)+1;const o=t.npc(p.kind,ed
      if(n<170)t.cam({x:1930,y:575,z:1.12,k:.03})
      const m=t.offer(k)
      // The button lights up, exactly as it always has.
-     if(n>490&&!m)t.cue('tap');else t.cue()
+     if((n>490||n>200&&t.quiet)&&!m)t.cue('tap');else t.cue()
      if(m)b.pn=m
      if(!m&&b.pn&&b.pn<13){Object.assign(q,{was:'climb',st:'reel',by:t.p.id,x:k.x,y:k.y,r:0,late:n});t.hab.catches=(t.hab.catches||0)+1;t.emit('snag',k.x,k.y-30,{a:t.p.id,b:k.id,n:1});b.pn=0;return}
      if(!m)b.pn=0
@@ -319,7 +321,7 @@ function wet(t,p){t.gone(p);t.hab.lost=(t.hab.lost||0)+1;const o=t.npc(p.kind,ed
    }},
   // Evening after evening.
   lata:{map:'b',at:ST+300,check:true,
-   set(t){t.g.still=1;t.g.bare=1;t.hide(G);lata9(t)},
+   set(t){t.g.still=2;t.g.bare=1;t.hide(G);lata9(t)},
    start(t,b){t.g.edge=END;t.tune('lamp');t.hush(0);t.mood(0);t.cam({x:ST-420,y:480,z:.74,k:1});t.g.years=t.time},
    step(t,b){t.all.forEach(p=>{p.inv=9;if(t.f.side==='bridge')p.hide=99;else{p.x=ST+70;p.y=599;p.f=-1;p.pose='sit'}});wieczory(t,b)
     // The country walks away, one plank at a time; whoever left with it looks back at the stone.

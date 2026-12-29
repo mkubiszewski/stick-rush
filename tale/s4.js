@@ -207,7 +207,7 @@ function spotted(t,b,p){return t.s.saga.cones.some(c=>{const d=(p.x-c.x)*(abs(c.
     // The owner follows, one step late, and freezes one moment too late as well.
     b.idle=abs(p.vx)<.5?b.idle+1:0
     if(b.idle>420||b.lone>=0)helper(t,b,h);else{const seen=t.s.saga.cones.some(c=>{const d=(h.x-c.x)*(abs(c.a)<1.5?1:-1);return d>0&&d<c.len});b.late=seen?b.late+1:0;if(b.late>30){h.go=null;h.pose='arms'}else{h.pose='';if(b.t%14===0&&abs(h.x-p.x)>110)t.walk(h,p.x-p.f*84,2.9)}}
-    if(b.done.length>=5||b.t>5400&&!b.bag.length){b.fin=b.t;for(const i of b.done)t.f['s4.k'+i]=1;t.save();t.mute();t.uncone();t.say(b.done.length>=5?'dosc':'dosc2',h)}
+    if(b.done.length>=3||b.t>3600&&!b.bag.length){b.fin=b.t;for(const i of b.done)t.f['s4.k'+i]=1;t.save();t.mute();t.uncone();t.say(b.done.length>=3?'dosc':'dosc2',h)}
    }},
   // Two gentlemen about a pebble.
   raty:{map:'a',at:1800,check:true,

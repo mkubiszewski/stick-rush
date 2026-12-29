@@ -26,7 +26,7 @@ function rest(t,p){
 function drop(t,p,h){h.stun=0;h.pose='';h.part=null;h.inv=max(h.inv,50);p.job={m:'hunt',t:40}}
 function caught(t,p,h){
  h.held=-1;h.act=null;h.down=0;h.pose='';h.part={st:'reel',reach:1,by:p.id,x:h.x,y:h.y,r:0,late:0,v:0,vx:0,a:0}
- p.act=null;p.warn=0;p.job={m:'haul',t:90,h:h.id};if(!t.g.said1){t.g.said1=1;t.cue()}
+ p.act=null;p.warn=0;p.job={m:'haul',t:90,h:h.id};t.g.hauls=(t.g.hauls||0)+1;if(!t.g.said1){t.g.said1=1;t.cue()}
 }
 function throwScarf(p,x,y){p.f=sign(x-p.x)||p.f;p.act={k:'scarf',age:0,hits:[],hit:false,ang:atan2(y-chest(p),x-p.x)}}
 // One tick of the whole shift. o.deck: where rescued people are put down.
@@ -396,12 +396,12 @@ function matron(t,b){
     common(t,b);const done=lampwork(t,b,{burn:.0002})
     if(!b.tip&&t.p.x>1960&&t.p.x<2460){b.tip=1;t.tip('pranie',360)}
     if((b.t%900===500)&&t.p.x<1000&&t.quiet)t.say('ciemno1','rownia')
-    if(done)t.go('kapusta')
+    if(done||b.t>2700)t.go('kapusta')
    }},
   // Whoever leaves the ground gets rescued.
   kapusta:{map:'a',at:2700,check:true,
    set(t){t.g.oil=1;folk(t);for(const [k,x] of [['florek',2250],['zenka',2180]])guard(t,k,x);enlist(t,guards(t))},
-   start(t,b){t.mood(0);t.goal(null);b.gag=0;for(const p of awake(t)){for(const h of t.all)if(p.job.h===h.id)drop(t,p,h);p.job={m:'hunt',t:0};p.warn=0;p.go=null;p.hold=''}
+   start(t,b){t.mood(0);t.goal(null);b.gag=0;t.g.hauls=0;for(const p of awake(t)){for(const h of t.all)if(p.job.h===h.id)drop(t,p,h);p.job={m:'hunt',t:0};p.warn=0;p.go=null;p.hold=''}
     let f=awake(t).find(p=>p.kind==='florek');if(!f){for(const p of guards(t))t.gone(p);f=guard(t,'florek',2230);guard(t,'zenka',2160);t.g.off=0}
     f.hp=f.max;f.x=2330;f.y=599;const z=awake(t).find(p=>p.kind==='zenka')||guard(t,'zenka',2180);z.hp=z.max;const o=awake(t).find(p=>p.kind==='bolek');if(o){o.x=2170;o.y=599;o.act=null;o.stun=0}z.x=2250;z.y=599;if(!t.props('glowa').length)cabbages(t)
     b.f=f.id;b.z=z.id;t.hold();t.all.forEach(h=>{if(h.x<2660)h.x=2720;h.f=-1});t.g.still=1;t.cam({x:2560,y:520,z:1.4,k:.07})},
@@ -418,6 +418,8 @@ function matron(t,b){
      if(b.t===370||!f){b.war=b.t;t.g.still=0;t.cam();t.mood(1);t.g.bed=(t.g.bed||0)+1;t.g.cab=1;if(f){f.hold='';f.job={m:'hunt',t:0}}let o=awake(t).find(p=>p.kind==='bolek');if(!o){for(const p of guards(t))if(p.kind==='bolek')t.gone(p);o=guard(t,'bolek',2080,{wait:40})}o.hp=max(o.hp,90);o.job={m:'hunt',t:40};o.go=null;t.g.roll=[f,z,o].filter(Boolean).map(p=>[p.kind,p.id]);t.g.off=0;t.say('szukaja',z||o);t.tip('kapusta',480)}
      return
     }
+    // Twice out of bed is once too often.
+    if(t.g.hauls>1&&(t.w.tries||0)<2){t.g.hauls=0;return void t.fail()}
     common(t,b);lampwork(t,b,{burn:.0005});t.goal(t.g.oil<.35?LAMP:t.p.x<1500?2500:null);b.calm=awake(t).length?0:(b.calm||0)+1
     if(b.t-b.war>420&&!t.g.cab2&&t.g.cab<2&&!t.g.say){t.g.cab2=1;t.tip('kapusta',420)}
     if(b.calm&&(t.g.oil>.35||b.calm>1500)||b.t-b.war>2700){for(const p of awake(t))rest(t,p);t.heal(.6);t.go('przerwa')}
@@ -437,7 +439,7 @@ function matron(t,b){
     // Somebody is waiting by the gangway with his arms crossed.
     if(b.t>240&&!b.o){b.o=1;const o=t.npc('olek',700,undefined,{f:1});t.walk(o,1230,2.6,1)}
     const o=t.who('olek');if(o&&!o.go)o.pose='arms'
-    if(o&&!o.go&&(t.near(t.p,o,170)||b.t>5400&&t.p.x<2900)){t.g.still=0;t.talk('olek1');t.go('olek')}
+    if(o&&!o.go&&(t.near(t.p,o,170)||b.t>1500&&t.p.x<2900)){t.g.still=0;t.talk('olek1');t.go('olek')}
    }},
   // One second behind.
   olek:{map:'a',at:1500,check:true,
@@ -496,7 +498,7 @@ function matron(t,b){
      // Two turns are easy. The third one sticks.
      t.g.oil=max(.12,t.g.oil-.0001);t.g.spin=(t.g.spin||0)+((t.g.turn||0)*PI*2-(t.g.spin||0))*.12
      if(w.m!=='carry'&&w.m!=='haul'&&b.t-(b.last??-99)>22&&t.use(LAMP,'Zakręć lampą',undefined,66)){b.last=b.t;t.emit('wheel',LAMP,520);if(b.cr<2){b.cr++;t.g.turn=(t.g.turn||0)+1;t.g.oil=.12+b.cr*.2}else{t.emit('creak',LAMP,520);t.g.jam=t.time;b.jam=(b.jam||0)+1}}
-     if(w.m==='tired'||b.jam&&w.m==='come'&&w.n>1||b.t-b.on>5400&&['come','aim'].includes(w.m)){b.st=0;b.at=b.t;w.m='done';p.warn=0;p.go=null;t.mood(0);t.goal(LAMP);t.say('zmeczona',p);t.walk(p,2600,2.2,1)}
+     if(w.m==='tired'||b.jam&&w.m==='come'&&w.n>1||b.t-b.on>2700&&['come','aim'].includes(w.m)){b.st=0;b.at=b.t;w.m='done';p.warn=0;p.go=null;t.mood(0);t.goal(LAMP);t.say('zmeczona',p);t.walk(p,2600,2.2,1)}
      return
     }
     under(t,p);const n=b.t-b.at
@@ -535,7 +537,7 @@ function matron(t,b){
      const o=n>150?t.offer(p):0;if(o>34||n>900){t.cue();b.st=4;b.at=b.t;t.emit('took',p.x,p.y-40);p.f=-1;t.walk(p,p.x-84,.8,1)}
      return
     }
-    if(b.st===4){if(n===50)t.emit('stamp',p.x,600);if(n===110)t.say('mokra',p);if(n>430){t.cam();t.cut('sniadanie')}}
+    if(b.st===4){if(n===50)t.emit('stamp',p.x,600);if(n===110)t.say('mokra',p);if(n>200&&t.quiet||n>430){t.cam();t.cut('sniadanie')}}
    }},
   // Breakfast.
   sniadanie:{map:'r',at:1400,check:true,f:-1,
@@ -555,8 +557,8 @@ function matron(t,b){
      if(b.t>1500&&b.n<3&&t.quiet){b.n=3;t.say('sam',f);b.said=b.t}
     }
     if(!b.kl&&t.near(t.p,k,110)&&t.quiet){b.kl=1;t.say((t.g.saved||0)>0||t.hab.saved8?'kluska1':'kluska0',k)}
-    if(b.n>=3&&!b.end&&b.t-b.said>200&&t.quiet){b.end=b.t;t.goal(1300);t.say('trzy',f);const r=t.npc('rownia',860,undefined,{f:1});r.hold='rulon';t.walk(r,1112,1.6,1)}
-    if(b.end){const n=b.t-b.end,r=t.who('rownia');if(n>380&&!r.go&&t.quiet&&!b.r){b.r=b.t;t.say('prosta',r)}
+    if(b.n>=3&&!b.end&&b.t-b.said>60&&t.quiet){b.end=b.t;t.goal(1300);t.say('trzy',f);const r=t.npc('rownia',860,undefined,{f:1});r.hold='rulon';t.walk(r,1112,1.6,1)}
+    if(b.end){const n=b.t-b.end,r=t.who('rownia');if(n>150&&!r.go&&t.quiet&&!b.r){b.r=b.t;t.say('prosta',r)}
      if(b.r){const m=b.t-b.r;if(m===2)t.cam({x:1230,y:500,k:.04});if(m>60&&t.quiet&&!b.bell){b.bell=b.t;t.emit('bellbig',700,400);t.all.forEach(h=>{if(abs(h.vx)<1)t.face(h,-1)});for(const p of t.s.players)if(p.npc)p.f=p.x>1000?-1:p.f;t.cam({x:1000,y:470,k:.03});t.g.crane=t.time}if(b.bell&&b.t-b.bell>170)t.end()}}
    }}
  }
