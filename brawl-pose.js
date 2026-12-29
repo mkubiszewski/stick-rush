@@ -37,6 +37,8 @@ const Poses=(()=>{
   haul:P(-10,-24,8,104,98,70,96,34,18,-34,-22),orbit:P(0,-6,-12,176,184,-46,-20,26,-6,-24,-38),bound:P(0,18,24,14,40,-12,26,30,-16,10,-40,0,36),held:P(0,-16,-34,122,146,-60,-90,32,12,-16,-34,0,36),lift:P(-2,-20,-10,150,164,140,160,28,-8,-24,-40),wall:P(0,-6,0,130,160,30,80,64,-34,18,-30,0,34),
   roll:P(0,70,54,70,140,60,130,112,-30,90,-48,0,20),step:P(-6,-12,0,54,134,30,118,44,6,-34,-30),frozen:P(-3,-10,-14,80,120,-40,-10,30,-4,-24,-36),
   air:P(0,4,0,60,110,-40,20,46,-20,-20,-60,0,36),
+  // Swung at the air: the blow has carried the whole body past its feet.
+  trip:P(10,46,-24,96,70,-74,-112,62,18,-46,-86,0,26),
   // Pushed from behind: the chest goes first, head and arms stay where they were.
   nape:P(6,30,-46,-46,-70,-64,-96,34,-16,-34,-52),
   // From the back to the feet: sit up on one hand, roll over a knee, push the floor away.
@@ -237,6 +239,7 @@ const Poses=(()=>{
    return {key:'tumble',pose:limp(p,r,t),rate:.62,free:1,roll:r.roll-(p.kd>1?min(34,left*.3):p.vy<0?6:min(16,left*.14))*s}
   }
   if(p.stun>17&&p.zone==='gut'&&!r.nape)return {key:'fold',pose:mix(states.gut,states.kneel,.3+.1*sin(t/5)),rate:.8}
+  if(p.zone==='trip')return {key:'trip',pose:vary(mix(states.trip,states.brake,.5+.5*sin(p.stun/4)),{a:[96+sin(t/3)*34,70+sin(t/3)*40]}),rate:.5}
   const k=r.nape?'nape':states[p.zone]?p.zone:'head'
   return {key:'hurt'+k,pose:states[k],rate:.8,free:p.ground<0}
  }

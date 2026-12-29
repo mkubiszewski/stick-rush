@@ -73,7 +73,7 @@ const Brawl=(()=>{
   for(const p of s.players)if(s.roster[p.id])s.roster[p.id].rage=p.rage*.6
   s.kind=pickKind(s);s.map=pickMap(s);s.twist=pickTwist(s)
   s.gift=twist(s,'same')?choose(s,gear.names):''
-  Object.assign(s,{phase:'intro',wait:s.round===1&&s.roster.length===2&&s.mode!=='coop'&&s.mode!=='lab'?170:s.round===1?130:old===s.map?70:100,time:0,flood:0,freeze:0,drop:s.mode==='duel'?480:160,walls:[2,2],scene:null,shift:null,shots:[],items:[],picks:[],won:[],ready:[],
+  Object.assign(s,{phase:'intro',wait:s.round===1&&s.roster.length===2&&s.mode!=='coop'&&s.mode!=='lab'?170:s.round===1?130:old===s.map?70:100,time:0,flood:0,freeze:0,slow:0,drop:s.mode==='duel'?480:160,walls:[2,2],scene:null,shift:null,shots:[],items:[],picks:[],won:[],ready:[],
    ball:null,crown:null,bomb:null,reserve:0,next:10})
   s.blocks=arenas.maps[s.map].solids.map(q=>q[4]===B?28:q[4]===C?38:1)
   s.players=s.roster.map((r,i)=>body(s,r,i))
@@ -124,7 +124,7 @@ const Brawl=(()=>{
    jumps:0,flow:0,air:0,steps:[],left:null,bump:0,bumpT:0,grabBuf:0,furyBuf:0,dodge:0,coy:0,buf:0,wall:0,ground:-1,ride:-1,fall:0,stun:0,inv:0,haz:0,guard:0,stam:100,dash:0,dashDir:0,dashCd:0,chase:-1,
    act:null,link:0,step:0,want:0,wantKey:0,chain:{n:0,fam:[],ttl:0,to:-1},gun:null,cool:0,grab:0,burn:0,burnBy:-1,cold:0,frozen:0,calm:0,
    by:-1,byAt:-999,revive:st.revive,talk:0,line:0,dead:false,back:0,hen:300,boss:false,run:0,
-   str:'',kd:0,down:0,bounce:0,splat:0,stick:0,zone:'head',held:-1,lock:0,pace:0,rage:0,silk:0,tie:-1,tied:0,grip:0,flung:0,snap:0}
+   str:'',kd:0,down:0,bounce:0,splat:0,stick:0,zone:'head',held:-1,lock:0,pace:0,rage:0,silk:0,tie:-1,tied:0,grip:0,flung:0,snap:0,ripe:0}
  }
  function outfit(s,p){
   if(s.gift)p.gun={k:s.gift,n:999}
@@ -291,6 +291,8 @@ const Brawl=(()=>{
 
  function fight(s){
   if(s.freeze){s.freeze--;return}
+  // After a perfect dodge the world runs at half speed for a breath.
+  if(s.slow&&--s.slow%2)return
   if(s.scene)return cinema(s)
   s.time++
   place(s);regrow(s)
@@ -308,7 +310,7 @@ const Brawl=(()=>{
  }
  function live(s,p){
   const pad=s.pads[p.id]
-  for(const k of ['buf','coy','stun','inv','haz','dashCd','stick','link','want','cool','grab','fall','talk','silk','flung','snap','flow','bumpT'])if(p[k]>0)p[k]--
+  for(const k of ['buf','coy','stun','inv','haz','dashCd','stick','link','want','cool','grab','fall','talk','silk','flung','snap','flow','bumpT','ripe'])if(p[k]>0)p[k]--
   if(p.tied&&!--p.tied)p.tie=-1
   p.calm++
   if(p.part&&saga(s)&&rules.part(s,p)){if(s.pads[p.id])s.pads[p.id].tap=0;return}
@@ -1093,11 +1095,25 @@ const Brawl=(()=>{
    if(d-o.w>reach||d>30&&abs(turn(ang,atan2(dy,dx)))>m[4])continue
    if(collide(s,p,o,m))return
    a.hits.push(o.id)
+   if(evaded(s,p,o))return
    land(s,p,o,a,m,ang)
    if(p.act!==a)return
   }
   if(g?.deflect&&a.k==='katana')for(const q of s.shots)if(q.team!==p.team&&hypot(q.x-x,q.y-y)<reach+20)reflect(s,q,p)
   knockAbout(s,p,a,x+cos(ang)*reach*.65,y+sin(ang)*reach*.65,ang,m)
+ }
+ // A dodge started at the last moment: the blow goes through empty air and takes its owner along.
+ const fresh=o=>o.inv>0&&o.dash>3&&o.chase<0
+ function ripen(s,o){o.ripe=55;o.stam=100;o.rage=min(100,o.rage+8)}
+ function evaded(s,p,o){
+  if(!fresh(o)||o.team===p.team)return false
+  ripen(s,o);o.dashCd=min(o.dashCd,14);p.act=null;p.str=''
+  if(!p.boss&&!(p.poise>0)){p.stun=max(p.stun,40);p.zone='trip';p.vx=o.dashDir*-1.2}
+  // Slip past, not away: the rival stays within reach of the answer.
+  o.dash=min(o.dash,(p.x-o.x)*o.dashDir>0?6:2)
+  if(s.players.length<3||saga(s))s.slow=26
+  s.freeze=max(s.freeze,5);if(s.roster[o.id])s.roster[o.id].tally.slip=(s.roster[o.id].tally.slip||0)+1
+  emit(s,'slip',o.x,chest(o),{a:o.id,b:p.id,d:sign(p.x-o.x)||1});return true
  }
  // Two blows of the same weight meet in the air: nobody gets hurt, both are thrown apart.
  function collide(s,p,o,m){
@@ -1145,11 +1161,13 @@ const Brawl=(()=>{
   // Speed is a weapon: a blow thrown in full flight lands heavier.
   const rush=p.ground<0?1+clamp((hypot(p.vx,p.vy)-8)*.06,0,.45):1
   const dmg=m[5]*p.st.melee*c.power*rush+(c.finish?8:0)
-  const res=hurt(s,o,{by:p.id,dmg,kx:x*(up&&!c.finish&&m[12]!=='kd'?min(kb,2.2):kb*rush),ky:-lift*(c.finish?1.1:1),stun:m[8]*c.stun+(c.finish?14:0),
-   kind:c.finish?'finish':a.k,melee:true,x:p.x,big:m[9]>=8||c.finish,chain:p.chain.n,stop:c.finish?18:m[9],zone:m[10],kd:up||m[12]||c.finish?1:0,bounce:bound?1:0})
+  const ripe=p.ripe>0&&!guarded;p.ripe=0
+  const res=hurt(s,o,{by:p.id,dmg:dmg*(ripe?1.6:1)+(ripe?5:0),kx:x*(up&&!c.finish&&m[12]!=='kd'?min(kb,2.2):kb*rush),ky:-lift*(c.finish?1.1:1),stun:m[8]*c.stun+(c.finish?14:0)+(ripe?14:0),
+   kind:c.finish?'finish':a.k,melee:true,x:p.x,big:m[9]>=8||c.finish||ripe,chain:p.chain.n,stop:c.finish?18:ripe?max(14,m[9]):m[9],zone:m[10],kd:up||m[12]||c.finish?1:0,bounce:bound?1:0})
   if(res==='hit')p.chain.dmg=(p.chain.dmg||0)+dmg
   if(res!=='hit')return
   a.hit=true
+  if(ripe)emit(s,'counter',o.x,chest(o),{a:p.id,b:o.id,d:x})
   if(rush>1.15){trick(p);emit(s,'rush',o.x,chest(o),{a:p.id,d:x})}
   if(p.ground<0)p.vy=min(p.vy,-3.4)
   if(p.st.chill)chillOut(s,o,p.st.chill)
@@ -1245,6 +1263,7 @@ const Brawl=(()=>{
    if(s.roster[o.id])s.roster[o.id].tally.parry++
    emit(s,'parry',o.x+o.f*24,chest(o),{a:o.id})
    s.freeze=max(s.freeze,10)
+   ripen(s,o);if(!(s.pads[o.id]?.b&GUARD))o.guard=0
    if(h.melee&&by){
     by.act=null;by.stun=46;by.vx=o.f*4.5;by.zone='head'
     disarm(s,by);passBomb(s,o,by)

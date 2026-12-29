@@ -34,6 +34,7 @@ const Solo=(()=>{
   {t:'Spadnij z góry',keys:['JUMP','HEAVY'],gap:40,tip:'W powietrzu Mocny wbija w ziemię.',ok:e=>mine(e,'slam')},
   {t:'Chwyć z bliska',keys:['THROW'],gap:50,tip:'Chwyt łapie nawet kogoś, kto się zasłania.',ok:e=>e.t==='grip'&&e.a===0},
   {t:'Odbij jego cios',keys:['GUARD'],gap:60,tip:'Gdy zobaczysz !, puść kierunek i naciśnij Unik.',ok:e=>e.t==='parry'&&e.a===0,hits:true},
+  {t:'Odpowiedz kontrą',keys:['GUARD','HIT'],gap:60,tip:'Po paradzie albo idealnym uniku rywal się chwieje. Uderz od razu.',ok:e=>e.t==='counter'&&e.a===0,hits:true},
   {t:'Odpal Furię',keys:['FURY'],gap:80,tip:'Pasek jest pełny. Podejdź blisko.',ok:e=>e.t==='scene'&&e.a===0,rage:true}
  ]
  // Only the buttons met so far are on the screen.
@@ -45,6 +46,7 @@ const Solo=(()=>{
   if(q.keys[0]==='THROW'&&q.keys[1])return o.stun>6&&Math.abs(o.x-p.x)<110?'HIT':'THROW'
   if(q.keys[0]==='JUMP')return p.ground<0?'HEAVY':'JUMP'
   if(q.keys[0]==='HEAVY')return p.chase>=0||p.ground<0&&o.stun?'HIT':o.ground<0&&o.stun?'GUARD':'HEAVY'
+  if(q.hits&&q.keys[1])return o.warn>0?'GUARD':p.ripe>0?'HIT':''
   if(q.keys[1]==='HIT')return k==='jab2'?q.keys[2]:'HIT'
   if(q.hits)return o.warn>0?'GUARD':''
   return q.keys[0]

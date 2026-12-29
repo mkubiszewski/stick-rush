@@ -463,6 +463,10 @@ DONE · testy z README, pięć tras jednoosobowych, jedna we dwoje, siedem histo
 
 DONE · testy z README, pięć tras jednoosobowych, jedna we dwoje, siedem historii, Chromium z emulacją dotyku, dwie karty z symulowaną siecią. Odświeżone obrazy i film do sklepu, niczego nie wysłano. **Nie wykonano:** fizyczny telefon, publiczny serwer PeerJS, odsłuch, próba z ludźmi, ponowna recenzja. Cofnięcie: `git revert` tego commitu.
 
+## 2026-12-29 · audyt, etap 1: walka / walka, obraz, dźwięk, QA
+
+Unik w klatkach ciosu daje „idealny unik": rywal przelatuje i traci równowagę, 26 klatek zwolnienia (tylko 1 na 1 i kampania), potem do 55 klatek na kontrę (obrażenia ×1,6 + 5, raz). Ta sama kontra przysługuje po paradzie. Przed zmianą unik dawał wyłącznie nietykalność. Boty średnie i trudne czasem unikają i karzą. Nowa lekcja szkoły, dwa zadania Drogi, osobny kolor, dźwięk, chwila ciszy, wibracja zadanych ciosów według wagi. Odłamki szyby opadają po kolei. Protokół v15, cache 72. `tests/punish.cjs` i pełny zestaw bez przeglądarki OK, szkoła, web i dotyk OK. Wibracji i dźwięku nie sprawdzono na telefonie.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

@@ -26,7 +26,7 @@ const Road=(()=>{
   ['Wygraj 3 mecze',3,'win'],['Zrób 5 parad',5,'parry'],['Rzuć rywalem 8 razy',8,'throws'],['Zrób finiszer',1,'finish'],['Zagraj 2 mecze Bykiem',2,'f1'],['Odpal 3 Furie',3,'fury'],
   ['Wygraj rundę bez zadrapania',1,'clean'],['Seria 6 ciosów',1,'six'],['Wbij rywala w ścianę 4 razy',4,'splat'],['Zagraj 2 mecze Lisem',2,'f2'],['Zadaj 3000 obrażeń',3000,'dmg'],['Wygraj starcie na Furie',1,'tug'],
   ['Wbij rywala w ziemię 3 razy',3,'bound'],['Zagraj 2 mecze Żurawiem',2,'f3'],['Wygraj 10 rund',10,'rounds'],['Wygraj rundę o włos',1,'close'],['Zagraj 2 mecze Iskrą',2,'f4'],['Zrób 12 parad',12,'parry'],
-  ['Zagraj 2 mecze Murem',2,'f5'],['Zrób 3 finiszery',3,'finish'],['Zagraj 5 meczów',5,'match'],['Trafcie się nawzajem 3 razy',3,'clash'],['Wygraj 2 mecze z rzędu',2,'row'],['Rzuć rywalem 15 razy',15,'throws']
+  ['Zagraj 2 mecze Murem',2,'f5'],['Zrób 3 finiszery',3,'finish'],['Zagraj 5 meczów',5,'match'],['Trafcie się nawzajem 3 razy',3,'clash'],['Wygraj 2 mecze z rzędu',2,'row'],['Rzuć rywalem 15 razy',15,'throws'],['Zrób 3 idealne uniki',3,'slip'],['Traf 5 kontr',5,'counter']
  ]
  // Counts what one player did in a match. feats come from confirmed events, the rest from the tally.
  function report(r,feats,won,fighter){

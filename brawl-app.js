@@ -90,7 +90,7 @@ function roadOf(id){
 function witness(e){
  if(!s||s.saga||s.mode==='lab')return
  if(e.t==='finish')bump(e.a,'finish')
- if(e.t==='fury')bump(e.a,'fury')
+ if(e.t==='fury'||e.t==='slip'||e.t==='counter')bump(e.a,e.t)
  if(e.t==='splat'||e.t==='bound'){const id=other(e.a);if(id>=0)bump(id,e.t)}
  if(e.t==='clash')s.roster.forEach(r=>bump(r.id,'clash'))
  if(e.t==='grind')feats.tug=1
@@ -800,10 +800,17 @@ function renderEnd(){
  $('again').textContent=ready?'Czekamy na drugiego…':climb>=0?'Jeszcze raz':'Rewanż';$('again').disabled=ready
  $('toLobby').textContent=role==='guest'?'Wyjdź z pokoju':tale?'Do menu':climb>=0?'Drabinka':quick?'Do menu':'Zmień ustawienia'
 }
+// What the own hands do is felt too, by weight: a tap, a thump, and a double knock for the perfect answer.
+const knocks={hit:e=>e.w>2?34:e.w>1?20:8,slip:()=>[10,40,10],parry:()=>[14,30,14],counter:()=>[45,30,20],snag:()=>12,finish:()=>[60,30,60]}
+function touchBack(e){
+ const by=e.t==='hit'?e.b:e.a,i=role==='guest'?me:seats.findIndex(q=>q.dev==='me')
+ if(knocks[e.t]&&by===i&&i>=0)Pads.buzz(knocks[e.t](e))
+}
 function heard(e){
  if(e.t==='save')return keep()
  if(e.t==='card'&&s?.saga)setTimeout(keep,900)
  BrawlSound.event(e);if(s?.saga)SagaSound.play(e,s);Solo.saw(e);if(yard&&e.a===0&&e.t===flights[flown]?.[0])flown++;witness(e)
+ touchBack(e)
  if(e.t!=='hit'&&e.t!=='ko')return
  if(role==='guest'){if(e.a===me){Pads.rumble('me',e.t==='ko'?1:.5);Pads.buzz(e.t==='ko'?60:e.big?30:10)}}
  else if(seats[e.a]&&human(seats[e.a])){Pads.rumble(seats[e.a].dev,e.t==='ko'?1:.5);if(seats[e.a].dev==='me')Pads.buzz(e.t==='ko'?60:e.big?30:10)}

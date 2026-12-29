@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),R=require('../brawl-road.js')
 const tally=(o={})=>({dmg:0,kills:0,falls:0,parry:0,combo:0,throws:0,shots:0,goals:0,...o})
 // Every task can be finished by something a match reports, and every match moves the bar, a lost one too.
-const known=['win','match','rounds','dmg','parry','throws','six','finish','fury','splat','bound','clash','tug','clean','close','row','f1','f2','f3','f4','f5']
+const known=['win','match','rounds','dmg','parry','throws','six','finish','fury','splat','bound','clash','tug','clean','close','row','slip','counter','f1','f2','f3','f4','f5']
 for(const [t,n,k] of R.tasks)assert.ok(t&&n>0&&known.includes(k),k)
 const p=R.fresh(),lost=R.add(p,R.report({tally:tally(),wins:0},{},false,0),0);assert.ok(lost.xp>=20);assert.equal(p.matches,1)
 const good=R.add(p,R.report({tally:tally({dmg:900,parry:6,combo:7}),wins:5},{finish:1},true,2),2)

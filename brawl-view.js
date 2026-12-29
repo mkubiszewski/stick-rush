@@ -133,6 +133,9 @@ const BrawlView=(()=>{
   },
   finish(s,e){say('FINISZER!',e.x,e.y-110,52,colors[e.a]||cream,64);shake=20;kick[1]+=8;heavy(s,{...e,d:Brawl.get(s,e.a)?.f},2)},
   parry(s,e){say('PARADA',e.x,e.y-54,26,'#8ff4ff');ring(e.x,e.y,54,'#8ff4ff',13);spark(e.x,e.y,12,'#d9fcff',9,{g:0})},
+  // The perfect answer has its own colour, silence and light: nobody mistakes it for a usual blow.
+  slip(s,e){say('IDEALNY UNIK!',e.x,e.y-88,30,'#8ff4ff',54);ring(e.x,e.y,96,'#8ff4ff',22);ring(e.x,e.y,44,'#ffffff',14);punch=max(punch,.045);kick[0]+=e.d*5;hearts.set(e.a,['focus',ticks+50])},
+  counter(s,e){say('KONTRA!',e.x,e.y-96,40,'#8ff4ff',56);burst(e.x,e.y,64,'#8ff4ff');ring(e.x,e.y,140,'#8ff4ff',20);spark(e.x,e.y,20,'#d9fcff',12,{g:.03});shake=max(shake,12);kick[0]+=e.d*12;punch=max(punch,.06);heavy(s,e,1,'#8ff4ff')},
   block(s,e){spark(e.x,e.y,5,'#d9fcff',5)},
   crush(s,e){say('PRZEŁAMANY',e.x,e.y-60,25,'#ff8f6b')},
   freeze(s,e){say('ZAMROŻONY',e.x,e.y-60,25,'#aef1ff');spark(e.x,e.y,16,'#aef1ff',6)},
@@ -867,6 +870,7 @@ const BrawlView=(()=>{
   else scenery(s,map,zoom)
   if(thumb&&keep.tall&&!pair&&!s.saga&&!painted(map)){g.fillStyle=ink;g.fillRect(cam.x-W/zoom,740,W/zoom*2,H/zoom)}
   Impact.under(g)
+  if(s.slow&&!pair&&!calm){g.fillStyle='#0a1a30';g.globalAlpha=.3*min(1,s.slow/10);g.fillRect(cam.x-W/zoom,cam.y-H/zoom,W/zoom*2,H/zoom*2);g.globalAlpha=1}
   if(s.scene&&!pair)spotlight(s)
   if(!pair&&s.phase==='fight'&&!quiet)promise(s,me)
   Impact.behind(g,s,rigs)
