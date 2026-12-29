@@ -64,7 +64,7 @@ const crowd=(t,l,r,n,o={})=>{for(let i=0;i<n;i++){const p=t.npc(['monter','sasia
   medal:[['bronia','Przyszedł list z Czoła. Chcą ci przypiąć medal.'],['ja','Na Czole? Tam, gdzie kładą nowe deski?'],['bronia','Dwadzieścia kilometrów. Jadę z tobą, bo ktoś musi klaskać.'],['ja','A kto tu będzie łapał?'],['bronia','Nocna zmiana. Olek jedzie z nami, ćwiczył klaskanie.'],['bronia','Jedno pamiętaj: w nocy nikogo się nie puszcza. Do śniadania trzyma się każdego.']],
   medal2:[['bronia','Wóz stoi na końcu. Konie nie lubią czekać, a ja nie lubię koni.']],
   zimno:[['bronia','Ręce mi zmarzły. Daj no koniec tej szarfy. Nie ciągnij, tylko daj.']],
-  rece:[['bronia','O. Od razu lepiej. Tak też można, widzisz.']],
+  rece:[['bronia','O. Od razu lepiej. Palce wróciły.']],
   kubki:[['ja','Bronia zawsze stawia dwa kubki.'],['ja','Drugi zawsze pusty.']],
   sciana:[['ja','Każda kreska to ktoś, kto został na górze.'],['ja','Jednej brakuje. Marek, tata Pipy. Byłam za wolna. Od tamtej pory nie jestem.'],['ja','Pipa znowu coś dorysowała. Buciki?']],
   pipa:[['pipa','Mapa Mostu! Od rana potaniała o połowę.'],['ja','Bo most się skrócił?'],['pipa','Bo rano była aktualna.']],

@@ -2,9 +2,9 @@
 Lang.add(String.raw`
 Trzydzieści kroków=>Thirty Steps
 Klamra puszcza, deska leci! Kto pierwszy na dole ulicy?=>Clamp lets go, plank flies! Who's first to the bottom of the street?
-…Dziękuję. To herbata, dobrze? Tym razem się pani nie wywinie.=>…Thank you. Tea, then? You won't wriggle out of it this time.
+…Dziękuję. To teraz herbata. Drugi raz mi pani nie ucieknie.=>…Thank you. Tea, then. You won't get past me twice.
 Czajnik mam. Teraz to pani zapuka do mnie.=>I've got the kettle. Now you can knock at mine.
-Raz mnie pani minęła, z herbatą. Nic nie szkodzi. Potrzyma ktoś rękę?=>You ran past me once, me and my tea. No matter. Will someone hold my hand?
+Biegła pani kiedyś obok mojej herbaty. Nic nie szkodzi. Poda mi pani rękę?=>You ran past my tea once. No matter. Will you give me your hand?
 Uderzaj w klamry albo łap je szarfą. Deski polecą za tobą.=>Hit the clamps or catch them with the scarf. The planks will fly after you.
 Sześćdziesiąt lat po czasie, ale dziś rano.=>Sixty years late, but this morning.
 Monter=>Fitter
@@ -53,7 +53,7 @@ To było spadanie! Bez dwóch zdań!=>That was falling! No two ways about it!
 Łooom! To znaczy: po łom! Po łom szłam!=>The crowbaaar! I mean, I only went for the crowbar!
 Dzięki! Wracam do łomu.=>Thanks! Back to my crowbar.
 Woda. Informuję służbowo.=>Water. I'm reporting it officially.
-Siatki od Ciotki Liny. Wystawiła mi rachunek jeszcze w locie.=>Auntie Rope's nets. She billed me before I landed.
+Siatki od Ciotki Liny. Wystawiła mi rachunek jeszcze w locie.=>Auntie Line's nets. She billed me before I landed.
 Buty mam. Zupę mam. Sąsiad macha. Mogę?=>Got shoes. Got soup. The neighbour's waving. May I?
 Stoi! Nie rusza się! Ziemniaki będę miała!=>It's still! It doesn't move! I'll have potatoes!
 Miałam posadzić ziemniaki. No nic. Przywykły do worka.=>I was going to plant potatoes. Oh well. They're used to the sack.

@@ -1,6 +1,7 @@
 // English of chapter 8. Polish=>English, the same Polish as in the game.
 Lang.add(String.raw`
 Ratunku, ratują=>Help, I'm Being Rescued
+Filar stoi. Drabina stoi. Ja na razie też stoję.=>The pier's standing. The ladder's standing. So am I, for now.
 Mógłbym zejść teraz. Wolałbym, żeby mnie ktoś spytał.=>I could climb down now. I'd rather somebody asked me.
 …Miałam wtedy dużo pracy.=>…I was very busy at the time.
 Filar=>Pier
@@ -29,7 +30,7 @@ Olej jest na dole, pod drabiną. Kapusty nie zagadywać, bo twardnieje.=>Oil's a
 Pani Doroto, one znowu odpowiadają!=>Dorota, they're answering again!
 To Wacek. Sprawdza, czy umiesz.=>That's Wacek. Seeing if you can do it.
 Pusta bańka. Drabina. Na dole olej. Minuta roboty.=>Empty can. Ladder. Oil at the bottom. A minute's work.
-Mam! Pierwszy raz ciebie!=>Got you! First time it's you!
+Mam! Pierwszy raz ciebie!=>Got you! You, for once!
 …Dziękuję.=>…Thank you.
 Zdradliwa ta drabina.=>Treacherous, that ladder.
 Drabina zachowała się bez zarzutu.=>The ladder behaved impeccably.

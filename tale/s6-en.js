@@ -1,5 +1,4 @@
 Lang.add(String.raw`
-Pierwsze złapanie=>First Catch
 Iga, dzienna zmiana=>Iga, day shift
 Nocna zmiana=>Night Shift
 Rano=>Morning

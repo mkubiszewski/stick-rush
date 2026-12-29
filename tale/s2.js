@@ -30,7 +30,7 @@ const zoom=t=>t.cam({x:t.clamp(t.p.x,430,1080),y:450,z:1.45,k:.08})
 const near=(t,x,r)=>t.all.some(p=>abs(p.x-x)<r)
 
 ;(typeof Saga!=='undefined'?Saga:require('../saga.js')).add({
- id:'s2',name:'Deska',first:'skargi',tune:'lamp',side:1,near:'ch3',knot:false,open:w=>w.done.includes('ch3'),
+ id:'s2',name:'Deska',first:'skargi',tune:'lamp',side:1,near:'ch7',knot:false,open:w=>w.done.includes('ch7'),
  people:{halina:['Pani Halina','#b5524a','bun',.94],teodor:['Pan Teodor','#5f8a7c','beard',1.02],wozak:['Wozak','#8f7a5c','cap',1.06]},
  maps:{
   a:{sky:'wagons',name:'Zajezdnia',w:3500,solids:[[-200,600,900,44,0],[1690,600,170,44,0],[2900,600,900,44,0],[3000,492,110,14,1]],hooks:[]},

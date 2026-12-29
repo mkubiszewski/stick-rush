@@ -328,7 +328,7 @@ function matron(t,b){
   sasiad:[['florek','„Sąsiad?” Jest. Odpowiada i narzeka, że wcześnie.']],
   sam:[['florek','Dobrze, sam poszukam. Buty stoją. Zupa pachnie. A sąsiad dzwoni.']],
   trzy:[['florek','Buty? Zupa? Sąsiad? Trzy razy tak i nie łapać. Mieści się na dłoni.'],['bronia','I nie w nocy.'],['florek','I nie w nocy. Dopisuję.']],
-  kluska0:[['kluska','Dobrze pani spała?'],['ja','Nie dałam się złapać. Prawie.'],['kluska','Zazdroszczę techniki.'],['kluska','Mógłbym zejść teraz. Wolałbym, żeby mnie ktoś spytał.']],
+  kluska0:[['kluska','Dobrze pani spała?'],['ja','Nie dałam się złapać. Prawie.'],['kluska','Zazdroszczę techniki.'],['kluska','Filar stoi. Drabina stoi. Ja na razie też stoję.']],
   kluska1:[['kluska','Podobno panią łapali.'],['ja','Łapali.'],['kluska','I co pani mówiła?'],['ja','…Dziękowałam.'],['kluska','No właśnie. Człowiek chce być miły.']],
   prosta:[['rownia','Mam kreskę. Całą noc, wzdłuż lampy. Prosta jak kreska.'],['olek','I gdzie teraz stoimy?'],['rownia','Trzydzieści kroków obok. Końcówka leży krzywo.'],['dorota','Mówiłam, że krzywo.'],['ja','To co się robi z krzywą końcówką?'],['rownia','Zdejmuje. Od tej strony. Dziś, zanim się ściemni.']]
  },

@@ -111,7 +111,7 @@ function sway(t){const g=t.g,p=t.p;g.lean=(g.lean||0)+(t.clamp(-p.vx*.05,-.4,.4)
 const zbir=(o={})=>({hp:44,speed:.66,size:1,dmg:.42,col:'#8a94a8',hat:'cap',plans:[['jab1','jab2'],['jab1','hook']],gap:170,...o})
 
 ;(typeof Saga!=='undefined'?Saga:require('../saga.js')).add({
- id:'s6',name:'Pierwsze złapanie',first:'zmiana',tune:'lamp',side:1,near:'ch6',knot:false,open:w=>w.done.includes('ch6'),
+ id:'s6',name:'Nocna zmiana',first:'zmiana',tune:'lamp',side:1,near:'ch6',knot:false,open:w=>w.done.includes('ch6'),
  people:{ja:['Olek','#f0c23c',''],pan:['Pan od łóżka','#8fb0c4',''],iga:['Iga, dzienna zmiana','#ff5a3c',''],zb:['Zbieracz','#8a94a8','cap'],zc:['Zbieraczka','#a8848c','hood',.94]},
  foes:{zb1:zbir({title:'Zbieracz'}),zb2:zbir({hat:'hood',col:'#a8848c',size:.94,speed:.78,title:'Zbieraczka'}),zb3:zbir({hat:'helm',col:'#7f9a86',size:1.12,hp:60,speed:.5,title:'Zbieracz'})},
  maps:{
