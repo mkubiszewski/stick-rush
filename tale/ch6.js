@@ -312,6 +312,8 @@ function gather(t,ok){
    step(t,b){
     wind(t,b.w?.5:.7);const k=mate(t,{l:2430,r:3600}),r=t.props('dach')[0]
     if(!b.w&&(t.p.x>2720||b.t>500)){b.w=1;b.at=b.t;t.lock(2400,3600);t.crew(1);const a=t.foe('balast',3300,undefined,{wait:170});t.foe('chudy',3420,undefined,{wait:230});t.foe('balast',3520,undefined,{wait:290});t.say('balast',a);t.goal(null)}
+    // The gust takes whoever is not standing firmly, on either side.
+    if(t.g.wk>.3)for(const p of t.foes)if(p.ground<0||p.stun)p.vx+=t.g.wk*1.2
     if(b.w===1&&b.t-b.at===200)t.tip('kreci',800)
     if(b.w===1&&b.t-b.at>200&&!t.g.spun)t.cue('tap');else if(b.w)t.cue()
     // A bad moment for an umbrella.
@@ -387,7 +389,7 @@ function gather(t,ok){
      t.wind(0);t.all.forEach((p,i)=>{const X=6272+i*40,Y=684+(i?12:0),u=min(1,n/22);p.x+=(X+sin(t.time/22)*4-p.x)*.3;p.y+=(Y-p.y)*.25;p.vx=p.vy=0;p.act=null;p.dash=0;p.ground=-1;p.jumps=2;p.inv=9;p.pose='climb';p.f=-1;const pad=t.s.pads[p.id];if(pad.tap&~256&&t.time%8===0)t.emit('creak',p.x,600)})
      t.cam({x:6250,y:560,z:1.35,k:.07})
      if(n===30)t.say('wisi',k)
-     if(n>230||b.st===2){b.st=2;if(!k.took)k.give=1;k.hold='';t.cue('tap')}
+     if(n>90||b.st===2){b.st=2;if(!k.took)k.give=1;k.hold='';t.cue('tap')}
      if(n>700&&n%620===0)t.say(n%1240?'wisi2':'wisi3',k)
      if(t.took(k)){b.st=3;b.at=b.t;t.cue();k.give=0;k.hold='';t.g.mum=1;t.g.hang=0;t.g.up=t.all.map(p=>({id:p.id,x:p.x,y:p.y,n:0}));t.emit('snag',6280,600,{a:k.id,b:t.p.id,n:1})}
      return
@@ -408,6 +410,7 @@ function gather(t,ok){
     const k=mate(t,{l:k0(t)>6440?6470:5790,r:k0(t)>6440?7950:6190,call:1,own:lee})
     wind(t,.62,lee);slack(t,far&&k.x<6260?700:300)
     if(far&&k.x<6260&&p.ground>=0&&p.x>6500&&!t.g.trip&&!t.g.spin){b.cw=(b.cw||0)+1;if(b.cw>100)pull(t,k,p.x-80,600,46);else t.cue('tap')}else if(b.st<1)t.cue()
+    b.r0??=t.g.r;t.g.r=b.st<2?7170:b.r0
     if(b.st<2){
      const y=540-min(2,b.h)*62;r.y+=t.clamp(y-r.y,-7,1.4);r.x=7010;r.vx=r.vy=0;r.ground=0;r.f=p.x<r.x?-1:1;r.wide=195;t.pose(r,'climb');r.part={st:'down',a:0}
      if(b.h>0&&(b.cool=(b.cool||0)+1)>230){b.h--;b.cool=0}
@@ -419,8 +422,11 @@ function gather(t,ok){
       // Offered and snatched back: that is a throw, from where he hangs.
       if(nervous&&(b.nerv=(b.nerv||0)+1)%2){b.n++;b.h=min(2,b.h+1);b.cool=0;t.say(['rzut1','rzut2','rzut3'][(b.n-1)%3],r);t.emit('creak',7010,500)}
       if(t.near(p,7010,190)||b.rada)t.cue('palm')
+      // Four wrong throws and he is too tired to climb: he hangs low and waits.
+      if((b.n>3||b.t-b.at>1500)&&!b.low)b.low=b.t
+      if(b.low){b.h=0;if(b.t-b.low>1500&&lee){b.st=2;b.at=b.t;t.save();t.cue();t.say('bierze',r);t.emit('took',7010,540,{a:p.id,b:r.id});r.part=null;t.pose(r,'');return}}
       if(n===16&&!b.look){b.look=1;t.say('patrzy',r)}
-      if(n>75){b.st=2;b.at=b.t;t.f.offer=1;t.save();t.cue();t.say('bierze',r);t.emit('took',7010,540,{a:p.id,b:r.id});r.part=null;t.pose(r,'')}
+      if(n>45){b.st=2;b.at=b.t;t.f.offer=1;t.save();t.cue();t.say('bierze',r);t.emit('took',7010,540,{a:p.id,b:r.id});r.part=null;t.pose(r,'')}
      }
     }
     if(b.st===2){
@@ -467,7 +473,7 @@ function gather(t,ok){
     if(on&&b.d>.12)t.wind(b.d*1.15)
     t.g.blow=on?b.d*t.g.wk:0
     if(on&&b.d>.5&&t.time%14===0)t.put('smiec',180,380+t.rnd()*150,{vx:10+t.rnd()*4,vy:-.1,va:.1,n:t.rnd()*5|0,front:1})
-    if(t.g.wc===2&&b.t>60){b.n++;if(b.peak<.75)b.held++;b.peak=0
+    if(t.g.wc===2&&b.t>60){const ok=b.peak<.75||b.tries>2;b.peak=0;b.tries=(b.tries||0)+1;if(ok){b.n++;b.held++}else{t.shake(8);t.emit('door',180,500);t.all.forEach(p=>t.push(p,10,-7));t.tip('drzwi',300)}
      if(b.n===1){b.team=1;t.say('olekd','olek');t.walk(o,250,4,-1)}
      if(b.n===2){b.team=2;t.say('bronia','bronia');t.walk(bz,300,3,-1)}}
     if(b.n>=1&&!o.go)t.pose(o,on?'lean':'');if(b.n>=2&&!bz.go)t.pose(bz,on?'lean':'')
@@ -508,26 +514,26 @@ function gather(t,ok){
     if(b.st===0){
      k.wide=430;if(!b.hi&&p.x>640){b.hi=1;t.say('kladka',k);t.walk(k,1200,1.4,-1)}
      if(p.x>800&&p.x<1000){t.cue('palm')}else t.cue()
-     const n=t.offer(k);if(n>50||n>10&&p.x>1100){b.st=1;b.at=b.t;t.cue();t.say('kladka2',k);t.emit('took',k.x,k.y-40,{a:p.id,b:k.id});t.tie(p,k,420);k.go=null}
+     const n=t.offer(k);if(b.t>1200&&b.hi||n>50||n>10&&p.x>1100){b.st=1;b.at=b.t;t.cue();t.say('kladka2',k);t.emit('took',k.x,k.y-40,{a:p.id,b:k.id});t.tie(p,k,420);k.go=null}
      if(p.x>1140&&p.ground>=0&&b.hi){b.jumped=1}
      if(b.jumped&&(t.near(p,k,120)))t.cue('palm')
     }
     if(b.st===1){
      // Small steps on one beam.
-     const to=p.x<1000?870:1250;if(!b.sx)b.sx=k.x;k.anchor=0;t.g.still=1;b.sx+=sign(to-b.sx)*1.7;k.x=b.sx;k.y=600;k.vy=k.vx=0;k.part={st:'down',a:0};k.ground=0;k.f=sign(to-b.sx)||1;t.pose(k,'arms');k.luggage=1
+     const to=p.x<1000?870:1250;if(!b.sx)b.sx=k.x;k.anchor=0;t.g.still=1;b.sx+=sign(to-b.sx)*3.2;k.x=b.sx;k.y=600;k.vy=k.vx=0;k.part={st:'down',a:0};k.ground=0;k.f=sign(to-b.sx)||1;t.pose(k,'arms');k.luggage=1
      if(abs(to-b.sx)<3){b.st=2;b.at=b.t;t.g.still=0;k.part=null;k.y=599;t.pose(k,'');k.f=sign(p.x-k.x)||1;k.give=1;k.took=0;t.say('oddaje',k)}
     }
     if(b.st===2){t.cue('tap');t.g.ties=[];if(t.took(k)||b.t-b.at>420){k.give=0;b.st=3;b.at=b.t;t.cue();t.goal(1800);t.f.offer=1}}
     if(b.st===3){
      const n=b.t-b.at;if(n===40)t.walk(k,p.x<1000?920:1300,1,-1)
-     if(n<230){t.cam({x:p.x-330,y:400,z:.95,k:.03});if(n===70)t.say('osiem')}else t.cam()
-     if(n===230)t.hush(1)
-     if(!b.see&&n>240&&p.x>1500){b.see=b.t;t.emit('lampon',p.x+500,430)}
+     if(n<150){t.cam({x:p.x-330,y:400,z:.95,k:.03});if(n===70)t.say('osiem')}else t.cam()
+     if(n===150)t.hush(1)
+     if(!b.see&&n>160&&p.x>1500){b.see=b.t;t.emit('lampon',p.x+500,430)}
     }
     if(b.see){
      const n=b.t-b.see;t.g.ahead=min(1,n/90);if(n<700)t.cam({x:p.x+260,y:400,z:1,k:.025})
      if(n===120)t.say('przod')
-     if(!b.wipe&&n>215&&t.use(p.x,'Przetrzyj okulary',undefined,400)){b.wipe=b.t;t.g.wipe=t.time;t.emit('coin',p.x,540);t.hold();t.g.still=1}
+     if(!b.wipe&&n>120&&t.use(p.x,'Przetrzyj okulary',undefined,400)){b.wipe=b.t;t.g.wipe=t.time;t.emit('coin',p.x,540);t.hold();t.g.still=1}
      if(!b.wipe&&n>900){b.wipe=b.t;t.g.wipe=t.time}
      if(b.wipe){const m=b.t-b.wipe;if(m===20)t.walk(k,p.x-90,2.6,1);if(m===110){t.g.blink=t.time;t.emit('lampon',p.x+500,430)}if(m===170){t.say('dalejjest');t.f.light=1;t.save()}if(m>420)t.end()}
     }

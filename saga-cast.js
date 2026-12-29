@@ -20,6 +20,6 @@ const SagaCast=(()=>{
   lena:['Lena','#f2d9e2','bun',.96],wit:['Wit','#8fa6c9','cap',1.02],wiesiek:['Wujek Wiesiek','#d08a6a','beard',1.18],marek:['Marek','#c2a878','cap',1.03],goose:['Gęś','#f4f0e6','',.5,'goose']
  }
  const grades={easy:['Łatwy',.55,.8],normal:['Normalny',1,1],hard:['Trudny',1.25,1.15]}
- return {foes,people,grades,order:['ch1','ch2','ch3','ch4','ch5','ch6','ch7','ch8','ch9'],sides:['s1','s2','s3','s4','s5','s6']}
+ return {foes,people,grades,order:['ch1','ch2','ch3','ch4','ch5','ch6','ch7','ch8','ch9'],sides:['s1','s2','s3','s4','s5','s6','s7']}
 })()
 if(typeof module!=='undefined')module.exports=SagaCast

@@ -420,7 +420,7 @@ function matron(t,b){
     }
     common(t,b);lampwork(t,b,{burn:.0005});t.goal(t.g.oil<.35?LAMP:t.p.x<1500?2500:null);b.calm=awake(t).length?0:(b.calm||0)+1
     if(b.t-b.war>420&&!t.g.cab2&&t.g.cab<2&&!t.g.say){t.g.cab2=1;t.tip('kapusta',420)}
-    if(b.calm&&(t.g.oil>.35||b.calm>1500)||b.t-b.war>6600){for(const p of awake(t))rest(t,p);t.heal(.6);t.go('przerwa')}
+    if(b.calm&&(t.g.oil>.35||b.calm>1500)||b.t-b.war>2700){for(const p of awake(t))rest(t,p);t.heal(.6);t.go('przerwa')}
    }},
   // Everybody sits. The tea is Dorota's, the quiet too.
   przerwa:{map:'a',at:2300,check:true,
@@ -450,6 +450,8 @@ function matron(t,b){
     const p=t.s.players.find(q=>q.id===b.id),o=t.g.ol
     // Whatever you did goes into his notebook.
     if(!b.won)for(const e of t.s.fx)if(e.at===t.s.tick&&t.s.roster[e.a]&&o.q.length<5){const k=e.t==='lash'?'scarf':e.t==='jump'?'jump':e.t==='swing'?known[e.k]?e.k:swap[e.k]:0;if(k)o.q.push({at:t.time+LATER,k})}
+    // Nobody waits upstairs for ever: he hops down to whoever stays below.
+    if(p&&!p.dead&&!b.won){b.up=p.ground>=0&&p.y<t.p.y-110?(b.up||0)+1:0;if(b.up>100){b.up=0;p.y+=26;p.vy=3;p.ground=-1}}
     if(p&&!p.dead&&!b.won){b.x=p.x;if(p.stun>8&&b.t%2)p.stun--;if(p.hp>p.max*.14)return}
     if(!b.won){
      b.won=b.t;o.end=1;t.mood(0);t.g.haz=[];if(p)t.gone(p);for(const h of t.all)h.held=-1
@@ -549,8 +551,8 @@ function matron(t,b){
      if(!b.buty&&t.use(1594,'Buty Doroty',undefined,40))note('buty','buty',1540)
      if(!b.zupa&&t.use(1270,'Zupa',undefined,38)){t.heal(1);note('zupa','zup',1330)}
      if(t.g.answer&&t.time-t.g.answer<4)note('sas','sasiad',1230)
-     if(b.t>1000)t.goal(!b.buty?1594:!b.sas?1190:!b.zupa?1270:null)
-     if(b.t>3000&&b.n<3&&t.quiet){b.n=3;t.say('sam',f);b.said=b.t}
+     if(b.t>300)t.goal(!b.buty?1594:!b.sas?1190:!b.zupa?1270:null)
+     if(b.t>1500&&b.n<3&&t.quiet){b.n=3;t.say('sam',f);b.said=b.t}
     }
     if(!b.kl&&t.near(t.p,k,110)&&t.quiet){b.kl=1;t.say((t.g.saved||0)>0||t.hab.saved8?'kluska1':'kluska0',k)}
     if(b.n>=3&&!b.end&&b.t-b.said>200&&t.quiet){b.end=b.t;t.goal(1300);t.say('trzy',f);const r=t.npc('rownia',860,undefined,{f:1});r.hold='rulon';t.walk(r,1112,1.6,1)}

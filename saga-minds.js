@@ -60,6 +60,8 @@ const SagaMinds=tools=>{
   if(!level&&foe.y<p.y-70&&near<150&&p.ground>=0)return press(s,p,(dx>0?RIGHT:LEFT)|(s.saga.time%20<10?JUMP:0))
   walk(s,p,sign(dx))
  }
+ // Straight out of a raised guard into the first thing it knows.
+ function answer(p){const d=def(p);p.ai.t=0;if(!d.boss&&!d.shot)Object.assign(p.ai,{mode:'warn',full:12,seq:null,plan:[...d.plans[0]]}),p.warn=12}
  function threaten(s,p,a,d,foe){
   press(s,p,0);p.f=sign(foe.x-p.x)||p.f
   if(--p.warn>0){
@@ -270,6 +272,6 @@ const SagaMinds=tools=>{
   if(q.v&&p.ground>=0&&abs(p.vx)>q.v)p.vx=sign(p.vx)*q.v
  }
  function rest(s,p){p.ai.mode='idle';press(s,p,0)}
- return {think,travel,rest,walk,smoke,hazards,chase,threat,drop,wounded,specials}
+ return {think,answer,travel,rest,walk,smoke,hazards,chase,threat,drop,wounded,specials}
 }
 if(typeof module!=='undefined')module.exports=SagaMinds

@@ -65,7 +65,7 @@ const SagaView=(()=>{
   if(!quietAir(s))Life.behind(g,s,Arenas.maps[s.map].sky,v.l,v.r,t,calm)
   own(s).behind?.(v,s,s.saga.b)
   for(const c of s.saga.cones)beam(c)
-  for(const q of s.saga.props)if(!q.front&&q.x>v.l-300&&q.x<v.r+300)thing(q,s)
+  for(const q of s.saga.props)if(!q.front&&!q.mid&&q.x>v.l-300&&q.x<v.r+300)thing(q,s)
  }
  function thing(q,s){const f=prop(s,q.k);if(!f)return;g.save();f(v,q,s);g.restore();g.globalAlpha=1
   // What the scarf may take glints a little when a hero is close.
@@ -105,6 +105,8 @@ const SagaView=(()=>{
   else if(h.k!=='mark'){glow(h.x,floorY-60,150,c,.6);poly(c,x,floorY,h.x-10,h.y+20,h.x,h.y-20*sin(t),h.x+12,h.y+26,x+h.w,floorY);poly('#ffe07a',x+16,floorY,h.x,h.y+h.h*.4,x+h.w-16,floorY)}
  }
 
+ // Furniture with somebody behind it (`back` on the person, `mid` on the thing) and heroes in front.
+ function middle(s){for(const q of s.saga.props)if(q.mid&&q.x>v.l-q.w&&q.x<v.r+q.w)thing(q,s)}
  function front(s){
   const q=s.saga;v=tools()
   for(const h of q.haz)if(!prop(s,'haz_'+h.k))hazard(h);else prop(s,'haz_'+h.k)(v,h,s)
@@ -203,7 +205,7 @@ const SagaView=(()=>{
  let shownCard=-1
  function arrow(s,me,u){
   const p=s.players.find(q=>q.id===max(0,me))||s.players[0],still=abs(p.vx)<.5&&!s.saga.say&&!s.saga.on;quietly=still?quietly+1:0
-  if(quietly<420||abs(s.saga.goal-p.x)<200)return
+  if(quietly<(s.saga.goal<p.x?120:300)||abs(s.saga.goal-p.x)<200)return
   const d=s.saga.goal>p.x?1:-1,X=d>0?W-(kit.touch?W*.46:30):30,Y=H*.48,k=sin(t/14)*4*u;g.globalAlpha=.85;for(const [c,m] of [[ink,7],['#ffd98a',3]])line(c,m*u,X-d*7*u+d*k,Y-13*u,X+d*4*u+d*k,Y,X-d*7*u+d*k,Y+13*u);g.globalAlpha=1
  }
  // ---- What is said over the play sits above whoever says it.
@@ -262,5 +264,5 @@ const SagaView=(()=>{
   if(e.t==='place'&&s.world.beat&&s.world.beat!==c.first)card={t:Lang.t(c.name),s:news(s.world),life:150,max:150,land:1}
   if(e.t==='name'){const d=Saga.def(s,{kind:e.k});if(d?.title)card={t:Lang.t(d.title),s:d.sub?Lang.t(d.sub):'',life:150,max:150,land:1}}
  }
- return {add,beast,tools:()=>v,dress,backdrop,behind,front,solid,lens,mind,hat,portrait,hud,event,spot,setCalm:v=>{calm=v;World.calm(v)},clear:()=>{card=null;fade=0;shownCard=-1}}
+ return {add,beast,tools:()=>v,dress,backdrop,behind,middle,front,solid,lens,mind,hat,portrait,hud,event,spot,setCalm:v=>{calm=v;World.calm(v)},clear:()=>{card=null;fade=0;shownCard=-1}}
 })()

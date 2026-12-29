@@ -448,10 +448,18 @@ function nextNet(q){
  }
  return used>1?{b,a:q.now.a}:q.now
 }
+// Where the picture only plays, any button that stays down makes it play faster.
+let eager=0
+function hurried(keys){
+ const g=s.saga;if(!g?.still||s.phase!=='fight'||g.time<90){eager=0;return false}
+ eager=seats.some((q,i)=>keys[i]?.b)?eager+1:0;return eager>20
+}
 function hostTick(){
  if(paused||!s)return
- Brawl.step(s,inputs())
+ const keys=inputs()
+ Brawl.step(s,keys)
  BrawlView.consume(s,heard)
+ if(hurried(keys))for(let i=0;i<2&&s.saga.still;i++){Brawl.step(s,inputs());BrawlView.consume(s,heard)}
  if(Solo.on()&&s.phase==='fight'&&Solo.tick(s))finishSchool()
 }
 function guestSays(l,m){

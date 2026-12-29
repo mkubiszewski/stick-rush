@@ -190,7 +190,7 @@ function goscie(t){
    start(t,b){t.all.forEach(p=>p.shoes=1);t.g.bare=1;t.g.r=7690;t.goal(7540);t.say('konieczdesek','stoj');b.go=0;const k=t.who('przodem');if(k)t.walk(k,7470,3.4,1)},
    step(t,b){
     const z=t.who('bec')
-    if(!b.go){follow(t);if(t.use(7560,'Wsiadaj na stół',undefined,90)||t.near(t.p,7560,70)&&(b.n=(b.n||0)+1)>110){b.go=b.t;t.g.still=1;t.hold();t.goal(null);t.say('rzut',z);z.f=1;t.wind(0)}return}
+    if(!b.go){follow(t);if(t.use(7560,'Wsiadaj na stół',undefined,90)||t.near(t.p,7560,140)&&(b.n=(b.n||0)+1)>20){b.go=b.t;t.g.still=1;t.hold();t.goal(null);t.say('rzut',z);z.f=1;t.wind(0)}return}
     const n=b.t-b.go
     if(n<70){const h=t.p;t.all.forEach((p,i)=>{p.x+=(z.x-6-i*20-p.x)*.2;p.y=600-Math.min(1,n/40)*z.h*1.12;p.vy=0;p.vx=0;p.ground=-1;p.pose='kneel'});if(n===60)t.cam({x:8060,y:380,z:.74,k:.05});return}
     if(n===70){z.hold='';t.emit('whistle',7560,400);t.emit('heave',7560,500);t.shake(12);t.hush(1);t.all.forEach((p,i)=>{p.pose='';t.push(p,13.2,-25+i)});b.x=7700;t.g.r=9000}
@@ -240,7 +240,7 @@ function goscie(t){
     if(t.use(P.dzwon,'Dzwonek kolejki',undefined,50)&&!b.dz){b.dz=b.t;t.emit('bellbig',P.dzwon,430)}
     if(b.dz&&b.t-b.dz===110){const o=t.npc('sasiad7',P.dzwon+70,undefined,{f:-1,pose:'wave',shoes:1});t.say(t.f.door===1?'dzwon1':'dzwon2',o);sup(t,8)}
     if(has(t,2)&&has(t,4)&&t.use(P.stol+40,'Bronia',undefined,26))t.say('stoje','bronia')
-    if(has(t,7)&&!b.kol&&!b.pl&&!b.nu&&t.quiet){b.kol=b.t;const d=t.who('dorota');t.say('kolana',d);t.goal(P.lampa)}
+    if((has(t,7)||has(t,2)+has(t,4)+has(t,1)>1)&&!b.kol&&!b.pl&&!b.nu&&t.quiet){b.kol=b.t;const d=t.who('dorota');t.say('kolana',d);t.goal(P.lampa)}
     if(b.kol&&t.use(P.lampa,'Zapal lampę',undefined,70))t.go('lampa')
     // Whoever has seen nothing yet is shown the way after a while.
     if(!b.kol&&b.t%900===600)t.goal(!has(t,4)?P.plotno+70:!has(t,2)?P.stol+92:P.brzeg+60);if(!b.kol&&b.t%900===899)t.goal(null)
@@ -251,7 +251,7 @@ function goscie(t){
    start(t,b){t.g.nosafe=1;t.tune('pier');t.hush(.7);t.cam({x:500,y:500,z:1.5,k:1})},
    step(t,b){const o=t.who('lat');t.all.forEach(p=>{p.x=300;p.y=598;p.vy=0;p.hide=99;p.inv=9})
     if(b.t===60)t.pose(o,'arms');if(b.t===120)t.pose(o,'');if(b.t===130)t.walk(o,450,1,-1);if(b.t===230){t.g.big=1;t.emit('lampon',430,480)}if(b.t===290)t.pose(o,'wave')
-    if(b.t===420)t.cut('kolacja')
+    if(b.t===330)t.cut('kolacja')
    }},
   lampa:{map:'d',at:P.lampa-60,check:true,
    set(t){t.g.bare=1;dom7(t);goscie(t);t.all.forEach(p=>p.shoes=1)},
@@ -262,10 +262,10 @@ function goscie(t){
     if(n===120){const r=t.who('rownia');r.x=P.lampa-700;t.pose(r,'');t.walk(r,P.lampa-140,2.4,-1)}
     if(n===130)t.cam({x:P.lampa-900,y:420,z:.7,k:.02})
     // One after another they answer.
-    if(n>=200&&n<200+7*34&&(n-200)%34===0){t.g.answer=(n-200)/34;t.emit('lampon',300,420,{n:.25})}
-    if(n===470){t.g.answer=-1;t.hush(0);t.tune('lamp');t.cam({x:P.lampa-120,y:470,z:1.2,k:.04});t.say('lampa','rownia')}
-    if(n===650){const o=t.who('bronia');o.x=P.lampa-620;t.pose(o,'');t.walk(o,P.lampa-110,1.8,1)}
-    if(n>700&&!b.z&&(t.at(t.who('bronia'),P.lampa-110,20)||n>1500)){b.z=n;t.talk('zostane')}
+    if(n>=200&&n<200+7*22&&(n-200)%22===0){t.g.answer=(n-200)/22;t.emit('lampon',300,420,{n:.25})}
+    if(n===370){t.g.answer=-1;t.hush(0);t.tune('lamp');t.cam({x:P.lampa-120,y:470,z:1.2,k:.04});t.say('lampa','rownia')}
+    if(n===440){const o=t.who('bronia');o.x=P.lampa-620;t.pose(o,'');t.walk(o,P.lampa-110,2.4,1)}
+    if(n>480&&!b.z&&(t.at(t.who('bronia'),P.lampa-110,20)||n>1500)){b.z=n;t.talk('zostane')}
     if(b.z&&n-b.z===20){t.put('kubki7',P.lampa+44,600,{small:1,n:1});t.emit('tea',P.lampa,560);t.walk(t.who('bronia'),1500,1.1,-1);t.g.still=0;t.cam()}
     if(b.z&&n-b.z===160)t.say('zostane2','dorota')
     if(b.z&&n-b.z===420){t.f.supper=1;t.f.sup=31;t.save();t.end()}
@@ -290,10 +290,10 @@ function dom7(t){t.g.r=3000}
 // A dumpling goes along the rim of a plate until it meets itself.
 function talerz(t,b){if(b.pl||has(t,2)){t.say('talerz3');return}b.pl=b.t;t.talk('talerz');t.g.still=1;t.hold();t.cam({x:P.stol+92,y:520,z:3.1,k:.07})}
 function talerz2(t,b){
- const n=b.t-b.pl,q=t.props('talerz')[0];q.k7=t.clamp((n-50)/300,0,1)
+ const n=b.t-b.pl,q=t.props('talerz')[0];q.k7=t.clamp((n-40)/240,0,1)
  if(n===150)t.say('talerz2','rownia')
- if(n===350){t.emit('knock',q.x,q.y);t.shake(3);t.hush(1)}
- if(n===420){t.talk('talerz3');t.hush(0);sup(t,2);b.pl=0;q.k7=-1;t.g.still=0;t.cam()}
+ if(n===285){t.emit('knock',q.x,q.y);t.shake(3);t.hush(1)}
+ if(n===360){t.talk('talerz3');t.hush(0);sup(t,2);b.pl=0;q.k7=-1;t.g.still=0;t.cam()}
 }
 // Shadows on a sheet: three steps down, a pull, applause. The delays are the player's own.
 function numer(t,b){

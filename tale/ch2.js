@@ -152,8 +152,9 @@ const riders=t=>{t.npc('bronia',6190,undefined,{f:-1,pose:'sit'});t.npc('olek',6
     if(b.a&&t.use(r.x,'Inspektor')){b.r=(b.r||0)+1;t.say(b.r===1?'rownia2':'liczy2',r);if(b.r===1){b.away=b.t}}
     if(b.away&&b.t-b.away===330)t.walk(r,1880,1.4,-1)
     if(b.away&&!b.count&&r.x>1850&&t.near(t.p,r,190)){b.count=1;t.say('liczy',r)}
-    if(t.use(690,'Bronia')){t.talk('bronia');b.br=1}
-    if(b.br&&t.use(400,'Prześpij się')){t.say('spij','bronia');b.sleep=b.t;t.g.still=1;t.all.forEach(p=>p.pose='sleep')}
+    if(t.use(690,'Bronia')||!b.br&&b.t>2400&&t.quiet){t.talk('bronia');b.br=1}
+    if(b.br&&!b.sleep&&(t.use(400,'Prześpij się')||b.t>5400)){t.say('spij','bronia');b.sleep=b.t;t.g.still=1;t.all.forEach(p=>p.pose='sleep')}
+    if(!b.br&&b.t===60)t.goal(690)
     if(b.br&&!b.hint){b.hint=1;t.goal(400)}
     if(b.sleep&&b.t-b.sleep>100)t.cut('swit')
    }},

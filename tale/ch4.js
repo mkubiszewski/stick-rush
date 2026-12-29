@@ -219,7 +219,7 @@ const HOPS=[[640,640],[1000,640],[1370,600],[1690,500],[2010,640],[2930,640],[32
     if(t.use(1130,'Ryby'))t.say('ryby','babka')
     if(t.use(1780,'Relikwie z Lądu'))t.say('hipolit','hipolit')
     for(const p of t.s.players)if(p.tag==='slomka'){if(p.sad&&b.t-p.sad>70){p.sad=0;p.pose='arms'}if(t.use(p.x,'Pan Kluska?',p.y,52)){b.hey++;t.face(p,t.p);p.sad=b.t;p.pose='wave';const k=b.hey>4?'hej4':p.kind==='drwal'?'hej3':p.kind==='babka'?'hej2':'hej1';t.say(k,p)}}
-    if(!b.found&&b.t>2400){const q=t.props('budka')[5];q.st=1;q.silk=0;b.self=1;t.emit('rip',q.x,q.y-60);odkryj(t,b,q);t.say('sam','kluska');b.found=b.t}
+    if(!b.found&&b.t>1500){const q=t.props('budka')[5];q.st=1;q.silk=0;b.self=1;t.emit('rip',q.x,q.y-60);odkryj(t,b,q);t.say('sam','kluska');b.found=b.t}
     const k=t.who('kluska');if(b.found&&!b.talk){t.goal(k.x);if(b.self&&b.t-b.found===40)t.walk(k,t.clamp(t.p.x+70,300,2440),2.2);if(b.t-b.found>(b.self?330:26)||b.self&&b.t-b.found>80&&t.near(t.p,k,130)){b.talk=b.t;t.talk('kielnia')}}
     if(b.talk&&b.t-b.talk===4){k.hold='tree';k.pose='';t.walk(k,3700,2.7);t.goal(2900)}
     if(b.talk&&b.t-b.talk>60&&(t.p.x>2560||b.t-b.talk>420))t.go('patrol')
@@ -238,7 +238,7 @@ const HOPS=[[640,640],[1000,640],[1370,600],[1690,500],[2010,640],[2930,640],[32
     const o=t.who('olek'),near=t.all.some(p=>abs(p.x-3000)<105),men=t.s.players.filter(p=>p.kind==='straznik')
     if(b.t===200)t.say('szeroki','handlarz')
     // The lamp comes closer whatever you do; it only waits for you to walk the first steps.
-    const come=430;if(b.t===come){t.walk(o,2830,1.7,1);men.forEach((m,i)=>t.walk(m,2740-i*80,1.7,1))}
+    const come=200;if(b.t===come){t.walk(o,2830,1.7,1);men.forEach((m,i)=>t.walk(m,2740-i*80,1.7,1))}
     if(!b.done&&!b.hid&&t.use(3000,'Rozłóż szal',undefined,105)){b.hid=b.t;b.by=t.g.by;t.g.veiled=b.t;t.emit('offer',3000,540);t.put('zaslona',3000,600,{front:1,at:b.t})}
     const h=t.s.players.find(p=>p.id===b.by)
     if(b.hid&&!b.done){
@@ -251,11 +251,11 @@ const HOPS=[[640,640],[1000,640],[1370,600],[1690,500],[2010,640],[2930,640],[32
     if(b.meet&&!b.done){
      const n=b.t-b.meet
      if(!b.hid){b.done=2;b.end=b.t;t.f.under=0;t.save();t.mute();t.say('deski',o)}
-     else{if(n===355){t.say('apsik',t.who('handlarz'));b.sneeze=b.t;t.props('zaslona')[0].puff=t.time;t.emit('gust',3000,540)}
-      if(n===450)t.pose(o,'bow')
-      if(n===520)t.pose(o,'')
-      if(n===700){t.walk(o,1500,2);men.forEach(m=>t.walk(m,1400,2))}
-      if(n===760){b.done=1;b.end=b.t;t.f.under=1;t.save();t.take(t.props('zaslona')[0]);if(h)h.pose='';t.say('uff','handlarka');t.pose(t.who('handlarka'),'cheer')}}
+     else{if(n===190){t.say('apsik',t.who('handlarz'));b.sneeze=b.t;t.props('zaslona')[0].puff=t.time;t.emit('gust',3000,540)}
+      if(n===250)t.pose(o,'bow')
+      if(n===300)t.pose(o,'')
+      if(n===370){t.walk(o,1500,2);men.forEach(m=>t.walk(m,1400,2))}
+      if(n===420){b.done=1;b.end=b.t;t.f.under=1;t.save();t.take(t.props('zaslona')[0]);if(h)h.pose='';t.say('uff','handlarka');t.pose(t.who('handlarka'),'cheer')}}
     }
     if(b.done===2){
      const n=b.t-b.end,d=t.props('drewno')[0]
@@ -276,7 +276,7 @@ const HOPS=[[640,640],[1000,640],[1370,600],[1690,500],[2010,640],[2930,640],[32
     toczy(t,b,2500,700,'guzik')
     const men=[0,1].map(i=>t.who('lat'+i)),kind=t.f.under===1
     // The whole line runs to another window. It always does.
-    if(!b.free&&b.t>1500&&t.p.x<2500){b.free=b.t;t.emit('bellbig',400,300);t.say('okienko',t.who('panienka'));t.uncone();for(const p of t.s.players)if(p.tag==='kol'){p.pose='';p.hold='';t.walk(p,p.x>1500?-200-p.x*.1:-200,3.6+(p.id%4)*.35)}}
+    if(!b.free&&b.t>1000&&t.p.x<2500){b.free=b.t;t.emit('bellbig',400,300);t.say('okienko',t.who('panienka'));t.uncone();for(const p of t.s.players)if(p.tag==='kol'){p.pose='';p.hold='';t.walk(p,p.x>1500?-200-p.x*.1:-200,3.6+(p.id%4)*.35)}}
     men.forEach((m,i)=>{
      if(b.free||!m)return
      const slow=1+min(3,b.back)*.18,u=((t.time/slow+i*90)%(i?260:340))/(i?260:340),s=u<.36?-1+u/.36*2:u<.5?1:u<.86?1-(u-.5)/.36*2:-1,x=960+i*650-110,off=kind&&i===0
@@ -314,7 +314,7 @@ const HOPS=[[640,640],[1000,640],[1370,600],[1690,500],[2010,640],[2930,640],[32
     if(!b.fin&&p&&!p.dead){
      b.x=p.x;b.y=p.y;if(g.cuts===2&&!b.c){b.c=1;t.say('ciach',p)}
      // Sooner or later there is only one rope left, and she is a professional.
-     if(g.cuts>=9||b.t-b.on>4200){b.fin=1;b.at=b.t;t.gone(p);t.g.haz=[];const k=g.pl[4];if(k.st!==1)Object.assign(k,{st:1,id:t.solid(k.x,k.y,k.w,16,1,{look:'none'}).id});const q=t.npc('lina',1310,k.y-1,{f:-1,pose:'kneel',tag:'ciotka'});q.hold='nozyce';g.snip={n:4,at:t.time}}
+     if(g.cuts>=(p.hp<p.max*.6?9:12)||b.t-b.on>4200){b.fin=1;b.at=b.t;t.gone(p);t.g.haz=[];const k=g.pl[4];if(k.st!==1)Object.assign(k,{st:1,id:t.solid(k.x,k.y,k.w,16,1,{look:'none'}).id});const q=t.npc('lina',1310,k.y-1,{f:-1,pose:'kneel',tag:'ciotka'});q.hold='nozyce';g.snip={n:4,at:t.time}}
      return
     }
     if(!b.fin){b.fin=3;b.at=b.t;b.x=t.clamp(b.x??700,150,1350);t.g.haz=[]}
@@ -480,7 +480,7 @@ const lit=(t,id,p)=>{const c=t.g.cones.find(q=>q.id===id);if(!c)return false;con
 function deski(t){
  for(const k of t.g.pl||[]){
   if(k.st===2){const f=t.floor(k.id);k.v=(k.v||0)+.55;if(f){t.move(f,f.x,f.y+k.v);k.y1=f.y;if(f.y>630){t.lift(f.id);k.st=0;k.gone=t.time;t.emit('land',k.x+k.w/2,650);t.g.dent={...(t.g.dent||{}),1:[t.time,k.x+k.w/2]}}}else k.st=0}
-  if(k.st===0&&(t.g.cuts||0)<=5&&t.time-k.gone>200){k.st=3;k.id=t.solid(k.x,110,k.w,16,1,{look:'none'}).id}
+  if(k.st===0&&(t.g.cuts||0)<=8&&t.time-k.gone>200){k.st=3;k.id=t.solid(k.x,110,k.w,16,1,{look:'none'}).id}
   if(k.st===3){const f=t.floor(k.id);if(!f){k.st=0;continue}t.move(f,f.x,min(k.y,f.y+4));if(f.y>=k.y)k.st=1}
  }
 }

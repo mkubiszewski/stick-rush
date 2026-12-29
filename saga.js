@@ -207,7 +207,7 @@ const Saga=(()=>{
  // ---- Bodies
  function recruit(s,kind,x,y,o={}){
   const d=defOf(s,kind),[,hard,tough]=[0,factor(s)[1],factor(s)[2]],st=gear.base(),crowd=alive(s).length>1?1.35:1
-  const hp=(o.hp||d.hp)*(d.ally?1:tough*crowd*relief(s)),dmg=d.ally?1:d.dmg*hard*(1+relief(s))/2
+  const hp=(o.hp||d.hp)*(d.ally?1:tough*crowd*relief(s)),dmg=d.ally?1:d.dmg*hard*(1+relief(s))/2*[1,1,1,1.25,1.25,1.4,1.4,1.4,1.4][max(0,stage(s))]
   Object.assign(st,{hp,size:d.size,speed:d.speed,melee:dmg,dmg,kb:d.boss?1.1:.9})
   const p=kit.person(s.next++,o.team??(d.ally?0:1),x,y,st)
   Object.assign(p,{kind,boss:!!d.boss,named:d.boss?1:0,inv:o.inv??26,f:o.f||(x<(alive(s)[0]?.x??0)?1:-1),warn:0,broken:0,hide:0,go:null,ai:{mode:'idle',t:(o.wait??40)+kit.rnd(s)*40|0,phase:0,n:0}})
@@ -285,6 +285,7 @@ const Saga=(()=>{
  }
  function drive(s,p){
   if(p.part&&p.part.st!=='safe'&&p.part.st!=='down')return
+  if(covered(p))return
   if(!p.npc)return mind.think(s,p)
   if(p.go)mind.travel(s,p);else mind.rest(s,p)
  }
@@ -317,6 +318,17 @@ const Saga=(()=>{
   }
   g.palm=any
  }
+ // Later opponents learn: three quick jabs in a row and the arms go up. A kick or the scarf opens them again.
+ const LIGHT=/^(jab|hook$|knee$)/,stage=s=>cast.order.indexOf(tale(s).near||s.world.at)
+ function wise(s,o,h,by){
+  if(!by||!s.roster[by.id]||o.team!==1||o.npc||o.meek||o.broken||stage(s)<3)return false
+  const light=h.melee&&LIGHT.test(h.kind||'')
+  if(o.cover>0){if(light){Object.assign(by,{act:null,stun:max(by.stun,24),vx:-by.f*5});o.cover=min(o.cover,5);return true}o.cover=o.guard=o.jabs=0;o.stun=max(o.stun,14);kit.emit(s,'crush',o.x,brawl.chest(o));return false}
+  o.jabs=light?(s.time-(o.jabAt??-99)<80?(o.jabs||0)+1:1):0;o.jabAt=s.time
+  if(o.jabs<3)return false
+  o.jabs=0;o.cover=56;o.stun=0;o.act=null;o.guard=30;return true
+ }
+ const covered=(p,q=p.cover)=>{if(!q)return false;p.cover--;p.guard=p.cover?30:0;p.act=null;p.vx*=.6;if(!p.cover&&p.ai)mind.answer(p);return true}
  // Small habits of whoever plays. Nobody is ever told; somebody may notice later.
  function habits(s){
   const h=s.world.hab
@@ -420,10 +432,13 @@ const Saga=(()=>{
  // A partner who stands still far behind is brought along after a moment, so nobody has to walk back.
  function fetch(s,p,side){
   if(!s.pads[p.id]?.b)return
-  const g=s.saga,q=alive(s).find(o=>o!==p&&(p.x-o.x)*side>1000&&!s.pads[o.id]?.b)
-  g.pull=q&&p.ground>=0&&!q.part&&!p.part?(g.pull||0)+1:0
-  if(g.pull<45)return
-  g.pull=0;Object.assign(q,{x:p.x-side*50,y:p.y-8,vx:0,vy:0,ground:-1,f:side,act:null});kit.emit(s,'snag',q.x,q.y-40,{a:p.id,b:q.id,n:1})
+  const g=s.saga,q=alive(s).find(o=>o!==p&&(p.x-o.x)*side>1000)
+  const pulls=q&&s.pads[q.id]?.b?180:14
+  g.pull=q&&(p.ground>=0||p.safe)&&!q.part&&!p.part?(g.pull||0)+1:0
+  if(g.pull<pulls)return
+  // Over a hole the partner lands where the leader last stood.
+  const [x,y]=p.ground>=0?[p.x-side*50,p.y]:p.safe
+  g.pull=0;Object.assign(q,{x,y:y-8,vx:0,vy:0,ground:-1,f:side,act:null});kit.emit(s,'snag',q.x,q.y-40,{a:p.id,b:q.id,n:1})
  }
  function fence(s){
   const g=s.saga,lead=alive(s);if(!lead.length)return
@@ -519,7 +534,7 @@ const Saga=(()=>{
 
  // ---- Attached to the simulation. The guest calls the same rules without the story.
  brawl.plug(k=>{kit=k;return {
-  wear(){},begin,open,before,after,resume,fresh,perch,stray,part,aim,grasp,wait:s=>s.world.beat||s.world.done.length?80:44,
+  wear(){},begin,open,before,after,resume,fresh,perch,stray,wise,part,aim,grasp,wait:s=>s.world.beat||s.world.done.length?80:44,
   phase:s=>{now=s;s.phase==='talk'?talk(s):s.phase==='menu'?menu(s):wearied(s)},
   wound(s,o,d){if(s.roster[o.id])s.saga.hurt=(s.saga.hurt||0)+d},
   solids:s=>s.saga?.solids,

@@ -63,7 +63,7 @@ function sprawa(t,b){
   if(!n&&b.pn&&b.pn<13){Object.assign(q,{was:'climb',st:'reel',by:t.p.id,x:p.x,y:p.y,r:0,late:age});t.hab.catches=(t.hab.catches||0)+1;t.emit('snag',p.x,p.y-30,{a:t.p.id,b:p.id,n:1});b.pn=0;return false}
   if(!n)b.pn=0
   if(n>34){q.stop=0;q.v=1.5;b.held=1}
-  if(age>430&&!b.pn){q.stop=0;q.v=Math.max(q.v||0,1)}
+  if(age>280&&!b.pn){q.stop=0;q.v=Math.max(q.v||0,1)}
   // One of them has the shoes, the case and the wrong foot.
   if(c.how==='both'&&p.y>650&&!b.slip){b.slip=1;t.say('noga',p);Object.assign(q,{st:'fall',v:.55,vx:.5,to:960,reach:1,a:0});t.emit('creak',p.x,p.y);b.st=2;b.at=b.t}
   return false
@@ -118,7 +118,7 @@ function wet(t,p){t.gone(p);t.hab.lost=(t.hab.lost||0)+1;const o=t.npc(p.kind,ed
 ;(typeof Saga!=='undefined'?Saga:require('../saga.js')).add({
  id:'ch9',name:'Trzydzieści kroków',first:'zmierzch',tune:'spur',knot:false,
  people:{monter:['Monter','#b98a5a','cap'],monterka:['Monterka','#9fb7c9','cap'],tragarz:['Tragarz','#7e8fa8','cap',1.08],sasiad:['Sąsiad','#8a9a78','straw'],sasiadka:['Sąsiadka','#b7808a','bun'],dziadek:['Pan z pustymi rękami','#a59a86','bun',.94],mieszczka:['Mieszczka','#c0a070','bun'],sprawa:['Sąsiad','#8a9a78'],gonia:['Monter','#b98a5a'],kamien:['Sąsiad','#8a9a78'],mokry:['Monter','#b98a5a'],ekipa:['Monter','#b98a5a'],opis:['','#fff']},
- foes:{bec9:{...cast.foes.osil,title:'Mama Bęc',hp:230,speed:.62,size:1.42,dmg:.7,col:'#c98a5a',hat:'horns',boss:true,sub:'runda ostatnia',poise:46,phases:[['bufet','chwyt9','combo'],['chwyt9','bufet','leap','chwyt9']],gap:150,plans:[['axe'],['hook','axe'],['launch']]}},
+ foes:{bec9:{...cast.foes.osil,title:'Mama Bęc',hp:230,speed:.75,size:1.42,dmg:.8,col:'#c98a5a',hat:'horns',boss:true,sub:'runda ostatnia',poise:46,phases:[['bufet','chwyt9','combo'],['chwyt9','bufet','leap','chwyt9']],gap:150,plans:[['axe'],['hook','axe'],['launch']]}},
  maps:{a:maps(false),b:maps(true)},
  tips:{klamry:'Uderzaj w klamry albo łap je szarfą. Deski polecą za tobą.',dlon:'Dotknij SZARFY: złapiesz. Stań obok i przytrzymaj: podasz rękę.',stan:'Stań tam, gdzie chcesz zostać.',krec9:'Przytrzymaj SZARFĘ. Puść, kiedy chcesz.'},
  moves:{
@@ -212,7 +212,7 @@ function wet(t,p){t.gone(p);t.hab.lost=(t.hab.lost||0)+1;const o=t.npc(p.kind,ed
    start(t,b){t.g.bare=1;t.g.r=ST+810;t.goal(ST+520);b.w=-1;const z=t.who('bec')||t.npc('bec',ST+640,undefined,{f:-1,hold:'pot'});z.x=ST+640;z.hold='pot'},
    step(t,b){podsadz(t);
     const z=t.who('bec')
-    if(b.w<0&&!b.won){if(t.near(t.p,z,240)){t.goal(null);t.hold();t.talk('bec91');t.gone(z);const p=t.foe('bec9',ST+640,undefined,{wait:30});b.w=p.id;t.lock(ST+10,ST+1060);t.mood(2);t.tune('inn')}else if(t.p.x<ST-20&&b.t>500)t.goal(ST+520);return}
+    if(b.w<0&&!b.won){if(t.near(t.p,z,240)||b.t>600){t.goal(null);t.hold();t.talk('bec91');t.gone(z);const p=t.foe('bec9',ST+640,undefined,{wait:30});b.w=p.id;t.lock(ST+10,ST+1060);t.mood(2);t.tune('inn')}else if(t.p.x<ST-20&&b.t>500)t.goal(ST+520);return}
     if(b.w>=0&&!b.won&&!t.foes.length){b.won=b.t;t.free();t.g.r=ST+810;t.mood(0);t.tune('spur');t.f.bec=10;t.save();t.npc('bec',Math.min(ST+900,Math.max(ST+160,t.p.x+90)),undefined,{f:-1,pose:'sleep'});t.heal(1)}
     if(!b.won)return
     const n=b.t-b.won
@@ -240,15 +240,15 @@ function wet(t,p){t.gone(p);t.hab.lost=(t.hab.lost||0)+1;const o=t.npc(p.kind,ed
     praca(t);sciana9(t)
     if(b.gap){
      // Between two people the edge walks on to the next one.
-     const to=EDGE[b.i];if(to!==undefined&&edge(t)>to+B*.5&&b.t%26===0)lift(t,edge(t)-B),t.g.edge=edge(t)-0
+     const to=EDGE[b.i];if(to!==undefined&&edge(t)>to+B*.5&&b.t%9===0)lift(t,edge(t)-B),t.g.edge=edge(t)-0
      while(t.g.edge>0&&!t.shown(Math.floor((t.g.edge-1)/B)))t.g.edge-=B
      if(--b.gap<=0){b.gap=0;if(b.i<CASES.length)begin(t,b,caseOf(t,b.i))}
-     else if(b.gap<30&&to!==undefined&&edge(t)>to+B)b.gap=30
+     else if(b.gap<12&&to!==undefined&&edge(t)>to+B)b.gap=12
      if(b.i>=CASES.length&&b.gap===0)t.go('para')
      return
     }
     if(b.i>=CASES.length)return void t.go('para')
-    if(sprawa(t,b)){t.cue();b.i++;t.f.sprawa9=b.i;t.save();b.gap=b.i===3?100:140;b.st=0;b.slip=0;b.held=0
+    if(sprawa(t,b)){t.cue();b.i++;t.f.sprawa9=b.i;t.save();b.gap=b.i===3?45:60;b.st=0;b.slip=0;b.held=0
      const o=t.who('olek');if(o)t.walk(o,(EDGE[b.i]??2000)-330,2.4,1)
      // A second thing happens while hands are full.
      if(b.i===2)t.say('gesod',t.npc('goose',edge(t)-300,undefined,{pose:'sit',f:1,tag:'ges'}))}
@@ -312,9 +312,9 @@ function wet(t,p){t.gone(p);t.hab.lost=(t.hab.lost||0)+1;const o=t.npc(p.kind,ed
     const x=t.p.x,side=x>ST+60?1:x<END-110?-1:0
     if(side&&side===b.side&&t.quiet&&!(b.pi>2&&b.t-b.pi<420))b.still++;else if(side!==b.side)b.still=0
     b.side=side
-    t.g.wait9=t.clamp((b.still-120)/420,0,1)
+    t.g.wait9=t.clamp((b.still-70)/290,0,1)
     if(!side&&b.t%1500===1499)t.say('moze','rownia')
-    if(b.still>540){t.f.side=side>0?'stone':'bridge';t.save();b.go=b.t;b.still=-1e9;t.g.still=1;t.goal(null);t.emit('creak',END,600);t.shake(6);t.hide(G);t.emit('plank',END+60,600);t.say(side>0?'naKamieniu':'naMoscie','olek');t.hush(1)}
+    if(b.still>360){t.f.side=side>0?'stone':'bridge';t.save();b.go=b.t;b.still=-1e9;t.g.still=1;t.goal(null);t.emit('creak',END,600);t.shake(6);t.hide(G);t.emit('plank',END+60,600);t.say(side>0?'naKamieniu':'naMoscie','olek');t.hush(1)}
     if(b.go&&b.t-b.go===130)t.cut('lata')
    }},
   // Evening after evening.
@@ -325,7 +325,7 @@ function wet(t,p){t.gone(p);t.hab.lost=(t.hab.lost||0)+1;const o=t.npc(p.kind,ed
     // The country walks away, one plank at a time; whoever left with it looks back at the stone.
     if(t.f.side==='bridge')t.cam({x:ST-420-b.t*2.1,y:480,z:.74,k:1})
     if(b.t>40&&b.t%(t.f.side==='bridge'?34:26)===0)lift(t,edge(t)-B),t.g.edge=(t.g.edge||END)-B
-    if([140,300,460,620].includes(b.t))t.emit('bellbig',ST,300,{n:.2});if(b.t>780)t.cut('latarnia')}},
+    if([140,300,460,620].includes(b.t))t.emit('bellbig',ST,300,{n:.2});if(b.t>600)t.cut('latarnia')}},
   // The last thing the scarf is for.
   latarnia:{map:'b',at:ST+220,check:true,
    set(t){t.g.bare=1;t.g.still=0;if(t.f.side==='bridge')for(let i=0;i<N;i++)i<8?t.show(i):t.hide(i);else for(let i=0;i<N;i++)t.hide(i);t.hide(G)},
@@ -351,7 +351,7 @@ function wet(t,p){t.gone(p);t.hab.lost=(t.hab.lost||0)+1;const o=t.npc(p.kind,ed
      if(age>who.late+1500||age>who.late+760&&!h&&b.t-(b.off||0)>420){t.g.still=1;b.fin=(b.fin||0)+1;if(b.fin===90)t.end(t.f.side+'-'+t.f.kl9)}
     }
     // Somebody who never touches the button still gets a night like this.
-    if(!b.sum&&b.t>1500&&!b.seen){b.seen=b.t;b.rep=4}
+    if(!b.sum&&b.t>1100&&!b.seen){b.seen=b.t;b.rep=4}
    }}
  }
 })

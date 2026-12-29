@@ -2,6 +2,7 @@
 // English lines of chapter 3.
 Lang.add(String.raw`
 Wesele=>The Wedding
+Uderz w rytm. Polecą dalej.=>Hit on the beat. They fly further.
 Zaplecze=>Out the Back
 Kuzyn=>Cousin
 Kuzynka=>Girl cousin

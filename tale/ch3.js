@@ -77,7 +77,7 @@ const BOX=[[1130,1],[1390,2],[2070,1],[2330,2],[3240,2],[3520,1],[4470,2],[4740,
 const boxes=BOX.map(([x,n])=>[x,600-n*50,60,n*50,2]),B0=1+AWN.length
 
 // Steps of the led dance: left, right, a jump, a turn.
-const BARS=[3,4,5]
+const BARS=[2,3,4]
 function nextStep(t,b){
  const c=b.cx,l=b.lim[0],r=b.lim[1],can=[];if(c-150>l)can.push('L');if(c+150<r)can.push('R')
  if(b.r>0)can.push('J');if(b.r>1)can.push('S');if(b.r>0&&b.i===0)return can.includes('J')?'J':can[0]
@@ -103,6 +103,7 @@ function nextStep(t,b){
  tips:{
   takt:'Lampiony biją takt. Zrób coś równo z nimi: skok, cios, szarfa.',
   skok:'Skacz, gdy sznur dotyka desek.',
+  wrytm:'Uderz w rytm. Polecą dalej.',
   daszki:'Daszki odbijają. Górą jest szybciej.',
   jazda:'Ściągaj ludzi szarfą na wóz.',
   cios:'Cios w takt wyrzuca w górę. Cztery w takt podnoszą całą salę.',
@@ -276,7 +277,7 @@ function nextStep(t,b){
     bounce(t,1,AWN.length)
     if(!b.stop){
      if(q.tug===t.s.tick){b.tug++;b.slow=46;t.emit('creak',q.x,560);if(b.tug<3)t.say(b.tug===1?'szarpie':'szarpie2',c)}
-     const v=b.slow?1:b.t<40?1.5:d<200?5.7:d<330?4.6:d<560?3.4:1.9;if(b.slow)b.slow--
+     const v=b.slow?1:b.t<40?1.5:d<200?5:d<330?4.4:d<560?3.5:2.6;if(b.slow)b.slow--
      q.x+=v;q.roll=(q.roll||0)+v/22
      // What runs away stays in the picture, also behind the buttons of a small screen.
      if(t.all.length<2)t.cam({x:t.p.x+Math.max(60,Math.min(240,d*.55)),k:.06})
@@ -344,6 +345,9 @@ function nextStep(t,b){
      return
     }
     home(t,b,b.w===1?1500:1900)
+    // The band is still playing: a blow on the beat sends them a good deal further.
+    if(b.w===1&&!b.rada){b.rada=1;t.tip('wrytm',420)}
+    const e=b.w<3&&t.now('hit',e=>t.s.roster[e.b]),q=e&&byId(t,e.a);if(q&&q.team===1&&(v.k<.24||v.k>.84)){const d=Math.sign(q.x-t.p.x)||1;t.push(q,d*11,-9);q.kd=1;q.stun=Math.max(q.stun,30);t.emit('clap',q.x,480);t.shake(4)}
     if(b.w===1&&!t.foes.length){b.w=2;b.at=b.t;t.crew(2);pry(t,7)}
     if(b.w===2&&b.t-b.at===70){t.foe('zdejmak',1790,300,{wait:60});t.foe('zdejmak',3330,undefined,{wait:90});t.foe('lomik',3240,undefined,{wait:120})}
     if(b.w===2&&b.t-b.at===330)pry(t,9)
@@ -428,7 +432,7 @@ function nextStep(t,b){
      if(who){const h=e?byId(t,e.a):t.p;b.d={id:who.id,h:h.id,at:b.t,side:who.x<h.x?-1:1};b.kto[who.kind]=1;b.n++;b.nic=0;who.go=null;who.give=0;t.cue();t.say(LINES[who.kind],who);t.put('swiatlo',(who.x+h.x)/2,520,{n:b.n,small:1});t.emit('lampon',h.x,480);t.goal([0,2170,2560,3040,3200,3480][b.n])}
     }else{
      const p=byId(t,b.d.id),h=byId(t,b.d.h),age=b.t-b.d.at,s=Math.sin(age/42)
-     if(!p||!h||h.dead||age>560||age>90&&Math.abs(p.x-h.x)>190){if(h)h.pose='';if(p)p.pose='';b.d=null}
+     if(!p||!h||h.dead||age>330||age>90&&Math.abs(p.x-h.x)>190){if(h)h.pose='';if(p)p.pose='';b.d=null}
      else{
       const still=!(t.s.pads[h.id].b&3);if(still)h.vx=s*.55;h.pose=still&&h.ground>=0?'arms':'';p.pose='arms'
       p.vx+=(h.x+b.d.side*46-p.x)*.03;h.f=b.d.side;p.f=-b.d.side
@@ -452,7 +456,7 @@ function nextStep(t,b){
      if(b.t>330)t.cue('tap')
      if(tug){b.a=tug.strona;b.at=b.t;b.kto=h.id;t.cue();tug.silk=0;t.say(b.a==='w'?'trzymaw':'trzymal',b.a==='w'?w:l);t.emit('snag',tug.x,540,{a:h.id,n:0})}
      else if(b.t===600)t.say('konce','olek')
-     else if(b.t>1500){b.a='oba';b.at=b.t;t.cue()}
+     else if(b.t>1500&&(b.pad=t.s.pads[h.id]?.b?b.t:b.pad||0)&&b.t-b.pad<600||b.t>5400){b.a='oba';b.at=b.t;t.cue()}
     }else if(!b.wynik){
      const n=b.t-b.at
      if(b.a!=='oba'){
@@ -554,7 +558,7 @@ function punched(t,b,u,v){
 function lead(t,b,u,v,set){
  const g=t.g,p=byId(t,b.par),n=b.t-b.at
  if(!p||p.dead){g.krok=null;u.go=null;return set('reka')}
- const LEN=b.r===BARS.length-1?64:96,age=b.next?b.t-b.next:0,bits=t.s.pads[p.id]
+ const LEN=[96,74,58][b.r]||58,age=b.next?b.t-b.next:0,bits=t.s.pads[p.id]
  const place=(x,y=600,o=b.side)=>{Object.assign(p,{x:x+o*33,y:Math.min(599,y),vx:0,vy:0,act:null,inv:Math.max(p.inv,2),f:-o,pose:'arms',ground:-1});Object.assign(u,{x:x-o*33,y:Math.min(599,y),vx:0,vy:0,f:o,ground:-1,pose:'arms'})}
  if(!b.next){b.cx+=t.clamp(b.cel-b.cx,-4,4);place(b.cx);if(v.bar&&n>(b.r?30:120)&&b.cx===b.cel){b.next=b.t;b.step=nextStep(t,b);b.inp='';g.krok={k:b.step,at:g.time,len:LEN};t.emit('beat',b.cx,500)}return}
  if(age<LEN){

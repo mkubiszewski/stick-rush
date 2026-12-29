@@ -783,7 +783,9 @@ const BrawlView=(()=>{
   for(const it of s.items)paintItem(it)
   if((s.saga||painted(map))&&!pair)for(const p of s.players)if(!p.dead&&!p.hide)World.stand(g,p.x,p.y,p.h,p.id<4)
   for(const r of drops)paintRig(r,null,s)
-  for(const p of [...s.players].sort((a,b)=>(a.act?1:0)-(b.act?1:0)))if(!p.dead&&!p.hide){
+  const layer=p=>p.back?-1:p.act?1:0;let mid=!s.saga
+  for(const p of [...s.players].sort((a,b)=>layer(a)-layer(b)))if(!p.dead&&!p.hide){
+   if(!mid&&!p.back){mid=true;SagaView.middle(s)}
    // While the world holds its breath, the one who got hit shudders.
    const j=s.freeze>1&&(p.stun>5||p.held>=0)&&!calm?(ticks%2?1:-1)*min(5,s.freeze*.55):0
    if(p.look){SagaView.beast(p);continue}

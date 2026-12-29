@@ -184,7 +184,10 @@ const crowd=(t,l,r,n,o={})=>{for(let i=0;i<n;i++){const p=t.npc(['monter','sasia
    start(t){t.mood(2);t.tune('tail');t.tip('kolko',600);t.goal(5000);t.g.edge=Math.max(t.g.edge||0,3200);t.g.edgeHot=1},
    step(t,b){
     chase(t,2,4700)
-    if(b.t>90&&b.t<900&&t.p.x>3640&&t.p.x<4300&&!t.now('hook'))t.cue('hold');else t.cue()
+    if(t.p.y>640&&!b.low){b.low=1;b.falls=(b.falls||0)+1}else if(t.p.y<600)b.low=0
+    // Two falls and the country lends one more plank.
+    if(b.falls>1&&!b.plank){b.plank=1;t.solid(4690,560,96,16,1);t.emit('plank',4738,560)}
+    if(b.t>90&&(b.t<900||b.falls)&&t.p.x>3640&&t.p.x<4300&&!t.now('hook'))t.cue('hold');else t.cue()
     if(t.p.x>5010){t.cue();t.go('drzwi')}
    }},
   // Somebody runs away with a door. Whether that is your business is your business.

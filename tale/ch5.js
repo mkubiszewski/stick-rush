@@ -246,7 +246,7 @@ function ride(t,b){
    set(t){t.g.lean=-1;street(t);t.npc('olek',210,undefined,{luggage:1,f:1});t.put('kufer',250,600,{small:1,v:0})},
    start(t,b){t.mood(1);t.goal(1500);b.n=0;b.next=150;t.g.bare=1},
    step(t,b){
-    together(t,b);tilt(t,-1);const goose=t.props('gaska')[0],p=t.p
+    together(t,b);tilt(t,b.t>2100?-.35:-1);const goose=t.props('gaska')[0],p=t.p
     if(b.t===30)t.say('hej','mieszczka')
     const k=t.props('kufer')[0];if(k&&b.t>70){k.v-=.05;k.x+=k.v;if(b.t===92){t.say('walizka','olek');t.walk(t.who('olek'),30,3)}if(k.x<20)t.take(k)}
     if(b.t===150)t.tip('zsuw',420)
@@ -314,6 +314,8 @@ function ride(t,b){
     if(b.t===900)t.goal(b.n<3?TX+60:4400)
     if(t.use(3158,'Stary blat')){t.say('deska');t.f['find.p5']=1;t.save()}
     if(t.use(3090,'Bronia'))t.say('bronia','bronia')
+    // The street is full of guests until the first plate has moved.
+    b.r0??=t.g.r;t.g.r=b.n||b.t>1500?b.r0:4300
     if(t.p.x>4420)t.cut('wieza')
    }},
   // Once a year they put it straight. It takes everything that has any weight.
@@ -415,16 +417,16 @@ function ride(t,b){
    step(t,b){
     tilt(t,-.6,.02,.14)
     const r=t.who('rownia'),h=t.props('fasada')[0],z=t.who('spioch');if(z){z.x=748;z.y=566;z.vx=z.vy=0;z.ground=0}
-    const go=(x)=>{t.walk(r,x,b.wait?0:1.9,1)}
+    const go=(x)=>{t.walk(r,x,b.wait?0:2.6,1)}
     if(b.s===0&&t.at(r,690,20)){b.s=1;b.at=b.t;r.f=1;t.say('obraz',r);t.pose(r,'point')}
-    if(b.s===1){const n=b.t-b.at;if(n===60){h.ok=1;t.emit('knock',760,500)}if(n===92){t.pose(r,'');t.walk(r,960,1.6,-1)}if(n===170)t.emit('creak',760,400);if(n>190&&h.f0<1){h.f0=min(1,h.f0+.0016+h.f0*.07);if(h.f0>=1){t.shake(12);t.emit('stamp',760,590);t.emit('crack',760,500)}}if(n===290){t.pose(z,'sit');t.say('rowno',z)}if(n===430){t.say('rowno2',r);b.s=2;go(1470)}}
+    if(b.s===1){const n=b.t-b.at;if(n===60){h.ok=1;t.emit('knock',760,500)}if(n===92){t.pose(r,'');t.walk(r,960,2.2,-1)}if(n===170)t.emit('creak',760,400);if(n>190&&h.f0<1){h.f0=min(1,h.f0+.0016+h.f0*.07);if(h.f0>=1){t.shake(12);t.emit('stamp',760,590);t.emit('crack',760,500)}}if(n===290){t.pose(z,'sit');t.say('rowno',z)}if(n===430){t.say('rowno2',r);b.s=2;go(1470)}}
     if(b.s===2&&t.at(r,1470,20)){b.s=3;b.at=b.t;t.face(r,1)}
     if(b.s>2&&b.s<5&&t.use(1580,'Miska')){t.say('miska',r);b.at=min(b.at,b.t-60)}
-    if(b.s===3&&(t.near(t.p,r,240)&&b.t-b.at>40||b.t-b.at>900)){if(!b.mi){b.mi=b.t;t.say('miska',r)}if(b.t-b.mi>330){b.s=4;b.at=b.t;t.walk(r,1760,1.8,1)}}
+    if(b.s===3&&(t.near(t.p,r,240)&&b.t-b.at>40||b.t-b.at>900)){if(!b.mi){b.mi=b.t;t.say('miska',r)}if(b.t-b.mi>170){b.s=4;b.at=b.t;t.walk(r,1760,2.6,1)}}
     if(b.s===4&&t.at(r,1760,20)&&(t.near(t.p,r,260)||b.t-b.at>700)){b.s=5;b.at=b.t;t.say('miara',r);t.give(r,1);t.goal(1700)}
     if(b.s===5&&(t.took(r)||b.t-b.at>800)){b.s=6;b.at=b.t;t.give(r,0);t.tie(t.p,r,640);t.goal(2500);t.tip('miara',500)}
     if(b.s===6){const d=abs(t.p.x-r.x);b.d=d;if(b.t-b.at>600&&d<620)t.walk(r,r.x-(t.p.x>r.x?60:-60),1.2);if(d>618){b.s=7;b.sheet=b.t;t.say('naciag',r);t.tip('');t.hush(1);t.g.still=1;t.goal(null);t.hold()}}
-    if(b.s===7){const n=b.t-b.sheet;if(n===150)t.say('kreska',r);if(n===430){t.untie();t.hush(0);t.g.still=0;t.talk('sekret')}if(n>440){b.s=8;b.at=b.t;t.g.still=1}}
+    if(b.s===7){const n=b.t-b.sheet;if(n===150)t.say('kreska',r);if(n===240){t.untie();t.hush(0);t.g.still=0;t.talk('sekret')}if(n>250){b.s=8;b.at=b.t;t.g.still=1}}
     if(b.s===8){if(b.t-b.at===30)t.talk('dzwon');if(b.t-b.at>40){t.g.still=0;t.cut('pojedynek')}}
    }},
   // One of them only knows straight lines. The square knows others.
@@ -438,12 +440,15 @@ function ride(t,b){
     for(const q of t.props('uchwyt')){q.on=b.hold&&b.to===q.n?1:0;if(q.tug===t.s.tick&&!q.on){b.to=q.n;b.hold=300;t.emit('tilt',q.x,500);t.shake(7);b.used=1}}
     const p=t.s.players.find(q=>q.id===b.id)
     if(t.foes.length)roll(t)
+    if(t.now('hit',e=>e.a===b.id&&t.s.roster[e.b]))b.raised=(b.raised||0)+1
     if(p&&!p.dead){
      b.x=p.x;if(p.broken&&abs(t.g.lean)>.3&&p.ground>=0)p.vx+=t.g.lean*.5
      if(b.t===620&&!b.used)t.tip('plac',500)
      if(b.t%560===300&&t.props('toczy').length<2)roller(t,t.g.lean<0?1350:150,b.t%1120===300?0:1,t.g.lean<0?-3:3)
      // She counts mistakes, not victories. Nobody is beaten here.
      const low=t.all.every(q=>q.hp<q.max*.2);if(!low&&b.t<9000)return
+     // Twice she waits for a better answer. The third time, or for somebody who never raised a hand, she closes the notebook.
+     if((t.w.tries||0)<2&&b.raised>5&&b.t<9000){t.fail();return}
      b.lost=1;t.gone(p);t.heal(.5)
     }
     if(!b.end){b.end=b.t;t.g.haz=[];for(const q of t.props('toczy'))q.gone=1;t.free();t.mood(0);b.to=0;b.hold=0;t.f.duel=b.lost?0:1;t.go('wybor');t.g.rx=t.clamp(b.x,360,980)}

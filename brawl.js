@@ -1101,6 +1101,7 @@ const Brawl=(()=>{
  function hurt(s,o,h){
   if(o.dead||o.inv||s.phase!=='fight')return 'miss'
   const by=get(s,h.by)
+  if(saga(s)&&rules.wise(s,o,h,by))return shield(s,o,h,by)
   if(o.guard&&!h.pierce&&(h.x-o.x)*o.f>=-8)return shield(s,o,h,by)
   const dmg=h.dmg*(twist(s,'glass')?3:1)*(s.kind==='bomb'?.3:1)
   if(saga(s))rules.wound(s,o,dmg)
