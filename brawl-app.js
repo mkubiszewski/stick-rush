@@ -1055,7 +1055,7 @@ function openTour(){
  $('ladder').replaceChildren(...Solo.rivals.map((r,i)=>{
   const b=document.createElement('button'),n=document.createElement('b'),u=document.createElement('u'),shut=i>open
   b.className='rival';b.disabled=shut;b.toggleAttribute('data-hold',i===Math.min(open,Solo.rivals.length-1));n.textContent=shut?'?':r.name
-  u.textContent='★'.repeat(won[i]||0)+'☆'.repeat(3-(won[i]||0));b.append(body({col:shut?'#6b7690':colors[1],hat:shut?'':Gear.fighters[r.fighter].hat,id:i,mood:won[i]?'kneel':'guard',f:-1,ghost:shut,acts:i===open?['hook','spin']:null}),n,u);b.title=shut?'':r.say;b.onclick=()=>fightRival(i);return b
+  u.textContent='★'.repeat(won[i]||0);u.append(el('s','★'.repeat(3-(won[i]||0))));b.append(body({col:shut?'#6b7690':colors[1],hat:shut?'':Gear.fighters[r.fighter].hat,id:i,mood:won[i]?'kneel':'guard',f:-1,ghost:shut,acts:i===open?['hook','spin']:null}),n,u);b.title=shut?'':r.say;b.onclick=()=>fightRival(i);return b
  }))
  const next=Solo.rivals[open];if(next)$('tourText').textContent=`${next.name}: „${next.say}”  `+$('tourText').textContent
 }

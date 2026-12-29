@@ -531,6 +531,18 @@ Dotychczasowe próby online pytały, czy gość szybko widzi siebie. Nikt nie py
 
 Przyciski ciosów, bloku i szarfy gospodarza czekają pół drogi pakietu (najwyżej 5 klatek), a gość dostaje je z wyprzedzeniem. Bieg i skok nie czekają. Zbędny zapas w kolejce gościa jest co sekundę skracany. Kampania dla dwojga bez zmian. Cena: gospodarz czuje własne ciosy później; przy 150 ms gość nadal nie zobaczy mocnego kopnięcia na czas. Próg „trafienie widoczne" w `brawl-web` zaciśnięty z RTT × 1,5 + 330 do 250 ms (zmierzone 124–170). To nie są dwa telefony. Protokół v19, cache 84.
 
+## 29.12 · pętla 3: obraz i płynność
+
+Baza `ae5d1dc`. Obejrzane: 12 losowych chwil walki, 15 map i osiem ekranów na trzech rozmiarach telefonu.
+
+- **Przycięcie przy obniżeniu ostrości.** Przyczyna: tło malowano od nowa dla każdej ostrości, 29 płócien na raz. Teraz jest malowane raz, dla pełnego ekranu. Trzy kolejne zmiany z pełnym rysowaniem: 338, 245 i 282 ms → 110, 44 i 27 ms. Koszt: 19 zamiast 16 ms na klatkę przy najniższej ostrości. Próba: `tests/smooth.cjs` (stara wersja nie przechodzi).
+- **Drobne postacie.** Na mapach z platformami kamera telefonu trzymała oddalenie z komputera. Dwie postacie blisko siebie zajmują teraz około dwa razy więcej pikseli; gdy się rozchodzą, kadr odjeżdża jak dotąd. Koszt: przy zwarciu widać mniej mapy.
+- **Postać a tło.** Poświata za wojownikiem jest jaśniejsza. Kontrast wzrósł na 14 z 15 map (najsłabszy Tartak 1,34 → 1,43), spadł na Lodowisku 1,73 → 1,56, gdzie ciemna postać na śniegu nadal jest czytelna.
+- **Napisy i gwiazdki.** To samo słowo w tym samym miejscu zastępuje poprzednie. Puste gwiazdki w turnieju są szare; złote obrysy wyglądały na zdobyte.
+- Zostawione: układ ekranów, postacie, efekty. Oglądanie nie dało powodu do zmian.
+
+Liczby pochodzą z Chromium z płótnem liczonym przez procesor, nie z telefonu.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

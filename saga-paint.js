@@ -933,6 +933,6 @@ const World=(()=>{
  })
  const flicker=x=>calm?.8:.72+.16*sin(t/5+x)+.12*sin(t/3.1+x*2)
  // Mist gathers behind everyone, so a body never melts into a dark wall.
- const stand=(g,x,y,h,own)=>{if(!now)return;soft(g,x,y-h*.52,h*1.05,h,now.p.mist,.46);if(own){g.save();g.globalCompositeOperation='lighter';soft(g,x,y-h*.5,h*2.6,h*2.2,now.p.light,.13);g.restore()}}
+ const stand=(g,x,y,h,own)=>{if(!now)return;soft(g,x,y-h*.52,h*1.05,h,now.halo??=mix(now.p.mist,now.p.light,.55),.5);if(own){g.save();g.globalCompositeOperation='lighter';soft(g,x,y-h*.5,h*2.6,h*2.2,now.p.light,.13);g.restore()}}
  return {stars,address,sea:y=>{if(y!==undefined)tide=y;return sea()},horizon:()=>HOR*H/720,paint:{timber,trestle,hut,linen,glim,garland,wheel,cart,derrick,beacon,masonry,basket,mite,tuft,crown,dab,stroke,poly,fall},backdrop,stand,fire,behind,solid,front,soft,mix,alpha,lampion,stoneLamp,torii,blaze,flicker,open,palette,look:()=>now?.p,lean:()=>lean,rich:()=>{fixed=true;lean=0},calm:v=>{calm=v}}
 })()

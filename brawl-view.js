@@ -48,7 +48,8 @@ const BrawlView=(()=>{
   if(parts.length>520)parts.splice(0,parts.length-520)
  }
  function ring(x,y,r,col,life=16){parts.push({x,y,vx:0,vy:0,ring:r,col,life,max:life})}
- function say(t,x,y,size,col,life=46){texts.push({t,x,y,size,col,life,max:life})}
+ // The same word twice in one place would only pile up: the newer one takes over.
+ function say(t,x,y,size,col,life=46){texts=texts.filter(q=>q.t!==t||hypot(q.x-x,q.y-y)>150);texts.push({t,x,y,size,col,life,max:life})}
  // Two dials besides the calm switch: how hard the picture shakes, and whether the camera leans in on a blow.
  let sway=1,dive=1
  function setMotion(v){sway=v.sway;dive=v.dive}
@@ -591,8 +592,8 @@ const BrawlView=(()=>{
  const painted=map=>homes[map.decor]||lands[map.name]
  function backdrop(s,map){
   const arena=painted(map)
-  if(arena)return World.backdrop(g,W,H,cam,arena[0],arena[1],ticks,dpr,calm,thumb&&keep.tall)
-  if(s.saga)return SagaView.backdrop(g,W,H,cam,s,ticks,{label,line,person,dpr,tall:thumb&&keep.tall})
+  if(arena)return World.backdrop(g,W,H,cam,arena[0],arena[1],ticks,fine(),calm,thumb&&keep.tall)
+  if(s.saga)return SagaView.backdrop(g,W,H,cam,s,ticks,{label,line,person,dpr:fine(),tall:thumb&&keep.tall})
   const [a,b,far]=themes[map.theme],sky=g.createLinearGradient(0,0,0,H)
   sky.addColorStop(0,a);sky.addColorStop(1,b);g.fillStyle=sky;g.fillRect(0,0,W,H)
   const u=H/720,px=(640-cam.x)*.12
@@ -746,7 +747,7 @@ const BrawlView=(()=>{
   if(!pts.length)pts.push([640,360])
   const map0=Arenas.maps[s.map],xs=pts.map(p=>max(0,min(1280,p[0]))),ys=pts.map(p=>max(40,min(700,p[1])))
   const edge=map0.arena?thumb&&keep.tall?105:205:280,l=min(...xs)-edge,r=max(...xs)+edge,t=min(...ys)-(map0.arena?thumb?125:170:210),b=max(...ys)+(thumb&&map0.arena?95:150)
-  const map=Arenas.maps[s.map],wide=s.phase==='intro'&&!map.arena,near=thumb&&!keep.tall&&map0.arena?80:0,z=wide?min(W/1300,H/740):max(near?max(W/1300,min(.66,H/560,W/(max(...xs)-min(...xs)+130))):min(W/1300,H/740),min((map.arena?thumb?2.8:1.9:1.2)*H/720,(W-sideways())/(r-l-near*2),H/(b-t)))
+  const map=Arenas.maps[s.map],wide=s.phase==='intro'&&!map.arena,near=thumb&&!keep.tall&&map0.arena?80:0,z=wide?min(W/1300,H/740):max(near?max(W/1300,min(.66,H/560,W/(max(...xs)-min(...xs)+130))):min(W/1300,H/740),min((map.arena?thumb?2.8:1.9:thumb&&!keep.tall?2:1.2)*H/720,(W-sideways())/(r-l-near*2),H/(b-t)))
   if(s.scene)return closeUp(s)
   let x=wide?640:(l+r)/2,y=wide?355:(t+b)/2
   const hw=W/z/2,hh=H/z/2
@@ -832,8 +833,10 @@ const BrawlView=(()=>{
   slowest=d>23?slowest+1:max(0,slowest-1)
   if(slowest>90&&sharp>.55){sharp*=.78;slowest=0}
  }
+ // The place is painted for the full screen once. A softer picture only shows it smaller, painting it anew would stop the fight.
+ const fine=()=>min(devicePixelRatio||1,2)
  function resize(){
-  const d=max(1,min(devicePixelRatio||1,2)*sharp),w=innerWidth,h=innerHeight
+  const d=max(1,fine()*sharp),w=innerWidth,h=innerHeight
   if(w===W&&h===H&&d===dpr)return
   if(w!==W||h!==H)cam.z=0
   W=w;H=h;dpr=d;c.width=w*d;c.height=h*d
