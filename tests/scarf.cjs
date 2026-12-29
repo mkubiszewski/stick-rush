@@ -67,6 +67,13 @@ for(const gap of [130,200,300]){
 {const s=duel(330);s.items.push({x:640,y:598,vx:0,vy:0,k:'katana',n:9,age:0,wait:999});s.players[0].y=600;s.players[1].dead=false;s.players[1].x=1100;s.players[0].x=480;const t=s;t.pads[0].a=null;run(s,1,THROW);s.players[0].act.ang=.17;run(s,26);assert.equal(s.players[0].gun?.k,'katana')}
 // Armour: the owner flies to a giant, the giant stays.
 {const s=duel(220),o=s.players[1];o.poise=80;const x=o.x;run(s,1,THROW);run(s,40);assert.ok(Math.abs(o.x-x)<60&&o.poise<80)}
+// Over a void the silk finds the edge, and a friend in trouble comes before any rival.
+{
+ const s=duel(700),[p]=s.players;s.map=A.maps.findIndex(m=>m.name==='Port');s.blocks=A.maps[s.map].solids.map(()=>1);s.players[1].x=900;s.players[1].y=580
+ Object.assign(p,{x:80,y:640,vy:5,vx:0,ground:-1,jumps:2,f:-1});run(s,1,THROW);run(s,70,RIGHT);assert.ok(seen.has('save'),'a ledge is caught');assert.ok(p.ground>=0&&p.y<=580,'stands on the edge '+p.x+' '+p.y);assert.ok(p.hp===p.max)
+ const c=duel(200,3),[a,o,b]=c.players;b.team=a.team;b.x=a.x-160;b.stun=60;o.x=b.x-60;b.held=o.id;o.act={k:'leash',age:0,hits:[],hit:false,ang:0,to:b.id};a.f=-1
+ B.step(c,{0:{b:THROW},1:{b:THROW}});for(let i=0;i<14;i++)B.step(c,{1:{b:THROW}});assert.ok(c.roster[0].tally.saves===1&&b.held<0,'a friend is pulled out');assert.ok(b.hp===b.max)
+}
 // A guest replays it exactly.
 {const s=duel(210),g=B.unpack(JSON.parse(B.pack(s)));for(let t=0;t<110;t++){const i={0:{b:t<60?THROW:0},1:{b:LEFT}};B.step(s,i);B.step(g,i)}for(const i of [0,1])assert.ok(Math.hypot(s.players[i].x-g.players[i].x,s.players[i].y-g.players[i].y)<2)}
 // Bots use it, but it is a spice and not the whole meal.

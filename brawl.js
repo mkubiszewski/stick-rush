@@ -6,7 +6,7 @@ const Brawl=(()=>{
  const {S,O,B,J,I,C,X,L:LAVA}=arenas.types
  const LEFT=1,RIGHT=2,UP=4,DOWN=8,JUMP=16,HIT=32,GUARD=64,THROW=128,TAUNT=256,HEAVY=512,FURY=1024
  const bits={LEFT,RIGHT,UP,DOWN,JUMP,HIT,GUARD,THROW,TAUNT,HEAVY,FURY}
- const {hypot,min,max,abs,sin,cos,sign,atan2,ceil,PI}=Math
+ const {sqrt,hypot,min,max,abs,sin,cos,sign,atan2,ceil,PI}=Math
  const clamp=(v,a,b)=>max(a,min(b,v))
  const turn=(a,b)=>atan2(sin(b-a),cos(b-a))
  let world=[],rules=null
@@ -446,7 +446,7 @@ const Brawl=(()=>{
     }
    }
   }
-  if(!(b&JUMP)&&p.vy<-5&&!p.act&&p.calm>12)p.vy*=.82
+  if(!(b&JUMP)&&p.vy<-5&&!p.act&&p.calm>12&&p.tied<=12)p.vy*=.82
   if(p.wall&&p.vy>2.6&&dir===p.wall)p.vy=2.6
   if(p.st.glide&&b&JUMP&&p.vy>1.6)p.vy=1.6
  }
@@ -695,6 +695,8 @@ const Brawl=(()=>{
   const b=s.pads[p.id].b,dir=(b&RIGHT?1:0)-(b&LEFT?1:0)
   if(s.pads[p.id].a!==null)return p.aim
   const wish=saga(s)&&s.roster[p.id]&&rules.aim(s,p);if(wish||wish===0)return wish
+  const pal=mate(s,p);if(pal)return atan2(chest(pal)+pal.vy*4-chest(p),pal.x+pal.vx*4-p.x)
+  const lip=ledge(s,p);if(lip){p.act.lip=1;return toRing(p,lip)}
   // Up is always up, so a beam or a ledge can be reached on purpose.
   const h=b&(UP|JUMP)&&hookNear(s,p,dir)
   if(h)return toRing(p,h)
@@ -705,6 +707,26 @@ const Brawl=(()=>{
   if(!o){const h=(p.ground<0||saga(s))&&hookNear(s,p,dir||(p.ground<0?0:p.f));return h?toRing(p,h):p.f>0?0:PI}
   // A small lead, so running away in a straight line does not help.
   return atan2(chest(o)+o.vy*3-chest(p),o.x+clamp(o.vx,-6,6)*6-p.x)
+ }
+ // Falling with nothing below: the silk looks for the nearest edge by itself.
+ const adrift=p=>p.ground<0&&p.vy>1&&!world.some(q=>q.t!==X&&q.t!==LAVA&&p.x>q.x-p.w&&p.x<q.x+q.w+p.w&&q.y>p.y-24)
+ function ledge(s,p){
+  if(!adrift(p))return null
+  const y=chest(p),far=silkLong*p.st.reach-10,spots=world.filter(q=>q.t!==X&&q.t!==LAVA&&q.w>40).map(q=>[p.x<q.x+q.w/2?q.x+7:q.x+q.w-7,q.y+min(8,q.h/2)])
+  return spots.filter(h=>hypot(h[0]-p.x,h[1]-y)<far).sort((a,b)=>hypot(a[0]-p.x,a[1]-y)-hypot(b[0]-p.x,b[1]-y))[0]||null
+ }
+ // A friend in someone's grip or falling into nothing goes before any rival.
+ const needy=o=>o.held>=0||o.ground<0&&(adrift(o)||o.stun>14)
+ function mate(s,p){
+  return s.players.find(o=>o!==p&&o.team===p.team&&!o.dead&&!o.npc&&!o.kind&&!o.part&&needy(o)&&hypot(o.x-p.x,o.y-p.y)<silkLong*p.st.reach)
+ }
+ function rescue(s,p,o,a){
+  const by=get(s,o.held);if(by?.act)by.act=null
+  const d=sign(p.x-o.x)||1,t=17
+  Object.assign(o,{held:-1,stun:0,kd:0,down:0,flung:0,inv:max(o.inv,24),jumps:1,ground:-1,vx:clamp((p.x-d*46-o.x)/t,-22,22),vy:clamp((p.y-30-o.y)/t-gravity(s)*.5*t,-19,4),rage:min(100,o.rage+10)})
+  Object.assign(p,{act:null,tie:o.id,tied:14,rage:min(100,p.rage+10)})
+  if(s.roster[p.id])s.roster[p.id].tally.saves=(s.roster[p.id].tally.saves||0)+1
+  emit(s,'rescue',o.x,chest(o),{a:p.id,b:o.id});return true
  }
  function lash(s,p,a,m){
   const x=p.x+p.f*14,y=chest(p)
@@ -728,7 +750,8 @@ const Brawl=(()=>{
  function snare(s,p,a){
   const [x,y]=a.tip
   if(saga(s)&&s.roster[p.id]&&rules.grasp(s,p,a))return true
-  const ring=a.ring?hypot(a.ring[0]-x,a.ring[1]-y)<20&&a.ring:(arenas.maps[s.map].hooks||[]).find(h=>sin(a.ang)<-.3&&hypot(h[0]-x,h[1]-y)<46)
+  const pal=mate(s,p);if(pal&&abs(pal.x-x)<pal.w+18&&abs(chest(pal)-y)<pal.h*.7)return rescue(s,p,pal,a)
+  const ring=a.ring&&!a.lip?hypot(a.ring[0]-x,a.ring[1]-y)<20&&a.ring:(arenas.maps[s.map].hooks||[]).find(h=>sin(a.ang)<-.3&&hypot(h[0]-x,h[1]-y)<46)
   if(ring)return hang(s,p,ring)
   // Silk stops what steel cannot: a shot caught by the scarf goes back to its owner.
   const shot=s.shots.find(q=>q.team!==p.team&&hypot(q.x-x,q.y-y)<34)
@@ -746,8 +769,15 @@ const Brawl=(()=>{
   const wall=world.find(q=>q.t!==X&&q.t!==LAVA&&(q.t!==O||sin(a.ang)<-.4)&&inside(q,x,y))
   if(!wall)return false
   // In the air or aiming up the scarf becomes a rope.
+  if(a.lip)return clamber(s,p,x,y)
   if(p.ground<0||sin(a.ang)<-.4)return haul(s,p,x,y)
   a.back=1;emit(s,'spark',x,y);return false
+ }
+ // Up along the edge, over it and onto it. The way up is as high as the fall was deep.
+ function clamber(s,p,x,y){
+  const g=gravity(s),up=sqrt(2*g*max(30,p.y-y+46)),d=sign(x-p.x)||p.f
+  Object.assign(p,{act:null,vx:clamp((x-p.x)/(up/g)*.9,-9,9)+d*1.2,vy:-min(24,up),ground:-1,jumps:1,coy:0,tie:-2,tied:32,at:[Math.round(x),Math.round(y)]})
+  emit(s,'save',x,y,{a:p.id});return true
  }
  function haul(s,p,x,y){
   const dx=x-p.x,dy=y-chest(p),d=hypot(dx,dy)||1,v=min(19,9+d*.045)

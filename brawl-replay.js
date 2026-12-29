@@ -34,7 +34,7 @@ const Replay=(()=>{
 
 // "How did I do that?" Adds up what happens within a breath and keeps the best stretch, so it can be sent to a friend.
 const Moments=(()=>{
- const worth={slip:4,counter:6,loop:5,vault:5,catch:4,bowl:6,splat:5,fling:4,hook:2,pane:4,finish:7,parry:4,comeback:6,ko:4,whirl:3,bound:3,flow:4,clash:3},span=210,least=15,tail=46
+ const worth={slip:4,save:3,rescue:6,counter:6,loop:5,vault:5,catch:4,bowl:6,splat:5,fling:4,hook:2,pane:4,finish:7,parry:4,comeback:6,ko:4,whirl:3,bound:3,flow:4,clash:3},span=210,least=15,tail=46
  let film=[],heat=0,top=0,peak=0,cool=0,best=null,offer=0,seen=-1
  const mine=(s,e)=>e.a===undefined||e.a<s.roster.length&&!s.roster[e.a]?.bot
  function clear(){film=[];heat=top=cool=offer=0;best=null;seen=-1}

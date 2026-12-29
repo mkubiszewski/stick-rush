@@ -39,7 +39,7 @@ const Bot=(()=>{
   }
   if(p.ground<0&&!below){
    const safe=world.filter(q=>q.t!==6&&q.t!==7&&q.y>p.y-190).sort((q,r)=>gapTo(q,p)-gapTo(r,p))[0]
-   if(safe){b=safe.x+safe.w/2>p.x?RIGHT:LEFT;if(p.vy>2)b|=JUMP}
+   if(safe){b=safe.x+safe.w/2>p.x?RIGHT:LEFT;if(p.vy>2)b|=JUMP|(p.y>safe.y+30&&p.jumps>1&&s.tick%9<2?THROW:0)}
   }
   if(p.wall&&dir===p.wall)b|=JUMP
   if((to&&to.y<p.y-70||deep)&&p.vy>=-1&&(p.ground>=0||p.vy>1))b|=JUMP

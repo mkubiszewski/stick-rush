@@ -741,4 +741,6 @@ Odpowiedz kontrą=>Answer with a counter
 Po paradzie albo idealnym uniku rywal się chwieje. Uderz od razu.=>After a parry or a perfect dodge the rival staggers. Strike at once.
 Zrób 3 idealne uniki=>Make 3 perfect dodges
 Traf 5 kontr=>Land 5 counters
+ZŁAPANE!=>CAUGHT IT!
+MAM CIĘ!=>GOT YOU!
 `)

@@ -467,6 +467,10 @@ DONE · testy z README, pięć tras jednoosobowych, jedna we dwoje, siedem histo
 
 Unik w klatkach ciosu daje „idealny unik": rywal przelatuje i traci równowagę, 26 klatek zwolnienia (tylko 1 na 1 i kampania), potem do 55 klatek na kontrę (obrażenia ×1,6 + 5, raz). Ta sama kontra przysługuje po paradzie. Przed zmianą unik dawał wyłącznie nietykalność. Boty średnie i trudne czasem unikają i karzą. Nowa lekcja szkoły, dwa zadania Drogi, osobny kolor, dźwięk, chwila ciszy, wibracja zadanych ciosów według wagi. Odłamki szyby opadają po kolei. Protokół v15, cache 72. `tests/punish.cjs` i pełny zestaw bez przeglądarki OK, szkoła, web i dotyk OK. Wibracji i dźwięku nie sprawdzono na telefonie.
 
+## 2026-12-29 · audyt, etap 2: szarfa / walka, QA
+
+Z listy audytu istniały już i mają testy: pęd, przyciąganie, dolot do ciężkich, obrót i rzut, rozbrajanie, przechwycenie przedmiotu i pocisku, węzeł, obręcze, powrót po rzucie. Dodano dwa braki. Nad przepaścią sama szarfa znajduje najbliższą krawędź i wciąga na nią (wcześniej leciała poziomo w pustkę). W zespole wyciąga przyjaciela z chwytu, z lotu po ciosie albo znad przepaści, zanim poszuka rywala. Boty też łapią krawędź. Bez nowych przycisków. Nowe próby w `tests/scarf.cjs`. Protokół v16, cache 73, pełny zestaw bez przeglądarki OK.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

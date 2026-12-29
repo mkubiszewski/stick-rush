@@ -87,6 +87,8 @@ const BrawlView=(()=>{
   shift(s,e){wipe=70;wipeDir=e.d;spark(e.x,e.y,60,'#cbb9a6',15,{sq:1});shake=20},
   lash(s,e){const r=rigs.get(e.a);if(r)r.whoosh=9},
   snag(s,e){ring(e.x,e.y,62,colors[e.a]||cream,12);burst(e.x,e.y,20,cream);punch=max(punch,.022);shake=max(shake,4)},
+  save(s,e){ring(e.x,e.y,46,colors[e.a]||cream,14);say('ZŁAPANE!',e.x,e.y-46,24,'#ffe6a1',44);spark(e.x,e.y,8,cream,4)},
+  rescue(s,e){ring(e.x,e.y,80,'#b6f7c1',18);spark(e.x,e.y,14,'#e7ffe9',7,{g:.05});say('MAM CIĘ!',e.x,e.y-70,28,'#b6f7c1',50);for(const i of [e.a,e.b])hearts.set(i,['joy',ticks+70])},
   reel(s,e){spark(e.x,e.y,8,colors[e.a]||cream,5,{g:0,life:14})},
   whirl(s,e){if(e.n>1){ring(e.x,e.y,60+e.n*22,colors[e.a]||cream,14);shake=max(shake,2+e.n)}},
   fling(s,e){const c=colors[e.a]||cream;ring(e.x,e.y,e.n?150:80,c,18);if(e.n){say('CZYSTY RZUT!',e.x,e.y-90,34,Look.gold,56);heavy(s,e,1,c)}},
