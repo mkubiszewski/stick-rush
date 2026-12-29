@@ -4,7 +4,7 @@
 
 Zarzuć szarfę, przyciągnij rywala, zakręć nim nad głową i puść. Bijatyka na telefon i komputer.
 
-- **Kampania**: otwarty świat z fabułą, pięć zakończeń, dla jednej lub dwóch osób.
+- **Kampania**: przygoda w dziewięciu rozdziałach i sześć historii pobocznych. Zachowanie gracza zmienia finał. Dla jednej lub dwóch osób.
 - **PvP**: szybka walka z botem, dwie osoby przy jednym ekranie, online z kodem pokoju, turniej i szkoła walki.
 
 Po pierwszym pobraniu gra działa offline. Android: **⋮ → Zainstaluj**. iPhone: **Udostępnij → Do ekranu początkowego**.
@@ -36,10 +36,11 @@ Otwórz <http://127.0.0.1:8000/>. Nie ma kompilacji ani paczek. Aplikacja iOS: [
 for t in lang brawl scarf balance motion road saga world; do node tests/$t.cjs || break; done
 export NODE_PATH=$(npm root -g)   # niżej potrzebny Playwright
 node tests/solo.cjs; node tests/brawl-web.cjs; node tests/brawl-touch.cjs
+for r in kind rough hands explore; do ROUTE=$r node tests/route.cjs; done   # cała kampania samymi klawiszami
 ```
 
 ## Dokumenty
 
-[Stan i ocena](docs/STATE.md) · [Budowa](docs/ARCHITECTURE.md) · [Otwarty świat](docs/OPEN_WORLD.md) · [Zasoby i licencje](docs/ASSETS.md) · [App Store](docs/store/LISTING.md) · [Dziennik](docs/EXECUTION_LOG.md)
+[Stan i ocena](docs/STATE.md) · [Budowa](docs/ARCHITECTURE.md) · [Rozdziały kampanii](docs/CHAPTERS.md) · [Zasoby i licencje](docs/ASSETS.md) · [App Store](docs/store/LISTING.md) · [Dziennik](docs/EXECUTION_LOG.md)
 
-Fabuła jest w `saga-story.js`, `saga-more.js`, `lang-en.js` i `docs/spoilers/`. Reszta repozytorium jej nie zdradza.
+Fabuła jest w `tale/`, `saga-after.js` i `docs/spoilers/`. Reszta repozytorium jej nie zdradza.

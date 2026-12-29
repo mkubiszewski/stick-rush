@@ -7,7 +7,8 @@ Statyczna strona, zwykłe skrypty, Canvas 2D i DOM. Bez kompilacji i bez zależn
 | `brawl.js` | Cała symulacja: 60 kroków na sekundę, zwykły obiekt JSON, własne ziarno losowości. Nie wie nic o ekranie |
 | `brawl-gear.js`, `brawl-maps.js` | Ciosy, wojownicy, broń, karty, areny |
 | `brawl-bot.js` | Boty. Widzą to samo co gracz i naciskają te same przyciski |
-| `saga*.js` | Kampania na tej samej symulacji, wpięta przez `Brawl.plug`. Szczegóły: [OPEN_WORLD.md](OPEN_WORLD.md) |
+| `saga*.js` | Kampania na tej samej symulacji, wpięta przez `Brawl.plug`. Szczegóły: [CHAPTERS.md](CHAPTERS.md) |
+| `tale/` | Rozdziały (`chN`) i historie poboczne (`sN`): po trzy pliki, logika i tekst, obraz (`-view`), angielski (`-en`). Zawiera spoilery |
 | `brawl-view.js`, `brawl-pose.js`, `scarf-cloth.js`, `figure.js`, `brawl-decor.js`, `brawl-impact.js`, `title.js` | Obraz. Czyta stan i zdarzenia `s.fx`, niczego w nim nie zmienia |
 | `silk.js`, `logo.js`, `menu-stage.js` | Ekrany: pociągnięcia szarfy jako przyciski i przejścia, znak, żywe postacie w menu |
 | `brawl-sound.js`, `saga-music.js` | Dźwięk z tych samych zdarzeń |
@@ -33,4 +34,4 @@ Pola postaci: `silk` (odpoczynek), `tie` / `tied` (kto na linie i od kiedy), `gr
 - Nowe pole postaci dodaj w `person()`, inaczej gość online go nie dostanie.
 - Zmiana symulacji lub `pack` wymaga nowego `prefix` w `brawl-net.js`, żeby różne wersje się nie łączyły.
 - Zmiana plików gry wymaga nowego numeru `version` w `sw.js`.
-- Nowy tekst wpisz po polsku i dodaj linię w `lang-en.js`. Brak wykryje `tests/lang.cjs`.
+- Nowy tekst wpisz po polsku i dodaj linię w `lang-en.js`, a dla rozdziału w jego pliku `-en.js`. Brak wykryje `tests/lang.cjs`.

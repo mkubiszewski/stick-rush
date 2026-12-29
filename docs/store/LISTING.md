@@ -13,7 +13,7 @@ Niczego nie wysłano. Wymagania Apple sprawdzone 27.12.2026: [SDK iOS 26 / Xcode
 
 > Your scarf is a rope, a hook and a weapon. Catch a rival from across the room, pull them into your fists, or swing them overhead and let go at the right moment.
 >
-> CAMPAIGN. A dojo burns. The doors were locked from the inside. Follow the clues across an open world, decide who deserves mercy, and reach one of five endings. Alone or with a friend.
+> CAMPAIGN. Nine chapters across a country built on stilts, where the floor is rarely finished and somebody is always falling. Catch them, fight them, or see what happens if you do not. How you play shapes the last night. Alone or with a friend.
 >
 > PVP. One tap and you are fighting. Play against bots, on one screen, or online with a room code. Eight tournament rivals, six fighters, a school that teaches every move.
 >
@@ -23,7 +23,7 @@ Niczego nie wysłano. Wymagania Apple sprawdzone 27.12.2026: [SDK iOS 26 / Xcode
 
 > Szarfa to lina, hak i broń. Złap rywala z drugiego końca sali, przyciągnij go pod pięści albo zakręć nim nad głową i puść w dobrej chwili.
 >
-> KAMPANIA. Płonie dojo. Drzwi były zamknięte od środka. Zbierz tropy w otwartym świecie, zdecyduj, komu darować, i dojdź do jednego z pięciu zakończeń. Sam albo we dwoje.
+> KAMPANIA. Dziewięć rozdziałów w kraju zbudowanym na palach, gdzie podłoga rzadko jest skończona i zawsze ktoś spada. Łap, walcz albo sprawdź, co będzie, gdy tego nie zrobisz. To, jak grasz, zmienia ostatnią noc. Sam albo we dwoje.
 >
 > PVP. Jedno dotknięcie i walczysz. Z botem, na jednym ekranie albo online z kodem pokoju. Ośmiu rywali w turnieju, sześciu wojowników i szkoła, która uczy każdego ruchu.
 >

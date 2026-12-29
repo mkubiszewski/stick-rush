@@ -1,5 +1,7 @@
 # Otwarty świat
 
+> Opis kampanii, której już nie ma w grze (do 28.12.2026).
+
 Bez spoilerów. Treść scen jest tylko w `saga-story.js`.
 
 | Plik | Rola |

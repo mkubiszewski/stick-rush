@@ -1,5 +1,7 @@
 # Tylko dla autora narracji · spoilery
 
+> Opis kampanii, której już nie ma w grze (do 28.12.2026).
+
 Opis działającej wersji. Kwestie są w `saga-story.js` i `saga-more.js`, angielskie w `lang-en.js`.
 
 ## Oś

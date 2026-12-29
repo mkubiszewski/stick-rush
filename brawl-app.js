@@ -865,7 +865,7 @@ $('myName').value=store.get('name','')
 labels()
 function openWorld(){
  const k=savedWorld(),w=k?.world
- $('plus').hidden=true;$('lede').textContent=''
+ $('lede').textContent=''
  $('resumeText').textContent=k?`${Lang.t(Saga.tales[w.at].name)}`:'Pierwszy raz? Nic nie trzeba wiedzieć.'
  $('solo').textContent=k?'Graj dalej':'Zacznij historię';$('wipe').hidden=!k
  $('grades').replaceChildren(...Object.entries(SagaCast.grades).map(([v,g])=>{const b=document.createElement('button');b.textContent=g[0];b.classList.toggle('on',v===store.get('grade','normal'));b.onclick=()=>{store.set('grade',v);openWorld()};return b}))
