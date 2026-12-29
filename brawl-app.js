@@ -842,16 +842,24 @@ function tick(){
  if(s.phase==='end'&&!s.saga&&!filmed){filmed=true;Replay.start()}
  if(s.phase!=='end')filmed=false
 }
+// A broken scene must not freeze the whole game: the story goes back to its last checkpoint.
+let mishaps=0
+function guard(f){
+ try{f()}catch(e){
+  console.error(e);if(!s?.saga||role==='guest'||++mishaps>5)return
+  try{s.saga.veil=null;s.phase='fight';Saga.t(s).fail()}catch(x){console.error(x)}
+ }
+}
 function loop(now){
+ requestAnimationFrame(loop)
  acc+=Math.min(100,now-last);last=now
  padPause()
- while(acc>=TICK){acc-=TICK;tick()}
+ while(acc>=TICK){acc-=TICK;guard(tick)}
  sync()
  const film=s&&Replay.on()&&Replay.state();if(film)$('menuBtn').hidden=true;$('film').hidden=!film;Clip.watch()
  const page=screen==='end'||!$('gift').hidden;poster.hidden=!!s&&!page;if(!poster.hidden){if(count>>1!==painted){painted=count>>1;paint()}}else BrawlView.draw(film||smooth(s),me,!!film)
  if(count>>1!==posed){posed=count>>1;animateLiving()}
  Silk.pads(s&&!screen?[]:Pads.pads());Silk.frame(count)
- requestAnimationFrame(loop)
 }
 for(const b of document.querySelectorAll('[data-b]'))b.innerHTML=Look.sign(b.dataset.b,b.textContent)
 for(const b of document.querySelectorAll('[data-sign]'))b.insertAdjacentHTML('afterbegin',Logo.sign(b.dataset.sign))

@@ -913,10 +913,12 @@ const Brawl=(()=>{
  // Falling off costs health, not the round.
  function tripOut(s,p){
   if(p.boss&&saga(s)){const l=s.saga;Object.assign(p,{x:(l.l+l.r)/2,y:200,vx:0,vy:0,stun:0});return}
-  if(p.npc){p.gone=1;p.dead=true;return}
+  if(p.npc){if(!(saga(s)&&rules.stray(s,p))){p.gone=1;p.dead=true}return}
   if(p.kind&&!p.team){Object.assign(p,{x:s.players[0].x,y:s.players[0].y-200,vx:0,vy:0});return}
   if(s.phase!=='fight'||p.team===1&&(s.kind==='wave'||saga(s)))return perish(s,p,'void')
-  p.hp-=p.max*.16;p.calm=0
+  // With nobody to fight a fall costs the way back, nothing more.
+  if(!saga(s)||s.players.some(o=>o.team===1&&!o.dead&&!o.npc&&!o.meek))p.hp-=p.max*.16
+  p.calm=0
   if(p.hp<=0)return perish(s,p,'void')
   if(s.roster[p.id])s.roster[p.id].tally.falls++
   const spots=arenas.maps[s.map].spawn.filter(q=>q[1]<lava(s))

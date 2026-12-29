@@ -18,8 +18,11 @@ g=start('ch0');g.wait(300);assert.equal(g.g.b.lost,1,'missed')
 g=start('ch0');g.go(840);g.tap(b.HIT,2);Object.assign(g.p,{x:g.g.solids[0].x+60,y:539});g.wait(5);const d=g.p.x-g.g.solids[0].x;g.wait(30);assert.ok(Math.abs(g.p.x-g.g.solids[0].x-d)<9,'carried');g.until(()=>g.beat==='c');assert.equal(g.s.map,S.spots['ch0.b'])
 Object.assign(g.p,{hp:0,dead:true});g.until(()=>g.p&&!g.p.dead&&g.s.phase==='fight',400);assert.equal(g.beat,'c');assert.equal(g.s.world.tries,1);assert.equal(g.s.players.filter(p=>p.team===1).length,1)
 g.play(()=>g.s.phase==='end',600);assert.equal(g.s.ending,'koniec');assert.deepEqual(g.s.world.ends,['koniec'])
-// Falling costs health and returns to firm ground, also when that ground has gone.
-g=start('ch0');g.p.x=880;g.wait(4);g.p.x=1000;g.wait(60);assert.ok(g.p.hp<g.p.max&&g.p.y<601)
+// Falling returns to firm ground. It costs health only while there is somebody to fight.
+g=start('ch0');g.p.x=880;g.wait(4);g.p.x=1000;g.wait(60);assert.ok(g.p.hp===g.p.max&&g.p.y<601,'free without a fight')
+g=start('ch0');g.p.x=880;g.wait(4);g.t.foe('zbir',300);g.p.x=1000;g.wait(60);assert.ok(g.p.hp<g.p.max&&g.p.y<601,'paid in a fight')
+// Somebody of the story who tumbles off is put back; a walker leaving on purpose goes.
+g=start('ch0');{const n=g.t.npc('x',300);g.wait(5);const id=n.id;n.y=900;g.wait(3);const q=g.s.players.find(p=>p.id===id);assert.ok(q&&!q.dead&&q.y<700,'put back');q.go={x:-900,v:3,f:-1};q.x=-300;g.wait(30);assert.ok(!g.s.players.some(p=>p.id===id),'left')}
 g=start('ch0');g.wait(3);g.s.blocks[0]=0;g.wait(120);assert.ok(g.p.x>1090&&!g.p.dead)
 // Conversation stops the world, Dodge skips it.
 g=start('ch0',{text:'read'});g.t.talk('hi');assert.equal(g.s.phase,'talk');for(let i=0;i<12;i++)B.step(g.s,{});B.step(g.s,{0:{b:b.HIT}});assert.equal(g.s.talk.i,1);for(let i=0;i<4;i++)B.step(g.s,{});B.step(g.s,{0:{b:b.GUARD}});assert.equal(g.s.phase,'fight')

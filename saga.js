@@ -40,6 +40,14 @@ const Saga=(()=>{
   return y
  }
  // Where a fallen hero comes back: the last firm place, or the nearest one that is still there.
+ // Somebody of the story who tumbles off is put back: scenes count on them. Walkers leaving on purpose and extras may go.
+ const EXTRAS=['tlum','ekipa','gonia','miasto']
+ function stray(s,p){
+  const w=arenas.maps[s.map].w,me=heroes(s).find(q=>!q.dead);p.strays=(p.strays||0)+1
+  if(!me||p.go&&(p.x<0||p.x>w)||EXTRAS.includes(p.tag)&&p.strays>2)return false
+  const own=p.safe&&floorAt(s,p.safe[0]),[x,y]=own!==null&&own!==undefined?[p.safe[0],own]:me.safe||[me.x,MAIN]
+  Object.assign(p,{x,y:y-1,vx:0,vy:0,stun:0,kd:0,down:0,act:null,burn:0,inv:60,ground:-1});return true
+ }
  function perch(s,p){
   const [x,y]=p.safe||[p.x,MAIN],ok=X=>X>s.saga.l+20&&X<s.saga.r-20&&!(s.saga.wall&&X<s.saga.wall.x+140)
   for(let d=0;d<2600;d+=40)for(const X of d?[x+d,x-d]:[x]){const Y=ok(X)?floorAt(s,X,y-160)??floorAt(s,X):null;if(Y!==null&&Y<860)return [X,Y]}
@@ -325,6 +333,7 @@ const Saga=(()=>{
   now=s
   const g=s.saga
   if(s.phase!=='fight'){fence(s);return}
+  for(const p of s.players)if(p.npc&&p.ground>=0&&p.ground<500&&!p.part)p.safe=[round(p.x),round(p.y)]
   for(const p of alive(s))if(p.ground>=0&&p.ground<500&&[0,4].includes(kit.kindAt(p.ground))&&!g.nosafe)p.safe=[round(p.x),round(p.y)]
   if(g.wind)for(const p of alive(s))if(!p.guard&&p.act?.k!=='swing')p.vx+=g.wind*(p.ground<0?1.5:1)
   bonds(s);fence(s);pantry(s);mind.hazards(s);mind.chase(s);watch(s)
@@ -510,7 +519,7 @@ const Saga=(()=>{
 
  // ---- Attached to the simulation. The guest calls the same rules without the story.
  brawl.plug(k=>{kit=k;return {
-  wear(){},begin,open,before,after,resume,fresh,perch,part,aim,grasp,wait:s=>s.world.beat||s.world.done.length?80:44,
+  wear(){},begin,open,before,after,resume,fresh,perch,stray,part,aim,grasp,wait:s=>s.world.beat||s.world.done.length?80:44,
   phase:s=>{now=s;s.phase==='talk'?talk(s):s.phase==='menu'?menu(s):wearied(s)},
   wound(s,o,d){if(s.roster[o.id])s.saga.hurt=(s.saga.hurt||0)+d},
   solids:s=>s.saga?.solids,
