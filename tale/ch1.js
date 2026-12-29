@@ -63,6 +63,8 @@ const crowd=(t,l,r,n,o={})=>{for(let i=0;i<n;i++){const p=t.npc(['monter','sasia
   straz:[['bronia','Siadaj, dziecko. Od rana stoisz na cudzej podłodze.']],
   medal:[['bronia','Przyszedł list z Czoła. Chcą ci przypiąć medal.'],['ja','Na Czole? Tam, gdzie kładą nowe deski?'],['bronia','Dwadzieścia kilometrów. Jadę z tobą, bo ktoś musi klaskać.'],['ja','A kto tu będzie łapał?'],['bronia','Nocna zmiana. Olek jedzie z nami, ćwiczył klaskanie.'],['bronia','Jedno pamiętaj: w nocy nikogo się nie puszcza. Do śniadania trzyma się każdego.']],
   medal2:[['bronia','Wóz stoi na końcu. Konie nie lubią czekać, a ja nie lubię koni.']],
+  zimno:[['bronia','Ręce mi zmarzły. Daj no koniec tej szarfy. Nie ciągnij, tylko daj.']],
+  rece:[['bronia','O. Od razu lepiej. Tak też można, widzisz.']],
   kubki:[['ja','Bronia zawsze stawia dwa kubki.'],['ja','Drugi zawsze pusty.']],
   sciana:[['ja','Każda kreska to ktoś, kto został na górze.'],['ja','Jednej brakuje. Marek, tata Pipy. Byłam za wolna. Od tamtej pory nie jestem.'],['ja','Pipa znowu coś dorysowała. Buciki?']],
   pipa:[['pipa','Mapa Mostu! Od rana potaniała o połowę.'],['ja','Bo most się skrócił?'],['pipa','Bo rano była aktualna.']],
@@ -251,6 +253,8 @@ const crowd=(t,l,r,n,o={})=>{for(let i=0;i<n;i++){const p=t.npc(['monter','sasia
     const f=t.f,br=t.who('bronia'),pi=t.who('pipa')
     if(!b.hi&&t.near(t.p,1180,230)){b.hi=1;t.say('straz',br)}
     if(t.use(1240,b.medal?'Bronia':'Usiądź z Bronią')){if(!b.medal){b.medal=1;t.talk('medal');t.goal(2600);t.tip('')}else t.talk('medal2')}
+    // An open hand, long before anybody needs one.
+    if(b.medal&&!b.rece&&br){if(t.near(t.p,br.x,90)){b.zimno=(b.zimno||0)+1;if(b.zimno===200)t.say('zimno',br);if(b.zimno>200)t.cue('hold')}else if(b.zimno>200)t.cue();if(t.offer(br)>50){b.rece=1;t.cue();t.say('rece',br);t.emit('took',br.x-20,540);t.heal(1)}}
     if(t.use(1130,'Dwa kubki',undefined,44))t.talk('kubki')
     if(t.use(980,'Ściana złapanych',undefined,50))t.talk('sciana')
     if(t.use(1560,'Olek'))t.talk('olek2')

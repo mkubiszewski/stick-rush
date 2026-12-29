@@ -1,6 +1,8 @@
 // English of chapter 1. Polish=>English, the same Polish as in the game.
 Lang.add(String.raw`
 Zero=>Zero
+O. Od razu lepiej. Tak też można, widzisz.=>There. Much better. You can do it that way too, see.
+Ręce mi zmarzły. Daj no koniec tej szarfy. Nie ciągnij, tylko daj.=>My hands are frozen. Give me the end of that scarf. Don't pull, just give.
 Patrzyłam tylko. Zdradliwa ta drabina.=>I was only watching. Treacherous thing, that ladder.
 Nalałam dwa kubki. Drugi nie jest dla tragarza.=>I've poured two cups. The other isn't for the porter.
 Jednej brakuje. Marek, tata Pipy. Byłam za wolna. Od tamtej pory nie jestem.=>One's missing. Marek, Pipa's dad. I was too slow. I haven't been since.

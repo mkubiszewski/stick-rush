@@ -251,9 +251,15 @@ const SagaView=(()=>{
   L(card.t,W/2,y,size,'#fff6e0','center',null);if(card.s)L(card.s,W/2,y+50*u,17*u,c,'center',null)
  }
 
+ // A side story that has just opened is mentioned once, under the name of the place.
+ const told=new Set()
+ function news(w){
+  const d=!w.back&&Saga.doors(w).find(d=>d.side&&d.open&&!d.done&&!told.has(d.k));if(!d)return ''
+  told.add(d.k);return Lang.t('Nowe w dzienniku')+': '+Lang.t(d.name)
+ }
  function event(s,e){
   const c=Saga.tales[s.world.at],b=c?.beats[s.world.beat]
-  if(e.t==='place'&&s.world.beat&&s.world.beat!==c.first)card={t:Lang.t(c.name),s:'',life:150,max:150,land:1}
+  if(e.t==='place'&&s.world.beat&&s.world.beat!==c.first)card={t:Lang.t(c.name),s:news(s.world),life:150,max:150,land:1}
   if(e.t==='name'){const d=Saga.def(s,{kind:e.k});if(d?.title)card={t:Lang.t(d.title),s:d.sub?Lang.t(d.sub):'',life:150,max:150,land:1}}
  }
  return {add,beast,tools:()=>v,dress,backdrop,behind,front,solid,lens,mind,hat,portrait,hud,event,spot,setCalm:v=>{calm=v;World.calm(v)},clear:()=>{card=null;fade=0;shownCard=-1}}
