@@ -1,9 +1,9 @@
 // Four kinds of people (tests/players.cjs) against the four rivals and against each other. Knowing the game must pay, and the seat must not.
 // node tests/ladder.cjs 600 runs more than ten thousand fights.
 const assert=require('node:assert/strict')
-const B=require('../brawl.js'),Bot=require('../brawl-bot.js'),{people}=require('./players.cjs')
-// The same dice every run.
+// The same dice every run. Set before players.cjs loads: it keeps its own reference to Math.random.
 let seed=11;Math.random=()=>(seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296
+const B=require('../brawl.js'),Bot=require('../brawl-bot.js'),{people}=require('./players.cjs')
 const n=+process.argv[2]||150,table={};let fights=0
 function fight(minds,i,fighter=0){
  const s=B.create({roster:[{name:'a',fighter:0},{name:'b',fighter}],mode:'duel',goal:1,seed:i*77+5}),m=[{},{}];let t=0

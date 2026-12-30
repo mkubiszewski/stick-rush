@@ -140,6 +140,14 @@ final class GameController: UIViewController, WKScriptMessageHandler, WKNavigati
     private func probe() {
         guard UserDefaults.standard.bool(forKey: "probe") else { return }
         let question = """
+        if (window.game?.peek) {
+          const tick = () => window.game.peek().state?.tick ?? 0, first = tick()
+          let drawn = 0
+          const frame = () => { drawn++; requestAnimationFrame(frame) }
+          frame()
+          await new Promise(done => setTimeout(done, 4000))
+          return JSON.stringify({game: 2, ready: document.body.dataset.ready, scene: window.game.peek().scene, ticks: tick() - first, frames: drawn, size: [innerWidth, innerHeight], peer: typeof RTCPeerConnection})
+        }
         const from = s ? s.tick : 0, begun = performance.now()
         let frames = 0
         const count = () => { frames++; requestAnimationFrame(count) }
@@ -166,7 +174,7 @@ final class GameController: UIViewController, WKScriptMessageHandler, WKNavigati
 final class BundledFiles: NSObject, WKURLSchemeHandler {
     private let root = Bundle.main.resourceURL!.appendingPathComponent("www").standardizedFileURL
     private let types = ["html": "text/html", "js": "text/javascript", "css": "text/css", "png": "image/png", "mp3": "audio/mpeg",
-                         "wav": "audio/wav", "woff2": "font/woff2", "txt": "text/plain", "webmanifest": "application/manifest+json"]
+                         "wav": "audio/wav", "webp": "image/webp", "json": "application/json", "woff2": "font/woff2", "txt": "text/plain", "webmanifest": "application/manifest+json"]
 
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
         guard let url = task.request.url else { return }

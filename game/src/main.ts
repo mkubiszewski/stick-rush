@@ -50,7 +50,7 @@ class Game implements Host {
     this.loop.set(demo); this.menu.home(); step(1)
     load.classList.add('gone'); setTimeout(() => load.remove(), 500)
     this.wire(); document.body.dataset.ready = '1'
-    if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('offline', e))
+    if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol === 'https:' && !('Capacitor' in window)) navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('offline', e))
   }
   private wire(): void {
     this.input.onPause = () => this.pause(); this.hud.onPause = () => this.pause()

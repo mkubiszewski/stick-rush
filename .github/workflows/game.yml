@@ -1,0 +1,94 @@
+# Version 2: checks on every change, and apps built and started without signing. Publishes nothing.
+name: Version 2
+on:
+  push:
+    paths: ['game/**', '.github/workflows/game.yml', 'ios/**', 'brawl.js', 'brawl-bot.js', 'brawl-gear.js', 'brawl-maps.js', 'lang-en.js', 'sw.js']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: game-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: game
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: game/package-lock.json}
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx vitest run
+      - run: npx vite build
+      - uses: actions/upload-artifact@v4
+        with: {name: dist, path: game/dist}
+  browser:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: game/package-lock.json}
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: {name: dist, path: game/dist}
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --trace off
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: {name: browser, path: game/test-results}
+  android:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: game/package-lock.json}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 21}
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: {name: dist, path: game/dist}
+      - run: npx cap sync android
+      - run: ./gradlew assembleDebug --no-daemon -q
+        working-directory: game/android
+      - uses: actions/upload-artifact@v4
+        with: {name: android-debug, path: game/android/app/build/outputs/apk/debug/app-debug.apk}
+  ios:
+    needs: check
+    runs-on: macos-26
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: dist, path: game/dist}
+      - name: Release build for a device, unsigned
+        run: xcodebuild -project ios/StickRush.xcodeproj -scheme StickRush -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build STICKRUSH_GAME=2 CODE_SIGNING_ALLOWED=NO -quiet build
+      - name: Start on a simulator
+        timeout-minutes: 25
+        run: |
+          xcodebuild -project ios/StickRush.xcodeproj -scheme StickRush -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build STICKRUSH_GAME=2 -quiet build
+          app=build/Build/Products/Debug-iphonesimulator/StickRush.app; id=io.github.mkubiszewski.stickrush; mkdir -p shots
+          within() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          dev=$(xcrun simctl list devices available | grep -E 'iPhone .*Pro Max' | tail -1 | grep -oE '[0-9A-F-]{36}')
+          within 60 xcrun simctl boot $dev || true
+          within 420 xcrun simctl bootstatus $dev -b | tail -1 || true
+          within 180 xcrun simctl install $dev $app
+          box=$(within 60 xcrun simctl get_app_container $dev $id data)
+          within 120 xcrun simctl launch --terminate-running-process $dev $id -start '?probe' -probe YES || true
+          for i in $(seq 90); do [ -f "$box/Documents/probe.txt" ] && break; sleep 1; done
+          within 90 xcrun simctl io $dev screenshot shots/home.png || true
+          cat "$box/Documents/probe.txt" | tee shots/probe.txt; echo
+          grep -q '"ready":"1"' shots/probe.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: ios-simulator, path: shots}
