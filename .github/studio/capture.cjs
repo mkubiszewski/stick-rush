@@ -65,14 +65,18 @@ function encoder() {
   const root = process.env.PLAYWRIGHT_BROWSERS_PATH || `${process.env.HOME}/.cache/ms-playwright`, dir = readdirSync(root).find(n => n.startsWith('ffmpeg'))
   return dir && `${root}/${dir}/ffmpeg-linux`
 }
-/** A slower film is the same pictures shown longer, so it costs no more to encode. */
-function movie(file, frames, slow) {
-  const run = spawn(encoder(), ['-loglevel', 'error', '-f', 'image2pipe', '-avioflags', 'direct', '-c:v', 'mjpeg', '-framerate', String(60 / slow), '-i', 'pipe:0', '-y', '-an', '-c:v', 'vp8', '-qmin', '0', '-qmax', '30', '-crf', '8', '-deadline', 'realtime', '-cpu-used', '6', '-b:v', '4M', file], { stdio: ['pipe', 'inherit', 'inherit'] })
+function ffmpeg(args, frames = []) {
+  const run = spawn(encoder(), ['-loglevel', 'error', '-y', ...args], { stdio: ['pipe', 'inherit', 'inherit'] })
   // If the encoder gives up, its exit code says so; the broken pipe itself is not news.
   run.stdin.on('error', () => undefined)
   for (const f of frames) run.stdin.write(f)
   run.stdin.end()
   return new Promise((done, fail) => run.on('close', c => c ? fail(Error('ffmpeg ' + c)) : done()))
+}
+/** Real time at sixty pictures a second, then the same pictures shown two and four times longer. */
+async function movies(dir, frames) {
+  await ffmpeg(['-f', 'image2pipe', '-avioflags', 'direct', '-c:v', 'mjpeg', '-framerate', '60', '-i', 'pipe:0', '-an', '-c:v', 'vp8', '-qmin', '0', '-qmax', '30', '-crf', '8', '-deadline', 'realtime', '-cpu-used', '6', '-b:v', '4M', `${dir}/1x.webm`], frames)
+  for (const [name, slow] of [['half', 2], ['quarter', 4]]) await ffmpeg(['-itsscale', String(slow), '-i', `${dir}/1x.webm`, '-c', 'copy', `${dir}/${name}.webm`])
 }
 /** Twelve moments of a situation side by side, cut out around both fighters. */
 async function sheet(file, shots, size) {
@@ -94,9 +98,10 @@ async function drill(browser, name, mine, foe, clean) {
     if (process.env.FRAMES === '1' || process.env.FRAMES?.split(',').includes(name)) { mkdirSync(`${dir}/${key}`, { recursive: true }); frames.forEach((f, i) => writeFileSync(`${dir}/${key}/${String(i).padStart(3, '0')}.jpg`, f)) }
     all.push(...frames); log[key] = shots.map(({ jpg, ...rest }) => rest)
   }
-  if (!process.env.STILLS) await Promise.all([['1x', 1], ['half', 2], ['quarter', 4]].map(([speed, n]) => movie(`${dir}/${speed}.webm`, all, n)))
   writeFileSync(`${dir}/ticks.json`, JSON.stringify({ gate, situations: log }))
-  await done(); return gate
+  // The page would go on drawing while the film is encoded.
+  await done(); if (!process.env.STILLS) await movies(dir, all)
+  return gate
 }
 async function run() {
   mkdirSync(out, { recursive: true })

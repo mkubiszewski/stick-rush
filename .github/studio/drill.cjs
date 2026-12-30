@@ -41,7 +41,9 @@ async function open([mine, foe, clean]) {
   for (let i = 0; i < 8; i++) step(dir)
   if (Math.abs(p.x - x) < 12 || p.run !== (dir === 2 ? 1 : -1)) wrong.push('input does not move the player')
   if (wrong.length) throw Error('not a fight: ' + wrong.join(', '))
-  if (clean) { g.view.bits.node.visible = false; g.view.ribbons.mesh.visible = false; g.view.camera.motion = 0 }
+  // From here every picture is asked for by hand.
+  g.app.ticker.stop()
+  if (clean) { g.view.bits.node.visible = false; g.view.ribbons.mesh.renderable = false; g.view.camera.motion = 0 }
   document.querySelectorAll('#ui *').forEach(e => { e.style.visibility = 'hidden' })
   const floor = p.y, full = [p.max, q.max]
   window.drill = { state, step, reset(gap) { for (let i = 0; i < 70; i++) step(); const x0 = 640 - gap / 2; for (const [b, x, f, hp] of [[p, x0, 1, full[0]], [q, x0 + gap, -1, full[1]]]) Object.assign(b, { x, y: floor, vx: 0, vy: 0, act: null, stun: 0, down: 0, kd: 0, dash: 0, dashCd: 0, stam: 100, inv: 0, f, hp, rage: 0, ground: 0, burn: 0, chase: -1, gun: null }); state.time = 0; for (let i = 0; i < 40; i++) step(); for (const b of [p, q]) b.stam = 100 } }
