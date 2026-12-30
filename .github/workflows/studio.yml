@@ -1,0 +1,143 @@
+name: Stick Rush Studio
+run-name: Studio · ${{ inputs.mode || 'smoke' }} · ${{ github.run_number }}
+on:
+  push:
+    branches: [feature/stick_rush_ai_studio]
+    paths: ['.github/studio/**', '.github/workflows/studio*.yml']
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Smoke = bez API. Studio = płatne wywołania obu modeli'
+        type: choice
+        options: [smoke, studio]
+        default: smoke
+        required: true
+      task:
+        description: 'Jedno zadanie w game/src (do 2000 znaków)'
+        type: string
+        default: 'Popraw czytelność menu na telefonie, zachowując wszystkie opcje i sterowanie.'
+        required: true
+      rounds:
+        description: 'Maksymalna liczba propozycji Claude'
+        type: choice
+        options: ['1', '2']
+        default: '1'
+        required: true
+
+permissions:
+  contents: read
+concurrency:
+  group: stick-rush-studio
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -I .github/studio/test_pair.py
+      - if: inputs.mode == 'studio'
+        env:
+          OPENAI: ${{ secrets.OPENAI_API_KEY != '' }}
+          ANTHROPIC: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+        run: |
+          test "$GITHUB_REF" = refs/heads/main || { echo "::error::Select main"; exit 1; }
+          test "$OPENAI" = true || { echo "::error::Missing OPENAI_API_KEY"; exit 1; }
+          test "$ANTHROPIC" = true || { echo "::error::Missing ANTHROPIC_API_KEY"; exit 1; }
+  baseline:
+    needs: preflight
+    uses: ./.github/workflows/studio-check.yml
+    with:
+      round: 0
+  brief:
+    needs: baseline
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'studio' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/studio-agent.yml
+    with:
+      round: 0
+      status: ${{ needs.baseline.outputs.status }}
+      limit: ${{ fromJSON(inputs.rounds) }}
+      task: ${{ inputs.task }}
+    secrets:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+  test1:
+    needs: brief
+    if: needs.brief.outputs.decision == 'revise'
+    uses: ./.github/workflows/studio-check.yml
+    with:
+      round: 1
+  review1:
+    needs: test1
+    uses: ./.github/workflows/studio-agent.yml
+    with:
+      round: 1
+      status: ${{ needs.test1.outputs.status }}
+      limit: ${{ fromJSON(inputs.rounds) }}
+      task: ${{ inputs.task }}
+    secrets:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+  test2:
+    needs: review1
+    if: inputs.rounds == '2' && needs.review1.outputs.decision == 'revise'
+    uses: ./.github/workflows/studio-check.yml
+    with:
+      round: 2
+  review2:
+    needs: test2
+    uses: ./.github/workflows/studio-agent.yml
+    with:
+      round: 2
+      status: ${{ needs.test2.outputs.status }}
+      limit: 2
+      task: ${{ inputs.task }}
+    secrets:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+  result:
+    needs: [brief, test1, review1, test2, review2]
+    if: always() && !cancelled() && inputs.mode == 'studio' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Require a tested and accepted round
+        env:
+          ONE: ${{ needs.review1.result == 'success' && needs.review1.outputs.decision == 'approve' && needs.test1.outputs.status == 'success' }}
+          TWO: ${{ needs.review2.result == 'success' && needs.review2.outputs.decision == 'approve' && needs.test2.outputs.status == 'success' }}
+        run: |
+          if [ "$ONE" = true ]; then echo ROUND=1 >> "$GITHUB_ENV"
+          elif [ "$TWO" = true ]; then echo ROUND=2 >> "$GITHUB_ENV"
+          else echo "::error::No approved change. See reviews and evidence."; exit 1; fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: proposal-${{ env.ROUND }}
+          path: proposal
+      - name: Prepare source-only commit
+        run: |
+          python3 -I .github/studio/pair.py apply
+          git add -u -- game/src
+          git diff --cached --check
+          git -c user.name='Studio' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Studio proposal $GITHUB_RUN_ID round $ROUND"
+      - name: Push new branch and open draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="feature/studio-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          run="$url/actions/runs/$GITHUB_RUN_ID"
+          gh auth setup-git
+          git push origin "HEAD:refs/heads/$branch"
+          echo "[Review diff and create PR]($url/compare/main...$branch)" >> "$GITHUB_STEP_SUMMARY"
+          if ! gh pr create --draft --head "$branch" --base main --title "Studio · $GITHUB_RUN_ID" --body "Check the task, review-$ROUND and evidence at $run. Manual review required. No deployment."; then
+            echo "::warning::Draft PR unavailable. Use the compare link in the job summary."
+          fi

@@ -15,7 +15,7 @@ async function run() {
     }
     mkdirSync('evidence',{recursive:true})
     browser = await chromium.launch({args,executablePath:process.env.LOCAL_CHROMIUM || undefined})
-    const page = await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true,locale:'pl-PL'})
+    const page = await browser.newPage({recordVideo:{dir:'evidence',size:{width:844,height:390}},viewport:{width:844,height:390},hasTouch:true,isMobile:true,locale:'pl-PL'})
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))
     const shot = name=>page.screenshot({path:'evidence/'+name+'.png'})
@@ -33,6 +33,7 @@ async function run() {
     await page.keyboard.up('KeyD')
     await page.keyboard.press('KeyJ')
     await shot('fight')
+    await page.close()
     if(errors.length) throw Error(errors.join('\n'))
   } finally {server.kill(); await browser?.close()}
 }

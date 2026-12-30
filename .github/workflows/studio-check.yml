@@ -30,7 +30,7 @@ jobs:
           name: proposal-${{ inputs.round }}
           path: proposal
       - if: inputs.round > 0
-        run: python3 .github/studio/pair.py apply
+        run: python3 -I .github/studio/pair.py apply
       - run: |
           cd game
           npm ci
