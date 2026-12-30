@@ -140,13 +140,20 @@ final class GameController: UIViewController, WKScriptMessageHandler, WKNavigati
     private func probe() {
         guard UserDefaults.standard.bool(forKey: "probe") else { return }
         let question = """
+        // A busy machine may need much longer than a phone. What went wrong meanwhile is part of the answer.
+        const wrong = [], asked = performance.now(), up = () => document.body?.dataset.ready || typeof s !== 'undefined'
+        addEventListener('error', e => wrong.push(e.message || e.target?.src || e.target?.href || 'error'), true)
+        addEventListener('unhandledrejection', e => wrong.push(String(e.reason)))
+        while (!up() && performance.now() - asked < 60000) await new Promise(done => setTimeout(done, 250))
+        const waited = Math.round(performance.now())
+        if (!up()) return JSON.stringify({stuck: document.readyState, game: !!window.game, load: document.querySelector('.load')?.outerHTML, wrong, waited})
         if (window.game?.peek) {
           const tick = () => window.game.peek().state?.tick ?? 0, first = tick()
           let drawn = 0
           const frame = () => { drawn++; requestAnimationFrame(frame) }
           frame()
           await new Promise(done => setTimeout(done, 4000))
-          return JSON.stringify({game: 2, ready: document.body.dataset.ready, scene: window.game.peek().scene, ticks: tick() - first, frames: drawn, size: [innerWidth, innerHeight], peer: typeof RTCPeerConnection})
+          return JSON.stringify({game: 2, waited, wrong, ready: document.body.dataset.ready, scene: window.game.peek().scene, ticks: tick() - first, frames: drawn, size: [innerWidth, innerHeight], peer: typeof RTCPeerConnection})
         }
         const from = s ? s.tick : 0, begun = performance.now()
         let frames = 0

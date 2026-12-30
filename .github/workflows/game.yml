@@ -85,7 +85,7 @@ jobs:
           within 180 xcrun simctl install $dev $app
           box=$(within 60 xcrun simctl get_app_container $dev $id data)
           within 120 xcrun simctl launch --terminate-running-process $dev $id -start '?probe' -probe YES || true
-          for i in $(seq 90); do [ -f "$box/Documents/probe.txt" ] && break; sleep 1; done
+          for i in $(seq 120); do [ -f "$box/Documents/probe.txt" ] && break; sleep 1; done
           within 90 xcrun simctl io $dev screenshot shots/home.png || true
           cat "$box/Documents/probe.txt" | tee shots/probe.txt; echo
           grep -q '"ready":"1"' shots/probe.txt
