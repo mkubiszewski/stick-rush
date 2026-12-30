@@ -85,12 +85,16 @@ Katalog `game/`. Pierwsze wydanie pozostaje jedynym źródłem zasad walki: `too
 | `src/sim/` | Adapter z numerem wersji zasad. 1: ruch z pierwszego wydania, 2: nowy sterownik i Taras Wiatru. Własna trygonometria, żeby obie strony meczu liczyły to samo |
 | `src/anim/`, `src/view/` | Obraz. `View.tick` raz na krok symulacji, `View.render` raz na klatkę ekranu. Czyta stan, niczego nie zmienia |
 | `src/audio/` | Web Audio: warstwy muzyki i efekty z tych samych zdarzeń co obraz |
-| `src/net/` | `Transport` i `Meeting` to wymienny styk sieci, `RollbackSession` jest nad nim. `Cues` pilnuje, by cofnięcie nie powtórzyło efektu |
+| `src/net/` | `Transport` i `Meeting` to wymienny styk sieci. `HostRoom` i `GuestRoom` trzymają pokój między meczami, `RollbackSession` prowadzi mecz. Każdy łączy się z gospodarzem, a on przekazuje przyciski dalej i gra za boty oraz za tych, którzy wyszli. `Cues` pilnuje, by cofnięcie nie powtórzyło efektu |
+| `src/story/` | Kampania na `saga*.js` i `tale/` przez ten sam adapter. Rysunki rozdziałów trafiają na siatki GPU (`paint/`), ludzie to postacie z animacją (`cast.ts`) |
+| `src/modes/` | Szkoła, turniej, bieg na czas, stroje. Zasady z `brawl-solo.js`, `brawl-course.js`, `brawl-road.js` |
 | `src/game/`, `src/ui/`, `src/input/`, `src/store.ts` | Pętla 60 Hz, ekrany, sterowanie, zapisy |
 | `tools/art/`, `tools/audio/` | Zasoby: `npm run assets`, `npm run audio` |
 | `tools/release.ts` | Dokłada pierwsze wydanie do `classic/` i tworzy listę plików offline |
 | `android/`, `../ios/` | Aplikacje. iOS pakuje wersję 2 tylko z `STICKRUSH_GAME=2` |
 
 - Zniszczenia: `s.blocks` decyduje naraz o kolizji, obrazie, odłamkach i dźwięku. Krucha podłoga najpierw ostrzega.
-- Zmiana zasad wymaga nowej `SimVersion`, zmiana wiadomości sieciowych nowego `PROTOCOL` w `src/net/handshake.ts`.
-- Strony wersji 2 mają stare i nowe zapisy pod tym samym adresem. Nie kasuj kluczy `brawl.*`: używa ich kampania w `classic/`.
+- Zmiana zasad wymaga nowej `SimVersion`, zmiana wiadomości sieciowych nowego `PROTOCOL` w `src/net/room.ts`.
+- Strony wersji 2 mają stare i nowe zapisy pod tym samym adresem. Nie kasuj kluczy `brawl.*`: używa ich `classic/`.
+- Zapis zatwierdzaj od razu (`Store.write`). Czekanie na odpowiedź bazy gubi go, gdy strona znika.
+- Zależności: `pixi.js`, `peerjs`, `idb` (gra), `earcut` (ISC, wypełnianie rysunków kampanii).

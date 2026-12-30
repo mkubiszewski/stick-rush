@@ -2,7 +2,10 @@ import { type DBSchema, type IDBPDatabase, openDB } from 'idb'
 import type { SimState } from './sim/types'
 import type { Saved as Tale } from './story/types'
 
-export interface Settings { music: number; sounds: number; motion: boolean; calm: boolean; buzz: boolean; lang: 'pl' | 'en' | ''; touch: number; grade: string }
+/** Where the thumbs find the buttons: all of them, only four with jumping on the stick, or everything on the other side. */
+export type Plan = 'full' | 'simple' | 'lefty'
+const plans: Plan[] = ['full', 'simple', 'lefty']
+export interface Settings { music: number; sounds: number; motion: boolean; calm: boolean; buzz: boolean; lang: 'pl' | 'en' | ''; touch: number; plan: Plan; grade: string }
 export interface Profile { name: string; fighter: number; foe: number; level: number; arena: number; wins: number; losses: number; bestChain: number }
 export interface Saved { version: number; state: SimState; level: number }
 interface Schema extends DBSchema {
@@ -11,7 +14,7 @@ interface Schema extends DBSchema {
   legacy: { key: string; value: string }
 }
 export const defaults: { settings: Settings; profile: Profile } = {
-  settings: { music: 0.7, sounds: 0.9, motion: true, calm: false, buzz: true, lang: '', touch: 1, grade: 'normal' },
+  settings: { music: 0.7, sounds: 0.9, motion: true, calm: false, buzz: true, lang: '', touch: 1, plan: 'full', grade: 'normal' },
   profile: { name: '', fighter: 0, foe: 1, level: 1, arena: -1, wins: 0, losses: 0, bestChain: 0 },
 }
 /** Bump when a stored shape changes and add a step below. Steps are never edited after release. */
@@ -23,7 +26,7 @@ export function fromLegacy(raw: Record<string, string>): { settings: Settings; p
   const get = (k: string): unknown => { try { return JSON.parse(raw['brawl.' + k] ?? 'null') } catch { return null } }
   const v = (get('volume') ?? {}) as Record<string, unknown>, d = defaults
   return {
-    settings: { ...d.settings, music: num(v.music, 0, 1, d.settings.music), sounds: num(v.fx ?? v.sound, 0, 1, d.settings.sounds), calm: get('calm') === true, buzz: get('buzz') !== false, grade: ['easy', 'normal', 'hard'].includes(get('grade') as string) ? (get('grade') as string) : 'normal' },
+    settings: { ...d.settings, music: num(v.music, 0, 1, d.settings.music), sounds: num(v.fx ?? v.sound, 0, 1, d.settings.sounds), calm: get('calm') === true, buzz: get('buzz') !== false, plan: plans[num(get('plan'), 0, 2, 0)] ?? 'full', grade: ['easy', 'normal', 'hard'].includes(get('grade') as string) ? (get('grade') as string) : 'normal' },
     profile: { ...d.profile, name: typeof get('name') === 'string' ? (get('name') as string).slice(0, 12) : '', fighter: num(get('fighter'), 0, 5, 0) },
   }
 }

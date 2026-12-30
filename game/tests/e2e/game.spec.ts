@@ -115,3 +115,17 @@ test('touch: stick and buttons drive the fighter @phone', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => (window as unknown as { peak: number }).peak)).toBeLessThan(from.y - 15); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   for (const b of await page.locator('.act').all()) { const r = (await b.boundingBox())!; expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(42) }
 })
+test('touch: left-handed and simple layouts reach every move @phone', async ({ page }) => {
+  test.skip(!test.info().project.use.hasTouch, 'touch project only')
+  await open(page); await page.evaluate(() => (window as unknown as { game: Probe }).game.duel({ fighter: 0, foe: 1, arena: 16, level: 0 })); await fighting(page)
+  type G = { game: { input: { touchBits: number }; touch: { arrange(p: string): void } } }
+  const cdp = await page.context().newCDPSession(page), touch = (type: string, touchPoints: { x: number; y: number; id: number }[]) => cdp.send('Input.dispatchTouchEvent', { type: type as 'touchStart', touchPoints }), bits = () => page.evaluate(() => (window as unknown as G).game.input.touchBits)
+  const plan = (p: string) => page.evaluate((q) => (window as unknown as G).game.touch.arrange(q), p), spot = async (b: string) => { const r = (await page.locator('.act-' + b).boundingBox())!; return { x: r.x + r.width / 2, y: r.y + r.height / 2, id: 1 } }
+  const inside = async () => { for (const b of await page.locator('.act:visible').all()) { const r = (await b.boundingBox())!; expect(r.x).toBeGreaterThanOrEqual(0); expect(r.y).toBeGreaterThanOrEqual(0); expect(r.x + r.width).toBeLessThanOrEqual(740); expect(r.y + r.height).toBeLessThanOrEqual(360) } }
+  await plan('lefty'); await inside(); const hit = await spot('hit'); expect(hit.x).toBeLessThan(370)
+  await touch('touchStart', [hit]); expect(await bits()).toBe(32); await touch('touchEnd', [])
+  await touch('touchStart', [{ x: 600, y: 250, id: 1 }]); await touch('touchMove', [{ x: 650, y: 250, id: 1 }]); expect(await bits()).toBe(2); await touch('touchEnd', [])
+  await plan('simple'); await inside(); await expect(page.locator('.act:visible')).toHaveCount(4); const h = await spot('hit')
+  await touch('touchStart', [h]); expect(await bits()).toBe(32); await touch('touchMove', [{ ...h, y: h.y - 40 }]); expect(await bits()).toBe(512); await touch('touchEnd', [])
+  await touch('touchStart', [{ x: 130, y: 250, id: 1 }]); await touch('touchMove', [{ x: 130, y: 205, id: 1 }]); expect(await bits() & 16).toBe(16); await touch('touchEnd', []); expect(await bits()).toBe(0)
+})

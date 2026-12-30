@@ -343,7 +343,7 @@ class Game implements Host {
 
   settings(): void {
     const s = this.store.settings
-    this.mixer.setVolume(s.music, s.sounds); this.touch.buzz = s.buzz; this.touch.node.style.setProperty('--ts', String(s.touch)); this.touch.label()
+    this.mixer.setVolume(s.music, s.sounds); this.touch.buzz = s.buzz; this.touch.arrange(s.plan); this.touch.node.style.setProperty('--ts', String(s.touch)); this.touch.label()
     this.campaign?.settings(); this.view.camera.motion = s.motion && !s.calm ? 1 : 0; this.view.bits.density = s.calm ? 0.35 : 1
   }
   pads(): number[] { return this.input.connected() }

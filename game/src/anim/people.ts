@@ -57,6 +57,8 @@ export const people = {
     [0.5, { y: 1.4, fx: 17, fy: 0, fa: -16, nx: -16, ny: -2, na: 40 }, 'lin'], [0.63, { y: 2.4, fx: 8.6, fa: 0, nx: -13, ny: -8, na: 46 }, 'lin'], [0.77, { y: 0, fx: -1, nx: 3, ny: -7, na: 10 }, 'lin'], [0.92, { y: -0.6, fx: -11.5, fa: 14, nx: 17, ny: -4, na: -16 }, 'lin'], [1, { y: 1.4, nx: 17, ny: 0, na: -16, fx: -16, fy: -2, fa: 40 }, 'lin'],
   ], { loop: true }),
   hoist: clip(e({ y: 0.9, t: 0, c: -3, h: -8, nx: 9, fx: -9, ax: 7, ay: -24, bx: 3, by: -24 }), [[0, {}], [34, { y: 1.9, ay: -23.4, by: -23.4 }], [70, { y: 0.9, ay: -24, by: -24 }]], loop),
+  /** On a mat: hips by the ground, knees up. */
+  sitLow: clip({ ...easy, x: -9, y: 26, t: -2, c: 12, h: -4, nx: 14, ny: 0, na: 0, fx: 9, fy: 0, fa: 0, ax: 14, ay: 11, bx: 12, by: 12 }, [[0, {}, 'io', O], [44, { c: 14, y: 25.7, ay: 12 }], [92, { c: 12, y: 26, ay: 11 }]], { loop: true }),
   kneel: clip(e({ x: -2, y: 18, t: 10, c: 10, h: -10, nx: 14, ny: 0, na: 0, fx: -17, fy: -3, fa: 74, ax: 14, ay: 15, bx: 11, by: 17 }), [[0, {}, 'io', O], [40, { c: 13, ay: 16 }], [84, { c: 10, ay: 15 }]], { loop: true }),
   work: clip(e({ x: -2, y: 18, t: 14, c: 12, h: -8, nx: 14, fx: -17, fy: -3, fa: 74, ax: 10, ay: 2, bx: 14, by: 17 }), [[0, {}], [7, { ax: 20, ay: 15, t: 20 }, 'snap'], [12, { ax: 19, ay: 13 }], [30, { ax: 10, ay: 0, t: 12 }], [44, { ax: 10, ay: 2, t: 14 }]], { loop: true }),
   point: clip(e({ t: 6, h: -6, nx: 10, fx: -9 }), [[0, { ax: 25, ay: -4 }, 'io'], [30, { ax: 26, ay: -6 }], [60, { ax: 25, ay: -4 }]], loop),

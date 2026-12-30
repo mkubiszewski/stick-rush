@@ -1,22 +1,25 @@
 # Stan · 30.12.2026
 
-## Wersja 2 (`game/`), w budowie
+## Wersja 2 (`game/`), kandydat do wydania
 
-Nowy silnik: TypeScript, PixiJS 8, WebGL. Pierwsze wydanie w katalogu głównym jest nietknięte i nadal to ono działa na stronie. Opis budowy: [ARCHITECTURE.md](ARCHITECTURE.md#wersja-2). Jak uruchomić: [README](../README.md#wersja-2).
+Cała gra działa w nowym silniku: TypeScript, PixiJS 8, WebGL. Pierwsze wydanie w katalogu głównym jest nietknięte i **nadal to ono działa na stronie**. Budowa: [ARCHITECTURE.md](ARCHITECTURE.md#wersja-2). Uruchomienie: [README](../README.md#wersja-2).
 
 | Obszar | Stan |
 |---|---|
-| Walka: pojedynek, rozróba, mieszanka, fale, trening | działa na 25 arenach, sześciu wojowników, karty, broń |
-| Ruch | nowy sterownik (reguły w wersji 2), osobno chód, rozpęd, odrzut, lot i szarfa |
-| Obraz | własne rysunki, atlasy, animacja z kluczowych póz, IK, tkanina |
-| Dźwięk | nagrane instrumenty (CC0), cztery warstwy zmieniające się z walką. **Nikt go jeszcze nie odsłuchał** |
-| Online | rollback, sprawdzony na symulowanym łączu i między dwiema kartami przeglądarki. **Bez próby przez internet i bez porównania ze starą siecią** |
-| Zapisy | IndexedDB; ustawienia i postęp pierwszego wydania są czytane raz i zostają na miejscu |
-| Kampania | **nieprzeniesiona.** Menu otwiera kampanię z pierwszego wydania |
-| Bieg na czas, szkoła, turniej, stroje, powtórki, czat pokoju | **nieprzeniesione**, są w pierwszym wydaniu |
+| Walka: pojedynek, rozróba, mieszanka, fale, trening | 25 aren, sześciu wojowników, karty, broń |
+| Ruch | nowy sterownik (zasady w wersji 2), osobno chód, rozpęd, odrzut, lot i szarfa |
+| Kampania | dziewięć rozdziałów i siedem historii pobocznych, jedna lub dwie osoby. Otwarcie bez znikających podłóg. Zapis z pierwszego wydania jest przejmowany |
+| Szkoła, turniej, bieg na czas, stroje, powtórki, film | przeniesione, z postępem z pierwszego wydania |
+| Online | pokoje do czterech osób z botami i rewanżem, rollback, protokół 3. **Bez próby przez internet** |
+| Dźwięk | nagrane instrumenty (CC0), warstwy zmieniające się z grą. **Nikt go jeszcze nie odsłuchał** |
+| Dotyk | układ pełny, prosty i dla leworęcznych |
+| Zapisy | IndexedDB, zatwierdzane od razu. Klucze pierwszego wydania zostają na miejscu |
+| Offline | rdzeń od razu, stroje i muzyka kampanii przy pierwszym użyciu |
 | Android, iOS | projekty gotowe, budowa bez podpisu w CI. **Żadnego telefonu nie było** |
 
-Następna karta: kampania w nowym silniku, zaczynając od `ch1`. Kolejność: scenariusz (`saga*.js`, `tale/`) za tym samym adapterem co walka → obsada jako nowe postacie → rekwizyty rozdziału jako zasoby w atlasie → rozmowy. Z otwarcia mają zniknąć znikające podłogi.
+**Przed zamianą na stronie:** próba na telefonie, mecz przez internet, odsłuch. Cofnięcie zamiany jest proste, bo pierwsze wydanie jedzie w paczce jako `classic/`.
+
+**Czego nie przeniesiono:** dowolnego przesuwania przycisków dotykowych (jest rozmiar i trzy układy).
 
 ## Pierwsze wydanie
 

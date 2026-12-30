@@ -253,6 +253,8 @@ export class Menu {
     const flag = (w: Word, v: boolean, set: (b: boolean) => void) => box.append(this.steps(T(w), [T('on'), T('off')], v ? 0 : 1, (n) => { set(!n); save() }))
     slider('music', s.music * 100, (n) => { s.music = n / 100 }); slider('sounds', s.sounds * 100, (n) => { s.sounds = n / 100 })
     flag('motion', s.motion, (b) => { s.motion = b }); flag('calm', s.calm, (b) => { s.calm = b }); flag('buzz', s.buzz, (b) => { s.buzz = b }); slider('touchSize', s.touch * 100, (n) => { s.touch = n / 100 }, 80, 130)
+    const plans = ['full', 'simple', 'lefty'] as const, names = { full: 'planFull', simple: 'planSimple', lefty: 'planLefty' } as const, hint = el('p', 'note', T('simpleHow')); hint.hidden = s.plan !== 'simple'
+    box.append(this.steps(T('plan'), plans.map((q) => T(names[q])), Math.max(0, plans.indexOf(s.plan)), (n) => { s.plan = plans[n]!; hint.hidden = s.plan !== 'simple'; save() }), hint)
     box.append(this.steps(T('language'), ['Polski', 'English'], getLang() === 'pl' ? 0 : 1, (n) => { s.lang = n ? 'en' : 'pl'; setLang(s.lang); save(); this.options(back) }))
     const keys: [Word, string, string][] = [['move', 'A D / ← →', '◄ ►'], ['jump', 'W / ↑', 'A'], ['down', 'S / ↓', '▼'], ['hit', 'J', 'X'], ['heavy', 'K', 'Y'], ['guard', 'L / Shift', 'B'], ['scarf', 'E / H', 'RB'], ['fury', 'U', 'LB'], ['taunt', 'T', '⧉']]
     const k = el('div', 'set', `<span>${T('keys')}</span><div class="keys">${keys.map(([w, a, b]) => `<kbd>${a}</kbd><kbd>${b}</kbd><span>${T(w)}</span>`).join('')}</div>`); box.append(k)

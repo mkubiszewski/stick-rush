@@ -605,6 +605,38 @@ Protokół v22, cache 88.
 
 **Cofnięcie:** wszystko jest w `game/`, `.github/workflows/game.yml` i drobnych zmianach w `ios/` oraz `tests/ladder.cjs`. Pierwsze wydanie nie zależy od żadnego z tych plików.
 
+## 2026-12-30 · wersja 2, cała gra
+
+**Baza:** `ae7f48a` · gałąź `claude/dazzling-rubin-qc3gze` · Chromium bez karty graficznej, 640×360, 740×360 z emulacją dotyku i 1280×720. Telefonu nie było. Pliki pierwszego wydania bez zmian.
+
+**Zrobione:** kampania, szkoła, turniej, bieg na czas, stroje, powtórka i film, pokoje do czterech osób, układy dotyku, offline w dwóch częściach.
+
+| Próba | Wynik |
+|---|---|
+| `tsc`, `vitest` | czysto, 42 z 42 |
+| Playwright | 17 z 17, dwa pominięte z założenia (tylko dotyk) |
+| Kampania, 13 biegów botów na nowych zasadach | 12 przechodzi. `kind`, który z zasady nie walczy, nie kończy w limicie czasu |
+| Testy pierwszego wydania (17 w Node) | 16 przechodzi, `ladder` 59% przy progu 60%, jak przed zmianami |
+| Zapis tuż przed zamknięciem strony, 10 prób | zgubione 9 → 0 |
+
+**Sieć, stara i nowa.** Stara: `tests/even.cjs` w dwóch stronach przeglądarki. Nowa: `tests/netfeel.test.ts` na sztucznym zegarze, bez rysowania. Metody się różnią, więc to porównanie orientacyjne.
+
+| RTT | Własny cios, stara (gospodarz / gość) | nowa | Zamach widoczny przed trafieniem, stara | nowa | Kto zaczyna wcześniej, stara | nowa |
+|---|---|---|---|---|---|---|
+| 50 | 21 / 27 ms | 33 | 175 / 145 ms | 200 | 0 klatek | 0 |
+| 100 | 20 / 25 ms | 33 | 139 / 121 ms | 167 | 0 | 0 |
+| 150 | 25 / 24 ms | 33 | 117 / 101 ms | 150 | gospodarz o 2 | 0 |
+
+Nowa sieć traci około 10 ms na własnym ciosie, a oddaje 25–50 ms więcej na reakcję i równe szanse obu stron. Opóźnienie wejścia zmniejszono dlatego z dwóch kroków do jednego.
+
+**Znalezione.** Zapisy ginęły przy szybkim zamknięciu strony: wykrył to zawodny test w CI, a nie oglądanie. Smugi ciosów były kanciaste. Jedna postać siedziała w powietrzu, walizka wchodziła w podłogę. Test dotyku zależał od tego, czy przeciwnik akurat trafi.
+
+**CI.** Bieg iOS na `main` dla `ae7f48a` nie ruszył, bo GitHub nie przydzielił maszyny z macOS.
+
+**Niesprawdzone:** mecz przez internet, prawdziwy GPU, telefony, gamepad, brzmienie, gra ludzi.
+
+**Decyzje właściciela:** zamiana wersji na stronie, próg `ladder`, prawa do `nightfall.mp3` i `hit1–3.wav` (nowy silnik ich nie używa, są tylko w `classic/`).
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

@@ -16,6 +16,8 @@ import type { StoryBody, StoryState } from './types'
 
 export interface Still { canvas: HTMLCanvasElement; x: number; y: number; unit: number }
 const HEROES: Record<string, string> = { ja: 'scarf', iga: 'scarf', ty: 'pal', olek: 'pal' }
+/** Who sits on a mat and not on a bench. */
+const mats = new Set(['lina'])
 /** Poses the chapters ask for by name. */
 const asked: Record<string, ClipName> = { sit: 'sit', sleep: 'sleep', doze: 'doze', wave: 'wave', cheer: 'cheer', dance: 'dance', flail: 'flail', climb: 'climb', hold: 'carry', carry: 'carry', kneel: 'kneel', point: 'point', bow: 'bow', arms: 'arms', lean: 'lean' }
 const spoken: Record<string, ClipName> = { anger: 'scold', sad: 'sorrow', resign: 'sorrow', tired: 'sorrow', fear: 'cower', awe: 'marvel', proud: 'akimbo', ask: 'asking', joy: 'chuckle' }
@@ -93,7 +95,7 @@ export class Cast {
     if (part === 'reel') return r('dangle', tick, 4)
     if (p.ground < 0) return p.pose && asked[p.pose] ? r(asked[p.pose]!) : null
     const v = Math.abs(p.vx) / (p.st.size ?? 1), says = this.voice?.p?.id === p.id
-    if (p.pose && (v < 0.6 || p.pose === 'dance')) { const c = asked[p.pose]; if (c) return r(c === 'sit' && says && this.voice!.open ? 'sitTell' : c === 'kneel' && p.hold ? 'work' : c) }
+    if (p.pose && (v < 0.6 || p.pose === 'dance')) { const c = asked[p.pose]; if (c) return r(c === 'sit' && mats.has(p.kind ?? '') ? 'sitLow' : c === 'sit' && says && this.voice!.open ? 'sitTell' : c === 'kneel' && p.hold ? 'work' : c) }
     if (p.warn! > 0) return r('coil', tick, 5)
     if (p.stance) return r('bide', tick, 6)
     if (p.guard || p.dash || p.chase >= 0) return null
@@ -132,8 +134,10 @@ export class Cast {
       if (!p || p.hide || p.dead || !(p.shoes || p.luggage || p.hold || p.wet)) continue
       const f = v.figure, k = f.skeleton, at = (x: number, y: number): number[] => [f.worldX(x), f.worldY(y)]
       const { armN: a, armF: b, legN: c, legF: d } = k
+      // A suitcase hangs 29 units below the far hand and stands on the floor when the hand is lower than that.
+      const far = at(b[4]!, b[5]!); if (p.luggage) far[1] = Math.min(far[1]!, p.y - 29 * (p.st.size ?? 1))
       // Head, neck, hips, then elbow and hand, knee and foot for the near and the far side, shoulders and waist.
-      paint(p, [at(k.neckX, k.neckY - 8), at(k.neckX, k.neckY), at(k.hipX, k.hipY), at(a[2]!, a[3]!), at(a[4]!, a[5]!), at(b[2]!, b[3]!), at(b[4]!, b[5]!), at(c[2]!, c[3]!), at(c[4]!, c[5]! + 3), at(d[2]!, d[3]!), at(d[4]!, d[5]! + 3), at(a[0]!, a[1]!), at(b[0]!, b[1]!), at(k.waistX, k.waistY)], p.st.size ?? 1)
+      paint(p, [at(k.neckX, k.neckY - 8), at(k.neckX, k.neckY), at(k.hipX, k.hipY), at(a[2]!, a[3]!), at(a[4]!, a[5]!), at(b[2]!, b[3]!), far, at(c[2]!, c[3]!), at(c[4]!, c[5]! + 3), at(d[2]!, d[3]!), at(d[4]!, d[5]! + 3), at(a[0]!, a[1]!), at(b[0]!, b[1]!), at(k.waistX, k.waistY)], p.st.size ?? 1)
     }
   }
 
