@@ -5,7 +5,8 @@ import { Cloth } from '../anim/cloth'
 import { Figure, type FighterSheet } from '../anim/figure'
 import { type Clip, type Mood, sample } from '../anim/pose'
 import type { Skeleton } from '../anim/skeleton'
-import type { Body, SimState } from '../sim/types'
+import { Spring } from '../anim/spring'
+import type { Body, FxEvent, SimState } from '../sim/types'
 import { type Atlas, GEAR, KIT, kit } from './atlas'
 import type { Particles } from './particles'
 import type { Ribbons } from './ribbon'
@@ -13,7 +14,7 @@ import type { Theme } from './themes'
 import type { Texture } from 'pixi.js'
 
 /** What a body needs to know about the place it stands in. */
-export interface Ground { readonly theme: Pick<Theme, 'ambient' | 'rim' | 'shadow' | 'wind' | 'dust' | 'glow' | 'stone'>; under(x: number, y: number): number }
+export interface Ground { readonly theme: Pick<Theme, 'ambient' | 'rim' | 'shadow' | 'wind' | 'dust' | 'glow' | 'stone'>; under(x: number, y: number): number; /** How far a moving floor went this tick. */ drift?(ride: number): number }
 
 const TRAIL = 9
 const guns = new Set(['pistol', 'uzi', 'shotgun', 'rail', 'rocket', 'grenade', 'hole', 'chicken', 'gust', 'frost', 'flame'])
@@ -25,6 +26,7 @@ const hue = (t: number): number => { const c = (k: number) => Math.round(150 + 1
 type Limb = 'armN' | 'armF' | 'legN' | 'legF'
 const limbs: Limb[] = ['armN', 'armF', 'legN', 'legF']
 
+const NONE: Animator['contacts'] = []
 /** One fighter on screen: poses, cloth, scarf rope, weapon, shadow and the sweep behind a blow. */
 export class FighterView {
   readonly node = new Container(); readonly shadow: Sprite
@@ -35,12 +37,14 @@ export class FighterView {
   private readonly weapon = new Sprite()
   private readonly cloths: { scarf?: Cloth; tail?: Cloth; band?: Cloth; sash?: Cloth }
   private readonly at = { x: 0, y: 0 }
-  private x = 0; private y = 0; private px = 0; private py = 0; private skirt = 0; private flash = 0; private time = 0; private fresh = true
+  private x = 0; private y = 0; private px = 0; private py = 0; private readonly skirt = new Spring(0.32, 0.45); private flash = 0; private swung = false; private hush = 0; private time = 0; private fresh = true
   private readonly tx: Record<Limb, Float32Array>; private readonly ty: Record<Limb, Float32Array>; private readonly speed: Record<Limb, number> = { armN: 0, armF: 0, legN: 0, legF: 0 }
   private lead: Limb = 'armN'; private hot = 0; private trailKey = ''
   private readonly atlas: Atlas; private gunKey = ''
   /** Trail of blows chosen by the player, see `styles`. */
   style = 0
+  /** The move whose fist or foot cuts the air this tick, empty otherwise. */
+  swing = ''
   /** A memory of a run rather than a person. */
   pale = false
   p!: Body
@@ -50,26 +54,41 @@ export class FighterView {
     this.color = parseInt(art.sheet.scarf.slice(1), 16)
     this.shadow = kit(atlas, 'shadow'); this.weapon.visible = false
     this.node.addChild(this.weapon, this.figure.mesh)
-    this.cloths = { ...(art.sheet.dye ? {} : { scarf: new Cloth(58, 12, 0.3), sash: new Cloth(15, 5) }), ...(art.sheet.frames.tail ? { tail: new Cloth(27, 8) } : {}), ...(art.sheet.frames.bandTail ? { band: new Cloth(14, 5) } : {}) }
+    this.cloths = { ...(art.sheet.dye ? {} : { scarf: new Cloth(58, 12, 0.3), sash: new Cloth(15, 5) }), ...(art.sheet.frames.tail ? { tail: new Cloth(27, 8, 0.42, 0.86, 0.8, 0.86) } : {}), ...(art.sheet.frames.bandTail ? { band: new Cloth(14, 5) } : {}) }
     const t = () => ({ armN: new Float32Array(TRAIL), armF: new Float32Array(TRAIL), legN: new Float32Array(TRAIL), legF: new Float32Array(TRAIL) })
     this.tx = t(); this.ty = t()
   }
   light(stage: Ground): void { const t = stage.theme; this.figure.light(t.ambient, t.rim, t.shadow) }
   hurt(power: number): void { this.flash = Math.max(this.flash, power) }
+  /** Feet that came down this tick. A landing speaks for itself, so the steps in it stay quiet. */
+  get steps(): Animator['contacts'] { return this.hush ? NONE : this.anim.contacts }
+  struck(push: number, power: number): void {
+    this.anim.struck(push, power, this.p?.f ?? 1); this.skirt.v += push * (this.p?.f ?? 1) * -0.12 * (1 + power)
+    for (const c of Object.values(this.cloths)) c?.kick(push * (2 + 5 * power), -1 - 2 * power)
+  }
   play(name: ClipName, ticks: number): void { this.anim.play(name, ticks) }
 
   tick(s: SimState, p: Body, stage: Ground): void {
     this.p = p; this.time++
     if (this.fresh || Math.hypot(p.x - this.x, p.y - this.y) > 220) { this.px = p.x; this.py = p.y; for (const k of limbs) this.tx[k].fill(0) } else { this.px = this.x; this.py = this.y }
     this.x = p.x; this.y = p.y
-    this.anim.tick(s, p)
-    this.flash *= 0.72; if (this.flash < 0.03) this.flash = 0
+    const fell = !this.fresh && p.ground >= 0 && this.anim.aloft ? this.anim.aloft : 0
+    if (fell) { this.hush = 4; this.cloths.scarf?.kick(0, Math.min(4, fell * 0.25)) } else if (this.hush) this.hush--
+    this.anim.tick(s, p, p.ground >= 0 && p.ride >= 0 ? stage.drift?.(p.ride) ?? 0 : 0); this.cut(p)
+    this.flash *= 0.5; if (this.flash < 0.03) this.flash = 0
     const f = this.figure, size = p.st.size ?? 1
     f.skeleton.solve(this.anim.cur, f.wide); f.begin(p.x, p.y, p.f, size)
-    this.skirt += (Math.max(-0.7, Math.min(0.7, -p.vx * p.f * 0.055 + (p.ground < 0 ? -p.vy * 0.02 * p.f : 0))) - this.skirt) * 0.2
+    this.skirt.step(Math.max(-0.7, Math.min(0.7, -p.vx * p.f * 0.055 + (p.ground < 0 ? -p.vy * 0.02 * p.f : 0))))
     this.drape(stage, p)
     this.track(p)
     this.fresh = false
+  }
+  /** The air is cut when the limb is fastest, just before it arrives, not when the button is pressed. */
+  private cut(p: Body): void {
+    const a = p.act, w = a ? this.moves[a.k]?.[0] as number | undefined : undefined
+    this.swing = ''
+    if (!a || w === undefined || a.age < 2) this.swung = false
+    if (a && w !== undefined && !this.swung && a.age >= Math.max(1, w - 4)) { this.swung = true; this.swing = a.k }
   }
   private drape(stage: Ground, p: Body): void {
     const wind = stage.theme.wind * 0.16, floor = stage.under(p.x, p.y - 4) - 1
@@ -107,9 +126,10 @@ export class FighterView {
     sk.solve(this.anim.blend(b), f.wide); f.begin(x, y, p.f, size)
     const c = this.cloths
     for (const q of [c.scarf, c.tail, c.band, c.sash]) q?.blend(b)
+    f.turn = this.anim.turned * (1 - b * 0.38)
     const m = this.anim.marks, out = this.rope(s, p, others, a)
     const mood = this.feel && (m.mood === 'calm' || m.mood === 'smile') ? this.feel : m.mood
-    f.draw(this.anim.blink < 0 && (mood === 'calm' || mood === 'smile') ? 'blink' : mood, m.a, m.b, { scarf: out ? null : c.scarf ?? null, ...(c.tail ? { tail: c.tail } : {}), ...(c.band ? { band: c.band } : {}), ...(c.sash ? { sash: c.sash } : {}) }, this.skirt)
+    f.draw(this.anim.blink < 0 && (mood === 'calm' || mood === 'smile') ? 'blink' : mood, m.a, m.b, { scarf: out ? null : c.scarf ?? null, ...(c.tail ? { tail: c.tail } : {}), ...(c.band ? { band: c.band } : {}), ...(c.sash ? { sash: c.sash } : {}) }, Math.max(-0.95, Math.min(0.95, this.skirt.x)))
     f.end()
     this.colour(s, p)
     if (this.hot > 0.05 && this.trailKey) ribbons.add(this.tx[this.lead], this.ty[this.lead], TRAIL, (sweeps[this.trailKey] ?? 6) * size * (this.style ? 1.5 : 1), this.style ? this.dye() : 0xfff0d0, this.hot * (this.style ? 1 : 0.8))
@@ -140,8 +160,8 @@ export class FighterView {
   }
   private colour(s: SimState, p: Body): void {
     if (this.pale) return this.figure.tint(0.62, 0.86, 1, 0.72, 0.42)
-    const f = this.figure, alpha = p.dead && s.phase === 'fight' ? 0.55 : p.inv > 8 && !p.dash && s.phase === 'fight' ? 0.62 + 0.3 * Math.sin(this.time * 0.7) : 1
-    if (this.flash) f.tint(1, 0.96, 0.88, Math.min(0.85, this.flash), alpha)
+    const f = this.figure, alpha = p.dead && s.phase === 'fight' ? 0.55 : p.inv > 8 && !p.dash && s.phase === 'fight' ? 0.78 + 0.16 * Math.sin(this.time * 0.7) : 1
+    if (this.flash) f.tint(1, 0.96, 0.88, Math.min(0.5, this.flash), alpha)
     else if (p.frozen) f.tint(0.62, 0.86, 1, 0.55, alpha)
     else if (p.burn) f.tint(1, 0.42, 0.12, 0.24 + 0.1 * Math.sin(this.time * 0.8), alpha)
     else if (p.cold) f.tint(0.55, 0.78, 1, 0.26, alpha)
@@ -169,4 +189,18 @@ export class FighterView {
   }
   skeleton(): Skeleton { return this.figure.skeleton }
   destroy(): void { this.node.destroy({ children: true }); this.shadow.destroy() }
+}
+
+/** What an event of the rules does to the bodies in it: who gives way, whose arm is thrown back. Shared by the arena and the campaign. */
+export function react(views: Map<number, FighterView>, e: FxEvent, s: SimState): void {
+  const v = views.get(e.a ?? -1)
+  if (e.t === 'hit') {
+    const power = Math.min(1, (e.n ?? 5) / 20 + (e.big ? 0.2 : 0))
+    v?.struck(e.d || 1, power); if (e.b !== e.a) views.get(e.b ?? -1)?.anim.recoil(power, false)
+  } else if (e.t === 'block') {
+    v?.play('blocked', 9)
+    for (const p of s.players) if (p.act?.hits?.includes(e.a ?? -1) && !p.act.hit) { views.get(p.id)?.anim.recoil(0.5, true); v?.struck(p.f, 0.15) }
+  } else if (e.t === 'parry') v?.play('parry', 14)
+  else if (e.t === 'fling' || e.t === 'reel') v?.play('reel', 12)
+  else if (e.t === 'slam') v?.play('slamLand', 16)
 }
