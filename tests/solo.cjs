@@ -21,14 +21,16 @@ async function school(browser,url){
   async()=>{await tap('KeyE')},async()=>{await tap('KeyE');await p.waitForFunction(()=>s.players[1].stun>6&&s.players[1].x-s.players[0].x<80);await tap('KeyJ',6);await tap('KeyJ')},async()=>hold(52,'KeyE'),async()=>hold(70,'KeyW','KeyE'),
   async()=>{await tap('KeyJ',12);await tap('KeyJ',12);await tap('KeyJ')},async()=>{await tap('KeyJ',12);await tap('KeyJ',12);await tap('KeyK')},
   async()=>{await tap('KeyK',26);await tap('KeyL',12);await tap('KeyJ',8);await tap('KeyJ')},async()=>{await tap('Space',12);await tap('KeyK')},async()=>{await tap('KeyE')},
-  async()=>{await p.waitForFunction(()=>s.players[1].warn>0);await p.waitForFunction(()=>s.players[1].act?.k==='launch'&&s.players[1].act.age>=1&&s.players[1].act.age<7);await tap('KeyL')},async()=>{await p.waitForFunction(()=>s.players[1].warn>0);await p.waitForFunction(()=>s.players[1].act?.k==='launch'&&s.players[1].act.age>=1&&s.players[1].act.age<7);await tap('KeyL');await p.waitForFunction(()=>s.players[0].ripe>0&&!s.freeze);await tap('KeyJ')},async()=>{await tap('KeyU')}
+  async()=>{await p.waitForFunction(()=>s.players[1].warn>0);await p.waitForFunction(()=>s.players[1].act?.k==='launch'&&s.players[1].act.age>=1&&s.players[1].act.age<7);await tap('KeyL')},async()=>{await p.waitForFunction(()=>s.players[1].warn>0);await p.waitForFunction(()=>s.players[1].act?.k==='launch'&&s.players[1].act.age>=1&&s.players[1].act.age<7);await tap('KeyL');await p.waitForFunction(()=>s.players[0].ripe>0&&!s.freeze);await tap('KeyJ')},
+  async()=>{await p.waitForFunction(()=>s.players[0].stun>0&&Brawl.escape(s.players[0])===Brawl.bits.JUMP);await tap('Space')},async()=>{await tap('KeyU')},
+  async()=>{await p.waitForFunction(()=>s.players[0].stun>4&&!s.freeze);await tap('KeyU')}
  ]
  for(let i=0;i<steps.length;i++){
   // The lesson about pulling and hitting is not passed by hitting alone.
   if(i===1){await till(p,115);await near(52);for(let n=0;n<3;n++)await tap('KeyJ',14);assert.deepEqual(await p.evaluate(()=>[Solo.at(),Solo.passed()]),[1,false],'a bare hit does not pass lesson 2')}
   let ok=false
   for(let n=0;n<6&&!ok;n++){await near(i===7?20:i<3?190:i===3?380:52);await steps[i]();ok=await p.waitForFunction(i=>Solo.at()>i||Solo.passed()||Solo.at()<0,i,{timeout:2600}).then(()=>true,()=>false)}
-  assert.ok(ok,'lesson '+(i+1));if(i<11)await p.waitForFunction(i=>Solo.at()>i,i)
+  assert.ok(ok,'lesson '+(i+1));if(i<steps.length-1)await p.waitForFunction(i=>Solo.at()>i,i)
  }
  await p.waitForSelector('#home:not([hidden])');assert.equal(await p.evaluate(()=>store.get('school',0)),1);await p.context().close()
 }
@@ -61,7 +63,7 @@ async function saves(browser,url){
 }
 server.listen(0,'127.0.0.1',async()=>{
  const url='http://127.0.0.1:'+server.address().port+'/index.html',browser=await chromium.launch()
- try{const parts={school,tour,saves},pick=process.argv[2];await Promise.all(Object.keys(parts).filter(k=>!pick||k===pick).map(k=>parts[k](browser,url)));assert.deepEqual(errors,[]);console.log('Solo OK · 12 lekcji, turniej, ustawienia, uszkodzony zapis')}
+ try{const parts={school,tour,saves},pick=process.argv[2];await Promise.all(Object.keys(parts).filter(k=>!pick||k===pick).map(k=>parts[k](browser,url)));assert.deepEqual(errors,[]);console.log('Solo OK · 14 lekcji, turniej, ustawienia, uszkodzony zapis')}
  catch(e){console.error(e,errors);process.exitCode=1}
  await browser.close();server.close()
 })
