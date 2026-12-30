@@ -175,7 +175,7 @@ export class Animator {
     if (grounded) this.airJump = 0
     if (p.act) { if (p.act.hit) this.miss = false; else if (p.act.age <= 1) this.miss = true }
     if (grounded && !this.wasGround && !p.stun && !p.down) this.touchdown(p)
-    else if (grounded && !p.run && Math.abs(this.wasV) > 4 && !p.act && this.one?.name !== 'land') this.play('skid', 11)
+    else if (grounded && !p.run && Math.abs(this.wasV) > 4 && !p.act && this.one?.name !== 'land') this.play('skid', 14)
     if (this.one && (--this.one.left <= 0 || p.act || !grounded || p.run && Math.abs(p.vx) > 1)) this.one = null
   }
   private touchdown(p: Body): void {
@@ -289,7 +289,7 @@ export class Animator {
   }
   private stand(p: Body, name: ClipName, grounded: boolean, drift: number): void {
     const r = this.raw, g = this.ground, c = clips[name] as Clip, sole = grounded && !adrift.has(name) && Math.abs(r[at.rot]!) < 8 && Math.abs(this.rest.x[at.rot]!) < 20, gait = gaits.has(name)
-    Object.assign(g, { x: p.x, vx: p.vx, f: p.f, size: p.st.size ?? 1, big: this.m.foot, drift, on: grounded, gait, still: standing.has(name) && this.age > 14, slack: c.plant ? standing.has(name) && this.age > 14 ? 4.2 : 8 : 16, pace: gait ? 0.3 : p.act ? this.pace : 0.42 })
+    Object.assign(g, { x: p.x, vx: p.vx, f: p.f, size: p.st.size ?? 1, big: this.m.foot, drift, on: sole, gait, still: standing.has(name) && this.age > 14, slack: c.plant ? standing.has(name) && this.age > 14 ? 4.2 : 8 : 16, pace: gait ? 0.3 : p.act ? this.pace : 0.42 })
     const a = this.crossed ? 1 : 0, set = (w: Want, x: Channel, y: Channel, q: Channel) => { w.x = r[at[x]]!; w.y = r[at[y]]!; w.a = r[at[q]]!; w.down = sole && w.y > -0.6 }
     set(this.wants[a]!, 'nx', 'ny', 'na'); set(this.wants[1 - a]!, 'fx', 'fy', 'fa')
   }

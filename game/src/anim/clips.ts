@@ -52,8 +52,8 @@ export const clips = {
   // Turning back at speed: low, chest already over the way out, the old front foot is the one to push from.
   pivot: clip(g({ x: 3, y: 11, t: 15, c: 10, h: -10, sh: -0.5, pv: 0.4, nx: 13, na: 0, fx: -21, fa: 30, ax: 5, ay: 12, bx: 11, by: 6 }), [[0, {}], [5, { x: 5, y: 9.5, t: 20, sh: -0.7 }, 'out']], { plant: true }),
   // The lead leg takes the speed, the hips sit back behind it, then the body comes up over it.
-  skid: clip(g({ x: -5, y: 9.5, t: -8, c: 8, h: 2, sh: 0.6, pv: 0.7, nx: 20, na: -10, fx: -8, fa: 14, ax: 12, ay: 5, bx: 15, by: 1 }), [
-    [0, {}], [4, { y: 11.5, t: -5, x: -4 }, 'out'], [11, { ...guard, y: 6.2, x: 0.5, t: 9 }, 'io'],
+  skid: clip(g({ x: -5.5, y: 9.5, t: -15, c: 6, h: 9, sh: 0.8, pv: 0.9, nx: 22, na: -12, fx: -15, fa: 24, ax: 17, ay: 3, bx: 4, by: 9 }), [
+    [0, {}], [5, { y: 12.2, t: -13, x: -5.5 }, 'out'], [9, { x: 1.5, y: 8, t: 12, c: 7, h: -8, sh: 0.4, pv: 0.2, nx: 17, na: 0, fa: 16, ax: 13, ay: 0, bx: 13, by: -1 }, 'io'], [14, { ...guard }, 'io'],
   ], { plant: true }),
   // ------------------------------------------------------------ air
   rise: clip(air, [

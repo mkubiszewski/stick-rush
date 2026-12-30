@@ -24,13 +24,13 @@ export class Ribbons {
     })
   }
   begin(): void { this.v = this.i = 0 }
-  /** Points run from the oldest to the newest. The leading edge is crisp and bright, the tail thins out. */
+  /** Points run from the oldest to the newest. Brightest just behind the limb, drawn to a point at both ends, so no cut edge shows. */
   add(px: Float32Array, py: Float32Array, count: number, width: number, color: number, alpha: number): void {
     const n = this.smooth(px, py, count), X = this.fx, Y = this.fy
     if (count < 2 || this.v + n * 2 > MAX) return
     const r = (color >> 16) / 255, g = (color >> 8 & 255) / 255, b = (color & 255) / 255, base = this.v
     for (let k = 0; k < n; k++) {
-      const a = Math.max(0, k - 1), z = Math.min(n - 1, k + 1), dx = X[z]! - X[a]!, dy = Y[z]! - Y[a]!, l = Math.hypot(dx, dy) || 1, t = k / (n - 1), w = width * t ** 0.7
+      const a = Math.max(0, k - 1), z = Math.min(n - 1, k + 1), dx = X[z]! - X[a]!, dy = Y[z]! - Y[a]!, l = Math.hypot(dx, dy) || 1, t = k / (n - 1), w = width * t ** 0.7 * Math.min(1, 0.1 + (1 - t) * 5)
       this.put(X[k]! - dy / l * w, Y[k]! + dx / l * w, r, g, b, alpha * t * t); this.put(X[k]! + dy / l * w, Y[k]! - dx / l * w, r, g, b, alpha * t * t * 0.35)
       if (k) { const c = base + k * 2; for (let q = 0; q < 6; q++) this.ix[this.i++] = c + quad[q]! }
     }

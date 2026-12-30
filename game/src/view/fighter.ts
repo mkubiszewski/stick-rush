@@ -132,7 +132,7 @@ export class FighterView {
     f.draw(this.anim.blink < 0 && (mood === 'calm' || mood === 'smile') ? 'blink' : mood, m.a, m.b, { scarf: out ? null : c.scarf ?? null, ...(c.tail ? { tail: c.tail } : {}), ...(c.band ? { band: c.band } : {}), ...(c.sash ? { sash: c.sash } : {}) }, Math.max(-0.95, Math.min(0.95, this.skirt.x)))
     f.end()
     this.colour(s, p)
-    if (this.hot > 0.05 && this.trailKey) ribbons.add(this.tx[this.lead], this.ty[this.lead], TRAIL, (sweeps[this.trailKey] ?? 6) * size * (this.style ? 1.5 : 1), this.style ? this.dye() : 0xfff0d0, this.hot * (this.style ? 1 : 0.8))
+    if (this.hot > 0.05 && this.trailKey) ribbons.add(this.tx[this.lead], this.ty[this.lead], TRAIL, (sweeps[this.trailKey] ?? 6) * size * (this.style ? 1.5 : 1), this.style ? this.dye() : 0xfff0d0, this.hot * (this.style ? 1 : 0.55))
     if (p.dash || Math.abs(p.vx) > 11) ribbons.add(this.tx.armF, this.ty.armF, TRAIL, 13 * size, this.color, 0.3)
     this.arm(p, x, y)
     const g = stage.under(x, y - 6), d = g - y

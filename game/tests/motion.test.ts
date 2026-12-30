@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Animator } from '../src/anim/animator'
 import { Skeleton } from '../src/anim/skeleton'
-import { createSimulation } from '../src/sim/adapter'
+import { Btn, createSimulation } from '../src/sim/adapter'
 import { film, flip, measure, scenes, stage, type Scene, type Shot } from './gait'
 
 /**
@@ -43,6 +43,15 @@ describe('legs carry the body', () => {
   it('landing bends the knees in steps, not at once', () => {
     // [hips 10.5, knee 69.5]
     for (const dir of [1, -1]) { const m = measure(shoot('jump', 0, dir)); expect(m.hip).toBeLessThan(8); expect(m.knee).toBeLessThan(55); expect(m.ankleY).toBeLessThan(5) }
+  })
+  it('a body knocked down lies on the floor with its legs, not in it', () => {
+    // A shoe dips 14 units while the body rolls to get up, in the old animation as well; what this guards against is legs folded into the floor.
+    for (const who of [0, 1]) {
+      const f = film(sim, { at: [600, 662], ticks: 190, fighter: who ? 0 : 1, foe: who, me: (t) => (t > 2 && t < 34 && t % 6 < 2 ? Btn.HIT : 0) }, 1), lying = f.filter((q) => q.clip === 'lying' || q.clip === 'splat')
+      expect(lying.length).toBeGreaterThan(8)
+      for (const q of f.filter((v) => v.grounded)) for (const y of [q.near.y, q.far.y, q.near.toe[1] - q.y, q.far.toe[1] - q.y]) expect(y, `${q.clip} t${q.tick}`).toBeLessThan(15)
+      expect(Math.max(...lying.slice(6).map((q) => Math.abs(q.near.x - q.neck[0])))).toBeGreaterThan(45)
+    }
   })
 })
 

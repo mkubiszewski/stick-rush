@@ -59,7 +59,11 @@ export class Feet {
       else if (q.mode === 'down') this.stand(i, q, want, g)
       if (q.mode === 'step') this.swing(i, q, w, g)
       // A pitched foot has its toe or heel below the ankle: it is held high enough not to sink into the floor.
-      if (g.on && q.mode !== 'down') { this.roll(q.a, g); q.y = Math.min(q.y, this.ry) }
+      if (g.on && q.mode !== 'down') {
+        this.roll(q.a, g)
+        // The toe is there before the ankle: a step that has nearly arrived ends on it instead of dragging it along.
+        if (q.y > this.ry) { q.y = this.ry; if (q.mode === 'step' && !g.gait && Math.abs(g.x + w.x * g.f * g.size - q.x) < g.slack * g.size) this.touch(i, q, g) }
+      }
       q.vx = q.x - x; q.vy = q.y - y
     }
   }
