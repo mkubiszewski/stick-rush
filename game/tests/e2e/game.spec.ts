@@ -102,11 +102,16 @@ test('touch: stick and buttons drive the fighter @phone', async ({ page }) => {
   test.skip(!test.info().project.use.hasTouch, 'touch project only')
   await open(page); await page.evaluate(() => (window as unknown as { game: Probe }).game.duel({ fighter: 0, foe: 1, arena: 16, level: 0 })); await fighting(page)
   await expect(page.locator('.act-hit')).toBeVisible()
+  // The opponent sleeps, and the page itself notes the highest point: a hop is shorter than the gap between two looks on a slow machine.
+  await page.evaluate(() => {
+    type Body = { y: number; stun: number }; const w = window as unknown as { game: { loop: { session: { state: { players: Body[] }; advance: () => unknown } } }; peak: number }, s = w.game.loop.session, step = s.advance.bind(s)
+    w.peak = 1e9; s.advance = () => { s.state.players[1]!.stun = 60; const r = step(); w.peak = Math.min(w.peak, s.state.players[0]!.y); return r }
+  })
   const from = await peek(page), cdp = await page.context().newCDPSession(page)
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 130, y: 250, id: 1 }] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 175, y: 250, id: 1 }] })
   await ticks(page, 21); expect((await peek(page)).x).toBeGreaterThan(from.x + 20)
   const box = (await page.locator('.act-jump').boundingBox())!
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 175, y: 250, id: 1 }, { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 2 }] })
-  await expect.poll(async () => (await peek(page)).y).toBeLessThan(from.y - 15); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await expect.poll(() => page.evaluate(() => (window as unknown as { peak: number }).peak)).toBeLessThan(from.y - 15); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   for (const b of await page.locator('.act').all()) { const r = (await b.boundingBox())!; expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(42) }
 })

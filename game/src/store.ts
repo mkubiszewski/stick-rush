@@ -59,7 +59,12 @@ export class Store {
     } catch { return null }
   }
   saveProgress(key: string, v: unknown): Promise<void> { return this.put('mode.' + key, structuredClone(v)) }
-  private put(k: string, v: unknown): Promise<void> { return this.db ? this.db.put('kv', v, k).then(() => undefined, (e) => console.warn('save', e)) : Promise.resolve() }
+  /** Committed at once: left to itself a write waits for an answer to reach the page, and is lost when the page is closed before that. */
+  private put(k: string, v: unknown): Promise<void> { return this.write({ [k]: v }) }
+  private async write(all: Record<string, unknown>): Promise<void> {
+    if (!this.db) return
+    try { const tx = this.db.transaction('kv', 'readwrite'), stored = Object.entries(all).map(([k, v]) => tx.store.put(v, k)); tx.commit(); await Promise.all([...stored, tx.done]) } catch (e) { console.warn('save', e) }
+  }
   saveSettings(): Promise<void> { return this.put('settings', this.settings) }
   saveProfile(): Promise<void> { return this.put('profile', this.profile) }
   saveMatch(m: Saved | null): Promise<void> { return this.put('match', m) }
@@ -74,14 +79,15 @@ export class Store {
     for (const k of ['brawl.world', 'brawl.world.spare']) { const v = old(k); if (sound(v)) return v as Tale }
     return null
   }
-  private place = ''; private last: Promise<void> = Promise.resolve()
+  private place = ''
   saveTale(v: Tale): Promise<void> {
     // A copy now: the rules go on changing the same objects while the database writes.
     const now = structuredClone(v), moved = this.place !== now.world.at
     this.place = now.world.at
-    return this.last = this.last.then(async () => { if (moved) await this.put('tale.spare', now); await this.put('tale', now) })
+    // Transactions on one store keep their order, so nothing has to wait for the one before.
+    return this.write(moved ? { 'tale.spare': now, tale: now } : { tale: now })
   }
-  async wipeTale(): Promise<void> { await this.last; for (const k of ['tale', 'tale.spare']) await this.put(k, null); await this.put('tale.wiped', true); this.place = '' }
+  async wipeTale(): Promise<void> { this.place = ''; await this.write({ tale: null, 'tale.spare': null, 'tale.wiped': true }) }
   async match(version: number): Promise<Saved | null> {
     const m = (await this.db?.get('kv', 'match').catch(() => null)) as Saved | null | undefined
     return m && m.version === version ? m : null

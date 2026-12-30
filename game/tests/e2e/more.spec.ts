@@ -73,3 +73,12 @@ test('outfits and the music of the story are fetched only when needed', async ({
   const sw = await (await page.request.get('/sw.js')).text(), [now = '', later = ''] = sw.split('const later')
   expect(now).not.toMatch(/fighter-\w+-\d\.webp|audio\/tale-/); expect(later).toMatch(/fighter-scarf-1\.webp/); expect(later).toMatch(/audio\/tale-/)
 })
+test('a choice made right before the page closes is kept', async ({ page }) => {
+  type Kept = { game: { store: { profile: { bestChain: number }; saveProfile(): Promise<void> } } }
+  await open(page)
+  for (const n of [3, 4, 5]) {
+    // The page stays busy until it is gone, as on a slow phone: an answer from the database can no longer reach it.
+    await page.evaluate((v) => { const { store } = (window as unknown as Kept).game; store.profile.bestChain = v; void store.saveProfile(); location.reload(); const t = performance.now(); while (performance.now() - t < 60); }, n).catch(() => undefined)
+    await page.waitForTimeout(200); await page.waitForSelector('body[data-ready]', { timeout: 45_000 }); expect(await page.evaluate(() => (window as unknown as Kept).game.store.profile.bestChain)).toBe(n)
+  }
+})
