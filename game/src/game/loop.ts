@@ -12,16 +12,22 @@ export class Loop {
   session: Session | null = null
   paused = false
   onTick: (s: Session) => void = () => undefined
-  private acc = 0; view: Picture
+  private acc = 0; view: Picture; private held = 0
+  /** A paused picture has been drawn and nothing in it can move: no reason to draw it again. A look now and then covers whatever loaded late. */
+  get still(): boolean { return this.held > 3 && this.held % 30 !== 0 }
+  /** The window changed: the held picture has to be drawn anew. */
+  stir(): void { this.held = 0 }
   /** Filled while measuring: milliseconds spent on simulation and on building the picture. */
   readonly cost = { sim: 0, view: 0, frames: 0 }
   constructor(view: Picture, ticker: Ticker) { this.view = view; ticker.add((t) => this.frame(Math.min(t.elapsedMS, 250))) }
-  set(s: Session | null): void { this.session = s; this.acc = 0 }
+  set(s: Session | null): void { this.session = s; this.acc = 0; this.held = 0 }
   private frame(ms: number): void {
     const s = this.session
     if (!s) return
     const t0 = performance.now()
     let ran = 0
+    this.held = this.paused ? this.held + 1 : 0
+    if (this.still) return
     if (!this.paused) {
       this.acc += ms * (s.pace ?? 1)
       while (this.acc >= TICK && ran < MOST) {
