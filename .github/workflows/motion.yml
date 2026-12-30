@@ -13,13 +13,14 @@ concurrency:
 
 jobs:
   film:
-    name: ${{ matrix.side }}
+    name: ${{ matrix.what }} ${{ matrix.side }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
         side: [baseline, candidate]
+        what: [motion, arena]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -38,22 +39,23 @@ jobs:
           cd game && npx --no-install playwright install --with-deps chromium
       - if: matrix.side == 'baseline'
         run: npm ci --prefix before/game
-      - name: Build and film
+      - run: npm run build --prefix "${{ matrix.side == 'baseline' && 'before/game' || 'game' }}"
+      - name: Film the moves
+        if: matrix.what == 'motion'
         env:
           FOLDER: ${{ matrix.side == 'baseline' && 'before/game' || 'game' }}
           FRAMES: scarf-no-effects
-        run: |
-          npm run build --prefix "$FOLDER"
-          node .github/studio/capture.cjs "$FOLDER" evidence
+        run: node .github/studio/capture.cjs "$FOLDER" evidence
       - name: Dojo on five screens
+        if: matrix.what == 'arena'
         env:
           FOLDER: ${{ matrix.side == 'baseline' && 'before/game' || 'game' }}
           FILM: '1'
-        run: node .github/studio/arena.cjs "$FOLDER" evidence/arena
+        run: node .github/studio/arena.cjs "$FOLDER" evidence
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: motion-${{ matrix.side }}
+          name: ${{ matrix.what }}-${{ matrix.side }}
           path: evidence/
           retention-days: 30
           if-no-files-found: error
