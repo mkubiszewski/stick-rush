@@ -18,9 +18,9 @@ export interface Scenery {
     backdrop(g: Painter, w: number, h: number, cam: Camera2, s: StoryState, t: number, kit: object): void
     behind(s: StoryState): void; middle(s: StoryState): void; front(s: StoryState): void; lens(s: StoryState): void; screen(g: Painter, w: number, h: number, t: number, s: StoryState): void
     solid(g: Painter, q: WorldSolid, s: StoryState): boolean; beast(p: StoryBody): void; dress(p: StoryBody, joints: number[][], g: Painter, k: number): void
-    voice(s: StoryState): Voice | null; tone(text: string): string; setCalm(v: boolean): void; clear(): void
+    voice(s: StoryState): Voice | null; tone(text: string): string; bars(s: StoryState): boolean; mouthAt(s: StoryState, who: string, by: number): [number, number] | null; credits?(s: StoryState): [string, string, string]; setCalm(v: boolean): void; clear(): void
   }
 }
 /** The page the scenery believes it lives on. */
-export interface Page { document: Document; Lang: { t(x: string): string }; BrawlView: { colors: string[]; cam(): Camera2 }; figure: (g: Painter, joints: number[][], o: Walker) => void }
+export interface Page { document: Document; Lang: { t(x: string): string; add(x: string): void }; BrawlView: { colors: string[]; cam(): Camera2 }; figure: (g: Painter, joints: number[][], o: Walker) => void }
 export interface Walker { k: number; f: number; col: string; hat: string; ticks: number; id: number }

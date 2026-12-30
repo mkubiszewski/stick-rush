@@ -16,6 +16,6 @@ export function openStory(page: Parameters<typeof createStory>[3] = null): Story
   return {
     sim, parts, saga: parts.Saga, scenery: parts.scene,
     begin: (o) => parts.Brawl.create({ roster: o.players, mode: 'saga', world: o.world, grade: o.grade, seed: o.seed ?? 1 } as unknown as MatchOptions) as StoryState,
-    choose: (s, id, at) => (parts.Brawl as unknown as { choose(s: StoryState, id: number, at: number): void }).choose(s, id, at),
+    choose: (s, id, at) => (parts.Brawl as unknown as { card(s: StoryState, id: number, at: number): void }).card(s, id, at),
   }
 }

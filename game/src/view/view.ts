@@ -21,7 +21,7 @@ import { Stage } from './stage'
 export class View {
   readonly camera = new Camera(); readonly backdrop = new Backdrop(); readonly bits: Particles; readonly stage: Stage
   onEvent: (e: FxEvent, s: SimState) => void = () => undefined
-  private readonly app: Application; private readonly atlas: Atlas
+  readonly node = new Container(); private readonly app: Application; readonly atlas: Atlas
   private readonly world = new Container(); private readonly actors = new Container(); private readonly shadows = new Container()
   private readonly ribbons = new Ribbons(); private readonly objects: Objects; private readonly effects: Effects; private readonly cues = new Cues(); private readonly dark = new Dark()
   private readonly fighters = new Map<number, FighterView>(); private readonly kinds = new Map<number, string>()
@@ -32,7 +32,7 @@ export class View {
     this.bits = new Particles(atlas); this.stage = new Stage(atlas, this.bits); this.objects = new Objects(atlas, this.bits)
     this.effects = new Effects(this.bits, this.camera, this.stage, this.fighters)
     this.world.addChild(this.stage.back, this.shadows, this.ribbons.mesh, this.actors, this.stage.front, this.objects.node, this.bits.node, this.dark.mesh)
-    app.stage.addChild(this.backdrop.node, this.world)
+    this.node.addChild(this.backdrop.node, this.world); app.stage.addChild(this.node)
   }
   static async create(app: Application): Promise<View> { return new View(app, await loadAtlas()) }
 

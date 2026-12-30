@@ -27,6 +27,14 @@ export class Touch {
     this.label()
   }
   label(): void { layout.forEach(([, , w], i) => { const b = this.buttons[i]!.el; b.setAttribute('aria-label', T(w)); b.querySelector('span')!.textContent = T(w) }) }
+  /** A quiet moment of the story shows only the buttons that do something there. */
+  only(keys: readonly string[] | null, use = false, call = false): void {
+    const sig = `${keys?.join() ?? ''}|${use}|${call}`
+    if (sig === this.mark) return
+    this.mark = sig
+    for (const { el } of this.buttons) { const b = el.dataset.b!; el.style.visibility = keys && !keys.includes(b) ? 'hidden' : ''; if (b === 'HIT') { el.classList.toggle('use', use); el.querySelector('span')!.textContent = T(use ? 'use' : 'hit') } if (b === 'THROW') el.classList.toggle('call-me', call) }
+  }
+  private mark = ''
   private tilt(e: PointerEvent, zone: HTMLElement): void {
     const o = this.origin
     if (o?.id !== e.pointerId) return
@@ -42,7 +50,7 @@ export class Touch {
   }
   private press(e: PointerEvent, within = 9): void {
     let best: { el: HTMLElement; bit: number } | null = null, gap = 80
-    for (const b of this.buttons) { const r = b.el.getBoundingClientRect(), d = Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2); if (d - r.width / 2 < gap && d < r.width * within) { best = b; gap = d - r.width / 2 } }
+    for (const b of this.buttons) { if (b.el.style.visibility) continue; const r = b.el.getBoundingClientRect(), d = Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2); if (d - r.width / 2 < gap && d < r.width * within) { best = b; gap = d - r.width / 2 } }
     if (!best || this.held.get(e.pointerId) === best.bit) return
     this.held.set(e.pointerId, best.bit); this.pads.touchTaps |= best.bit
     if (this.buzz) navigator.vibrate?.(10)

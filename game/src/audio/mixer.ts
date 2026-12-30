@@ -81,24 +81,56 @@ export class Mixer {
   // ---------------------------------------------------------------- music
   start(name: 'fight' | 'menu' | ''): void { if (this.want !== name) { this.want = name; this.begin() } }
   private begin(): void {
-    const ctx = this.ctx, m = this.meta, name = this.want
-    if (!ctx || !m || this.song?.name === name) return
-    const files = name === 'fight' ? stems.map((s) => 'fight-' + s) : name === 'menu' ? ['menu'] : []
-    if (files.some((f) => !this.buffers.has(f))) return
-    const old = this.song
-    if (old) { old.out.gain.setTargetAtTime(0, ctx.currentTime, 0.25); for (const n of old.nodes) n.stop(ctx.currentTime + 1.6) }
+    const m = this.meta, name = this.want
+    if (!this.ctx || !m || this.song?.name === name) return
+    if (name === '') { if (!this.song?.name.startsWith('tale-')) this.stop(); return }
+    const files = name === 'fight' ? stems.map((s) => 'fight-' + s) : ['menu']
+    if (files.every((f) => this.buffers.has(f))) this.loop(name, files, name === 'fight' ? m.fight : m.menu, files.map((_, i) => (i === 0 ? 1 : 0)))
+  }
+  /** Lets the current music go. A sudden end is for moments when the story holds its breath. */
+  stop(fade = 0.25): void {
+    const old = this.song, ctx = this.ctx
+    if (!old || !ctx) return
+    old.out.gain.cancelScheduledValues(ctx.currentTime); old.out.gain.setTargetAtTime(0, ctx.currentTime, fade); for (const n of old.nodes) n.stop(ctx.currentTime + fade * 6 + 0.05)
     this.song = null
-    if (!files.length) return
-    const out = ctx.createGain(), at = ctx.currentTime + 0.06, len = name === 'fight' ? m.fight : m.menu
+  }
+  /** Equally long layers, started on one sample. `from` is where in the loop to begin, in seconds of the recording. */
+  loop(name: string, files: string[], len: number, gains: number[], from = 0, rate = 1): void {
+    const ctx = this.ctx, pre = this.meta?.pre ?? 0.25
+    if (!ctx) return
+    this.stop()
+    const out = ctx.createGain(), at = ctx.currentTime + 0.06, taps: GainNode[] = []
     out.connect(this.music)
-    const gains: GainNode[] = [], nodes = files.map((f, i) => {
+    const nodes = files.map((f, i) => {
       const s = ctx.createBufferSource(), g = ctx.createGain()
-      s.buffer = this.buffers.get(f)!; s.loop = true; s.loopStart = m.pre; s.loopEnd = m.pre + len
-      g.gain.value = name === 'menu' || i === 0 ? 1 : 0
-      s.connect(g); g.connect(out); s.start(at, m.pre); gains.push(g); return s
+      s.buffer = this.buffers.get(f)!; s.loop = true; s.loopStart = pre; s.loopEnd = pre + len; s.playbackRate.value = rate; g.gain.value = gains[i] ?? 0
+      s.connect(g); g.connect(out); s.start(at, pre + from % len); taps.push(g); return s
     })
     nodes[0]!.onended = () => out.disconnect()
-    this.song = { name, nodes, gains, out }
+    this.song = { name, nodes, gains: taps, out }; this.began = { at, from, len }
+  }
+  private began = { at: 0, from: 0, len: 1 }
+  get playing(): string { return this.song?.name ?? '' }
+  get live(): boolean { return this.ctx?.state === 'running' && !!this.meta }
+  /** Turns the layers of the current loop. */
+  layers(gains: number[]): void { const t = this.ctx?.currentTime ?? 0; this.song?.gains.forEach((n, i) => { const to = gains[i] ?? 0; n.gain.setTargetAtTime(to, t, to > n.gain.value ? 0.35 : 0.9) }) }
+  /** Where in the loop the ear is, in seconds of the recording, while it runs at its own speed. */
+  heard(rate: number): number { const c = this.ctx; if (!c || !this.song) return 0; const b = this.began; return (((c.currentTime - (c.outputLatency || 0) - b.at) * rate + b.from) % b.len + b.len) % b.len }
+  /** Extra recordings, fetched when a part of the game first needs them. */
+  async open(names: readonly string[]): Promise<boolean> {
+    const ctx = this.ctx; if (!ctx) return false
+    const got = await Promise.allSettled(names.filter((n) => !this.buffers.has(n)).map((n) => this.get(ctx, n)))
+    for (const r of got) if (r.status === 'rejected') console.error('audio', r.reason)
+    return names.every((n) => this.buffers.has(n))
+  }
+  forget(names: readonly string[]): void { for (const n of names) this.buffers.delete(n) }
+  private bedding: { node: AudioBufferSourceNode; gain: GainNode } | null = null
+  /** A quiet bed under everything: water below the road. */
+  bed(name: string, level: number): void {
+    const ctx = this.ctx, b = this.buffers.get(name)
+    if (!ctx || !b) return
+    if (!this.bedding) { if (!level) return; const node = ctx.createBufferSource(), gain = ctx.createGain(), pre = this.meta?.pre ?? 0.25; node.buffer = b; node.loop = true; node.loopStart = pre; node.loopEnd = b.duration - pre; gain.gain.value = 0; node.connect(gain); gain.connect(this.fx); node.start(0, pre); this.bedding = { node, gain } }
+    this.bedding.gain.gain.setTargetAtTime(level, ctx.currentTime, level ? 1.2 : 0.3)
   }
   /** Called once per tick; decides which layers the moment deserves. */
   mood(s: SimState): void {

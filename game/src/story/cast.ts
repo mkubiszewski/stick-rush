@@ -164,6 +164,21 @@ export class Cast {
     }
     return q
   }
+  private readonly heads = new Map<string, string>()
+  /** The face beside the words, lips closed or moving. */
+  head(s: StoryState, who: string, mood: string, open: boolean): string {
+    const look = this.story.saga.look(s, who); if (!look || !this.folk) return ''
+    const at = who === 'ja' ? 0 : who === 'ty' ? 1 : -1, kind = at < 0 ? who : this.who(s, { id: at } as StoryBody), id = [kind, look.col, look.hat, open ? 'talk' : mood].join()
+    let url = this.heads.get(id)
+    if (url === undefined) {
+      const art = this.art(s, kind, 1), v = new FighterView(this.atlas, HEROES[kind] ?? art.build, art, this.story.sim.moves)
+      v.figure.light([1.05, 1, 0.95], [1, 0.7, 0.42], [0.58, 0.5, 0.68]); v.pose('listen', 30, open ? 'talk' : faces[mood] ?? 'calm')
+      const k = v.figure.skeleton, x = v.figure.worldX(k.neckX), y = v.figure.worldY(k.neckY)
+      const c = this.app.renderer.extract.canvas({ target: v.figure.mesh, frame: new Rectangle(x - 20, y - 31, 44, 44), resolution: 4, clearColor: [0, 0, 0, 0] }) as unknown as HTMLCanvasElement
+      url = c.toDataURL(); v.destroy(); this.heads.set(id, url)
+    }
+    return url
+  }
   /** Passers-by: a dozen drawings of a walk, printed once for each kind of person. */
   readonly passer = (g: Painter, joints: number[][], o: Walker): void => {
     if (!this.folk) return

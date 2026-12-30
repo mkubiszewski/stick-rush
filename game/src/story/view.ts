@@ -54,16 +54,20 @@ export class StoryView {
     back.addChild(this.cast.passers, this.shadows, this.ribbons.mesh, this.cast.behind); mid.addChild(this.cast.front); top.addChild(this.bits.node)
     // The dark is painted apart, so that light can rub holes in it without touching the world below.
     night.addChild(l[4]!); night.filters = [new AlphaFilter({ alpha: 1 })]; this.night = night; this.far = l[0]!
+    // The painter's layers are drawn by hand and have no bounds of their own, so a filter must be told how big the picture is.
+    night.filterArea = this.far.filterArea = app.screen
     this.sheet.addChild(l[0]!, l[1]!, back, l[2]!, mid, l[3]!, top, night, l[5]!, l[6]!)
     this.node.addChild(this.under, this.sheet)
   }
   /** What the scenery needs from its page. */
   page(t: (x: string) => string, colors: string[]): Page {
-    return { document, Lang: { t }, BrawlView: { colors, cam: () => this.lens.view }, figure: this.cast.passer }
+    return { document, Lang: { t, add: () => undefined }, BrawlView: { colors, cam: () => this.lens.view }, figure: this.cast.passer }
   }
   async open(story: Story, s: StoryState): Promise<void> {
     this.story = story; this.scene = story.scenery!; this.scene.SagaView.clear(); this.scene.World.rich(); this.reset()
     await this.cast.prepare(story, s)
+    // The lens needs one look before anything is drawn: without a zoom a chapter would paint an endless road.
+    this.tick(story.sim, s)
   }
   reset(): void { this.lens.reset(); this.cues.reset(); this.bits.clear(); this.cast.reset(); this.glide.clear(); this.round = this.map = -1 }
 
@@ -80,10 +84,11 @@ export class StoryView {
     this.cast.react(e); this.effects.show(e, s); this.onEvent(e, s)
   }
   render(a: number, dt: number, s: StoryState): void {
+    if (!this.lens.z) return
     const { width: w, height: h } = this.app.screen, l = this.lens, v = l.view, g = this.painter
     l.blend(a)
     const q = this.glide.at(s, a), t = this.ticks + a, x = w / 2 + v.sx, y = h / 2 + v.sy
-    g.begin(w, h, this.app.renderer.resolution)
+    this.shown = q; g.begin(w, h, this.app.renderer.resolution)
     this.back(g.to(0), q, w, h, t); this.middle(g, q, x, y); this.front(g.to(3), q, x, y, t, a)
     g.to(6).setTransform(1, 0, 0, 1, 0, 0); this.scene.SagaView.lens(q); this.scene.SagaView.screen(g, w, h, t, q)
     if (this.place.read(this.scene.World.look())) this.cast.light(this.place)
@@ -147,6 +152,18 @@ export class StoryView {
   }
   colors: string[] = ['#d8402c', '#f0c23c']
   t: (x: string) => string = (x) => x
+  /** Where a voice comes from, in points of the screen. */
+  mouth(who: string, by: number): [number, number] | null {
+    const s = this.shown, at = s && this.scene.SagaView.mouthAt(s, who, by); if (!at) return null
+    return this.spot(at[0], at[1])
+  }
+  spot(x: number, y: number): [number, number] { const v = this.lens.view, { width: w, height: h } = this.app.screen; return [w / 2 + v.sx + (x - v.x) * v.z, h / 2 + v.sy + (y - v.y) * v.z] }
+  head(who: string, mood: string, open: boolean): string { return this.shown ? this.cast.head(this.shown, who, mood, open) : '' }
+  bars(s: StoryState): boolean { return this.scene.SagaView.bars(s) }
+  tone(text: string): string { return this.scene.SagaView.tone(text) }
+  credits(s: StoryState): [string, string, string] { return this.scene.SagaView.credits?.(s) ?? ['', '', ''] }
+  /** The state as it was last shown, between two ticks. */
+  shown: StoryState | null = null
   private readonly line = (c: string, w: number, ...p: number[]): void => { const g = this.painter; g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i]!, p[i + 1]!); g.stroke() }
   private readonly label = (text: string | number, x: number, y: number, size: number, col: string, align = 'center', edge: string | null = INK): void => {
     const g = this.painter

@@ -39,7 +39,7 @@ function paint(): string {
 }
 /** The scenery drew a whole old screen; the new one asks it for the parts it still paints. */
 function view(): string {
-  return swap(read('saga-view.js'), ' return {voice,head,', ' return {screen(c,w,h,ticks,s){g=c;W=w;H=h;t=ticks;v=tools();own(s).screen?.(v,s,s.saga.b)},voice,head,')
+  return swap(read('saga-view.js'), ' return {voice,head,', ' return {screen(c,w,h,ticks,s){g=c;W=w;H=h;t=ticks;v=tools();own(s).screen?.(v,s,s.saga.b)},bars:s=>!own(s).nobars?.(s,s.saga.b),mouthAt(s,who,by){const p=speaker(s,who,by);if(p)return [p.x,p.y-p.h-34];const o=s.saga.props.find(o=>o.who===who);return o?[o.x,o.y-(o.high??60)-30]:null},voice,head,')
 }
 /** Passers-by are the new figures as well. */
 const people = 'Figure.paint = (old => (g, q, o) => g.soft ? page.figure(g, q, o) : old(g, q, o))(Figure.paint);'
@@ -71,6 +71,7 @@ if (page) {
   const Math = globalThis.Math, { document, Lang, BrawlView } = page;
 ${scenery.map((f) => (f === 'saga-paint.js' ? paint() : f === 'saga-view.js' ? view() : f === 'figure.js' ? read(f) + people : read(f))).join('\n')}
 ${views()}
+${read('saga-after.js').replace(/^'use strict'\n/, '')}
   scene = { World, Props, Life, SagaView };
 }
 return { Arenas, Gear, Brawl, Bot, Saga, SagaCast, scene };
@@ -83,6 +84,7 @@ function words(): string {
 const location = { search: '?lang=en', href: 'http://local/' }, navigator = { language: 'en' }, localStorage = {}, document = undefined;
 ${read('lang.js')}
 ${list.map(read).join('\n')}
+${/Lang\.add\(String\.raw`[\s\S]*?`\)/.exec(read('saga-after.js'))?.[0] ?? ''}
 return Lang;
 }`
 }
@@ -93,7 +95,7 @@ export function legacyStory(): Plugin {
     load(q) {
       if (q === '\0' + wordsId) return words()
       if (q !== '\0' + id) return null
-      for (const f of [...files, ...logic, ...scenery, ...tales().flatMap((k) => [`tale/${k}.js`, `tale/${k}-view.js`])]) if (existsSync(resolve(root, f))) this.addWatchFile(resolve(root, f))
+      for (const f of [...files, ...logic, ...scenery, 'saga-after.js', ...tales().flatMap((k) => [`tale/${k}.js`, `tale/${k}-view.js`])]) if (existsSync(resolve(root, f))) this.addWatchFile(resolve(root, f))
       return wrap()
     },
   }

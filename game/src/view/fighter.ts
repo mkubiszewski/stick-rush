@@ -144,12 +144,12 @@ export class FighterView {
     w.scale.set(size * (gun ? 1.05 : 0.95), size * (Math.abs(ang) > Math.PI / 2 ? -1 : 1) * (gun ? 1.05 : 0.95))
   }
   /** One drawing of a clip at the origin, for pictures of people who are part of the scenery. */
-  pose(name: ClipName, t: number): void {
+  pose(name: ClipName, t: number, mood?: Mood): void {
     const f = this.figure, a = this.anim, m = sample(clips[name] as Clip, t, a.out)
     f.skeleton.solve(a.out, f.wide); f.begin(0, 0, 1, 1)
     for (const n of ['scarf', 'tail', 'band', 'sash'] as const) { const c = this.cloths[n]; if (!c) continue; f.anchor(n, this.at); c.reset(this.at.x, this.at.y, -1); c.blend(1) }
     const c = this.cloths
-    f.draw(m.mood, m.a, m.b, { scarf: c.scarf ?? null, ...(c.tail ? { tail: c.tail } : {}), ...(c.band ? { band: c.band } : {}), ...(c.sash ? { sash: c.sash } : {}) }, 0); f.end(); f.tint(1, 1, 1, 0, 1)
+    f.draw(mood ?? m.mood, m.a, m.b, { scarf: c.scarf ?? null, ...(c.tail ? { tail: c.tail } : {}), ...(c.band ? { band: c.band } : {}), ...(c.sash ? { sash: c.sash } : {}) }, 0); f.end(); f.tint(1, 1, 1, 0, 1)
   }
   skeleton(): Skeleton { return this.figure.skeleton }
   destroy(): void { this.node.destroy({ children: true }); this.shadow.destroy() }

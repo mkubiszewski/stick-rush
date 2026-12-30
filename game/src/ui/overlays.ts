@@ -12,6 +12,16 @@ export function pauseSheet(o: { go(): void; settings(): void; quit(): void }): H
   c.append(button(T('go'), 'main', o.go), button(T('settings'), 'quiet', o.settings), button(T('quit'), 'quiet', o.quit))
   return root
 }
+/** The pause of the campaign is its journal. */
+export function talePause(journal: HTMLElement, o: { go(): void; settings(): void; quit(): void }): HTMLElement {
+  const root = make('over pauseTale', `<div role="dialog" aria-modal="true"><div class="row"><h2>${T('journal')}</h2></div><div class="scroll"></div></div>`), row = root.querySelector('.row')!
+  row.append(button(T('go'), 'main', o.go), button(T('settings'), 'quiet', o.settings), button(T('saveQuit'), 'quiet', o.quit)); root.querySelector('.scroll')!.append(journal)
+  return root
+}
+export function taleEnd(words: [string, string, string], o: { menu(): void }): HTMLElement {
+  const root = make('over end', `<div><h2 class="big">${esc(words[0])}</h2><p class="lede">${esc(words[1])}</p><p class="note">${esc(words[2])}</p></div>`)
+  root.firstElementChild!.append(button(T('menu'), 'main', o.menu)); return root
+}
 export function endSheet(sim: Simulation, s: SimState, mine: readonly number[], o: { again(): void; change: (() => void) | null; menu(): void }): HTMLElement {
   const top = Math.max(...s.roster.map((r) => r.wins)), best = s.roster.filter((r) => r.wins === top), name = (i: number) => s.roster[i]!.name || L(sim.fighters[s.roster[i]!.fighter]!.name)
   const solo = mine.length === 1 && s.mode !== 'coop', won = best.some((r) => mine.includes(r.id))
@@ -24,16 +34,17 @@ export function endSheet(sim: Simulation, s: SimState, mine: readonly number[], 
 interface Pick { id: number; offer: number[]; at: number; done: number; age: number }
 /** Cards between rounds. The rules own the choice; this shows it and turns a click into the same buttons a pad sends. */
 export class CardTable {
-  readonly node = make('over', `<div><h2 style="font-size:calc(var(--u)*3.4);text-align:center;margin-bottom:.6em"></h2><div class="cards"></div></div>`); private key = ''
+  readonly node = make('over', `<div><h2 style="font-size:calc(var(--u)*3.4);text-align:center;margin-bottom:.6em"></h2><div class="cards"></div><p class="note" style="margin:1em auto 0;text-align:center"></p></div>`); private key = ''
   onPick: (seat: number, at: number) => void = () => undefined
   constructor() { this.node.hidden = true }
-  tick(sim: Simulation, s: SimState, mine: readonly number[]): void {
+  tick(sim: Simulation, s: SimState, mine: readonly number[], words?: { title: string; note: string }): void {
     const picks = s.phase === 'cards' ? (s as SimState & { picks: Pick[] }).picks : [], q = picks.find((k) => k.done < 0 && mine.includes(k.id)), key = q ? `${s.round}|${q.id}|${q.at}` : ''
     if (key === this.key) return
     this.key = key; this.node.hidden = !q
     if (!q) return
-    const r = s.roster[q.id]!
-    this.node.querySelector('h2')!.textContent = mine.length > 1 ? `${r.name || L(sim.fighters[r.fighter]!.name)}: ${T('pickCard').toLowerCase()}` : T('pickCard')
+    const r = s.roster[q.id]!, title = words?.title ?? T('pickCard')
+    this.node.querySelector('.note')!.textContent = words?.note ?? ''
+    this.node.querySelector('h2')!.textContent = mine.length > 1 ? `${r.name || L(sim.fighters[r.fighter]!.name)}: ${title.toLowerCase()}` : title
     this.node.querySelector('.cards')!.replaceChildren(...q.offer.map((n, i) => { const c = sim.cards[n]!, b = button('', 'pickcard' + (i === q.at ? ' on' : ''), () => this.onPick(q.id, i)); b.innerHTML = `${cardArt(c.name)}<b>${esc(L(c.name))}</b><span>${esc(L(c.text))}</span>`; return b }))
   }
 }

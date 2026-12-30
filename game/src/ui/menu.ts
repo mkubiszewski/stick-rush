@@ -17,11 +17,15 @@ export interface Host {
   party(p: Party): void
   practice(): void
   resume: (() => void) | null
+  /** The campaign, loaded when it is first asked for. */
+  tale(): Promise<TaleDoor>
+  walk(two: boolean): void
   online(kind: 'host' | 'join', code: string, say: (text: string, code?: string) => void): void
   hangUp(): void
   settings(): void
   sound(name: 'ui-move' | 'ui-ok'): void
 }
+export interface TaleDoor { name: string; grades: [string, string][]; wipe(): Promise<void> }
 const el = (tag: string, cls = '', html = ''): HTMLElement => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; if (tag === 'button') (e as HTMLButtonElement).type = 'button'; return e }
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
 
@@ -69,7 +73,7 @@ export class Menu {
     const list = el('nav', 'list'), add = (w: Word, note: Word, go: () => void) => { const b = el('button', 'item', `<strong>${T(w)}</strong><span>${T(note)}</span>`); b.onclick = go; list.append(b) }
     if (h.resume) add('resume', 'resumeNote', h.resume)
     add('play', 'playNote', () => this.choose())
-    add('campaign', 'campaignNote', () => { location.href = campaignUrl() })
+    add('campaign', 'campaignNote', () => void this.tale())
     add('local', 'localNote', () => this.together())
     add('online', 'onlineNote', () => this.net())
     add('practice', 'practiceNote', () => h.practice())
@@ -113,6 +117,22 @@ export class Menu {
     const box = el('div', 'pick', `<span>${title}</span>`), row = el('div', 'steps')
     const all = names.map((n, i) => { const b = el('button', i === now ? 'on' : '', esc(n)); b.onclick = () => { set(i); all.forEach((q) => q.classList.toggle('on', q === b)) }; row.append(b); return b })
     box.append(row); return box
+  }
+
+  // ---------------------------------------------------------------- the campaign
+  private two = false
+  async tale(): Promise<void> {
+    const p = this.page('', T('tale'), () => this.home()), note = el('p', 'lede'), h = this.host, s = h.store.settings
+    let q: TaleDoor
+    try { q = await h.tale() } catch (e) { console.error(e); note.textContent = T('loadBad'); p.append(note); return }
+    if (!p.isConnected) return
+    note.textContent = q.name || T('taleLead')
+    const go = el('button', 'main', T(q.name ? 'taleGo' : 'taleNew')), box = el('div', 'taleSet'), hint = el('p', 'note'), foot = el('div', 'row')
+    const say = () => { hint.textContent = this.two && !h.pads().length ? T('pairKeys') : '' }
+    go.onclick = () => h.walk(this.two)
+    box.append(this.steps(T('heroes'), [T('alone'), T('pair')], this.two ? 1 : 0, (n) => { this.two = !!n; say() }), this.steps(T('grade'), q.grades.map((g) => g[1]), Math.max(0, q.grades.findIndex((g) => g[0] === s.grade)), (n) => { s.grade = q.grades[n]![0]; void h.store.saveSettings() }), hint)
+    if (q.name) { const w = el('button', 'quiet', T('wipe')); w.onclick = () => { if (w.dataset.sure) void q.wipe().then(() => this.tale()); else { w.dataset.sure = '1'; w.textContent = T('wipeSure') } }; foot.append(w) }
+    p.append(note, go, box, foot); say(); go.focus({ preventScroll: true })
   }
 
   // ---------------------------------------------------------------- one screen, up to four people
@@ -167,5 +187,3 @@ export class Menu {
     p.append(box)
   }
 }
-/** The first edition of the campaign stays playable until the new one replaces it. */
-export const campaignUrl = (): string => './classic/index.html?swiat'

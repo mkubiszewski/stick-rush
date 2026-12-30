@@ -1,7 +1,8 @@
 import { type DBSchema, type IDBPDatabase, openDB } from 'idb'
 import type { SimState } from './sim/types'
+import type { Saved as Tale } from './story/types'
 
-export interface Settings { music: number; sounds: number; motion: boolean; calm: boolean; buzz: boolean; lang: 'pl' | 'en' | ''; touch: number }
+export interface Settings { music: number; sounds: number; motion: boolean; calm: boolean; buzz: boolean; lang: 'pl' | 'en' | ''; touch: number; grade: string }
 export interface Profile { name: string; fighter: number; foe: number; level: number; arena: number; wins: number; losses: number; bestChain: number }
 export interface Saved { version: number; state: SimState; level: number }
 interface Schema extends DBSchema {
@@ -10,7 +11,7 @@ interface Schema extends DBSchema {
   legacy: { key: string; value: string }
 }
 export const defaults: { settings: Settings; profile: Profile } = {
-  settings: { music: 0.7, sounds: 0.9, motion: true, calm: false, buzz: true, lang: '', touch: 1 },
+  settings: { music: 0.7, sounds: 0.9, motion: true, calm: false, buzz: true, lang: '', touch: 1, grade: 'normal' },
   profile: { name: '', fighter: 0, foe: 1, level: 1, arena: -1, wins: 0, losses: 0, bestChain: 0 },
 }
 /** Bump when a stored shape changes and add a step below. Steps are never edited after release. */
@@ -22,7 +23,7 @@ export function fromLegacy(raw: Record<string, string>): { settings: Settings; p
   const get = (k: string): unknown => { try { return JSON.parse(raw['brawl.' + k] ?? 'null') } catch { return null } }
   const v = (get('volume') ?? {}) as Record<string, unknown>, d = defaults
   return {
-    settings: { ...d.settings, music: num(v.music, 0, 1, d.settings.music), sounds: num(v.fx ?? v.sound, 0, 1, d.settings.sounds), calm: get('calm') === true, buzz: get('buzz') !== false },
+    settings: { ...d.settings, music: num(v.music, 0, 1, d.settings.music), sounds: num(v.fx ?? v.sound, 0, 1, d.settings.sounds), calm: get('calm') === true, buzz: get('buzz') !== false, grade: ['easy', 'normal', 'hard'].includes(get('grade') as string) ? (get('grade') as string) : 'normal' },
     profile: { ...d.profile, name: typeof get('name') === 'string' ? (get('name') as string).slice(0, 12) : '', fighter: num(get('fighter'), 0, 5, 0) },
   }
 }
@@ -54,6 +55,25 @@ export class Store {
   saveSettings(): Promise<void> { return this.put('settings', this.settings) }
   saveProfile(): Promise<void> { return this.put('profile', this.profile) }
   saveMatch(m: Saved | null): Promise<void> { return this.put('match', m) }
+  /**
+   * The road of the campaign, with a second copy from the previous place in case the first is ever damaged. The first time,
+   * the journey made in the first release is taken over; its own copy in localStorage stays where it is.
+   */
+  async tale(sound: (v: unknown) => boolean): Promise<Tale | null> {
+    const old = (k: string): unknown => { try { return JSON.parse(localStorage.getItem(k) ?? 'null') } catch { return null } }
+    for (const k of ['tale', 'tale.spare']) { const v = await this.db?.get('kv', k).catch(() => null); if (v && sound(v)) return v as Tale }
+    if (await this.db?.get('kv', 'tale.wiped').catch(() => null)) return null
+    for (const k of ['brawl.world', 'brawl.world.spare']) { const v = old(k); if (sound(v)) return v as Tale }
+    return null
+  }
+  private place = ''; private last: Promise<void> = Promise.resolve()
+  saveTale(v: Tale): Promise<void> {
+    // A copy now: the rules go on changing the same objects while the database writes.
+    const now = structuredClone(v), moved = this.place !== now.world.at
+    this.place = now.world.at
+    return this.last = this.last.then(async () => { if (moved) await this.put('tale.spare', now); await this.put('tale', now) })
+  }
+  async wipeTale(): Promise<void> { await this.last; for (const k of ['tale', 'tale.spare']) await this.put(k, null); await this.put('tale.wiped', true); this.place = '' }
   async match(version: number): Promise<Saved | null> {
     const m = (await this.db?.get('kv', 'match').catch(() => null)) as Saved | null | undefined
     return m && m.version === version ? m : null

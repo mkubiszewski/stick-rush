@@ -11,13 +11,14 @@ import type { Room, Transport } from './net/transport'
 import { Btn, createSimulation, LATEST } from './sim/adapter'
 import type { MatchOptions, SimState } from './sim/types'
 import { type Saved, Store } from './store'
+import type { Campaign } from './story/campaign'
 import { Hud } from './ui/hud'
-import { type Host, Menu, type Party } from './ui/menu'
-import { CardTable, endSheet, pauseSheet } from './ui/overlays'
+import { type Host, Menu, type Party, type TaleDoor } from './ui/menu'
+import { CardTable, endSheet, pauseSheet, taleEnd, talePause } from './ui/overlays'
 import { L, setLang, T } from './ui/text'
 import { View } from './view/view'
 
-type Scene = 'demo' | 'preview' | 'match'
+type Scene = 'demo' | 'preview' | 'match' | 'story'
 const ui = document.getElementById('ui')!, seed = (): number => crypto.getRandomValues(new Uint32Array(1))[0]!
 const div = (cls: string): HTMLElement => { const d = document.createElement('div'); d.className = cls; return d }
 
@@ -56,10 +57,10 @@ class Game implements Host {
     this.input.onPause = () => this.pause(); this.hud.onPause = () => this.pause()
     this.cards.onPick = (seat, at) => this.pick(seat, at)
     for (const t of ['pointerdown', 'keydown'] as const) addEventListener(t, () => { this.mixer.unlock() }, { capture: true })
-    addEventListener('pointerdown', (e) => { if (this.scene === 'match' && e.pointerType === 'touch') this.touch.show(true) })
+    addEventListener('pointerdown', (e) => { if ((this.scene === 'match' || this.scene === 'story') && !this.sheet && e.pointerType === 'touch') this.touch.show(true) })
     addEventListener('contextmenu', (e) => e.preventDefault())
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.remember(); if (this.loop.session?.canPause) this.pause(true); this.mixer.pause(true) } else this.mixer.pause(false) })
-    addEventListener('pagehide', () => this.remember())
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.remember(); if (this.loop.session?.canPause) this.pause(true); this.campaign?.keep(); this.mixer.pause(true) } else this.mixer.pause(false) })
+    addEventListener('pagehide', () => { this.remember(); this.campaign?.keep() })
     this.app.ticker.add(() => this.menuPad())
   }
   private padWas = 0
@@ -122,6 +123,29 @@ class Game implements Host {
     void this.fight(new LocalSession(this.sim, m.state, this.input, [{ device: 'me' }, { bot: m.level }]), () => this.duel({ fighter: f[0]!.fighter, foe: f[1]!.fighter, arena: -1, level: m.level }), null).then(() => this.pause(true))
   }
   /** A duel cut short by a call or a closed tab can be picked up again. */
+  // ---------------------------------------------------------------- the campaign
+  private campaign: Campaign | null = null; private coming: Promise<Campaign> | null = null
+  private load(): Promise<Campaign> {
+    return this.coming ??= import('./story/campaign').then((m) => m.Campaign.load({ app: this.app, atlas: this.view.atlas, pads: this.input, touch: this.touch, mixer: this.mixer, store: this.store, root: ui, pause: () => this.pause(), ended: (w) => this.last(w) })).catch((e) => { this.coming = null; throw e })
+  }
+  async tale(): Promise<TaleDoor> {
+    const c = await this.load(); await c.words()
+    return { name: c.name(await c.saved()), grades: c.grades, wipe: () => this.store.wipeTale() }
+  }
+  walk(two: boolean): void { void this.road(two).catch((e) => { console.error(e); this.toMenu(() => this.menu.home()); this.notice(T('loadBad')) }) }
+  private async road(two: boolean): Promise<void> {
+    this.menu.hide(); this.close(); this.input.clear()
+    const turn = ++this.busy, dim = div('load'); ui.append(dim)
+    try {
+      const c = await this.load(), s = await c.open(two, this.store.profile.name)
+      if (turn !== this.busy) { c.close(); return }
+      this.campaign = c; this.view.node.visible = false; this.loop.view = c; this.scene = 'story'; this.ended = false
+      this.hud.show(false); this.mixer.start(''); this.loop.set(s); this.loop.paused = false; this.input.playing = true
+      this.touch.show(matchMedia('(pointer:coarse)').matches); (document.activeElement as HTMLElement | null)?.blur()
+    } finally { dim.classList.add('gone'); setTimeout(() => dim.remove(), 500) }
+  }
+  private last(words: [string, string, string]): void { this.ended = true; setTimeout(() => { if (this.scene === 'story') this.open(taleEnd(words, { menu: () => this.toMenu(() => this.menu.home()) })) }, 1500) }
+  private leaveRoad(): void { const c = this.campaign; if (!c) return; this.campaign = null; c.close(); this.loop.view = this.view; this.view.node.visible = true }
   private remember(): void {
     const s = this.loop?.session
     if (this.scene !== 'match' || !(s instanceof LocalSession) || s.state.mode !== 'duel' || s.state.roster.length !== 2 || !s.state.roster[1]!.bot) return
@@ -166,20 +190,21 @@ class Game implements Host {
   }
   // ---------------------------------------------------------------- over the match
   private open(sheet: HTMLElement): void { this.close(); this.sheet = sheet; ui.append(sheet); this.touch.show(false); this.input.playing = false; sheet.querySelector<HTMLElement>('.main')?.focus({ preventScroll: true }) }
-  private close(): void { this.sheet?.remove(); this.sheet = null; if (this.scene === 'match') { this.input.playing = true; this.touch.show(matchMedia('(pointer:coarse)').matches) } }
+  private close(): void { this.sheet?.remove(); this.sheet = null; if (this.scene === 'match' || this.scene === 'story') { this.input.playing = true; this.touch.show(matchMedia('(pointer:coarse)').matches) } }
   private pause(only = false): void {
     // Settings opened from the pause screen handle Escape themselves.
-    if (this.scene !== 'match' || this.ended || this.menu.node.childElementCount) return
+    if (this.scene !== 'match' && this.scene !== 'story' || this.ended || this.menu.node.childElementCount) return
     if (this.sheet) { if (!only) { this.close(); this.loop.paused = false } return }
     const s = this.loop.session!
     if (s.canPause) this.loop.paused = true
     this.input.clear()
     const back = () => { this.close(); this.loop.paused = false; this.input.clear() }
-    const sheet = pauseSheet({ go: back, settings: () => { this.sheet?.remove(); this.menu.options(() => { this.menu.hide(); this.open(sheet) }) }, quit: () => { this.remember(); this.toMenu(() => this.menu.home()) } })
+    const does = { go: back, settings: () => { this.sheet?.remove(); this.menu.options(() => { this.menu.hide(); this.open(sheet) }) }, quit: () => { this.remember(); this.toMenu(() => this.menu.home()) } }
+    const sheet = this.campaign ? talePause(this.campaign.journal(back), does) : pauseSheet(does)
     this.open(sheet)
   }
   private toMenu(show: () => void): void {
-    this.close(); this.hangUp(); const s = this.loop.session; this.loop.set(null); s?.close()
+    this.close(); this.hangUp(); this.leaveRoad(); const s = this.loop.session; this.loop.set(null); s?.close()
     ui.classList.remove('choosing', 'over-now'); this.cards.node.hidden = true; this.scene = 'demo'; this.hud.show(false); this.touch.show(false); this.input.playing = false; this.mixer.start('menu')
     void this.store.match(LATEST).then((m) => { this.resume = m ? () => this.restore(m) : null; show() })
   }
@@ -204,7 +229,7 @@ class Game implements Host {
   settings(): void {
     const s = this.store.settings
     this.mixer.setVolume(s.music, s.sounds); this.touch.buzz = s.buzz; this.touch.node.style.setProperty('--ts', String(s.touch)); this.touch.label()
-    this.view.camera.motion = s.motion && !s.calm ? 1 : 0; this.view.bits.density = s.calm ? 0.35 : 1
+    this.campaign?.settings(); this.view.camera.motion = s.motion && !s.calm ? 1 : 0; this.view.bits.density = s.calm ? 0.35 : 1
   }
   pads(): number[] { return this.input.connected() }
   sound(n: 'ui-move' | 'ui-ok'): void { this.mixer.play(n, { gain: n === 'ui-move' ? 0.5 : 0.8 }) }
