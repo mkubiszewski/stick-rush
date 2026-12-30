@@ -1,9 +1,9 @@
 name: Stick Rush Studio
 run-name: Studio · ${{ inputs.mode || 'smoke' }} · ${{ github.run_number }}
 on:
-  push:
-    branches: [feature/stick_rush_ai_studio]
-    paths: ['.github/studio/**', '.github/workflows/studio*.yml']
+  pull_request:
+    branches: [main]
+    paths: ['game/**', '.github/studio/**', '.github/workflows/studio*.yml']
   workflow_dispatch:
     inputs:
       mode:
@@ -27,8 +27,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: stick-rush-studio
-  cancel-in-progress: false
+  group: stick-rush-studio-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   preflight:

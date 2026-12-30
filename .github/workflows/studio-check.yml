@@ -40,7 +40,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p evidence
-          exec >evidence/checks.log 2>&1
+          exec > >(tee evidence/checks.log) 2>&1
           cd game
           npm run build
           npm test
