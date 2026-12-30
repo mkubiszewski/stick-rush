@@ -60,10 +60,10 @@ test('a Dojo that failed once stays the old hall until the next match, even when
 })
 test('a lost graphics context comes back with the painting', async ({ page }) => {
   await open(page); await fight(page, 'dojo'); await expect.poll(() => seen(page), { timeout: 30_000 }).toMatchObject(dojo)
-  await page.evaluate(async () => { const gl = (window as unknown as { game: G }).game.app.renderer.gl, x = gl.getExtension('WEBGL_lose_context')!; x.loseContext(); await new Promise((r) => setTimeout(r, 300)); x.restoreContext(); await new Promise((r) => setTimeout(r, 1200)) })
+  await page.evaluate(async () => { const gl = (window as unknown as { game: G }).game.app.renderer.gl, x = gl.getExtension('WEBGL_lose_context')!; x.loseContext(); await new Promise((r) => setTimeout(r, 300)); x.restoreContext() })
   // The middle of the sky is warm paper, not the empty dark of a lost picture.
-  const shot = await page.screenshot({ clip: { x: 200, y: 60, width: 8, height: 8 } }), sky = await page.evaluate(async (b64) => { const i = new Image(); i.src = 'data:image/png;base64,' + b64; await i.decode(); const c = document.createElement('canvas'); c.width = c.height = 8; const x = c.getContext('2d')!; x.drawImage(i, 0, 0); return [...x.getImageData(4, 4, 1, 1).data] }, shot.toString('base64'))
-  expect(sky[0]).toBeGreaterThan(110); expect(sky[0]!).toBeGreaterThan(sky[2]!)
+  const look = async () => { const shot = await page.screenshot({ clip: { x: 200, y: 60, width: 8, height: 8 } }), sky = await page.evaluate(async (b64) => { const i = new Image(); i.src = 'data:image/png;base64,' + b64; await i.decode(); const c = document.createElement('canvas'); c.width = c.height = 8; const x = c.getContext('2d')!; x.drawImage(i, 0, 0); return [...x.getImageData(4, 4, 1, 1).data] }, shot.toString('base64')); return sky[0]! > 110 && sky[0]! > sky[2]! }
+  await expect.poll(look, { timeout: 15_000 }).toBe(true)
 })
 test('the painted Dojo opens without a network, even when it was never visited before', async ({ page, context }) => {
   // The game registers it only over https; here the test does.
