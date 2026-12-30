@@ -78,13 +78,13 @@ for(const gap of [130,200,300]){
 {const s=duel(210),g=B.unpack(JSON.parse(B.pack(s)));for(let t=0;t<110;t++){const i={0:{b:t<60?THROW:0},1:{b:LEFT}};B.step(s,i);B.step(g,i)}for(const i of [0,1])assert.ok(Math.hypot(s.players[i].x-g.players[i].x,s.players[i].y-g.players[i].y)<2)}
 // Bots use it, but it is a spice and not the whole meal.
 {
- let all=0,silk=0,fling=0
+ let all=0,silk=0,fling=0,lash=0,time=0
  for(let m=0;m<10;m++){
   const s=B.create({roster:[{name:'a',bot:true},{name:'b',bot:true}],mode:'duel',goal:3,seed:m*31+7}),mem=[{},{}];let last=0
-  for(let t=0;t<40000&&s.phase!=='end';t++){B.step(s,{0:Bot.think(s,0,mem[0],2),1:Bot.think(s,1,mem[1],2)});for(const e of s.fx)if(e.id>last){last=e.id;if(e.t==='hit'){all+=e.n;if(['scarf','scarfkick','whirl'].includes(e.k))silk+=e.n}if(e.t==='fling')fling++}}
+  for(let t=0;t<40000&&s.phase!=='end';t++){time++;B.step(s,{0:Bot.think(s,0,mem[0],2),1:Bot.think(s,1,mem[1],2)});for(const e of s.fx)if(e.id>last){last=e.id;if(e.t==='hit'){all+=e.n;if(['scarf','scarfkick','whirl'].includes(e.k))silk+=e.n}if(e.t==='fling')fling++;if(e.t==='lash')lash++}}
  }
- console.log('Boty: szarfa daje',(100*silk/all).toFixed(0)+'% obrażeń, rzuty z obrotu',fling)
- assert.ok(silk/all>.03&&silk/all<.35);assert.ok(fling>3)
+ lash*=3600/time;console.log('Boty: szarfa daje',(100*silk/all).toFixed(0)+'% obrażeń, rzutów szarfą na minutę',lash.toFixed(0)+', z obrotu',fling)
+ assert.ok(lash>6&&lash<40&&silk/all<.35);assert.ok(fling>3)
 }
 // A flight cut short leaves nothing behind: the next chase is an ordinary chase.
 {

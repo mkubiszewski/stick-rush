@@ -79,7 +79,7 @@ for(const [keys,want] of [['JJJ','jab1 jab2 hook'],['JJK','jab1 jab2 spin'],['JK
 // ---- A tap of three frames parries through the whole window.
 {
  const got=[]
- for(let at=0;at<10;at++){const g=duel(52);let r='';for(let i=0;i<24;i++){B.step(g,{0:{b:i<1?HEAVY:0},1:{b:i>=at&&i<at+3?GUARD:0}});for(const e of g.fx)if(!r&&['parry','block','hit'].includes(e.t))r=e.t}got.push(r)}
+ for(let at=4;at<14;at++){const g=duel(52);let r='';for(let i=0;i<30;i++){B.step(g,{0:{b:i<1?HEAVY:0},1:{b:i>=at&&i<at+3?GUARD:0}});for(const e of g.fx)if(!r&&['parry','block','hit'].includes(e.t))r=e.t}got.push(r)}
  assert.ok(got.filter(r=>r==='parry').length>=9,got.join())
 }
 // ---- Blows flow: they start from the current pose, never jump and come back to the stance.

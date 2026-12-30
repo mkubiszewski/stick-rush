@@ -10,11 +10,11 @@ const Gear=(()=>{
   knee:[8,12,29,62,1.2,12,2,0,34,9,'gut',7.5],
   upper:[8,12,34,70,1.6,11,1.6,13,52,10,'head',9.5,'kd'],
   axe:[14,18,42,84,1.3,17,3,5,34,12,'head',6,'bound'],
-  launch:[10,14,38,80,1.5,10,1.6,13.5,52,10,'head',9,'kd'],
-  sweep:[8,12,32,88,1.2,9,2.5,5,32,7,'leg',5,'kd'],
+  launch:[14,18,42,80,1.5,10,1.6,13.5,52,10,'head',9,'kd'],
+  sweep:[12,16,37,88,1.2,9,2.5,5,32,7,'leg',5,'kd'],
   flash:[8,14,40,78,1.6,13,2,13,52,10,'head',10,'kd'],
   drop:[8,16,44,82,1.1,16,13,5,34,13,'gut',5,'kd'],
-  back:[12,16,36,86,1.2,14,8,3,30,10,'head',7,'kd'],
+  back:[14,18,39,86,1.2,14,8,3,30,10,'head',7,'kd'],
   air:[4,9,18,76,1.5,7,1.5,2,24,4,'head',6.6],
   air2:[4,9,20,78,1.5,8,1.8,2,25,6,'gut',6.6],
   slam:[1,60,60,0,0,14,5,11,32,11,'head',6,'bound'],
@@ -72,7 +72,7 @@ const Gear=(()=>{
  // Six ways to fight. Each has one clear strength and one price, the moves stay the same for everyone.
  const fighters=[
   ['Szarfa','Równy we wszystkim. Dobry na start.','',()=>{}],
-  ['Byk','Ciężki, więc trudno go odrzucić. Rzuty bolą półtora raza mocniej. Wolny.','horns',t=>{t.hp-=12;t.size*=1.1;t.speed*=.86;t.toss=1.5;t.melee*=.97}],
+  ['Byk','Ciężki, więc trudno go odrzucić. Rzuty bolą półtora raza mocniej. Wolny.','horns',t=>{t.hp-=4;t.size*=1.1;t.speed*=.86;t.toss=1.5;t.melee*=.97}],
   ['Lis','Najszybsze nogi i trzeci skok. Lekki, więc daleko odlatuje.','ninja',t=>{t.speed*=1.16;t.size*=.94;t.jumps++}],
   ['Żuraw','Sięga dalej niż inni. Ciosy trochę lżejsze.','straw',t=>{t.reach*=1.16;t.melee*=.98}],
   ['Iskra','Furia ładuje się o połowę szybciej. Kruchy.','plume',t=>{t.heat=1.5;t.hp-=14}],

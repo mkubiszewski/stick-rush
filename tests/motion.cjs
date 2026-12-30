@@ -28,7 +28,9 @@ const feet=[8,10],fighters=Gear.fighters.map((_,i)=>i)
 // How far the feet that touch the ground slip between two ticks, in body units.
 function slip(i,p){
  const a=last.get(i),b=seen.get(i);if(!a||!b||p.ground<0)return 0
- return max(...feet.map(j=>max(p.y-a.q[j][1],p.y-b.q[j][1])<1.2*b.k?abs(b.q[j][0]-a.q[j][0])/b.k:0))
+ // The foot that sweeps along the floor is the blow itself, not a standing foot.
+ const own=p.act&&Gear.moves[p.act.k]&&p.act.age>=Gear.moves[p.act.k][0]*.5?Poses.limb[p.act.k]:0
+ return max(...feet.map(j=>j!==own&&max(p.y-a.q[j][1],p.y-b.q[j][1])<1.2*b.k?abs(b.q[j][0]-a.q[j][0])/b.k:0))
 }
 // The front leg becomes the rear one when a body turns round, so the feet are matched both ways and the shorter way counts.
 const jump=(i,p,was)=>{

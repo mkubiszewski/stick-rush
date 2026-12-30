@@ -803,6 +803,8 @@ function sync(){
  const full=Math.min(100,Brawl.get(s,me<0?0:me)?.rage||0)|0
  const take=coarse&&!screen&&s.phase==='fight'&&count%3===0?Brawl.offers(s,Brawl.get(s,me))?.k||'':null
  if(take!==null&&take!==taking){taking=take;const b=document.querySelector('[data-b=THROW]');b.classList.toggle('ready',!!take);b.querySelector('span').textContent=Lang.t(take==='ring'?'CHWYĆ':take==='catch'?'ŁAP':'SZARFA')}
+ // While somebody is being beaten, the button that ends it is the one that lights up.
+ if(coarse&&!screen&&!Solo.on()){const out=s.phase==='fight'?Brawl.escape(Brawl.get(s,me)):0;for(const [k,b] of [['JUMP',Brawl.bits.JUMP],['FURY',Brawl.bits.FURY]])document.querySelector(`[data-b=${k}]`).classList.toggle('out',out===b)}
  $('furyBtn').classList.toggle('low',full<100);$('furyBtn').style.setProperty('--full',full+'%')
  if(coarse&&s.saga)$('touch').classList.toggle('rest',!!s.saga.still&&!s.saga.veil&&s.phase==='fight')
  if(coarse&&!screen&&frameNo++%6===0){const box=$('acts').getBoundingClientRect();if(box.width)$('touch').classList.toggle('ghost',s.phase==='outro'||BrawlView.covered(s,box));$('menuBtn').style.opacity=s.phase==='outro'?0:''}

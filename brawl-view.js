@@ -116,6 +116,8 @@ const BrawlView=(()=>{
   whip(s,e){burst(e.x,e.y,30,'#ffe9a0');spark(e.x,e.y,16,colors[e.a]||cream,10,{g:.04});say('ODESŁANE!',e.x,e.y-50,26,Look.gold);shake=max(shake,5)},
   bowl(s,e){burst(e.x,e.y,46,cream);ring(e.x,e.y,110,colors[e.a]||cream,16);say('KRĘGLE!',e.x,e.y-80,32,Look.gold,54);shake=max(shake,10);heavy(s,{...e,d:1},1,colors[e.a]||cream)},
   comeback(s,e){flash=3;ring(e.x,e.y,150,colors[e.a]||cream,20);say('NIE TAK SZYBKO!',e.x,e.y-70,32,colors[e.a]||cream,56);punch=max(punch,.05)},
+  tech(s,e){ring(e.x,e.y,54,colors[e.a]||cream,12);spark(e.x,e.y,8,cream,5,{g:0});say('NA NOGI!',e.x,e.y-70,22,colors[e.a]||cream,34)},
+  burst(s,e){const c=colors[e.a]||cream;flash=4;ring(e.x,e.y,170,c,24);ring(e.x,e.y,90,'#ffffff',12);spark(e.x,e.y,22,'#ffe9a0',11,{g:.03});say('DOŚĆ!',e.x,e.y-80,44,c,54);shake=max(shake,10);punch=max(punch,.05)},
   knot(s,e){say('WĘZEŁ!',e.x,e.y-60,38,'#fff',50);ring(e.x,e.y,110,Look.gold,18);spark(e.x,e.y,22,'#ffe9a0',10,{g:.05});shake=max(shake,9)},
   grip(s,e){ring(e.x,e.y,40,cream,9)},
   fury(s,e){say('FURIA!',e.x,e.y-100,50,colors[e.a]||cream,60);ring(e.x,e.y,190,colors[e.a]||cream,26);flash=5;punch=.08},

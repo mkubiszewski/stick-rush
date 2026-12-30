@@ -206,6 +206,7 @@ body,button,select,.seat .tag+.tag{font-size:23px}.main{font-size:clamp(36px,3.4
 @media(max-height:480px){#lesson{top:46px}}
 @media(prefers-reduced-motion:reduce){#talkbox i,#furyBtn svg{animation:none!important}.sweep main{animation:none!important}.main.lit,.opt.lit{transform:none}}
 #acts .hint{animation:hint 1s ease-in-out infinite}
+#acts .out{box-shadow:0 0 0 4px #fff,0 0 24px #ffe08a;transform:scale(1.08)}
 @keyframes hint{50%{box-shadow:0 0 0 7px #ffe08a66,0 0 26px #ffd23f;border-color:#ffe08a}}
 @media(prefers-reduced-motion:reduce){#acts .hint{animation:none;box-shadow:0 0 0 5px #ffe08a88}}
 /* On a phone the player's name stands over the way he plays. */
