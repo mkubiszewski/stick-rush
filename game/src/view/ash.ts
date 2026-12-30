@@ -1,6 +1,6 @@
-import { Assets, Container, Mesh, MeshGeometry, Sprite, type Texture, TilingSprite } from 'pixi.js'
+import { Assets, Container, Mesh, MeshGeometry, Sprite, type Texture } from 'pixi.js'
 import type { Camera } from './camera'
-import { fog, glow, ramp } from './soft'
+import { Drift, glow, Pane, ramp } from './soft'
 
 /** Ink & Ash: the painted Dojo. Five layers measured on one drawing board; the board's contact line is the floor of the rules. */
 export const parts = ['valley', 'temple', 'pine', 'banner', 'deck'] as const
@@ -31,37 +31,38 @@ export async function dropAsh(board: Board): Promise<void> { await Promise.allSe
 /** The valley and the burning monastery. They cover any screen without stretching and slide less than the ground does. */
 export class AshSky {
   readonly node = new Container()
-  private readonly valley: Sprite; private readonly temple: Sprite; private readonly light: Sprite; private readonly mist: TilingSprite[]; private readonly at: Spot
+  readonly valley: Pane; private readonly temple: Sprite; private readonly light: Sprite; private readonly mist = new Drift(0xf9dcc2, 0.5); private readonly at: Spot
   private time = 0
   constructor(ash: Ash) {
-    this.at = ash.at.temple; this.valley = new Sprite(ash.tex.valley); this.temple = new Sprite(ash.tex.temple)
+    this.at = ash.at.temple; this.valley = new Pane(ash.tex.valley); this.temple = new Sprite(ash.tex.temple)
     this.light = new Sprite(glow()); this.light.anchor.set(0.5); this.light.blendMode = 'add'; this.light.tint = 0xff7a1e
-    this.mist = [0.34, 0.42].map((alpha) => { const m = new TilingSprite({ texture: fog(), width: 8, height: 8 }); m.alpha = alpha; m.tint = 0xf9dcc2; return m })
-    this.node.addChild(this.valley, this.mist[0]!, this.temple, this.light, this.mist[1]!)
+    this.node.addChild(this.valley.mesh, this.temple, this.light, this.mist.mesh)
   }
-  update(cam: Camera, w: number, h: number, dt: number): void {
+  /** `ground` is the line on the screen from which the boards hide everything: nothing is painted for nobody below it. */
+  update(cam: Camera, w: number, h: number, dt: number, ground = h): void {
     if (cam.motion) this.time += dt / 60
     const v = cam.view, px = h / v.h, sc = Math.max(w / 1846, h / 852) * 1.084 * (1 + (400 / v.h - 1) * 0.035)
     const slide = (v.x - MIDDLE) * px, rise = (v.y - 510) * px
     const hold = (x: number, room: number): number => Math.max(-room, Math.min(room, x))
     const room = Math.min((1846 * sc - w) / 2, w * 0.04), x0 = w / 2 - 923 * sc + hold(v.sx * 0.05 - slide * 0.04, room)
     const y0 = Math.max(h - 852 * sc, Math.min(0, Math.max(h * 0.775 - 674 * sc, -45 * sc) - rise * 0.03 + v.sy * 0.05))
-    this.valley.scale.set(sc); this.valley.position.set(x0, y0)
+    const low = Math.max(1, Math.min(h, ground))
+    this.valley.box(0, 0, w, low); this.valley.part(-x0 / (1846 * sc), (w - x0) / (1846 * sc), -y0 / (852 * sc), (low - y0) / (852 * sc))
     // The monastery keeps its place at the right edge of the picture, so a narrow screen does not lose its roofs.
     const z = Math.min(sc, w * 0.44 / this.at.width), right = w * 1.042 + hold(v.sx * 0.1 - slide * 0.09, w * 0.04)
     const tx = right - this.at.width * z, ty = h * 0.67 - 540 * z - rise * 0.06 + v.sy * 0.1
     this.temple.scale.set(z); this.temple.position.set(tx, ty)
     // Its fire breathes: light over the painted flames, never flames over flames.
     const t = this.time, beat = 0.5 + 0.28 * Math.sin(t * 2.3) + 0.22 * Math.sin(t * 5.1 + 1)
-    this.light.position.set(tx + 455 * z, ty + 300 * z); this.light.scale.set(330 * z / 128, 210 * z / 128); this.light.alpha = 0.16 + 0.1 * beat
-    this.drift(w, h, sc, slide)
+    this.light.position.set(tx + 455 * z, ty + 300 * z); this.light.scale.set(250 * z / 128, 150 * z / 128); this.light.alpha = 0.16 + 0.1 * beat
+    this.drift(w, low, h, sc, slide)
   }
-  private drift(w: number, h: number, sc: number, slide: number): void {
+  private drift(w: number, low: number, h: number, sc: number, slide: number): void {
     const t = this.time
-    this.mist.forEach((m, i) => {
-      const tall = (i ? 250 : 210) * sc, k = tall / m.texture.height
-      m.position.set(0, h * (i ? 0.52 : 0.36)); m.width = w; m.height = tall; m.tileScale.set(k * (i ? 3.4 : 2.6), k); m.tilePosition.x = -t * (i ? 7 : 3.4) - slide * (i ? 0.12 : 0.06) + i * 300
-    })
+    const top = h * 0.42, tall = 300 * sc, tile = tall * 11, seen = Math.max(1, Math.min(tall, low - top))
+    this.mist.box(0, top, w, seen)
+    const from = (t * 6 + slide * 0.09) / tile, a = from - Math.floor(from)
+    this.mist.part(a, a + w / tile, 0, seen / tall)
   }
   destroy(): void { this.node.destroy({ children: true }) }
 }
@@ -114,18 +115,21 @@ const glints = [[372, 150], [880, 190], [1392, 160]] as const
 /** The boards, the railings, the tree and the banner. Held by the camera of the world like everything one can touch. */
 export class AshDeck {
   readonly node = new Container()
-  private readonly cloth: { mesh: Mesh; pos: Float32Array; soft: Sway[]; push: number }[] = []; private readonly shine: Sprite[] = []; private readonly walls: Container[] = []
+  private readonly cloth: { mesh: Mesh; pos: Float32Array; soft: Sway[]; push: number }[] = []; private readonly shine: Sprite[] = []
   /** Low mist between the railing and the fighters: it takes the ink out of what stands behind them. */
-  private readonly haze = new TilingSprite({ texture: fog(), width: 8, height: 8 })
+  private readonly haze = new Drift(0xf3d3b8, 0.62)
   private time = 0
+  /** Height of the far edge of the boards in the world; from there down they are solid. */
+  readonly back: number
   constructor(ash: Ash, floor: number, left: number, right: number) {
     const { board } = ash, n = this.node
+    this.back = floor - (board.contactY - ash.at.deck.y) * SCALE
     n.scale.set(SCALE); n.pivot.set(board.artboard[0] / 2, board.contactY); n.position.set(MIDDLE, floor)
     const wall = (x: number): number => (x - MIDDLE) / SCALE + board.artboard[0] / 2
-    this.haze.position.set(-1400, board.contactY - 214); this.haze.setSize(4700, 230); this.haze.tileScale.set(5, 230 / 64); this.haze.tint = 0xf3d3b8; this.haze.alpha = 0.62
-    n.addChild(this.twin(ash), this.pine(ash), this.banner(ash), this.haze, this.boards(ash), this.dusk(ash))
+    this.haze.box(-1400, board.contactY - 214, 4700, 230); this.haze.slide(0, 4700 / 1280)
+    n.addChild(this.twin(ash), this.pine(ash), this.banner(ash), this.haze.mesh, this.boards(ash), this.dusk(ash))
     for (const [x, w] of glints) { const s = new Sprite(glow()); s.anchor.set(0.5); s.position.set(x, 676); s.scale.set(w * 1.5 / 128, 44 / 128); s.tint = 0xff9a3c; s.blendMode = 'add'; s.alpha = 0; this.shine.push(s); n.addChild(s) }
-    for (const x of [wall(left), wall(right)]) { const p = this.post(ash, x, x < 923); this.walls.push(p); n.addChild(p) }
+    for (const x of [wall(left), wall(right)]) { n.addChild(this.post(ash, x, x < 923)) }
   }
   private keep(sheet: Sheet, mesh: Mesh, push: number): Mesh {
     this.cloth.push({ mesh, pos: mesh.geometry.getBuffer('aPosition').data as Float32Array, soft: sheet.soft, push }); return mesh
@@ -207,7 +211,7 @@ export class AshDeck {
     if (still) return
     this.time++
     const t = this.time / 60
-    this.haze.tilePosition.x = -t * 16
+    this.haze.slide(t * 16 / 1280, 4700 / 1280)
     for (const c of this.cloth) {
       const blow = 1 + 0.45 * Math.sin(t * 0.61) + gust
       for (const q of c.soft) {

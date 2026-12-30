@@ -24,7 +24,7 @@ export class Stage {
   private readonly atlas: Atlas; private readonly bits: Particles
   private pieces: Piece[] = []; private hanging: Hanging[] = []; private saws: Sprite[] = []; private liquids: Liquid[] = []; private flood: Liquid | null = null
   private cracks: Sprite[][] = [[], []]
-  private map: ArenaMap | null = null; private time = 0; private airAt = 0; private deck: AshDeck | null = null
+  private map: ArenaMap | null = null; private time = 0; private airAt = 0; deck: AshDeck | null = null
   /** Nothing moves by itself: the calm setting. */
   still = false
 

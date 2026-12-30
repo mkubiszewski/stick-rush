@@ -51,9 +51,10 @@ export class Backdrop {
     // One world at a time stays in graphics memory.
     this.shown = name; this.shelf.keep(name)
   }
-  update(cam: Camera, w: number, h: number, dt: number): void {
-    this.plate.setSize(w, h)
-    if (this.sky) this.sky.update(cam, w, h, dt); else if (this.four.visible) this.slide(cam, w, h)
+  update(cam: Camera, w: number, h: number, dt: number, ground = h): void {
+    this.plate.visible = !this.shown
+    if (this.plate.visible) this.plate.setSize(w, h)
+    if (this.sky) this.sky.update(cam, w, h, dt, ground); else if (this.four.visible) this.slide(cam, w, h)
   }
   private slide(cam: Camera, w: number, h: number): void {
     const v = cam.view, px = h / v.h, zoom = 720 / v.h

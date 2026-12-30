@@ -5,7 +5,7 @@ interface Tex { destroyed: boolean; source: { destroyed: boolean } }
 interface View {
   arena: number; prepare(sim: unknown, s: unknown): Promise<void>; toScreen(x: number, y: number): [number, number]
   stage: { theme: { id: string }; deck: { node: { toGlobal(p: { x: number; y: number }): { x: number; y: number } } } | null }
-  backdrop: { shown: string; sky: { valley: { texture: Tex } } | null; sprites: { texture: Tex }[]; shelf: { size: number }; show(n: string): Promise<boolean> }
+  backdrop: { shown: string; sky: { valley: { mesh: { texture: Tex } } } | null; sprites: { texture: Tex }[]; shelf: { size: number }; show(n: string): Promise<boolean> }
 }
 interface Sim { arenas: { name: string; decor?: string; theme: number }[]; create(o: object): { phase: string; map: number; walls: number[]; players: object[]; drop: number }; step(s: object, pads: object): void }
 interface G { sim: Sim; view: View; loop: { paused: boolean; view: { tick(sim: Sim, s: object): void } }; app: { renderer: { gl: WebGL2RenderingContext } }; duel(o: object): void; peek(): { scene: string; state?: { phase: string; map: number } } }
@@ -17,7 +17,7 @@ const open = async (page: Page) => {
 const fight = (page: Page, decor: string) => page.evaluate((d) => { const g = (window as unknown as { game: G }).game; g.duel({ fighter: 0, foe: 1, arena: g.sim.arenas.findIndex((a) => a.decor === d), level: 0 }) }, decor)
 /** What is really on screen: the world, its floor and whether any picture in use has been thrown away. */
 const seen = (page: Page) => page.evaluate(() => {
-  const g = (window as unknown as { game: G }).game, v = g.view, b = v.backdrop, used = b.sky ? [b.sky.valley.texture] : b.sprites.map((s) => s.texture)
+  const g = (window as unknown as { game: G }).game, v = g.view, b = v.backdrop, used = b.sky ? [b.sky.valley.mesh.texture] : b.sprites.map((s) => s.texture)
   return { scene: g.peek().scene, shown: b.shown, theme: v.stage.theme.id, deck: !!v.stage.deck, held: b.shelf.size, dead: used.some((t) => t.destroyed || !t.source || t.source.destroyed), decor: g.sim.arenas[v.arena]?.decor }
 })
 const dojo = { scene: 'match', shown: 'ash', theme: 'ash', deck: true, dead: false, decor: 'dojo' }, dock = { scene: 'match', shown: 'dusk', theme: 'dusk', deck: false, dead: false, decor: 'dock' }

@@ -118,7 +118,7 @@ export class View {
     const turned = s.twist === 'flip' ? -1 : 1
     this.world.scale.set(k * turned); this.world.position.set(w / 2 - c.view.x * k * turned + c.view.sx, h / 2 - c.view.y * k * turned + c.view.sy)
     this.dark.render(s)
-    this.backdrop.update(c, w, h, dt); this.stage.render(a, s); this.objects.render(a, s)
+    this.backdrop.update(c, w, h, dt, turned > 0 && this.stage.deck ? this.toScreen(0, this.stage.deck.back)[1] + 6 : h); this.stage.render(a, s); this.objects.render(a, s)
     this.ribbons.begin()
     for (const p of s.players) { const v = this.fighters.get(p.id); if (v?.p) v.render(a, s, this.stage, this.ribbons, this.fighters, slide?.[p.id]) }
     if (this.trace?.v?.p) this.trace.v.render(a, s, this.stage, this.ribbons, this.fighters)
