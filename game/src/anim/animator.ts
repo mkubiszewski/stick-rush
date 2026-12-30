@@ -1,8 +1,9 @@
 import type { Body, SimState } from '../sim/types'
 import { clips, manner, type ClipName, type Temper } from './clips'
+import { BLOW } from './kick'
 import { Feet, type Ground, type Want } from './feet'
 import { at, type Channel, type Clip, type Lead, type Marks, N, sample } from './pose'
-import { YAW } from './skeleton'
+import { bones, YAW } from './skeleton'
 import { Rest, Spring } from './spring'
 
 /** Ground covered by one full run cycle at full speed, both steps. The stance foot moves back exactly as fast as the ground does. */
@@ -10,18 +11,18 @@ export const STRIDE = 122
 /** Full speed of the rules, where the run was drawn. */
 const FULL = 5.35
 const WALK = 56
+/** Harm from which a blocked blow counts as a heavy one: jabs and body blows do 6 to 8, hooks, kicks and launchers more. */
+const HEAVY = 9
 const RAD2 = 180 / Math.PI
 /** Ground covered by one cycle of an unhurried walk. */
 export const STROLL = 68
 export interface Pick { name: ClipName; t: number; key: string; blend: number }
 type Moves = Record<string, (number | string)[]>
 
-/** Hips start a blow, the fist ends it: how far ahead of the hands each part reads an attack, in thirds of the move. */
-const BLOW: Lead = [0, 0.17, 0.12, 0.05, 0, 0.1]
 /** In a stride the arms and the head answer the hips a moment later. */
 const GAIT: Lead = [0, 0, -0.015, -0.025, -0.035, -0.05]
 /** Clips in which the soles carry nobody, even close to the ground. */
-const adrift = new Set<ClipName>(['lying', 'sleep', 'held', 'thrown', 'splat', 'slam', 'chase', 'flip', 'dangle', 'flail', 'climb'])
+const adrift = new Set<ClipName>(['sleep', 'held', 'thrown', 'splat', 'slam', 'chase', 'flip', 'dangle', 'flail', 'climb'])
 const gaits = new Set<ClipName>(['run', 'walk', 'stroll', 'carryWalk'])
 const standing = new Set<ClipName>(['idle', 'idleHeavy', 'tired'])
 const reeling = new Set<ClipName>(['hitHead', 'hitGut', 'hitLeg', 'hitBack'])
@@ -54,13 +55,15 @@ export class Animator {
   private drop = 0; private hips = 0; private crossed = false; private impact = 1; private force = 1; private behind = false; private miss = false
   private time = 0; private shift = 0; private nextShift = 150; private fidget = 0; private look = 0
   private readonly wants: [Want, Want] = [{ x: 0, y: 0, a: 0, down: true }, { x: 0, y: 0, a: 0, down: true }]
-  private readonly ground: Ground = { x: 0, vx: 0, f: 1, size: 1, big: 1, drift: 0, on: true, still: false, gait: false, slack: 9, pace: 0.4 }
+  private readonly ground: Ground = { x: 0, vx: 0, f: 1, size: 1, big: 1, drift: 0, on: true, still: false, gait: false, quick: false, slack: 9, pace: 0.4 }
   /** 1 on the tick a body turned round, dying out over a few: the limbs change sides in depth, not at once. */
   turned = 0
   blink = 90
   /** The campaign may ask for a clip of its own; blows and falls always come first. */
   story: ((p: Body, tick: number, phase: number) => Pick | null) | null = null
   private stopped = 0
+  /** Two blows on the same guard are two reactions, and the second starts from wherever the first has got to. */
+  private serial = 0
 
   constructor(id: string, moves: Moves) {
     const m = this.m = manner[id] ?? manner.scarf!; this.moves = moves
@@ -74,12 +77,18 @@ export class Animator {
   /** Feet that touched the ground this tick, for sound and dust. */
   get contacts(): Feet['landed'] { return this.feet.landed }
   /** Reactions that only an event can tell: a stopped blow, a pull, a landing Meteor. */
-  play(name: ClipName, ticks: number): void { this.one = { name, left: ticks }; this.age = 0 }
+  play(name: ClipName, ticks: number): void { this.one = { name, left: ticks }; this.age = 0; this.serial++ }
   /** A blow arrived. `push` is the way it drives the body on screen, `power` 0…1. */
   struck(push: number, power: number, f: number): void {
     const k = power / Math.sqrt(this.m.mass)
     this.force = clamp(0.5 + power * 0.75 / this.m.mass ** 0.3, 0.45, 1.2); this.behind = push * f > 0
     this.lean.v += push * f * (3 + 9 * k); this.nod.v += push * f * (2 + 8 * k); this.dip.v += 0.6 + 1.6 * k
+  }
+  /** A blow stopped by the guard. Jabs shake the arms, everything heavier drives the whole body onto its back leg. */
+  held(push: number, harm: number): void {
+    const heavy = harm >= HEAVY
+    this.play(heavy ? 'blockedHeavy' : 'blocked', heavy ? 25 : 15)
+    this.lean.v += push * this.wasF * (heavy ? 4.5 : 2.2); this.dip.v += heavy ? 1.6 : 0.7
   }
   /** What the striker feels: a body gives way, a guard throws the arm back. */
   recoil(power: number, stopped: boolean): void { this.arm.v -= stopped ? 3.4 : 0.9 + power; this.lean.v -= stopped ? 2.6 : 0.5; this.miss = false }
@@ -95,7 +104,7 @@ export class Animator {
     if (a) { const blow = this.blow(p, a, tick); if (blow) return blow }
     const own = this.story?.(p, tick, this.phase)
     if (own) return own
-    if (this.one && this.one.left > 0) return r(this.one.name, tick, 'one-' + this.one.name, 2)
+    if (this.one && this.one.left > 0) return r(this.one.name, tick, 'one-' + this.one.name + this.serial, 2)
     if (p.chase >= 0) return r('chase', tick, 'chase', 2)
     if (p.dash) return r(p.dashDir === p.f ? 'dash' : 'backdash', 9 - p.dash, 'dash' + p.dashDir * p.f, 2)
     if (p.guard) return r('guard', tick, 'guard', 3)
@@ -156,7 +165,7 @@ export class Animator {
       if (c.key !== this.lastKey) this.enter(c, p)
       this.eval(c.name, c.key === this.lastKey ? c.t : this.pick(s, p).t, p, s)
       this.lastKey = c.key; this.leave(c, flip)
-      this.stance(c.name); this.stand(p, c.name, grounded, drift)
+      this.stance(c.name, p); this.stand(p, c.name, grounded, drift)
       if (this.fresh) for (const i of [0, 1]) this.feet.place(i, this.ground, this.wants[i]!)
       else for (const i of [0, 1]) this.feet.carry(i, this.ground, this.wants[i]!)
     } else { this.eval(c.name, c.t, p, s); this.stand(p, c.name, grounded, drift) }
@@ -202,7 +211,20 @@ export class Animator {
     for (const q of [this.lean, this.nod]) { q.x = -q.x; q.v = -q.v }
     this.arm.clear(); this.feet.turn(); this.turned = 1; this.crossed = !this.crossed; this.hips = -this.hips; this.look = -this.look
   }
+  /** A body that was turning in the air is described again as one that leans: same picture, but its feet are over the floor and not under the hips. */
+  private unroll(p: Body): void {
+    for (const v of [this.base, this.was, this.prev]) {
+      const deg = ((v[at.rot]! + 540) % 360 + 360) % 360 - 180, c = Math.cos(deg / RAD2), s = Math.sin(deg / RAD2), hx = v[at.x]!, hy = v[at.y]! - bones.hip
+      const spin = (X: number, Y: number, ox: number, oy: number) => { const dx = v[X]! - ox, dy = v[Y]! - oy; v[X] = ox + dx * c - dy * s; v[Y] = oy + dx * s + dy * c }
+      spin(at.nx, at.ny, hx, hy + 3.4); spin(at.fx, at.fy, hx, hy + 3.4); spin(at.ax, at.ay, 0, 0); spin(at.bx, at.by, 0, 0)
+      v[at.t] = v[at.t]! + deg; v[at.h] = v[at.h]! + deg * 0.45; v[at.na] = v[at.na]! + deg; v[at.fa] = v[at.fa]! + deg; v[at.rot] = 0
+    }
+    const v = this.prev, w = (x: Channel, y: Channel, a: Channel): Want => ({ x: v[at[x]]!, y: v[at[y]]!, a: v[at[a]]!, down: false })
+    Object.assign(this.ground, { x: this.wasX, f: p.f, size: p.st.size ?? 1 })
+    this.feet.place(0, this.ground, w('nx', 'ny', 'na')); this.feet.place(1, this.ground, w('fx', 'fy', 'fa'))
+  }
   private enter(c: Pick, p: Body): void {
+    if (c.name === 'lying' && Math.abs(this.base[at.rot]!) > 1) this.unroll(p)
     this.age = 0; this.pace = 3.4 / (c.blend + 1)
     if (c.name === 'run' || c.name === 'walk') this.phase = this.match(c.name, p)
   }
@@ -232,9 +254,9 @@ export class Animator {
     void c
   }
   /** Standing, either leg may lead. The one already in front does, unless a kick asks for a certain leg. */
-  private stance(name: ClipName): void {
+  private stance(name: ClipName, p: Body): void {
     if (!(clips[name] as Clip).plant) { this.crossed = false; return }
-    const g = this.ground, r = this.raw, X = (i: number) => (this.feet.x(i) - g.x) * g.f / g.size
+    const r = this.raw, X = (i: number) => (this.feet.x(i) - p.x) * p.f / (p.st.size ?? 1)
     const own = Math.abs(X(0) - r[at.nx]!) + Math.abs(X(1) - r[at.fx]!), other = Math.abs(X(0) - r[at.fx]!) + Math.abs(X(1) - r[at.nx]!)
     this.crossed = other + (this.crossed ? -8 : 8) < own
   }
@@ -247,8 +269,10 @@ export class Animator {
     this.marks = sample(clips[name] as Clip, t * (standing.has(name) ? this.m.cadence : 1), r, blow ? BLOW : gaits.has(name) ? GAIT : undefined)
     if (name === 'run') this.stretch(p)
     if (name !== 'lying' && name !== 'sleep') for (let i = 0; i < N; i++) r[i] = r[i]! + this.add[i]!
+    if (name === 'lying') r[at.y] = r[at.y]! - (this.m.foot - 1) * 14 * Math.min(1, Math.max(0, (36 - t) / 10))
     if (standing.has(name)) this.live(s, p); else this.shift *= 0.9
     if (reeling.has(name) || name === 'land') this.soften(reeling.has(name) ? this.force : 0.35 + 0.65 * this.impact)
+    if (name === 'blocked' || name === 'blockedHeavy') this.soften(this.m.mass ** -0.25, 'guard')
     if (blow && this.miss && t > 1.4) this.overreach(t)
     if (name === 'thrown') {
       // The body turns with the arc it flies.
@@ -268,7 +292,7 @@ export class Animator {
     r[at.t] = r[at.t]! + Math.max(0, v - 5.5) * 3
   }
   /** Reactions grow with the blow and shrink with the mass that takes it. */
-  private soften(k: number): void { sample(clips[this.m.idle] as Clip, 0, this.alt); for (let i = 0; i < N; i++) this.raw[i] = this.alt[i]! + (this.raw[i]! - this.alt[i]!) * k }
+  private soften(k: number, rest: ClipName = this.m.idle): void { sample(clips[rest] as Clip, 0, this.alt); for (let i = 0; i < N; i++) this.raw[i] = this.alt[i]! + (this.raw[i]! - this.alt[i]!) * k }
   private overreach(t: number): void {
     const r = this.raw, k = Math.sin(Math.min(1, (t - 1.4) / 1.6) * Math.PI), w = Math.sqrt(this.m.mass)
     r[at.t] = r[at.t]! + 8 * k * w; r[at.c] = r[at.c]! + 5 * k; r[at.x] = r[at.x]! + 3.5 * k * w; r[at.y] = r[at.y]! + 2 * k; r[at.ay] = r[at.ay]! + 5 * k; r[at.h] = r[at.h]! - 6 * k
@@ -289,7 +313,7 @@ export class Animator {
   }
   private stand(p: Body, name: ClipName, grounded: boolean, drift: number): void {
     const r = this.raw, g = this.ground, c = clips[name] as Clip, sole = grounded && !adrift.has(name) && Math.abs(r[at.rot]!) < 8 && Math.abs(this.rest.x[at.rot]!) < 20, gait = gaits.has(name)
-    Object.assign(g, { x: p.x, vx: p.vx, f: p.f, size: p.st.size ?? 1, big: this.m.foot, drift, on: sole, gait, still: standing.has(name) && this.age > 14, slack: c.plant ? standing.has(name) && this.age > 14 ? 4.2 : 8 : 16, pace: gait ? 0.3 : p.act ? this.pace : 0.42 })
+    Object.assign(g, { x: p.x, vx: p.vx, f: p.f, size: p.st.size ?? 1, big: this.m.foot, drift, on: sole, gait, quick: gait || name === 'pivot' || !!p.act, still: standing.has(name) && this.age > 14, slack: c.plant ? standing.has(name) && this.age > 14 ? 4.2 : 8 : 16, pace: gait ? 0.3 : p.act ? this.pace : 0.42 })
     const a = this.crossed ? 1 : 0, set = (w: Want, x: Channel, y: Channel, q: Channel) => { w.x = r[at[x]]!; w.y = r[at[y]]!; w.a = r[at[q]]!; w.down = sole && w.y > -0.6 }
     set(this.wants[a]!, 'nx', 'ny', 'na'); set(this.wants[1 - a]!, 'fx', 'fy', 'fa')
   }

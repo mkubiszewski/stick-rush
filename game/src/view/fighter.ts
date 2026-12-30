@@ -63,8 +63,18 @@ export class FighterView {
   /** Feet that came down this tick. A landing speaks for itself, so the steps in it stay quiet. */
   get steps(): Animator['contacts'] { return this.hush ? NONE : this.anim.contacts }
   struck(push: number, power: number): void {
-    this.anim.struck(push, power, this.p?.f ?? 1); this.skirt.v += push * (this.p?.f ?? 1) * -0.12 * (1 + power)
+    this.anim.struck(push, power, this.p?.f ?? 1); this.shake(push, power)
+  }
+  /** Cloth and hair feel a blow as well. */
+  private shake(push: number, power: number): void {
+    this.skirt.v += push * (this.p?.f ?? 1) * -0.12 * (1 + power)
     for (const c of Object.values(this.cloths)) c?.kick(push * (2 + 5 * power), -1 - 2 * power)
+  }
+  /** Harm of a move in the rules, which is also how hard it pushes a guard. */
+  weight(k: string): number { return (this.moves[k]?.[5] as number | undefined) ?? 6 }
+  /** A guard that held. */
+  blocked(push: number, harm: number): void {
+    this.anim.held(push, harm); this.shake(push, harm / 40)
   }
   play(name: ClipName, ticks: number): void { this.anim.play(name, ticks) }
 
@@ -198,8 +208,8 @@ export function react(views: Map<number, FighterView>, e: FxEvent, s: SimState):
     const power = Math.min(1, (e.n ?? 5) / 20 + (e.big ? 0.2 : 0))
     v?.struck(e.d || 1, power); if (e.b !== e.a) views.get(e.b ?? -1)?.anim.recoil(power, false)
   } else if (e.t === 'block') {
-    v?.play('blocked', 9)
-    for (const p of s.players) if (p.act?.hits?.includes(e.a ?? -1) && !p.act.hit) { views.get(p.id)?.anim.recoil(0.5, true); v?.struck(p.f, 0.15) }
+    const by = s.players.find((p) => p.act?.hits?.includes(e.a ?? -1) && !p.act.hit), from = by && views.get(by.id)
+    v?.blocked(by ? by.f : 0, from ? from.weight(by.act!.k) : 6); from?.anim.recoil(0.5, true)
   } else if (e.t === 'parry') v?.play('parry', 14)
   else if (e.t === 'fling' || e.t === 'reel') v?.play('reel', 12)
   else if (e.t === 'slam') v?.play('slamLand', 16)

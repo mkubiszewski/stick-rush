@@ -1,4 +1,5 @@
 import { Animator } from '../src/anim/animator'
+import { Cues } from '../src/view/cues'
 import { Skeleton } from '../src/anim/skeleton'
 import { Btn, type Simulation } from '../src/sim/adapter'
 import type { Body, SimState } from '../src/sim/types'
@@ -11,7 +12,9 @@ const fighterIds = ['scarf', 'bull', 'fox', 'crane', 'spark', 'wall']
  */
 export interface Foot { x: number; y: number; angle: number; heel: [number, number]; toe: [number, number] }
 export interface Shot { tick: number; clip: string; f: number; x: number; y: number; vx: number; grounded: boolean; act: string; age: number; stun: number; frozen: boolean
-  near: Foot; far: Foot; kneeN: number; kneeF: number; reachN: number; reachF: number; hip: [number, number]; neck: [number, number]; head: number; torso: number; fistN: [number, number]; fistF: [number, number] }
+  near: Foot; far: Foot; kneeN: number; kneeF: number; reachN: number; reachF: number; hip: [number, number]; neck: [number, number]; head: number; torso: number; fistN: [number, number]; fistF: [number, number]
+  /** Shoulder to wrist of both arms, and the share of the weight over the back foot: 0 over the front one, 1 over the back one. */
+  armN: number; armF: number; back: number }
 export type Script = (tick: number, s: SimState) => number
 export interface Scene { fighter?: number; foe?: number; size?: number; ticks: number; wait?: number; at?: [number, number]; seed?: number; arena?: string; me?: Script; other?: Script }
 
@@ -30,11 +33,16 @@ function foot(leg: Float32Array, angle: number, p: Body, size: number, wide: num
   const at = (u: number): [number, number] => [X(leg[4]! + (u * c - SOLE.down * n) * wide ** 0.45), Y(leg[5]! + u * n * wide ** 0.45 + SOLE.down * c)]
   return { x: X(leg[4]!), y: leg[5]! * size, angle, heel: at(SOLE.heel), toe: at(SOLE.toe) }
 }
-const bend = (q: Float32Array): number => { const a = Math.atan2(q[3]! - q[1]!, q[2]! - q[0]!), b = Math.atan2(q[5]! - q[3]!, q[4]! - q[2]!); return Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a))) * 180 / Math.PI }
+export const bend = (q: Float32Array): number => { const a = Math.atan2(q[3]! - q[1]!, q[2]! - q[0]!), b = Math.atan2(q[5]! - q[3]!, q[4]! - q[2]!); return Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a))) * 180 / Math.PI }
+
+/** Where the middle of the body stands between the front ankle and the back one. */
+const weight = (sk: Skeleton): number => { const front = Math.max(sk.legN[4]!, sk.legF[4]!), back = Math.min(sk.legN[4]!, sk.legF[4]!); return (front - (sk.hipX * 0.6 + sk.neckX * 0.4)) / Math.max(1, front - back) }
 
 export function film(sim: Simulation, o: Scene, who = 0): Shot[] {
-  const s = stage(sim, o), anims = s.players.map((p) => new Animator(fighterIds[s.roster[p.id]!.fighter] ?? 'scarf', sim.moves)), sk = new Skeleton(), out: Shot[] = []
-  const idle = () => 0, step = (a: number, b: number) => { sim.step(s, { 0: { b: a }, 1: { b } }); s.players.forEach((p, i) => anims[i]!.tick(s, p)) }
+  const s = stage(sim, o), anims = s.players.map((p) => new Animator(fighterIds[s.roster[p.id]!.fighter] ?? 'scarf', sim.moves)), sk = new Skeleton(), cues = new Cues(), out: Shot[] = []
+  // The same call the picture makes when a guard holds.
+  const guard = (e: { t: string; a?: number }) => { const by = e.t === 'block' && s.players.find((p) => p.act?.hits?.includes(e.a ?? -1) && !p.act.hit); if (by) anims[e.a!]!.held(by.f, sim.moves[by.act!.k]![5] as number) }
+  const idle = () => 0, step = (a: number, b: number) => { sim.step(s, { 0: { b: a }, 1: { b } }); cues.take(s, guard); s.players.forEach((p, i) => anims[i]!.tick(s, p)) }
   if (o.size) for (const p of s.players) p.st.size = o.size
   if (o.wait) for (let i = 0; i < o.wait; i++) step(0, 0)
   else { while (s.phase !== 'fight') step(0, 0); if (o.at) s.players.forEach((p, i) => { p.x = o.at![i]! }); for (let i = 0; i < 40; i++) step(0, 0) }
@@ -46,7 +54,8 @@ export function film(sim: Simulation, o: Scene, who = 0): Shot[] {
     const reach = (q: Float32Array) => Math.hypot(q[4]! - q[0]!, q[5]! - q[1]!) / 37.8
     out.push({ tick: t, clip: a.name, f: p.f, x: p.x, y: p.y, vx: p.vx, grounded: p.ground >= 0, act: p.act?.k ?? '', age: p.act?.age ?? 0, stun: p.stun, frozen: s.freeze > 0, near, far,
       kneeN: bend(sk.legN), kneeF: bend(sk.legF), reachN: reach(sk.legN), reachF: reach(sk.legF), hip: [X(sk.hipX), sk.hipY * size], neck: [X(sk.neckX), sk.neckY * size], head: sk.head * p.f * 180 / Math.PI, torso: sk.torso * p.f * 180 / Math.PI,
-      fistN: [X(sk.armN[4]!), sk.armN[5]! * size], fistF: [X(sk.armF[4]!), sk.armF[5]! * size] })
+      fistN: [X(sk.armN[4]!), sk.armN[5]! * size], fistF: [X(sk.armF[4]!), sk.armF[5]! * size],
+      armN: Math.hypot(sk.armN[4]! - sk.armN[0]!, sk.armN[5]! - sk.armN[1]!), armF: Math.hypot(sk.armF[4]! - sk.armF[0]!, sk.armF[5]! - sk.armF[1]!), back: weight(sk) })
   }
   return out
 }

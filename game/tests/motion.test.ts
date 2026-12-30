@@ -49,7 +49,7 @@ describe('legs carry the body', () => {
     for (const who of [0, 1]) {
       const f = film(sim, { at: [600, 662], ticks: 190, fighter: who ? 0 : 1, foe: who, me: (t) => (t > 2 && t < 34 && t % 6 < 2 ? Btn.HIT : 0) }, 1), lying = f.filter((q) => q.clip === 'lying' || q.clip === 'splat')
       expect(lying.length).toBeGreaterThan(8)
-      for (const q of f.filter((v) => v.grounded)) for (const y of [q.near.y, q.far.y, q.near.toe[1] - q.y, q.far.toe[1] - q.y]) expect(y, `${q.clip} t${q.tick}`).toBeLessThan(15)
+      for (const q of f.filter((v) => v.grounded)) for (const y of [q.near.y, q.far.y, q.near.toe[1] - q.y, q.far.toe[1] - q.y]) expect(y, `${q.clip} t${q.tick}`).toBeLessThan(1)
       expect(Math.max(...lying.slice(6).map((q) => Math.abs(q.near.x - q.neck[0])))).toBeGreaterThan(45)
     }
   })
@@ -93,10 +93,10 @@ describe('blows', () => {
     for (let i = 0; i < 60; i++) sim.step(s, {})
     const p = s.players[0]!, a = new Animator('scarf', sim.moves), m = sim.moves[k] as number[]
     for (let i = 0; i < 40; i++) a.tick(s, p)
-    for (let t = 0; t <= m[1]! + 6; t++) { p.act = { k, age: t, hits: [], hit: true, ang: 0 } as never; a.tick(s, p); sk.solve(a.cur, 1); limb.push(Math.max(sk.armN[4]!, sk.armF[4]!, sk.legN[4]! + 8, sk.legF[4]! + 8)) }
+    for (let t = 0; t <= m[1]! + 6; t++) { p.act = { k, age: t, hits: [], hit: true, ang: 0 } as never; a.tick(s, p); sk.solve(a.cur, 1); limb.push(k === 'launch' ? -Math.min(sk.legN[5]!, sk.legF[5]!) : Math.max(sk.armN[4]!, sk.armF[4]!, sk.legN[4]! + 8, sk.legF[4]! + 8)) }
     return { limb, w: m[0]!, e: m[1]! }
   }
-  // The knee and the uppercut travel up, not forward, so their reach along the ground says nothing.
+  // The launch lifts, so its height is what counts. The knee and the uppercut travel up as well, with nothing to compare them to.
   for (const k of ['jab1', 'jab2', 'hook', 'body', 'spin', 'axe', 'launch', 'sweep', 'back']) it(`${k} is out when the rules say it hits`, () => {
     const { limb, w } = swing(k), most = Math.max(...limb)
     expect(limb[w]! / most).toBeGreaterThan(0.97)

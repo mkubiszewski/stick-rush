@@ -4,7 +4,7 @@ import { Rest } from './spring'
 /** Where a clip wants one foot: place under the body, height, pitch in degrees. */
 export interface Want { x: number; y: number; a: number; down: boolean }
 /** What the ground under a body does to its feet this tick. Lengths are world units, `f` is the way the body faces. */
-export interface Ground { x: number; vx: number; f: number; size: number; big: number; drift: number; on: boolean; still: boolean; gait: boolean; slack: number; pace: number }
+export interface Ground { x: number; vx: number; f: number; size: number; big: number; drift: number; on: boolean; still: boolean; gait: boolean; quick: boolean; slack: number; pace: number }
 type Mode = 'free' | 'down' | 'step'
 interface Foot { mode: Mode; x: number; y: number; vx: number; vy: number; lock: number; a: number; t: number; n: number; x0: number; y0: number; v0: number; u0: number; arc: number; air: number; off: boolean }
 
@@ -44,7 +44,7 @@ export class Feet {
     r.x[i] = q.x - (g.x - g.vx + w.x * g.f * g.size); r.v[i] = q.vx - g.vx
     r.x[i + 2] = q.y - w.y * g.size; r.v[i + 2] = q.vy
     r.x[i + 4] = q.a - w.a; r.v[i + 4] = 0; q.off = false
-    if (q.mode === 'step') { const gap = Math.abs(r.x[i]!) / g.size; this.go(q, Math.max(gap > 14 ? 5 : 3, q.n - q.t), lift(q, gap, g)) }
+    if (q.mode === 'step') { const gap = Math.abs(r.x[i]!) / g.size; this.go(q, Math.max(gap > 14 ? 5 : 3, q.n - q.t), this.lift(q, gap, g)) }
   }
   step(want: readonly [Want, Want], g: Ground): void {
     this.landed.length = 0
@@ -59,13 +59,16 @@ export class Feet {
       else if (q.mode === 'down') this.stand(i, q, want, g)
       if (q.mode === 'step') this.swing(i, q, w, g)
       // A pitched foot has its toe or heel below the ankle: it is held high enough not to sink into the floor.
-      if (g.on && q.mode !== 'down') {
-        this.roll(q.a, g)
-        // The toe is there before the ankle: a step that has nearly arrived ends on it instead of dragging it along.
-        if (q.y > this.ry) { q.y = this.ry; if (q.mode === 'step' && !g.gait && Math.abs(g.x + w.x * g.f * g.size - q.x) < g.slack * g.size) this.touch(i, q, g) }
-      }
+      if (g.on) this.rise(i, q, w, g)
       q.vx = q.x - x; q.vy = q.y - y
     }
+  }
+  /** No sole goes through the floor. The toe is there before the ankle: a step that has nearly arrived ends on it instead of dragging it along. */
+  private rise(i: number, q: Foot, w: Want, g: Ground): void {
+    this.roll(q.a, g)
+    if (q.y <= this.ry) return
+    q.y = this.ry
+    if (q.mode === 'step' && !g.gait && Math.abs(g.x + w.x * g.f * g.size - q.x) < g.slack * g.size) this.touch(i, q, g)
   }
   private fly(i: number, q: Foot, w: Want, g: Ground): void {
     if (q.mode !== 'free') { q.mode = 'free'; this.carryFrom(i, q, w, g) }
@@ -81,8 +84,10 @@ export class Feet {
   private reach(i: number, q: Foot, w: Want, g: Ground): void {
     const h = -q.y / g.size, gap = Math.abs(g.x + w.x * g.f * g.size - q.x) / g.size
     if (h < 1.6 && gap < 9) return this.touch(i, q, g)
-    this.go(q, Math.max(2, Math.min(7, Math.round(Math.max(h / 3.4, gap / 6)))), lift(q, gap, g))
+    this.go(q, Math.max(2, Math.min(7, Math.round(Math.max(h / (g.quick ? 3.4 : 2.1), gap / 6)))), this.lift(q, gap, g))
   }
+  /** A foot that starts from the ground, flat or on its toes, and has far to go is picked up, not pushed along. */
+  private lift(q: Foot, gap: number, g: Ground): number { this.roll(q.a, g); const far = Math.max(gap, Math.abs(q.vx) / g.size * 2.5); return q.y > this.ry - 2 * g.size && far > 6 ? Math.min(6, far * 0.2) * g.size : 0 }
   private go(q: Foot, n: number, arc: number): void { Object.assign(q, { mode: 'step', t: 0, n, x0: q.x, y0: q.y, v0: q.vx, u0: q.vy, arc }) }
   private stand(i: number, q: Foot, want: readonly [Want, Want], g: Ground): void {
     const other = this.feet[1 - i]!, off = (w: Want, o: Foot) => Math.abs(g.x + w.x * g.f * g.size - o.lock) / g.size, gap = off(want[i]!, q), far = off(want[1 - i]!, other)
@@ -104,7 +109,7 @@ export class Feet {
   }
   /** Ankle of a foot pitched by `a` that still touches the ground, relative to the same foot flat. */
   private roll(a: number, g: Ground): void {
-    const r = Math.max(-40, Math.min(58, a)) * RAD, u = (r > 0 ? BALL : HEEL) * g.big, c = Math.cos(r), s = Math.sin(r), k = g.size
+    const r = Math.max(-90, Math.min(58, a)) * RAD, u = (r > 0 ? BALL : HEEL) * g.big, c = Math.cos(r), s = Math.sin(r), k = g.size
     this.rx = (u - (u * c - SOLE * s)) * g.f * k; this.ry = -(u * s + SOLE * c - SOLE) * k
   }
   /** How low the hips have to be so that every standing leg reaches its foot, in body units; 0 when they already are. */
@@ -121,6 +126,4 @@ export class Feet {
   /** Lets go of a foot the body has left behind. */
   release(i: number, w: Want, g: Ground): void { const q = this.feet[i]!; if (q.mode === 'down') { q.mode = 'free'; q.off = true; this.carryFrom(i, q, w, g) } }
 }
-/** A foot that starts from the ground and has far to go is picked up, not pushed along. */
-const lift = (q: Foot, gap: number, g: Ground): number => (q.y > -2 * g.size && gap > 6 ? Math.min(6, gap * 0.2) * g.size : 0)
 const make = (): Foot => ({ mode: 'free', x: 0, y: 0, vx: 0, vy: 0, lock: 0, a: 0, t: 0, n: 1, x0: 0, y0: 0, v0: 0, u0: 0, arc: 0, air: 0, off: false })

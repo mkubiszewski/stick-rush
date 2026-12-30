@@ -15,8 +15,12 @@ const situations = {
   heavy: { gap: 62, ticks: 90, me: `t => t > 3 && t < 7 ? 512 : 0` },
   heavyMiss: { gap: 300, ticks: 60, me: `t => t > 3 && t < 7 ? 512 : 0` },
   blocked: { gap: 62, ticks: 50, me: `t => t > 15 && t < 19 ? 32 : 0`, foe: `t => 64` },
+  blockedHeavy: { gap: 62, ticks: 70, me: `t => t > 15 && t < 19 ? 512 : 0`, foe: `t => 64` },
+  blockedCombo: { gap: 62, ticks: 80, me: `t => t > 15 && t < 47 && t % 6 < 2 ? 32 : 0`, foe: `t => 64` },
   hurt: { gap: 62, ticks: 50, foe: `t => t > 3 && t < 7 ? 32 : 0` },
   hurtHeavy: { gap: 62, ticks: 110, foe: `t => t > 2 && t < 34 && t % 6 < 2 ? 32 : 0` },
+  getUp: { gap: 62, ticks: 66, foe: `t => t > 2 && t < 34 && t % 6 < 2 ? 32 : 0`, skip: 72 },
+  turns: { gap: 420, ticks: 84, me: `t => t % 28 < 14 ? 2 : 1` },
   dodge: { gap: 120, ticks: 44, me: `t => t > 3 && t < 7 ? 1 | 64 : 0` },
 }
 

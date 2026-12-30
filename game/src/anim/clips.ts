@@ -1,3 +1,4 @@
+import { kick } from './kick'
 import { people } from './people'
 import { clip, type Clip, type Key } from './pose'
 
@@ -84,7 +85,16 @@ export const clips = {
   parry: clip(g({ t: -2, c: -4, sh: 0.8, ax: 17, ay: -11, bx: 6, by: 4 }), [
     [0, {}, 'io', { mood: 'fierce', a: 'open' }], [3, { x: 3, t: 8, c: 10, sh: -0.7, ax: 23, ay: -9, nx: 17 }, 'out'], [7, { ax: 12, ay: -20, sh: -0.9 }, 'out'], [14, guard, 'io', { mood: 'calm', a: 'fist' }],
   ], { plant: true }),
-  blocked: clip(g({ x: -9, y: 11, t: -12, c: 15, h: -2, nx: 16, fx: -18, fa: 16, ax: 8, ay: -9, bx: 9, by: -12 }), [[0, {}, 'io', { mood: 'fierce' }], [8, { x: -3, y: 9, t: -3, c: 13 }, 'out']], { plant: true }),
+  // A stopped blow goes through the body in order: forearms into the chest, shoulders, trunk, hips, back leg. Then it is given back.
+  blocked: clip(g({ x: -5, y: 10, t: -7, c: 17, h: 0, sh: -0.45, pv: -0.3, nx: 14, fx: -15, fa: 12, ax: 5.5, ay: -6, bx: 6.5, by: -8.5 }), [
+    [0, {}, 'io', { mood: 'fierce' }], [4, { x: -8.5, y: 12.5, t: -10, c: 20, h: 3, sh: -0.6, na: -7, fa: 16, ax: 6, ay: -5, bx: 7, by: -8 }, 'out'],
+    [10, { x: -3, y: 9.4, t: -1, c: 11, h: -5, sh: 0.25, pv: 0, na: 0, fa: 10, ax: 13.5, ay: -8, bx: 13.5, by: -10.5 }], [15, { x: -3, y: 9, t: -3, c: 13, h: -4, sh: 0.1, fa: 8, ax: 11, ay: -8, bx: 12, by: -11 }],
+  ], { plant: true }),
+  // A heavy one breaks the line of the guard: the back foot has to catch the weight, the front one loses the ground for a moment.
+  blockedHeavy: clip(g({ x: -8, y: 11.5, t: -14, c: 19, h: 2, sh: -0.9, pv: -0.7, nx: 14, na: -8, fx: -23, fa: 14, ax: 2.5, ay: -2, bx: 4, by: -6 }), [
+    [0, {}, 'io', { mood: 'hurt' }], [6, { x: -15, y: 16.5, t: -17, c: 27, h: 6, sh: -1, na: -20, fa: 6, ax: 4, ay: 1, bx: 5, by: -4 }, 'out'], [11, { x: -14, y: 16, t: -13, c: 26, na: -12, ax: 6, ay: -2, bx: 7, by: -6 }],
+    [18, { x: -5, y: 10.5, t: 2, c: 14, h: -7, sh: 0.3, pv: 0.1, na: 0, fx: -19, fa: 14, ax: 13, ay: -7, bx: 13, by: -10 }, 'io', { mood: 'fierce' }], [25, { x: -3, y: 9, t: -3, c: 13, h: -4, sh: 0.1, pv: 0, fx: -15, fa: 8, ax: 11, ay: -8, bx: 12, by: -11 }],
+  ], { plant: true }),
   hitHead: clip(g({ x: -7, y: 5, t: -13, c: -18, h: -30, sh: -0.6, nx: 15, na: -14, fx: -17, fa: 0, ax: 6, ay: 9, bx: -13, by: -2 }), [
     [0, {}, 'io', { mood: 'hurt', a: 'open', b: 'open' }], [5, { x: -10, t: -18, c: -23, h: -38, ax: 11, ay: -4, bx: -17, by: -7 }, 'out'], [16, { x: -5, y: 8, t: -3, c: 8, h: 4, ax: 11, ay: 9, bx: 4, by: 12 }], [28, guard],
   ], { plant: true }),
@@ -98,11 +108,15 @@ export const clips = {
   hitLeg: clip(g({ x: 2, y: 15, t: 22, c: -6, h: -16, nx: 5, ny: -6, na: 30, fx: -18, ax: 16, ay: -10, bx: -14, by: -8 }), [[0, {}, 'io', { mood: 'hurt', a: 'open', b: 'open' }], [8, { y: 18, t: 28, nx: 2 }, 'out'], [24, guard]], { plant: true }),
   // Knocked off the feet: the hips lead, limbs trail behind. The rotation follows the flight in the animator.
   thrown: clip({ ...air, t: -10, c: -20, h: -26, nx: 17, ny: -9, na: -8, fx: 12, fy: 3, fa: 10, ax: 15, ay: -15, bx: -9, by: -19 }, [[0, {}, 'io', { mood: 'hurt', a: 'open', b: 'open' }], [9, { c: -27, nx: 20, ny: -15, fx: 9, fy: 6, ax: 19, ay: -8, bx: -14, by: -15 }], [18, { c: -20, nx: 17, ny: -9, fx: 12, fy: 3, ax: 15, ay: -15, bx: -9, by: -19 }]], { loop: true }),
-  lying: clip({ ...guard, x: 0, y: 34, rot: -90, t: 0, c: 4, h: 6, nx: 9, ny: 30, na: 40, fx: -1, fy: 33, fa: 50, ax: 9, ay: 14, bx: -5, by: 17 }, [
-    // 0..14 bounce and settle, 14..30 roll up onto a knee, 44 standing
-    [0, { rot: -78, y: 30, ax: 14, ay: -8, nx: 15, ny: 20 }, 'io', { mood: 'hurt', a: 'open', b: 'open' }], [5, { rot: -92, y: 34.5, ax: 11, ay: 12, nx: 7, ny: 31 }, 'in'], [9, { rot: -88, y: 33 }, 'out'], [13, { rot: -90, y: 34 }], [18, {}],
-    [30, { rot: -14, x: -5, y: 23, t: 16, c: 20, h: -10, nx: 13, ny: -1, na: 0, fx: -14, fy: -1, fa: 60, ax: 4, ay: 21, bx: 11, by: 17 }, 'io', { mood: 'fierce' }], [44, { ...guard }, 'io', { a: 'fist', b: 'fist' }],
-  ]),
+  // On the back, feet ahead. Drawn without turning the body as a whole, so both soles know where the floor is.
+  // 0..14 bounce and settle; then up the way people get up: sit, one foot under, weight over it, the other leg swings back, stand.
+  lying: clip({ ...guard, x: 0, y: 31.5, t: -86, c: -3, h: -34, sh: 0.1, nx: 23, ny: 0, na: 0, fx: 33, fy: 0, fa: -70, ax: 14, ay: -7, bx: 16, by: 4 }, [
+    [0, { y: 29, t: -74, nx: 25, ny: -13, na: -50, fx: 30, fy: -8, fa: -62, ax: -6, ay: -14, bx: 10, by: -12 }, 'io', { mood: 'hurt', a: 'open', b: 'open' }], [5, { y: 32, t: -89, nx: 27, ny: -4, na: -34, fx: 33, fy: -2, fa: -66, ax: 10, ay: -11, bx: 15, by: 0 }, 'in'],
+    [9, { y: 30.6, t: -84, nx: 25, ny: -1.5, na: -12, fy: -1 }, 'out'], [13, { y: 31.5, t: -86, nx: 23, ny: 0, na: 0, fy: 0, ax: 14, ay: -7, by: 4 }], [18, {}],
+    [25, { x: 1, y: 30, t: -46, c: 20, h: -4, nx: 18, fx: 27, fa: -30, ax: 17, ay: 6, bx: -11, by: 14 }, 'io', { mood: 'fierce' }],
+    [31, { x: 6, y: 20.5, t: 14, c: 24, h: -16, nx: 17, fx: 5, fy: -5, fa: 34, ax: 9, ay: 14, bx: -2, by: 19 }],
+    [36, { x: 5, y: 15.5, t: 22, c: 17, h: -18, fx: -11, fy: 0, fa: 40, ax: 10, ay: 10, bx: 7, by: 12 }], [44, { ...guard }, 'io', { a: 'fist', b: 'fist' }],
+  ], { plant: true }),
   splat: clip({ ...air, t: -6, c: -8, h: -10, nx: 13, ny: -8, na: -10, fx: -6, fy: -4, fa: 10, ax: 17, ay: -14, bx: -17, by: -12 }, [[0, { sq: -0.14 }, 'io', { mood: 'hurt', a: 'open', b: 'open' }], [5, { sq: 0.03, ax: 15, ay: -6, bx: -14, by: -4 }, 'out'], [16, { c: 14, h: 22, ax: 7, ay: 14, bx: -5, by: 16 }]]),
   held: clip({ ...air, t: -4, c: -10, h: -14, nx: 9, ny: 2, na: 40, fx: -5, fy: 4, fa: 50, ax: 6, ay: -13, bx: 4, by: -14 }, [[0, {}, 'io', { mood: 'hurt' }], [7, { nx: 3, ny: -4, fx: 3, fy: 5, c: -4 }], [14, { nx: 9, ny: 2, fx: -5, fy: 4, c: -10 }]], { loop: true }),
   dizzy: clip(g({ y: 9, t: 4, c: 14, h: 14, ax: 7, ay: 18, bx: 5, by: 18 }), [[0, {}, 'io', { mood: 'hurt', a: 'open', b: 'open' }], [16, { x: 4, t: 9, c: 8, h: -4 }], [32, { x: -3, t: -2, c: 16, h: 18 }], [46, { x: 0, t: 4, c: 14, h: 14 }]], { loop: true, plant: true }),
@@ -121,53 +135,69 @@ export const clips = {
     [1.05, { pv: 1, x: 9, y: 9, t: 20, c: 12, h: -20, sh: 1, nx: 21, fx: -18, fa: 52, ax: 23, ay: -10, bx: -6, by: 7, sq: 0.05 }, 'snap'],
     [1.5, { x: 11, t: 25, c: 17, ax: 17, ay: -13 }, 'out'], [2.2, { ax: 6, ay: -6, sq: 0 }], [3, { ...guard }],
   ], { plant: true }),
-  spin: clip(guard, [
-    [0, {}, 'io', { mood: 'fierce' }], [0.55, { pv: 0.9, x: 2, y: 11, t: 10, c: 12, sh: -1, h: 20, nx: 8, fx: -9, ax: 2, ay: 12, bx: 10, by: 9 }, 'out'], [0.85, { y: 5, t: -8, sh: 0.6, nx: 3, fx: -6, fy: -16, fa: 20 }, 'in'],
-    [1.05, { pv: -1, x: 3, y: 1, t: -30, c: -4, h: 20, sh: -0.6, nx: -3, ny: 0, na: 10, fx: 38, fy: -45, fa: -62, ax: -14, ay: 6, bx: 9, by: 12, sq: 0.05 }, 'snap'],
-    [1.7, { t: -26, fx: 35, fy: -48 }], [2.3, { x: 2, y: 5, t: 6, sh: 0, fx: 15, fy: -14, fa: 0, sq: 0 }], [3, { ...guard }],
+  // A turning heel kick: the hips wind, the back leg folds past the standing one and opens with the turn.
+  spin: kick('f', guard, [
+    [0, {}, 'io', { mood: 'fierce' }], [0.36, { pv: 0.9, x: 2, y: 10, t: 9, c: 12, sh: -0.8, h: 12, nx: 8, ax: 4, ay: 9, bx: 10, by: 7 }],
+    [0.68, { pv: 0.2, x: 2.5, y: 6, t: -8, c: 4, sh: 0.4, h: 16, nx: 3, thigh: 58, knee: 104, point: 12 }],
+    [1.05, { pv: -1, x: 2.5, y: 2, t: -29, c: -4, h: 20, sh: -0.6, nx: 1, na: 4, thigh: 118, knee: 20, point: 30, ax: -14, ay: 6, bx: 9, by: 12, sq: 0.04 }],
+    [1.7, { t: -26, thigh: 117, knee: 23, point: 28 }], [2.3, { x: 2, y: 5, t: -6, sh: 0, h: 2, thigh: 78, knee: 82, point: 12, sq: 0 }], [2.58, { x: 1, y: 7, t: 6, c: 5, thigh: 14, knee: 78, point: 14, ax: 8, ay: 2, bx: 11, by: 2 }], [2.8, { ...guard, nx: 6 }], [3, { nx: 9 }],
   ]),
   body: clip(guard, [
     [0, {}, 'io', { mood: 'fierce' }], [0.7, { pv: -0.8, x: -1, y: 14, t: 10, c: 16, sh: -0.9, ax: -8, ay: 12 }, 'out'], [1.05, { pv: 1, x: 9, y: 16, t: 26, c: 14, h: -30, sh: 1, nx: 21, fx: -18, fa: 44, ax: 25, ay: 5, bx: 8, by: -5 }, 'snap'], [2, { ax: 23, ay: 4 }], [3, { ...guard }],
   ], { plant: true }),
-  knee: clip(guard, [
-    [0, {}, 'io', { mood: 'fierce' }], [0.7, { pv: 0.6, x: -2, y: 9, t: 12, c: 8, ax: 18, ay: -8, bx: 17, by: -9, fx: -17, fa: 40 }, 'out', { a: 'open', b: 'open' }],
-    [1.05, { pv: -1, x: 10, y: -2, t: -10, c: 14, h: -4, nx: 7, na: 20, fx: 14, fy: -19, fa: 62, ax: 12, ay: 9, bx: 13, by: 8, sq: 0.06 }, 'snap'], [2, { y: 0, fx: 13, fy: -17 }], [3, { ...guard, sq: 0 }, 'io', { a: 'fist', b: 'fist' }],
+  knee: kick('f', guard, [
+    [0, {}, 'io', { mood: 'fierce' }], [0.4, { pv: 0.6, x: -1, y: 9, t: 12, c: 8, ax: 18, ay: -8, bx: 17, by: -9, fa: 30 }, 'io', { a: 'open', b: 'open' }],
+    [0.72, { x: 4, y: 5, t: 4, thigh: 34, knee: 98, point: 30 }],
+    [1.05, { pv: -1, x: 9, y: 0, t: -10, c: 14, h: -4, nx: 8, na: 18, thigh: 104, knee: 118, point: 44, ax: 12, ay: 9, bx: 13, by: 8, sq: 0.05 }], [2, { y: 1, thigh: 100, knee: 116 }],
+    [2.45, { x: 5, y: 5, t: 4, na: 4, thigh: 40, knee: 82, point: 14, sq: 0 }], [2.8, { ...guard, fx: -10 }, 'io', { a: 'fist', b: 'fist' }], [3, {}],
   ]),
+  // The fist only finishes it: hips rise from the lowest point through both legs, the back foot ends on its toes.
   upper: clip(guard, [
-    [0, {}, 'io', { mood: 'fierce' }], [0.75, { pv: -0.8, x: 1, y: 19, t: 22, c: 18, h: -30, sh: -1, nx: 16, fx: -13, ax: -3, ay: 19, bx: 12, by: 0 }, 'out'],
-    [1.05, { pv: 1, x: 9, y: -4, t: -6, c: -12, h: -10, sh: 1, nx: 11, na: 26, fx: -9, fy: -3, fa: 62, ax: 13, ay: -25, bx: -8, by: 11, sq: 0.13 }, 'snap'], [2, { y: -6, ay: -26, fy: -7 }, 'out'], [3, { ...guard, sq: 0 }],
+    [0, {}, 'io', { mood: 'fierce' }], [0.42, { pv: -0.8, x: 1, y: 16, t: 20, c: 17, h: -28, sh: -1, nx: 14, fx: -13, ax: -1, ay: 18, bx: 12, by: 0 }], [0.72, { pv: 0, x: 5, y: 10, t: 10, c: 6, sh: -0.2, ax: 7, ay: 9 }, 'lin'],
+    [1.05, { pv: 1, x: 8, y: 0, t: -5, c: -11, h: -10, sh: 1, nx: 12, na: 14, fx: -10, fy: 0, fa: 52, ax: 13, ay: -25, bx: -8, by: 11, sq: 0.1 }, 'lin'], [2, { y: -1, ay: -26 }, 'out'], [3, { ...guard, sq: 0 }],
   ]),
-  axe: clip(guard, [
-    [0, {}, 'io', { mood: 'fierce' }], [0.72, { pv: -0.5, x: 0, y: 1, t: -24, c: -6, h: 18, sh: 0.5, nx: 27, ny: -69, na: -84, fx: -5, fa: 10, ax: -11, ay: 8, bx: -14, by: 2, sq: 0.07 }, 'out'],
-    [1.05, { pv: 0.8, x: 6, y: 8, t: 9, c: 12, h: -14, nx: 33, ny: -14, na: -14, fx: -7, sq: -0.03 }, 'snap'], [1.5, { x: 8, y: 12, t: 16, nx: 27, ny: 0, na: 0 }, 'in'], [2.2, { y: 13 }], [3, { ...guard, sq: 0 }],
+  // Up in front of the chest and over, then the heel falls with the whole body behind it.
+  axe: kick('n', guard, [
+    [0, {}, 'io', { mood: 'fierce' }], [0.2, { x: 0, y: 8, t: 9, c: 8, fx: -9, fy: -2.5 }], [0.36, { pv: -0.3, x: -1, y: 7, t: 2, fx: -6, fy: 0, thigh: 42, knee: 76, point: 14 }],
+    [0.76, { pv: 0.2, x: -1, y: 2, t: -20, c: -5, h: 16, sh: 0.5, thigh: 148, knee: 24, point: 6, ax: -10, ay: 7, bx: -12, by: 3, sq: 0.05 }],
+    [1.05, { pv: 0.8, x: 4, y: 6, t: 4, c: 9, h: -10, thigh: 84, knee: 16, point: 12, sq: -0.02 }], [1.5, { x: 6, y: 10, t: 14, c: 12, h: -14, thigh: 62, knee: 26, point: 10 }],
+    [1.9, { x: 6, y: 12, t: 15, nx: 24, ny: 0, na: 0 }], [2.3, { y: 11 }], [3, { ...guard, sq: 0, nx: 15, fx: -9 }],
   ]),
-  launch: clip(guard, [
-    [0, {}, 'io', { mood: 'fierce' }], [0.75, { pv: -0.7, x: -3, y: 17, t: 21, c: 14, h: -28, nx: 9, fx: -20, fy: 0, fa: 40, ax: 4, ay: 14, bx: 10, by: 8 }, 'out'],
-    [1.05, { pv: 0.9, x: 5, y: -2, t: -25, c: -8, h: 14, sh: 0.6, fx: -4, fa: 34, nx: 33, ny: -62, na: -62, ax: -13, ay: 7, bx: -15, by: -3, sq: 0.1 }, 'snap'], [2, { y: 0, nx: 30, ny: -65 }], [2.4, { nx: 17, ny: -18, na: -10, t: -4, sq: 0 }], [3, { ...guard }],
+  // The back foot steps in under the body, the knee comes up in front of the chest, only then the leg opens; it folds again before it comes down.
+  launch: kick('n', guard, [
+    [0, {}, 'io', { mood: 'fierce' }], [0.2, { x: 1, y: 9, t: 12, c: 9, fx: -10, fy: -3.5, fa: 14 }, 'io'], [0.4, { pv: -0.6, x: 2, y: 12.5, t: 15, c: 12, h: -20, sh: -0.4, fx: -5, fy: 0, fa: 4, ax: 9, ay: 6, bx: 13, by: 2 }],
+    [0.7, { pv: 0.3, x: 0, y: 8.5, t: 2, c: 8, h: -8, thigh: 88, knee: 112, point: 10, ax: 12, ay: 2, bx: 9, by: 0 }],
+    [1.05, { pv: 0.9, x: 1.5, y: 1.5, t: -23, c: -7, h: 14, sh: 0.6, fa: 10, thigh: 146, knee: 26, point: 48, ax: -13, ay: 7, bx: -13, by: -1, sq: 0.06 }],
+    [2, { x: 2, y: 2, t: -20, thigh: 143, knee: 30, point: 44 }], [2.3, { x: 3, y: 5, t: -6, c: 2, h: 0, sh: 0.4, thigh: 98, knee: 98, point: 16, ax: 4, ay: 6, bx: 2, by: 0, sq: 0 }],
+    [2.58, { x: 3, y: 8, t: 6, c: 7, thigh: 52, knee: 74, point: 6, ax: 13, ay: 1, bx: 10, by: -1 }], [2.76, { x: 2, y: 9, t: 9, nx: 15, ny: 0, na: 0 }], [3, { ...guard, fx: -9 }],
   ]),
-  sweep: clip(guard, [
-    [0, {}, 'io', { mood: 'fierce' }], [0.7, { pv: -0.7, x: -3, y: 21, t: 20, c: 14, h: -22, nx: 8, fx: -10, ax: -3, ay: 17, bx: -10, by: 18 }, 'out', { b: 'open' }],
-    [1.05, { pv: 0.9, x: -4, y: 23, t: -16, c: 18, h: 4, sh: 0.4, nx: 35, ny: -2, na: -12, fx: -9, fa: 24, ax: 6, ay: 11, bx: -14, by: 19 }, 'snap'], [2, { nx: 33, ny: -1 }], [3, { ...guard }, 'io', { b: 'fist' }],
+  sweep: kick('n', guard, [
+    [0, {}, 'io', { mood: 'fierce' }], [0.45, { pv: -0.6, x: -2, y: 16, t: 18, c: 14, h: -20, nx: 9, fx: -11, ax: 2, ay: 14, bx: -8, by: 16 }, 'io', { b: 'open' }],
+    [0.72, { pv: 0, x: -4, y: 20, t: 4, c: 16, h: -8, thigh: 110, knee: 108, point: 6 }],
+    [1.05, { pv: 0.9, x: -4, y: 23, t: -16, c: 18, h: 4, sh: 0.4, thigh: 90, knee: 24, point: 28, fx: -9, fa: 24, ax: 6, ay: 11, bx: -14, by: 19 }], [2, { thigh: 89, knee: 26 }],
+    [2.4, { x: -2, y: 17, t: 4, c: 14, h: -8, thigh: 86, knee: 92, point: 6 }], [2.75, { x: 0, y: 9, t: 8, c: 8, nx: 13, ny: 0, na: 0 }], [3, { ...guard }, 'io', { b: 'fist' }],
   ]),
   flash: clip({ ...guard }, [
-    [0, { y: 16, t: 18, c: 14 }, 'io', { mood: 'fierce' }], [0.6, { rot: -20, y: 4, t: -10, c: -16, h: -20, ax: 10, ay: -20, bx: 6, by: -22 }, 'out'],
-    [1.1, { rot: -95, y: -10, nx: 30, ny: -16, na: 20, fx: 8, fy: -8, sq: 0.07 }, 'in'], [2, { rot: -255, nx: 20, ny: -12 }, 'lin'], [2.6, { rot: -360, y: 12, t: 16, c: 10, h: -10, nx: 13, ny: 0, na: 0, fx: -13, fy: 0, fa: 8, ax: 12, ay: 10, bx: 8, by: 12, sq: 0 }, 'out'], [3, { ...guard, rot: -360 }],
+    [0, { y: 16, t: 18, c: 14 }, 'io', { mood: 'fierce' }], [0.5, { rot: -14, y: 5, t: -8, c: -14, h: -20, nx: 14, ny: -3, fx: -8, ax: 10, ay: -20, bx: 6, by: -22 }, 'out'],
+    [1.1, { rot: -95, y: -10, nx: 30, ny: -16, na: 20, fx: 8, fy: -8, sq: 0.05 }, 'io'], [2, { rot: -255, y: -4, nx: 20, ny: -12 }, 'lin'], [2.6, { rot: -360, y: 12, t: 16, c: 10, h: -10, nx: 13, ny: 0, na: 0, fx: -13, fy: 0, fa: 8, ax: 12, ay: 10, bx: 8, by: 12, sq: 0 }, 'io'], [3, { ...guard, rot: -360 }],
   ]),
   drop: clip(air, [
-    [0, { y: 6, t: 14 }, 'io', { mood: 'fierce' }], [0.7, { y: 0, rot: -28, t: 10, c: 24, nx: 11, ny: -23, na: -40, fx: 8, fy: -21, fa: -40, ax: 9, ay: 10, bx: 7, by: 11 }, 'out'],
-    [1.1, { rot: -72, t: -4, c: 2, h: 30, nx: 8, ny: 4, na: 4, fx: 2, fy: 4, fa: 4, ax: -13, ay: 9, bx: -15, by: 3, sq: 0.12 }, 'snap'], [2, { rot: -76 }], [2.5, { rot: -40, t: 14, c: 18, h: 0, nx: 12, ny: -14, fx: -4, fy: -8, sq: 0 }], [3, { ...guard }],
+    [0, { y: 6, t: 14 }, 'io', { mood: 'fierce' }], [0.4, { y: 0, rot: -28, t: 10, c: 24, nx: 11, ny: -23, na: -40, fx: 8, fy: -21, fa: -40, ax: 9, ay: 10, bx: 7, by: 11 }, 'out'],
+    [1.1, { rot: -72, t: -4, c: 2, h: 30, nx: 8, ny: 4, na: 4, fx: 2, fy: 4, fa: 4, ax: -13, ay: 9, bx: -15, by: 3, sq: 0.09 }, 'lin'], [2, { rot: -76 }], [2.5, { rot: -40, t: 14, c: 18, h: 0, nx: 12, ny: -14, fx: -4, fy: -8, sq: 0 }], [3, { ...guard }],
   ]),
   back: clip(guard, [
     [0, {}, 'io', { mood: 'fierce' }], [0.6, { pv: -0.9, x: 2, y: 9, t: 2, c: 8, h: 34, sh: -1, nx: 8, fx: -9, ax: -13, ay: 0, bx: 7, by: 8 }, 'out'],
     [1.05, { pv: 1, x: 9, y: 8, t: 4, c: 0, h: -10, sh: 1, nx: 19, fx: -17, fa: 38, ax: 26, ay: -8, ae: -1, bx: -17, by: 1, sq: 0.04 }, 'snap'], [2, { x: 10, ax: 22, ay: -15 }], [3, { ...guard, sq: 0 }],
   ], { plant: true }),
-  air: clip(air, [
-    [0, { t: 10, nx: 9, ny: -20, fx: -6, fy: -14 }, 'io', { mood: 'fierce' }], [0.7, { t: 16, c: 14, nx: 6, ny: -24, na: 30, fx: -2, fy: -20 }, 'out'],
-    [1.05, { t: -15, c: 6, h: 6, nx: 34, ny: -16, na: -24, fx: -10, fy: -17, fa: 74, ax: -9, ay: 9, bx: 13, by: -3, sq: 0.05 }, 'snap'], [2, { ny: -18 }], [3, { t: 6, c: 4, h: -4, nx: 9, ny: -10, na: 10, fx: -8, fy: -4, fa: 34, ax: 14, ay: -9, bx: -11, by: -4, sq: 0 }],
+  air: kick('n', air, [
+    [0, { t: 10, thigh: 58, knee: 92, point: 20, fx: -6, fy: -14 }, 'io', { mood: 'fierce' }], [0.35, { t: 9, c: 11, thigh: 74, knee: 92, point: 20, fx: -3, fy: -17 }],
+    [1.05, { t: -14, c: 6, h: 6, thigh: 104, knee: 22, point: 34, fx: -9, fy: -17, fa: 70, ax: -9, ay: 9, bx: 13, by: -3, sq: 0.04 }], [2, { thigh: 102 }],
+    [2.5, { t: 0, thigh: 70, knee: 72, point: 20, sq: 0 }], [3, { t: 6, c: 4, h: -4, thigh: 40, knee: 62, point: 24, fx: -8, fy: -4, fa: 34, ax: 14, ay: -9, bx: -11, by: -4 }],
   ]),
-  air2: clip(air, [
-    [0, { t: 0, sh: 0.4 }, 'io', { mood: 'fierce' }], [0.7, { t: -8, sh: 0.8, fx: -12, fy: -20, fa: 60, nx: 6, ny: -12 }, 'out'],
-    [1.05, { t: -29, c: 0, h: 20, sh: -0.8, fx: 34, fy: -29, fa: -40, nx: -7, ny: -13, na: 66, ax: -15, ay: 5, bx: 10, by: 8, sq: 0.05 }, 'snap'], [2, { fx: 32, fy: -32 }], [3, { t: 6, c: 4, h: -4, sh: 0, nx: 9, ny: -10, na: 10, fx: -8, fy: -4, fa: 34, ax: 14, ay: -9, bx: -11, by: -4, sq: 0 }],
+  air2: kick('f', air, [
+    [0, { t: 2, sh: 0.4, thigh: 20, knee: 92, point: 24 }, 'io', { mood: 'fierce' }], [0.4, { t: -6, sh: 0.8, thigh: 48, knee: 96, point: 20, nx: 6, ny: -12 }],
+    [1.05, { t: -27, c: 0, h: 20, sh: -0.8, thigh: 122, knee: 22, point: 34, nx: -4, ny: -13, na: 60, ax: -15, ay: 5, bx: 10, by: 8, sq: 0.04 }], [2, { thigh: 124 }],
+    [2.5, { t: -6, thigh: 76, knee: 76, point: 20, sq: 0 }], [3, { t: 6, c: 4, h: -4, sh: 0, nx: 9, ny: -10, na: 10, thigh: 14, knee: 66, point: 24, ax: 14, ay: -9, bx: -11, by: -4 }],
   ]),
   // Meteor: a curl at the top, then one straight line into the floor. Ticks.
   slam: clip(air, [
