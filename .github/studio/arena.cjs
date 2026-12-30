@@ -1,7 +1,7 @@
 // Looks at the Dojo in a real duel. node .github/studio/arena.cjs [game folder] [out folder] [port]
 // Five screens; the middle, both walls, a jump, a fall, a block, the widest and the closest frame. Also measures that the drawn
 // contact line of the boards is where the rules have the floor, that no edge of the painting is in the picture, and what is held in memory.
-// SIZES=844x390,1280x720 and ONLY=middle,left narrow it. FILM=1 also writes every scene of a screen as one video, normal and four times slower. HUD=1 keeps the bars, CALM=1 is the calm setting.
+// SIZES=844x390,1280x720 and ONLY=middle,left narrow it. FILM=1 also writes every scene of a screen as one video, normal and four times slower. HUD=1 keeps the bars, CALM=1 is the calm setting, CLEAN=1 leaves out effects.
 const { createRequire } = require('node:module')
 const { resolve } = require('node:path')
 const { mkdirSync, writeFileSync, readdirSync } = require('node:fs')
@@ -58,7 +58,7 @@ async function look(browser, [width, height]) {
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
   await page.addInitScript(() => { let n = 7; const next = () => (n = (Math.imul(n, 1664525) + 1013904223) >>> 0); Math.random = () => next() / 4294967296; crypto.getRandomValues = a => { for (let i = 0; i < a.length; i++) a[i] = next(); return a } })
   await page.goto(url); await page.waitForSelector('body[data-ready]', { timeout: 60000 })
-  await page.evaluate(open, [0, 1, false])
+  await page.evaluate(open, [0, 1, !!process.env.CLEAN])
   if (process.env.HUD) await page.evaluate(() => document.querySelectorAll('#ui *').forEach(e => { e.style.visibility = '' }))
   for (const [name, o] of Object.entries(scenes)) {
     if (only && !only.includes(name)) continue

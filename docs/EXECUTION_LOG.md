@@ -690,6 +690,26 @@ Nowa sieć traci około 10 ms na własnym ciosie, a oddaje 25–50 ms więcej na
 
 **Cofnięcie:** `git revert` zatwierdzeń 01B, bez wpływu na zapisy.
 
+## 2026-12-30 · Sprint 02A · arena Dojo
+
+**Baza → integracja:** `d583349` → `feature/stick_rush_dojo_stage`, bez scalania. Grafika z `ffffccf`, jej gałąź bez zmian. **Środowisko:** Chromium bez karty graficznej. Żadnego telefonu.
+
+**Stan wejściowy.** Vitest 123/123.
+
+| ID / stan | Objaw → rezultat | Dowód |
+|---|---|---|
+| A1 obraz · DO WERYFIKACJI | fioletowe Dojo → pięć warstw Ink & Ash, stopy na linii styku | [ARENA.md](ARENA.md), `arena.cjs` |
+| A2 brzegi · DO WERYFIKACJI | ucięta sosna, poręcze i pomost → dokończone całymi gałęziami, korą i słupem z tych samych tekstur; niezależny przegląd odrzucił dwie wcześniejsze wersje | pięć rozmiarów, obie ściany |
+| A3 wczytywanie · DONE | stara sesja mogła narysować starą mapę w trakcie wczytywania nowej → arena jest gotowa przed zmianą obrazu | `arena.test.ts`, `arena.spec.ts` |
+| A4 brak pliku · DONE | po awarii i ponownym wejściu do Dojo nowy pomost zostawał pod starym niebem ze zwolnionymi teksturami → jedna decyzja dla całej areny | test najpierw nie przeszedł, po poprawce przechodzi |
+| A5 koszt · DONE | pierwsza wersja była wolniejsza o 20–25% w p95 → rysowanie tylko tego, co widać, p95 jak na bazie | [pomiary](ARENA.md#pomiary) |
+
+**Regresja:** Vitest 132/132, `tsc` czysto, Playwright 24 zaliczone i 2 pominięte (dotyk poza projektem telefonu, jak wcześniej). Test dotyku zaglądał do gry co sekundę i zauważał walkę po pierwszym ciosie przeciwnika; zagląda teraz częściej, wymagania bez zmian. Zasady, `SimVersion`, `PROTOCOL`, zapisy, kampania i sterowanie bez zmian. `play/` bez zmian.
+
+**Niesprawdzone:** iPhone i Android, prawdziwa karta graficzna, ocena człowieka.
+
+**Cofnięcie:** `git revert` zatwierdzeń 02A, bez wpływu na zapisy.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

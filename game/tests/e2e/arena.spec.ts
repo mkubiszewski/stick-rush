@@ -65,3 +65,11 @@ test('a lost graphics context comes back with the painting', async ({ page }) =>
   const shot = await page.screenshot({ clip: { x: 200, y: 60, width: 8, height: 8 } }), sky = await page.evaluate(async (b64) => { const i = new Image(); i.src = 'data:image/png;base64,' + b64; await i.decode(); const c = document.createElement('canvas'); c.width = c.height = 8; const x = c.getContext('2d')!; x.drawImage(i, 0, 0); return [...x.getImageData(4, 4, 1, 1).data] }, shot.toString('base64'))
   expect(sky[0]).toBeGreaterThan(110); expect(sky[0]!).toBeGreaterThan(sky[2]!)
 })
+test('the painted Dojo opens without a network, even when it was never visited before', async ({ page, context }) => {
+  // The game registers it only over https; here the test does.
+  await open(page); await page.evaluate(async () => { await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready })
+  await page.waitForFunction(() => navigator.serviceWorker.ready.then((r) => r.active?.state === 'activated'))
+  await page.reload(); await page.waitForSelector('body[data-ready]'); await context.setOffline(true)
+  await page.reload(); await page.waitForSelector('body[data-ready]'); await fight(page, 'dojo')
+  await expect.poll(() => seen(page), { timeout: 30_000 }).toMatchObject({ scene: 'match', shown: 'ash', theme: 'ash', deck: true, dead: false })
+})

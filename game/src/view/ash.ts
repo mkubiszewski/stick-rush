@@ -140,12 +140,25 @@ const bannerCloth: Weight = (x, y) => within(x, 284, 418) * within(y, 84, 178) *
 /** The pale strips a cut left on both sides of the big post. */
 const fringe = (x: number, y: number): boolean => (x > 241 && x < 246.5 || x > 289 && x < 294) && (y > 515 && y < 521 || y > 538 && y < 556 || y > 570 && y < 607 || y > 620 && y < 634)
 
+/** Plain railing: [from, to, distance from the post]. */
+const rails = [[168, 239, 24], [194, 239, 95], [194, 239, 140], [211, 237, 185]] as const
 /** The big post and the broken end behind it, without the pale strips: [from, to, top, bottom]. */
 const broken = [[241, 300, 465, 516], [241, 246, 521, 538], [241, 246, 556, 570], [241, 246, 607, 620], [241, 246, 634, 646], [246, 289, 516, 646], [289, 294, 521, 538], [289, 294, 556, 570], [289, 294, 634, 646], [294, 420, 516, 646]] as const
 
-/** Two tufts of the pine, their lower sides cut between needles, tip by tip. */
-const crown = [[0, 88], [136, 88], [136, 116], [100, 114], [104, 122], [80, 119], [86, 131], [62, 125], [64, 139], [44, 131], [44, 148], [28, 139], [26, 156], [13, 146], [9, 164], [0, 160]] as const
-const spray = [[0, 220], [44, 222], [44, 240], [34, 239], [33, 250], [22, 246], [20, 258], [11, 254], [9, 268], [0, 272]] as const
+/** Whole ends of branches, cut only across the wood: corners in the picture, the first where the branch is held. */
+const tip = [[594, 197], [594, 170], [640, 165], [678, 190], [678, 222], [620, 222], [594, 218]] as const
+const bough = [[506, 192], [506, 118], [560, 124], [678, 180], [678, 226], [506, 226]] as const
+const twig = [[392, 203], [392, 194], [404, 194], [440, 222], [440, 238], [418, 238], [392, 209]] as const
+/** The lee side of the trunk with its rough bark, and pieces of the bank it stands on. */
+const bark = [[10, 432], [20, 376], [95, 376], [95, 392], [62, 432]] as const
+const bank = [
+  [[34, 474], [46, 464], [58, 455], [80, 449], [94, 462], [100, 480], [110, 500], [110, 521], [34, 521]],
+  [[70, 558], [110, 558], [110, 636], [70, 636]],
+  [[122, 566], [134, 566], [160, 588], [196, 616], [196, 636], [122, 636]],
+] as const
+/** Folds in the bark where both stems meet. */
+const strokes = [[[-4, 372, 0.4], [-7, 388, 2.4], [-3, 404, 3], [-5, 422, 1.8], [-2, 434, 0.4]], [[3, 398, 0.4], [1, 416, 2.4], [4, 434, 3], [1, 452, 3.4], [-2, 478, 3]]] as const
+const stem = [[0, 312], [78, 312], [82, 345], [95, 345], [95, 395], [60, 425], [40, 450], [34, 470], [0, 470]] as const
 /** Sparks painted under the boards, covered with the wood beside them: [x, y, width, height, from where]. */
 const sparks = [[18, 136, 24, 18, 26, 4], [342, 172, 28, 22, 9, -24], [704, 153, 20, 16, -2, 22], [998, 98, 22, 15, 34, 0], [1712, 120, 18, 15, 22, 2]] as const
 
@@ -182,27 +195,33 @@ export class AshDeck {
   private keep(sheet: Sheet, mesh: Mesh, push: number): Mesh {
     this.cloth.push({ mesh, pos: mesh.geometry.getBuffer('aPosition').data as Float32Array, soft: sheet.soft, push }); return mesh
   }
+  /** One end of a branch, turned to the left and held at x, y. */
+  private hold(s: Sheet, part: readonly (readonly [number, number])[], x: number, y: number, k: number, turn: number): void {
+    const [u0, v0] = part[0]!, c = Math.cos(turn) * k, d = Math.sin(turn) * k
+    s.shape(part, (u, v) => [x - (u - u0) * c + (v - v0) * d, y + (u - u0) * d + (v - v0) * c])
+  }
   /** The tree was painted up to the edge of the board. A second stem, smaller and turned away, grows from behind that edge. */
   private twin(ash: Ash): Mesh {
     const k = 0.8, edge = 34, y = (v: number): number => 640 - (640 - v) * k + 24
     const s = new Sheet(ash.at.pine), x = (u: number): number => edge - u * k
-    s.piece(685, 0, 0, 312, x(685), y(0), k).piece(82, 0, 312, 470, x(82), y(312), k)
+    s.piece(685, 0, 0, 312, x(685), y(0), k).shape(stem, (u, v) => [x(u), y(v)])
     const m = s.mesh(ash.tex.pine); m.tint = 0xd9cdc6; return m
   }
   private pine(ash: Ash): Mesh {
     const { x, y, width: w, height: h } = ash.at.pine, s = new Sheet(ash.at.pine)
-    // The nearest tuft and its twig run on past the edge and end in needles of their own.
-    s.shape(crown, (u, v) => [x - u * 0.86, y + v + u * 0.1]).shape(spray, (u, v) => [x - u * 0.9, y + v + u * 0.12]).shape([[0, 181], [26, 181], [0, 195]], (u, v) => [x - u, y + v - u * 0.1])
+    // Behind the cut trunk: its bank runs on to the left, lower and in the mist.
+    s.shape(bank[0], (u, v) => [x + 14 - (u - 34) * 1.05, y + 534 + (v - 521) * 0.62]).shape(bank[1], (u, v) => [x - 12 - (u - 70), y + v]).shape(bank[2], (u, v) => [x - 52 - (u - 122), y + v])
     s.net([0, 84, 90, 100, 110, 120, 130, 141, 150, 156, 241, 246.5, 289, 294, 344, 354, 366, 378, 390, w], [0, 340, 366, 385, 405, 425, 445, 465, 485, 507, 515, 521, 538, 556, 570, 588, 600, 607, 620, 634, h], x, y, fringe, pineCloth)
-    // The near side of the trunk was cut off straight; a line of ink gives it bark again.
-    s.ink([[x + 1, y + 286, 1], [x, y + 302, 5], [x + 3, y + 318, 7], [x + 1, y + 334, 4.5], [x + 4, y + 352, 7.5], [x + 1, y + 372, 5], [x + 4, y + 392, 8], [x + 1, y + 414, 6], [x + 3, y + 436, 8], [x, y + 474, 9]], 57, 362)
+    // What was cut off at the edge ends in branches of its own, and the trunk in bark from its other side.
+    this.hold(s, tip, x + 14, y + 112, 1.05, 0.12); this.hold(s, bough, x + 26, y + 144, 0.95, -0.05); this.hold(s, twig, x + 3, y + 189, 0.9, -0.2); this.hold(s, tip, x + 14, y + 250, 0.9, 0.05)
+    s.shape(bark, (u, v) => [x + 53 - u, y + 746 - v])
+    for (const line of strokes) s.ink(line, 57, 362)
     this.wing(s, x, y, -1); this.wing(s, ash.at.banner.x + ash.at.banner.width, y, 1)
     return this.keep(s, s.mesh(ash.tex.pine), 1)
   }
   /** Both railings were cut at the edge of the board. One whole post closes the cut; plain rails lead on to the mast of the wall and end broken behind it. */
   private wing(s: Sheet, x: number, y: number, way: number): void {
-    this.lay(s, 118, 241, 518, 646, x + (24 - 118) * way, y + 518, way)
-    for (const k of [147, 179]) this.lay(s, 209, 241, 518, 646, x + (k - 209) * way, y + 518, way)
+    for (const [from, to, at] of rails) this.lay(s, from, to, 518, 646, x + (at - from) * way, y + 518, way)
     for (const [u0, u1, v0, v1] of broken) this.lay(s, u0, u1, v0, v1, x + (211 - 241) * way, y + v0, way)
     for (const [u0, u1, v0, v1] of broken) if (u1 < 300 && u0 >= 246 || v1 === 516) this.lay(s, u0, u1, v0, v1, x - 267 * way, y + v0, way)
   }
@@ -246,7 +265,10 @@ export class AshDeck {
       const m = s.mesh(ash.tex.banner); m.tint = 0xe6dad2; m.alpha = alpha; box.addChild(m)
     }
     // Upwards it is lost in the paper: the wall goes on, the eye does not follow it over the sun.
-    for (let y = foot - 150 * k, i = 0; i < 9; i++) { y -= 118 * k; if (i % 2) lay(423.5, 435, 176, 58, 15 * k, y, 1 - i * 0.1); else lay(423.5, 435, 58, 176, 15 * k, y, 1 - i * 0.1) }
+    for (let y = foot - 150 * k, i = 0; i < 40; i++) {
+      const part = i % 8, from = part < 4 ? 176 - part * 29.5 : 58 + (part - 4) * 29.5; y -= 29.5 * k
+      if (part < 4) lay(423.5, 435, from - 29.5, from, 15 * k, y, 1 - i * 0.024); else lay(423.5, 435, from + 29.5, from, 15 * k, y, 1 - i * 0.024)
+    }
     lay(151, 196, 127, 291, 0, foot - 164 * k, 1)
     box.position.x = x
     return box
