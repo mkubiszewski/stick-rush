@@ -2,7 +2,7 @@
 
 ## Wersja 2 (`game/`), kandydat do wydania
 
-Cała gra działa w nowym silniku: TypeScript, PixiJS 8, WebGL. Pierwsze wydanie w katalogu głównym jest nietknięte i **nadal to ono działa na stronie**. Budowa: [ARCHITECTURE.md](ARCHITECTURE.md#wersja-2). Uruchomienie: [README](../README.md#wersja-2).
+Cała gra działa w nowym silniku: TypeScript, PixiJS 8, WebGL. **Od 30.12.2026 strona otwiera wersję 2** z katalogu `play/`, za zgodą właściciela i przed próbą na telefonie. Pierwsze wydanie jest pod `play/classic/`, na tych samych zapisach. Budowa: [ARCHITECTURE.md](ARCHITECTURE.md#wersja-2). Uruchomienie: [README](../README.md#wersja-2).
 
 | Obszar | Stan |
 |---|---|
@@ -17,7 +17,7 @@ Cała gra działa w nowym silniku: TypeScript, PixiJS 8, WebGL. Pierwsze wydanie
 | Offline | rdzeń od razu, stroje i muzyka kampanii przy pierwszym użyciu |
 | Android, iOS | projekty gotowe, budowa bez podpisu w CI. **Żadnego telefonu nie było** |
 
-**Przed zamianą na stronie:** próba na telefonie, mecz przez internet, odsłuch. Cofnięcie zamiany jest proste, bo pierwsze wydanie jedzie w paczce jako `classic/`.
+**Nadal do zrobienia:** próba na telefonie, mecz przez internet, odsłuch. Powrót do pierwszego wydania: usuń skrypt z początku `index.html` i podnieś numer w `sw.js`.
 
 **Czego nie przeniesiono:** dowolnego przesuwania przycisków dotykowych (jest rozmiar i trzy układy).
 

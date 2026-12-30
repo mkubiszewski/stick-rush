@@ -1,0 +1,11 @@
+/* One look for the menus and the fights: a painted night, pale ink letters, one strip of red silk. Fonts are served from here. */
+@font-face{font-family:Marcellus;src:url(fonts/marcellus.woff2) format("woff2");font-display:swap;unicode-range:U+0000-00FF,U+2013-2026,U+20AC}
+@font-face{font-family:Marcellus;src:url(fonts/marcellus-ext.woff2) format("woff2");font-display:swap;unicode-range:U+0100-02FF,U+1E00-1EFF}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url(fonts/barlow-500.woff2) format("woff2");font-display:swap;unicode-range:U+0000-00FF,U+2013-2026,U+20AC}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url(fonts/barlow-500-ext.woff2) format("woff2");font-display:swap;unicode-range:U+0100-02FF,U+1E00-1EFF}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url(fonts/barlow-700.woff2) format("woff2");font-display:swap;unicode-range:U+0000-00FF,U+2013-2026,U+20AC}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url(fonts/barlow-700-ext.woff2) format("woff2");font-display:swap;unicode-range:U+0100-02FF,U+1E00-1EFF}
+/* Both fonts: SIL Open Font License 1.1, full text in fonts/OFL.txt */
+:root{--ink:#0b0e16;--paper:#f0e7d3;--red:#d9432f;--gold:#dcb871;--soft:#b9af9a;--sheet:#0b0e16d9;--line:#f0e7d333;--big:Marcellus,Georgia,serif;--text:"Barlow Condensed","Arial Narrow",sans-serif;
+/* Strokes of a brush, instead of lines and boxes. */
+--dash:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath fill='%23d9432f' d='M0 5C22 1 58 2 100 0C84 4 96 4 90 6C60 5 34 8 6 9C12 7 4 7 0 5Z'/%3E%3C/svg%3E");--dash-pale:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath fill='%23f0e7d3' fill-opacity='.4' d='M0 5C22 1 58 2 100 0C84 4 96 4 90 6C60 5 34 8 6 9C12 7 4 7 0 5Z'/%3E%3C/svg%3E");--rope:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath fill='%238f2a1f' d='M0 3C20 1 36 4 52 2.500S84 4 100 3L100 6.500C82 7 70 5 50 6.500S16 5 0 7Z'/%3E%3C/svg%3E")}

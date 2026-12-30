@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0e16">
+<title>Stick Rush, prywatność i pomoc</title>
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="look.css">
+<style>
+body{margin:0;background:var(--ink);color:var(--paper);font:500 20px/1.45 var(--text);padding:max(20px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 40px max(12px,env(safe-area-inset-left))}
+main{max-width:720px;margin:auto;padding:20px clamp(16px,5vw,44px)}h1{font:400 clamp(28px,7vw,42px)/1.05 var(--big);margin:14px 0}h2{font:400 21px/1.15 var(--big);margin:30px 0 6px}a{color:var(--gold);display:inline-block;padding:8px 0}pre{white-space:pre-wrap;font-size:16px;color:var(--soft)}
+[hidden]{display:none}</style>
+<main>
+<a href="./">Wróć do gry</a>
+<h1>Prywatność i pomoc</h1>
+<h2>Co gra zapisuje</h2>
+<p>Imię gracza, ustawienia, postęp kampanii i turnieju oraz wyniki wieczoru. Wszystko zostaje w pamięci tego urządzenia. Gra nie ma kont, reklam ani analityki.</p>
+<p>Klip z walki powstaje z samego obrazu gry, bez mikrofonu i kamery. Nigdzie nie jest wysyłany, dopóki sam go nie zapiszesz albo nie udostępnisz.</p>
+<h2>Gra online</h2>
+<p>Pokój online łączy dwa urządzenia bezpośrednio. Żeby się znalazły, gra korzysta z publicznego serwera PeerJS i serwerów pomocniczych połączenia. Widzą one kod pokoju i adres IP, tak jak każda odwiedzana strona. Drugi gracz dostaje twoje imię, ruchy w grze, a jego urządzenie poznaje twój adres IP. Bez gry online nic z tego się nie dzieje.</p>
+<p>Samą stronę udostępnia GitHub Pages, które zapisuje standardowe dane odwiedzin, w tym adres IP. Aplikacja ma całą grę w środku i tej strony nie odwiedza.</p>
+<h2>Jak usunąć dane</h2>
+<p>Kampanię skasujesz przyciskiem „Zacznij od nowa”. Wszystko naraz usuniesz, czyszcząc dane tej strony w ustawieniach przeglądarki albo usuwając aplikację.</p>
+<h2>Gdy coś nie działa</h2>
+<p><b>Nie łączy się z bratem:</b> odświeżcie grę na obu urządzeniach i spróbujcie w jednej sieci Wi-Fi.</p>
+<p><b>Nie ma dźwięku:</b> dotknij ekranu, sprawdź przełącznik wyciszenia telefonu i suwaki w ustawieniach.</p>
+<p><b>Migający obraz przeszkadza:</b> wyłącz „Błyski” w ustawieniach.</p>
+<h2>Licencje</h2>
+<p>Kroje pisma Marcellus i Barlow Condensed, licencja SIL Open Font License 1.1. <a href="fonts/OFL.txt" data-text>Pełny tekst</a></p>
+<p>PeerJS 1.5.5, licencja MIT.</p>
+<pre>Copyright (c) 2015 Michelle Bu and Eric Zhang, http://peerjs.com
+
+(The MIT License)
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+&quot;Software&quot;), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</pre>
+</main>
+<main id="en" lang="en" hidden>
+<a href="./">Back to the game</a>
+<h1>Privacy and help</h1>
+<h2>What the game saves</h2>
+<p>Player names, settings, campaign and tournament progress, and tonight's results. All of it stays on this device. There are no accounts, no ads and no analytics.</p>
+<p>A fight clip is made from the game picture only, with no microphone and no camera. It goes nowhere until you save or share it yourself.</p>
+<h2>Playing online</h2>
+<p>An online room connects two devices directly. To find each other, they use the public PeerJS server and connection helper servers. Those see the room code and your IP address, as any website you visit does. The other player gets your name and your moves, and their device learns your IP address. If you don't play online, none of this happens.</p>
+<p>The web version is served by GitHub Pages, which logs standard visit data, including the IP address. The app carries the whole game inside and does not visit that page.</p>
+<h2>How to delete your data</h2>
+<p>“Start over” erases the campaign. To remove everything, clear this site's data in your browser settings, or delete the app.</p>
+<h2>When something doesn't work</h2>
+<p><b>Can't connect to a friend:</b> reload the game on both devices and try the same Wi-Fi network.</p>
+<p><b>No sound:</b> tap the screen, check the phone's silent switch and the sliders in Settings.</p>
+<p><b>Flashing bothers you:</b> turn “Flashes” off in Settings.</p>
+<h2>Licences</h2>
+<p>Marcellus and Barlow Condensed typefaces, SIL Open Font License 1.1. <a href="fonts/OFL.txt" data-text>Full text</a></p>
+<p>PeerJS 1.5.5, MIT licence.</p>
+<div id="mit"></div>
+</main>
+<script src="lang.js"></script>
+<script>for(const a of document.querySelectorAll('[data-text]'))a.onclick=async e=>{e.preventDefault();const p=document.createElement('pre');p.textContent=await (await fetch(a.href)).text();a.replaceWith(p)}
+if(Lang.now==='en'){document.documentElement.lang='en';document.title='Stick Rush, privacy and help';const [pl,en]=document.querySelectorAll('main');document.getElementById('mit').append(pl.querySelector('pre'));pl.hidden=true;en.hidden=false}</script>
+</html>

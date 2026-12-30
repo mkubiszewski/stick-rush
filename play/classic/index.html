@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<!-- The site opens version 2 from play/. This release stays in play/classic/; invitations to its rooms still lead there. -->
+<script>if(location.host==='mkubiszewski.github.io'&&!location.pathname.includes('/classic/'))location.replace('play/'+(/^#[a-z0-9]{6}$/i.test(location.hash)?'classic/':'')+location.search+location.hash)</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b0e16">
+<title>Stick Rush</title>
+<meta name="description" content="Throw your scarf, whirl your rival overhead and let go. Campaign and PvP. / Zarzuć szarfę, zakręć rywalem nad głową i puść.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Stick Rush"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="format-detection" content="telephone=no">
+<link rel="icon" href="icon-192.png">
+<link rel="preload" href="fonts/marcellus.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/marcellus-ext.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/barlow-700.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/barlow-700-ext.woff2" as="font" type="font/woff2" crossorigin>
+<script>addEventListener('click',e=>{const b=!window.booted&&e.target.closest?.('button');if(b){window.early=b;b.classList.add('lit')}},true)</script>
+<link rel="stylesheet" href="look.css"><link rel="stylesheet" href="brawl.css"><canvas id="scene"></canvas><canvas id="poster" aria-hidden="true"></canvas><div id="shade"></div><canvas id="silk" aria-hidden="true"></canvas>
+<div id="arrange" hidden><p>Przeciągnij każdy przycisk tam, gdzie sięga kciuk.</p><nav><button class="main" id="spreadDone">Gotowe</button><button id="spreadReset">Przywróć</button></nav></div>
+<div id="touch" hidden><div id="stick"><div id="knob" hidden></div></div>
+<div id="acts">
+<button data-b="HIT">ATAK</button>
+<button data-b="HEAVY">MOCNY</button>
+<button data-b="JUMP">SKOK</button>
+<button data-b="GUARD">UNIK</button>
+<button data-b="THROW">SZARFA</button>
+<button data-b="FURY" id="furyBtn">FURIA</button>
+</div></div>
+<button id="moment" hidden>Zapisz tę akcję</button><button id="menuBtn" aria-label="Pauza" hidden>Ⅱ</button>
+
+<div id="scenebox" hidden><div id="talkbox" hidden><canvas id="face" width="150" height="150"></canvas><div><b id="who"></b><p id="said"></p></div><i>❯</i></div>
+<div id="askbox" hidden><h3 id="askTitle"></h3><div id="asks"></div></div><button id="skip">Pomiń scenę</button></div>
+<div id="badge" hidden></div>
+
+<section class="over title" id="front"><main>
+<h1 aria-label="Stick Rush"><canvas id="logo"></canvas></h1>
+<nav><button class="main" id="tale" data-sign="tale"><b>Kampania</b> <small id="taleNote"></small></button>
+<button class="opt" id="versus" data-sign="versus"><b>PvP</b></button></nav>
+<div class="foot"><button id="places" data-sign="tale" hidden>Rozdziały</button><button id="pair" data-sign="friend">We dwoje</button><button data-go="settings" data-sign="settings">Ustawienia</button></div>
+</main></section>
+
+<section class="over title" id="world" hidden><main>
+<header><button class="back" data-menu aria-label="Menu"></button><h2>Czerwona szarfa</h2></header>
+<p class="lede" id="lede">Spłonęło dojo. Drzwi były zamknięte od środka.</p>
+<p id="resumeText"></p>
+<nav><button class="main" id="solo">Zacznij historię</button>
+</nav>
+<div class="line"><span>Trudność</span><div id="grades"></div></div>
+<div class="line" id="both"><span>We dwoje</span><button id="duo">Jeden ekran</button><button id="duoNet">Online</button></div>
+<div class="foot"><button data-go="settings" data-sign="settings">Ustawienia</button><button id="wipe" hidden>Zacznij od nowa</button></div>
+</main></section>
+
+<section class="over title" id="home" hidden><main>
+<header><button class="back" id="homeBack" aria-label="Menu"></button><h2 id="homeTitle">PvP</h2></header>
+<div id="ways"><nav><button class="main" id="friend" data-sign="online"><b>Pojedynek online</b> <small>ze znajomym</small></button></nav>
+<nav class="alone"><button class="opt" id="quick" data-sign="bot"><b>Sparing z botem</b></button><button class="opt" id="yardBtn" data-sign="yard"><b>Plac zabaw</b></button></nav>
+<div class="foot"><button id="schoolBtn" data-sign="school">Szkoła walki <small id="schoolNote"></small></button><button id="tourBtn" data-sign="tour">Turniej <small id="tourNote"></small></button><button id="roadBtn" data-sign="road">Twoja droga <small id="roadNote"></small></button></div></div>
+<div id="with" hidden><nav><button class="main" id="online" data-sign="friend"><b>Zaproś znajomego</b> <small>wyślij link</small></button></nav>
+<form id="join"><span>Masz kod?</span><input id="code" aria-label="Kod pokoju" placeholder="Kod pokoju" maxlength="6" autocapitalize="characters" autocomplete="off" required><button>Dołącz</button></form>
+<nav class="alone"><button class="opt" id="local" data-sign="screen"><b>Jeden ekran</b></button></nav>
+<label class="line" id="calledMe"><span>Grasz jako</span><input id="myName" aria-label="Twoje imię" placeholder="Twoje imię" maxlength="12" autocomplete="off"></label>
+<p id="error" role="status"></p></div>
+<button id="rivals" aria-label="Ranking i historia pojedynków"><span id="score"></span><span id="rivalNote"></span></button>
+<p id="turn">Obróć telefon poziomo. Będzie wygodniej.</p>
+</main></section>
+
+<section class="over" id="pick" hidden><main><header><button class="back" id="whoBack" aria-label="Wróć"></button><h2>Wybierz wojownika</h2></header><div class="mid" id="fighters"></div></main></section>
+
+<section class="over" id="tour" hidden><main><header><button class="back" id="tourBack" aria-label="Wróć"></button><h2>Turniej</h2><button id="tourWho"></button></header><div class="mid" id="ladder"></div><p id="tourText"></p></main></section>
+
+<section class="over" id="road" hidden><main><header><button class="back" id="roadBack" aria-label="Wróć"></button><h2>Twoja droga</h2><p id="roadLvl"></p></header>
+<div id="tried"><p id="triedKind"></p><b id="triedName"></b><p id="triedHow"></p></div>
+<div id="todo"><div id="tasks"></div><div id="feuds"></div></div>
+<div id="kinds"></div><div id="wear"></div></main></section>
+
+<section class="over" id="book" hidden><main><header><button class="back" id="bookBack" aria-label="Wróć"></button><h2>Rywale</h2></header>
+<p id="bookNone">Zagraj pojedynek ze znajomym, a tu pojawi się ranking i historia.</p>
+<div class="mid"><div id="ranks"></div><div><div id="pairs"></div><div id="fights"></div></div></div></main></section>
+
+<section class="over" id="settings" hidden><main><header><button class="back" id="settingsBack" aria-label="Wróć"></button><h2>Ustawienia</h2></header><div class="mid">
+<label class="slide"><span>Muzyka</span> <input type="range" id="volMusic" min="0" max="100" step="5"></label>
+<label class="slide"><span>Efekty</span> <input type="range" id="volFx" min="0" max="100" step="5"></label>
+<div class="set"><button id="sound"></button><button id="buzz"></button><button id="size">Przyciski</button><button id="plan">Układ</button><button id="spread">Ustaw przyciski palcem</button><button id="calm"></button><button id="sway"></button><button id="dive"></button><button id="blood"></button><button id="lang"></button></div>
+<p class="small">Wyłączone błyski uspokajają też wstrząsy, kamerę i czarno-białe klatki.</p>
+<p class="small"><a href="privacy.html">Prywatność, pomoc i licencje</a></p></div></main></section>
+
+<section class="over" id="lobby" hidden><main>
+<header><button class="back" id="leave" aria-label="Wróć"></button><h2 id="lobbyTitle">Kto gra?</h2><div id="roomBox" hidden><span id="roomText"></span> <b id="roomCode"></b><button id="copy">Kopiuj link</button><button id="share">Wyślij link</button></div></header>
+<div class="mid"><div><div id="seats"></div>
+<div class="line" id="adders"><button id="addMan">+ Gracz przy tym ekranie</button><button id="addBot">+ Bot</button></div></div>
+<div><div id="options"><div class="words" id="modes"></div></div><p id="modeText"></p>
+<div id="rules"><div class="line" id="goalBox"><span>Rundy</span><div class="words" id="goals"></div></div>
+<div class="line" id="arenaBox"><span>Arena</span><div class="words" id="arenas"></div></div></div></div></div>
+<div class="dock"><button class="main" id="start">Start</button></div>
+</main></section>
+
+<section class="over" id="cards" hidden><main><header><h2 id="cardsTitle">Karta na zemstę</h2></header><div class="mid" id="picks"></div><p id="cardsHint"></p></main></section>
+
+<section class="over" id="end" hidden><main><h2 id="endTitle"></h2><p id="feud" hidden></p><p id="endText"></p><p id="remark"></p><p id="advice" hidden></p><p id="stake" hidden></p>
+<nav class="dock"><button class="main" id="nextRival" hidden>Następny rywal</button><button class="main" id="again">Rewanż</button></nav>
+<div id="askBox2" hidden><p id="askWho"></p><div class="words" id="askMaps"></div></div>
+<div class="foot"><button id="toLobby">Zmień ustawienia</button><button id="clip" hidden>Zapisz klip</button></div><div id="gain" hidden></div></main></section>
+
+<section id="gift" hidden><main><p>Nowe na twojej drodze</p><b id="giftName"></b><nav><button class="main" id="giftWear">Załóż</button><button id="giftSkip">Dalej</button></nav></main></section>
+
+<section class="over" id="pause" hidden><main><div id="stop"><h2>Pauza</h2><p id="pauseText"></p><nav><button class="main" id="resume">Gramy dalej</button><button class="opt" data-go="settings" data-sign="settings">Ustawienia</button><button class="opt" id="quit"></button></nav></div>
+<div id="guide"><div class="words" id="tabs"></div><div class="mid"><div id="journal" hidden><canvas id="chart" width="1040" height="420"></canvas><div id="notes"></div></div><div id="moves"></div></div></div></main></section>
+<div id="keys" hidden></div>
+<div id="lesson" hidden role="status"><small></small><b></b><kbd></kbd><p></p><button>Pomiń</button></div>
+<div id="run" hidden><b></b><span></span><nav hidden><button id="runAgain">Jeszcze raz</button><button id="runSend">Wyślij znajomemu</button></nav></div>
+<div id="film" hidden>POWTÓRKA <small>dotknij, żeby pominąć</small></div>
+<div id="note" role="status" hidden></div>
+<script src="lang.js"></script><script>if(Lang.now!=='pl')for(const f of ['lang-en','tale/ch1-en','tale/ch2-en','tale/ch3-en','tale/ch4-en','tale/ch5-en','tale/ch6-en','tale/ch7-en','tale/ch8-en','tale/ch9-en','tale/s1-en','tale/s2-en','tale/s3-en','tale/s4-en','tale/s5-en','tale/s6-en','tale/s7-en'])document.write('<script src="'+f+'.js"><\/script>')</script><script src="look.js"></script><script src="silk.js"></script><script src="logo.js"></script><script src="brawl-course.js"></script><script src="brawl-road.js"></script><script src="brawl-gear.js"></script><script src="brawl-maps.js"></script><script src="brawl.js"></script><script src="saga-cast.js"></script><script src="saga-minds.js"></script><script src="saga-toys.js"></script><script src="saga.js"></script><script src="brawl-bot.js"></script>
+<script src="brawl-pose.js"></script><script src="brawl-decor.js"></script><script src="figure.js"></script><script src="saga-paint.js"></script><script src="saga-props.js"></script><script src="saga-life.js"></script><script src="menu-stage.js"></script><script src="title.js"></script><script src="saga-view.js"></script><script src="brawl-impact.js"></script><script src="brawl-light.js"></script><script src="scarf-cloth.js"></script><script src="brawl-view.js"></script><script src="brawl-sound.js"></script><script src="saga-sound.js"></script><script src="saga-music.js"></script><script src="saga-ui.js"></script><script src="tale/dream.js"></script><script src="tale/dream-view.js"></script><script src="tale/ch1.js"></script><script src="tale/ch1-view.js"></script><script src="tale/ch2.js"></script><script src="tale/ch2-view.js"></script><script src="tale/ch3.js"></script><script src="tale/ch3-view.js"></script><script src="tale/ch4.js"></script><script src="tale/ch4-view.js"></script><script src="tale/ch5.js"></script><script src="tale/ch5-view.js"></script><script src="tale/ch6.js"></script><script src="tale/ch6-view.js"></script><script src="tale/ch7.js"></script><script src="tale/ch7-view.js"></script><script src="tale/ch8.js"></script><script src="tale/ch8-view.js"></script><script src="tale/ch9.js"></script><script src="tale/ch9-view.js"></script><script src="tale/s1.js"></script><script src="tale/s1-view.js"></script><script src="tale/s2.js"></script><script src="tale/s2-view.js"></script><script src="tale/s3.js"></script><script src="tale/s3-view.js"></script><script src="tale/s4.js"></script><script src="tale/s4-view.js"></script><script src="tale/s5.js"></script><script src="tale/s5-view.js"></script><script src="tale/s6.js"></script><script src="tale/s7.js"></script><script src="tale/s6-view.js"></script><script src="tale/s7-view.js"></script><script src="saga-after.js"></script><script src="brawl-net.js"></script><script src="brawl-input.js"></script><script src="brawl-solo.js"></script><script src="brawl-replay.js"></script><script src="brawl-clip.js"></script><script src="brawl-app.js"></script>
+</html>

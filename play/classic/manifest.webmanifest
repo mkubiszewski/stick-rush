@@ -1,0 +1,24 @@
+{
+  "id": "./",
+  "name": "Stick Rush",
+  "short_name": "Stick Rush",
+  "description": "Throw your scarf, whirl your rival overhead and let go. Campaign and PvP.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "categories": ["games", "entertainment"],
+  "background_color": "#0b0e16",
+  "theme_color": "#0b0e16",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./icon-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Campaign", "url": "./?swiat" },
+    { "name": "PvP", "url": "./?pvp" },
+    { "name": "Tournament", "url": "./?turniej" }
+  ]
+}

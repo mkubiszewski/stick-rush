@@ -39,6 +39,8 @@ npm run typecheck && npm test
 npm run build && npm run e2e -- --trace off
 ```
 
+Strona: `npm run site` buduje grę do `play/`, potem zatwierdź ten katalog. `index.html` w katalogu głównym kieruje do niego tylko pod adresem strony.
+
 Stan i braki: [docs/STATE.md](docs/STATE.md). Android: `npm run build && npx cap sync android`, potem `game/android` w Android Studio. iOS: `STICKRUSH_GAME=2` przy budowaniu.
 
 ## Testy

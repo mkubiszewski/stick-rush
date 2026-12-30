@@ -635,7 +635,9 @@ Nowa sieć traci około 10 ms na własnym ciosie, a oddaje 25–50 ms więcej na
 
 **Niesprawdzone:** mecz przez internet, prawdziwy GPU, telefony, gamepad, brzmienie, gra ludzi.
 
-**Decyzje właściciela:** zamiana wersji na stronie, próg `ladder`, prawa do `nightfall.mp3` i `hit1–3.wav` (nowy silnik ich nie używa, są tylko w `classic/`).
+**Publikacja.** Po zgodzie właściciela strona kieruje do `play/`. Sprawdzone przed wysłaniem na kopii strony: stary adres, link z biegiem, skrót, zaproszenie do pokoju pierwszego wydania i `classic/`, bez brakujących plików. `.nojekyll` jest potrzebny, bo Pages pomija pliki zaczynające się od `_`.
+
+**Decyzje właściciela:** próg `ladder`, prawa do `nightfall.mp3` i `hit1–3.wav` (nowy silnik ich nie używa, są tylko w `classic/`).
 
 ## Szablon
 
