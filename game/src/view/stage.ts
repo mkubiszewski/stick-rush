@@ -35,7 +35,7 @@ export class Stage {
   /** With `ash` the walled hall is drawn as the painted Dojo; without it, from the kit. The rules see no difference. */
   build(sim: Simulation, s: SimState, ash: Ash | null = null): void {
     const map = sim.arenas[s.map]!
-    this.map = map; this.theme = ash ? ashTheme : themes[map.theme] ?? themes[0]!; this.deck = null
+    this.map = map; this.theme = ash ? ashTheme : themes[map.theme] ?? themes[0]!; this.deck?.destroy(); this.deck = null
     for (const c of [...this.back.removeChildren(), ...this.front.removeChildren()]) c.destroy({ children: true })
     this.pieces = []; this.hanging = []; this.saws = []; this.liquids = []; this.flood = null; this.cracks = [[], []]
     if (ash) this.painted(ash, map); else map.solids.forEach((q, i) => this.solid(q, i, s))

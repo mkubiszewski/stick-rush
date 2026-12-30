@@ -5,7 +5,7 @@ interface Tex { destroyed: boolean; source: { destroyed: boolean } }
 interface View {
   arena: number; prepare(sim: unknown, s: unknown): Promise<void>; toScreen(x: number, y: number): [number, number]
   stage: { theme: { id: string }; deck: { node: { toGlobal(p: { x: number; y: number }): { x: number; y: number } } } | null }
-  backdrop: { shown: string; sky: { valley: { mesh: { texture: Tex } } } | null; sprites: { texture: Tex }[]; shelf: { size: number }; show(n: string): Promise<boolean> }
+  backdrop: { shown: string; sky: { valley: { mesh: { texture: Tex } } } | null; sprites: { texture: Tex }[]; shelf: { size: number; warm(n: string): Promise<unknown> }; show(n: string): Promise<boolean> }
 }
 interface Sim { arenas: { name: string; decor?: string; theme: number }[]; create(o: object): { phase: string; map: number; walls: number[]; players: object[]; drop: number }; step(s: object, pads: object): void }
 interface G { sim: Sim; view: View; loop: { paused: boolean; view: { tick(sim: Sim, s: object): void } }; app: { renderer: { gl: WebGL2RenderingContext } }; duel(o: object): void; peek(): { scene: string; state?: { phase: string; map: number } } }
@@ -48,6 +48,15 @@ test('with one layer missing the whole old hall comes back, and the painting ret
   await fight(page, 'dojo'); await expect.poll(() => seen(page), { timeout: 30_000 }).toMatchObject({ scene: 'match', shown: 'dusk', theme: 'dusk', deck: false, dead: false, decor: 'dojo' })
   await page.unroute('**/ash-pine.webp'); await fight(page, 'dojo')
   await expect.poll(() => seen(page), { timeout: 30_000 }).toMatchObject(dojo)
+})
+test('a Dojo that failed once stays the old hall until the next match, even when its files are back', async ({ page }) => {
+  await page.route('**/ash-pine.webp', (r) => r.abort()); await open(page)
+  const old = { scene: 'match', shown: 'dusk', theme: 'dusk', deck: false, dead: false, decor: 'dojo' }
+  await fight(page, 'dojo'); await expect.poll(() => seen(page), { timeout: 30_000 }).toMatchObject(old)
+  await page.unroute('**/ash-pine.webp')
+  // The same as coming back through a broken wall: the painting is warmed first, then the arena is entered again.
+  await page.evaluate(async () => { const v = (window as unknown as { game: G }).game.view; await v.backdrop.shelf.warm('ash'); v.arena = -1 })
+  await page.waitForTimeout(600); expect(await seen(page)).toMatchObject({ ...old, held: 1 })
 })
 test('a lost graphics context comes back with the painting', async ({ page }) => {
   await open(page); await fight(page, 'dojo'); await expect.poll(() => seen(page), { timeout: 30_000 }).toMatchObject(dojo)

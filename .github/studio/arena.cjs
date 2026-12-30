@@ -40,7 +40,7 @@ function stage([o, calm, film]) {
   if (deck) {
     const at = deck.node.toGlobal({ x: 923, y: 674 }), sky = v.backdrop.sky, box = s => { const b = s.getBounds(); return [b.x, b.y, b.x + b.width, b.y + b.height].map(n => +n.toFixed(1)) }
     out.contact = +Math.abs(at.y - floor).toFixed(3)
-    const [a, b, c, e] = box(sky.valley.mesh), t = box(sky.temple), f = box(deck.node)
+    const [a, b, c, e] = box(sky.valley.mesh), t = box(sky.temple), f = box(deck.planks ?? deck.node)
     const uv = sky.valley.uv; out.view = [uv[0], uv[1], uv[2], uv[5]].map(n => +n.toFixed(4)); if (uv[0] < 0 || uv[1] < 0 || uv[2] > 1 || uv[5] > 1) out.beyond = true; out.valley = [a, b, c, e]; out.temple = t
     out.open = [out.beyond && 'beyond the painting', a > 0.5 && 'valley left', b > 0.5 && 'valley top', c < innerWidth - 0.5 && 'valley right', e < Math.min(innerHeight, v.toScreen(0, deck.back)[1]) && 'valley bottom', t[2] < innerWidth - 0.5 && 'temple right', f[0] > 0 && 'deck left', f[2] < innerWidth && 'deck right', f[3] < innerHeight && 'deck bottom'].filter(Boolean)
   }

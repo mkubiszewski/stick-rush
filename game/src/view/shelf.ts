@@ -6,6 +6,8 @@ export class Shelf<T> {
   private readonly held = new Map<string, T>(); private work: Promise<unknown> = Promise.resolve(); private wanted = ''
   private readonly load: (name: string) => Promise<T>; private readonly drop: (name: string, item: T) => Promise<unknown>
   constructor(load: (name: string) => Promise<T>, drop: (name: string, item: T) => Promise<unknown>) { this.load = load; this.drop = drop }
+  /** A world the next match is waiting for: it stays, whatever the present one shows. */
+  pin = ''
   /** What can be shown this very moment. */
   ready(name: string): T | null { return this.held.get(name) ?? null }
   get size(): number { return this.held.size }
@@ -25,7 +27,7 @@ export class Shelf<T> {
     this.wanted = name
     this.work = this.work.then(async () => {
       if (this.wanted !== name) return
-      for (const [k, item] of [...this.held]) if (k !== name) { this.held.delete(k); await this.drop(k, item).catch(() => undefined) }
+      for (const [k, item] of [...this.held]) if (k !== name && k !== this.pin && this.wanted === name) { this.held.delete(k); await this.drop(k, item).catch(() => undefined) }
     })
   }
 }

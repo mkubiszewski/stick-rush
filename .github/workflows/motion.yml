@@ -45,6 +45,11 @@ jobs:
         run: |
           npm run build --prefix "$FOLDER"
           node .github/studio/capture.cjs "$FOLDER" evidence
+      - name: Dojo on five screens
+        env:
+          FOLDER: ${{ matrix.side == 'baseline' && 'before/game' || 'game' }}
+          FILM: '1'
+        run: node .github/studio/arena.cjs "$FOLDER" evidence/arena
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

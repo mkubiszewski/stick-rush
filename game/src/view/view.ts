@@ -41,10 +41,11 @@ export class View {
 
   /** Everything the next match needs, loaded before anything on screen changes. A newer call makes an older one stop. */
   async prepare(sim: Simulation, s: SimState): Promise<void> {
-    const turn = ++this.turn
+    const turn = ++this.turn, shelf = this.backdrop.shelf
+    shelf.pin = worldOf(sim.arenas[s.map]!)
     await Promise.all([...[...new Set(s.roster.map((r) => fighterIds[r.fighter] ?? 'scarf')), ...(s.mode === 'coop' ? fighterIds : [])].map((id) => loadFighter(id)), ...s.roster.map((r) => loadFighter(fighterIds[r.fighter] ?? 'scarf', r.wear?.[3])), this.warm(sim, s.map)])
     if (turn !== this.turn) return
-    this.bare = false; this.ghost(null); this.reset(); this.enter(sim, s)
+    this.bare = false; this.ghost(null); this.reset(); shelf.pin = ''; this.enter(sim, s)
     for (const r of s.roster) await this.fighter(sim, r.id, fighterIds[r.fighter] ?? 'scarf', r.wear)
   }
   reset(): void { for (const v of this.fighters.values()) v.destroy(); this.fighters.clear(); this.kinds.clear(); this.cues.reset(); this.bits.clear(); this.arena = this.round = -1 }
@@ -71,12 +72,13 @@ export class View {
     this.backdrop.show(name).then((on) => { if (on && late && this.arena === map) this.build(sim, s) }).catch((e) => {
       console.error('backdrop', e)
       // Without its painting the Dojo is again the hall built from the kit, whole: walls, floor and sky.
-      if (name === 'ash') this.bare = true
-      if (this.bare && this.arena === map) return this.backdrop.show('dusk')
+      if (name !== 'ash') return
+      this.bare = true
+      if (this.arena === map) return this.backdrop.show('dusk')
     }).catch((e) => { console.error('backdrop', e) })
   }
   private build(sim: Simulation, s: SimState): void {
-    this.stage.build(sim, s, worldOf(sim.arenas[s.map]!) === 'ash' ? this.backdrop.ash : null); this.flags = null
+    this.stage.build(sim, s, !this.bare && worldOf(sim.arenas[s.map]!) === 'ash' ? this.backdrop.ash : null); this.flags = null
     for (const v of this.fighters.values()) v.light(this.stage)
   }
   private async fighter(sim: Simulation, id: number, who: string, wear?: number[]): Promise<void> {
@@ -118,7 +120,7 @@ export class View {
     const turned = s.twist === 'flip' ? -1 : 1
     this.world.scale.set(k * turned); this.world.position.set(w / 2 - c.view.x * k * turned + c.view.sx, h / 2 - c.view.y * k * turned + c.view.sy)
     this.dark.render(s)
-    this.backdrop.update(c, w, h, dt, turned > 0 && this.stage.deck ? this.toScreen(0, this.stage.deck.back)[1] + 6 : h); this.stage.render(a, s); this.objects.render(a, s)
+    this.backdrop.update(c, w, h, dt, turned > 0 && this.stage.deck ? this.world.y + this.stage.deck.back * this.world.scale.y + 6 : h); this.stage.render(a, s); this.objects.render(a, s)
     this.ribbons.begin()
     for (const p of s.players) { const v = this.fighters.get(p.id); if (v?.p) v.render(a, s, this.stage, this.ribbons, this.fighters, slide?.[p.id]) }
     if (this.trace?.v?.p) this.trace.v.render(a, s, this.stage, this.ribbons, this.fighters)

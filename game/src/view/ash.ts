@@ -10,6 +10,11 @@ export interface Board { artboard: [number, number]; contactY: number; layers: S
 export interface Ash { board: Board; at: Record<Part, Spot>; tex: Record<Part, Texture> }
 /** World units in one pixel of the board: the usual frame of a fight then shows what the board shows. */
 export const SCALE = 0.46, MIDDLE = 640
+const hold = (x: number, room: number): number => Math.max(-room, Math.min(room, x))
+/** Pictures are shared, the nets they hang on are not: those leave the graphics card with their owner. */
+function discard(box: Container): void {
+  for (const c of box.children) if (c instanceof Mesh) (c.geometry as MeshGeometry).destroy(true); else discard(c as Container)
+}
 const smooth = { autoGenerateMipmaps: true, scaleMode: 'linear', mipmapFilter: 'linear' } as const
 const url = (name: string): string => `assets/${name}`
 
@@ -43,7 +48,6 @@ export class AshSky {
     if (cam.motion) this.time += dt / 60
     const v = cam.view, px = h / v.h, sc = Math.max(w / 1846, h / 852) * 1.084 * (1 + (400 / v.h - 1) * 0.035)
     const slide = (v.x - MIDDLE) * px, rise = (v.y - 510) * px
-    const hold = (x: number, room: number): number => Math.max(-room, Math.min(room, x))
     const room = Math.min((1846 * sc - w) / 2, w * 0.04), x0 = w / 2 - 923 * sc + hold(v.sx * 0.05 - slide * 0.04, room)
     const y0 = Math.max(h - 852 * sc, Math.min(0, Math.max(h * 0.775 - 674 * sc, -45 * sc) - rise * 0.03 + v.sy * 0.05))
     const low = Math.max(1, Math.min(h, ground))
@@ -64,7 +68,7 @@ export class AshSky {
     const from = (t * 6 + slide * 0.09) / tile, a = from - Math.floor(from)
     this.mist.part(a, a + w / tile, 0, seen / tall)
   }
-  destroy(): void { this.node.destroy({ children: true }) }
+  destroy(): void { discard(this.node); this.node.destroy({ children: true }) }
 }
 
 // ---------------------------------------------------------------- what stands: drawn in the world
@@ -121,13 +125,15 @@ export class AshDeck {
   private time = 0
   /** Height of the far edge of the boards in the world; from there down they are solid. */
   readonly back: number
+  readonly planks: Mesh
   constructor(ash: Ash, floor: number, left: number, right: number) {
     const { board } = ash, n = this.node
     this.back = floor - (board.contactY - ash.at.deck.y) * SCALE
     n.scale.set(SCALE); n.pivot.set(board.artboard[0] / 2, board.contactY); n.position.set(MIDDLE, floor)
     const wall = (x: number): number => (x - MIDDLE) / SCALE + board.artboard[0] / 2
     this.haze.box(-1400, board.contactY - 214, 4700, 230); this.haze.slide(0, 4700 / 1280)
-    n.addChild(this.twin(ash), this.pine(ash), this.banner(ash), this.haze.mesh, this.boards(ash), this.dusk(ash))
+    this.planks = this.boards(ash)
+    n.addChild(this.twin(ash), this.pine(ash), this.banner(ash), this.haze.mesh, this.planks, this.dusk(ash))
     for (const [x, w] of glints) { const s = new Sprite(glow()); s.anchor.set(0.5); s.position.set(x, 676); s.scale.set(w * 1.5 / 128, 44 / 128); s.tint = 0xff9a3c; s.blendMode = 'add'; s.alpha = 0; this.shine.push(s); n.addChild(s) }
     for (const x of [wall(left), wall(right)]) { n.addChild(this.post(ash, x, x < 923)) }
   }
@@ -204,6 +210,8 @@ export class AshDeck {
     const m = s.mesh(ash.tex.banner); m.tint = 0xe6dad2; box.addChild(m); box.position.x = x
     return box
   }
+  /** Called before the stage empties itself. */
+  destroy(): void { discard(this.node); this.node.destroy({ children: true }) }
   /** Where a crack in a wall belongs, in units of the world. */
   mark(side: number, k: number): [number, number] { return [side ? 11 : -11, -34 - k * 20] }
 

@@ -56,6 +56,11 @@ describe('Shelf', () => {
     const again = shelf.want('a'); await land('a')
     expect(await again).toBe('a'); await rest(); expect(shelf.ready('a')).toBe('a')
   })
+  it('leaves alone what the next match is waiting for', async () => {
+    const { shelf, land, rest } = setup(), old = shelf.want('a'); await land('a'); await old
+    shelf.pin = 'b'; const next = shelf.warm('b'); shelf.keep('a'); await land('b'); await next; await rest()
+    expect(shelf.ready('b')).toBe('b'); shelf.pin = ''; shelf.keep('b'); await rest(); expect(shelf.size).toBe(1)
+  })
   it('survives a lost file and can try again', async () => {
     const { shelf, land } = setup(), bad = shelf.want('broken').catch((e: Error) => e.message), next = shelf.want('a')
     await land('broken'); await land('a')
