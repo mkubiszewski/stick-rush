@@ -555,6 +555,33 @@ Baza: commit pętli 3. Cztery trasy przez całą kampanię, trzy poziomy trudno�
 
 Regresja: wszystkie próby z README, cztery trasy, siedem historii pobocznych, `perf frames` (p99 4–11 ms). Trasa `kind` na trudnym nie przechodzi ch4, także w wersji 82: automat stoi w rogu i się nie broni. Dźwięk sprawdzony tylko programowo, nikt go nie odsłuchał. Protokół v20, cache 86.
 
+## 30.12 · droga do 10/10
+
+Baza `37c2696`. Punkt po punkcie: [ROADMAP.md](ROADMAP.md). Tu tylko przed → po i to, co się nie udało.
+
+| Obszar | Przed | Po | Próba |
+|---|---|---|---|
+| Miejsce przy stole, równe siły | 64–68% dla lewej | 49–51% | `ladder 600`, 19 200 walk |
+| Utrata kontroli p99 / najdłużej | 4–6,4 s / 8,5 s | 2,0–2,3 s / ok. 3,6 s | walki modeli |
+| Przewaga gospodarza, RTT 150 | 2–4 klatki | mediana 0–1 | `line`, 96 łączy |
+| Obręcze | 7 z 24 aren | 24 z 24 | `rings` |
+| Sam atak, grupy, dalszy rozdział | 100% na każdym poziomie | 0% na normalnym i trudnym | `groups` |
+| Obrażenia na trudnym | ×2,75 | ×1,8, reszta to zachowanie | `groups` |
+| Dłonie przy paradzie, przewrót | ruch 3, głowa 13 px pod podłogą | ruch 48, 16 px nad | `motion` |
+| Wznowienie kampanii | 2 dotknięcia | 1 | `ux` |
+
+**Znalezione błędy.** Spóźniona wiadomość o pokoju wyrzucała gościa z trwającego meczu. Nazwa ciosu z poprzedniej walki pojawiała się w następnej. Podłoże w kampanii brzmiało zawsze jak drewno.
+
+**Moje błędy, złapane przez próby przed publikacją.** Nowa funkcja w `brawl-app.js` nazywała się tak samo jak rozliczenie meczu i po cichu je zastąpiła: znikały punkty i bilans z rywalem. `lang` pilnuje teraz podwójnych nazw. Ściana placu zabaw używała niezdefiniowanej funkcji.
+
+**Próby.** `solo` zawodziła na zajętej maszynie, w starej wersji tak samo: rytm serii szedł przez osobne wywołania. Klawisze idą teraz według zegara gry, warunki zaliczenia bez zmian.
+
+**Nie udało się.** Modele kompetentny i ekspert nie sięgają progów z dokumentu. Obręcze obniżyły ich wyniki o 3–9 punktów, bo modele ich nie używają. Na trudnym losowe wciskanie wygrywa z grupami częściej (60% z 240 prób) niż model kompetentny (39%) i ekspert (54%). Trasa `kind`, która z zasady nie walczy, na trudnym staje w ch3; tak samo było przed zmianami.
+
+**Obejrzane:** 150 losowych kadrów i wszystkie areny z obręczami, arkusze ruchu, twarze, menu w pionie i poziomie. Oceniał autor zmian. Dźwięk tylko zmierzony, nikt go nie odsłuchał. Telefonu nie było.
+
+Protokół v22, cache 88.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

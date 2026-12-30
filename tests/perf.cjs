@@ -20,7 +20,7 @@ async function frames(b,url){
 }
 async function start(b,url){for(const rate of [1,4]){
  const c=await b.newContext(phone),p=await c.newPage(),d=await slow(c,p,rate);await d.send('Network.enable');await d.send('Network.emulateNetworkConditions',{offline:false,latency:80,downloadThroughput:9e6/8,uploadThroughput:3e6/8})
- for(const k of ['first visit','again']){sent=asked=0;const t=Date.now();await p.goto(url,{waitUntil:'commit'});await p.waitForSelector('#tale',{state:'visible'});await p.waitForFunction(()=>typeof loop==='function'&&count>2);const menu=Date.now()-t;await p.click('#tale');if(k==='again')await p.click('#solo');await p.waitForFunction(()=>s?.saga&&s.time>=0&&!screen);console.log('start · processor 1/'+rate,k,'menu',menu,'ms · in the game',Date.now()-t,'ms · files',asked,'· kB',Math.round(sent/1024));if(k==='first visit')await p.waitForTimeout(1500)}
+ for(const k of ['first visit','again']){sent=asked=0;const t=Date.now();await p.goto(url,{waitUntil:'commit'});await p.waitForSelector('#tale',{state:'visible'});await p.waitForFunction(()=>typeof loop==='function'&&count>2);const menu=Date.now()-t;await p.click('#tale');await p.waitForFunction(()=>s?.saga&&s.time>=0&&!screen);console.log('start · processor 1/'+rate,k,'menu',menu,'ms · in the game',Date.now()-t,'ms · files',asked,'· kB',Math.round(sent/1024));if(k==='first visit')await p.waitForTimeout(1500)}
  await c.close()}
 }
 async function touch(b,url){

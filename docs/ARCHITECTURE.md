@@ -13,7 +13,7 @@ Statyczna strona, zwykłe skrypty, Canvas 2D i DOM. Bez kompilacji i bez zależn
 | `silk.js`, `logo.js`, `menu-stage.js` | Ekrany: pociągnięcia szarfy jako przyciski i przejścia, znak, żywe postacie w menu |
 | `brawl-sound.js`, `saga-music.js` | Dźwięk z tych samych zdarzeń |
 | `brawl-input.js` | Dotyk, klawiatura, mysz i pady zamienione na bity przycisków |
-| `brawl-net.js`, `brawl-app.js` | Pokoje online i ekrany. Liczy gospodarz, gość przewiduje swój ruch i odtwarza go po każdym stanie. `Even` wyrównuje szanse: ciosy gospodarza czekają pół drogi pakietu, a gość zna je z góry (`h` w pakiecie). Kontrakt: `tests/even.cjs` |
+| `brawl-net.js`, `brawl-app.js` | Pokoje online i ekrany. Liczy gospodarz, gość przewiduje swój ruch i odtwarza go po każdym stanie. `Even` wyrównuje szanse. Opis niżej, część Sieć |
 | `brawl-course.js` | Bieg na czas przez plac zabaw: zegar, medale, duch, sztuczki, przejście zapisane w linku (`#bieg=…`, sprawdzane przy odczycie). Tylko czyta stan walki |
 | `brawl-road.js`, `brawl-solo.js`, `brawl-replay.js`, `brawl-clip.js` | Postęp i stroje, szkoła i turniej, powtórka i `Moments` (sam wybiera najlepszą akcję), film do udostępnienia (MediaRecorder z samego canvasu, nic nie wychodzi z urządzenia bez dotknięcia) |
 | `lang.js`, `lang-en.js` | Angielski: słownik nakładany na tekst w chwili pokazania. Polski jest w kodzie |
@@ -29,10 +29,39 @@ Pola postaci: `silk` (odpoczynek), `tie` / `tied` (kto na linie i od kiedy), `gr
 
 **Granice walki.** `woe` liczy klatki bez kontroli, po 170 następny cios uwalnia (`letGo`). `shut` chroni po zakończonej serii, aż ciało znów słucha. `chain.runs`: najwyżej dwa pościgi. Żadna opcja nie może wygrywać z każdą inną. Kontrakty: `tests/lock.cjs`, `tests/trade.cjs`, `tests/ladder.cjs`.
 
+**Wyjście z opresji.** `Brawl.escape` mówi, który przycisk uwalnia w tej chwili: FURIA przy pełnej złości, JUMP w locie po ciosie. Kolejność liczenia graczy zmienia się co krok, żeby miejsce przy stole nic nie dawało. Modele ludzi: `tests/players.cjs`.
+
+**Przeciwnicy w kampanii.** Tabela `wits` w `saga-minds.js` ustala według poziomu i rozdziału, jak często się zasłaniają, obchodzą, ile odpoczywają i po ilu powtórzeniach poznają serię (zdarzenie `known`). Poziom trudności ma zmieniać tę tabelę, a nie obrażenia. Kontrakt: `tests/groups.cjs`.
+
+**Obręcze.** Każda arena ma `hooks` nad tym, co dzieli walczących. Nowa arena bez obręczy nie przejdzie `tests/rings.cjs`.
+
+## Sieć
+
+Liczy gospodarz, gość wysyła przyciski i przewiduje. Od protokołu v22 obie strony czekają tak samo:
+
+1. Wszystkie przyciski gospodarza czekają pół drogi pakietu (`Even.wait`, najwyżej 10 klatek), a gość dostaje je z wyprzedzeniem.
+2. Gospodarz widzi stan przewidziany o tyle samo do przodu (`foresee`), więc własna postać odpowiada mu od razu, tak jak gościowi.
+3. O trafieniu decyduje jeden stan, u gospodarza. Różnicę obrazu wygładza `soften`.
+4. Wiadomości o pokoju mają numery. Kanał nie zachowuje kolejności, a spóźniona wiadomość potrafiła wyrzucić gościa z meczu.
+
+**Czy przejść na pełny rollback.** Dziś to hybryda: opóźnienie wejścia i ponowne przeliczanie do przodu.
+
+| | Teraz | Pełny rollback |
+|---|---|---|
+| Kto rozstrzyga | gospodarz | obie strony niezależnie |
+| Warunek | żaden | identyczne wyniki `Math.sin`, `atan2` i dzielenia w Safari i Chromie; standard tego nie gwarantuje |
+| Koszt klatki | przewidywanie 8 kroków: 0,05–0,2 ms | to samo i kopia stanu 0,04 ms na krok |
+| Przewaga gospodarza | mediana 0–1 klatki do 200 ms | 0 |
+| Oszukiwanie | gospodarz może | trudniej |
+
+Procesor na to pozwala, przeszkodą jest identyczność obliczeń. Decyzja: zostaje hybryda. Wrócić do tematu, gdy próba na dwóch telefonach pokaże przewagę powyżej celu albo gdy powstanie ranking między obcymi. Wtedy pierwszy krok to własne tablice sinusów i porównanie sum kontrolnych stanu.
+
+Kontrakty: `tests/even.cjs`, `tests/line.cjs` (sześć łączy, `FULL=1` 96), `tests/brawl-web.cjs`.
+
 ## Ciała i obraz
 
 - Stojący trzymają odległość ramienia: `crowd()` odsuwa tego, kto się nie zatacza. Odległość pilnuje `tests/balance.cjs`.
-- Twarze, nastroje i ubrania są w `figure.js`. Wojownicy z PvP to wpisy `x…`, wybierane przez `Figure.hero(hat)`.
+- Zasady rysowania: [CHARACTERS.md](CHARACTERS.md). Twarze, nastroje i ubrania są w `figure.js`. Trzeci element kwestii w `tale/` to mina. Wojownicy z PvP to wpisy `x…`, wybierane przez `Figure.hero(hat)`.
 - `tale/dream.js` i `tale/dream-view.js` to wspólna mapa, sceny i obraz dla rozdziałów 1, 5 i 8. Muszą być wczytane przed rozdziałami. Kto mówi i z jaką miną, ustala `SagaView.voice`, a kamera w `brawl-view.js` kadruje z tego rozmowę. Obraz tylko czyta stan.
 - `saga-toys.js`: przedmiot do odbijania w spokojnych odcinkach drogi. Znika przed sceną i walką, niczego nie blokuje.
 - `Brawl.offers` mówi, co szarfa złapie w tej chwili. Służy przyciskowi i podświetleniu, zasady z niego nie korzystają.

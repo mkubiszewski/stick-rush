@@ -90,6 +90,9 @@ Każde wynika z konkretnej wątpliwości po audycie. Prowadzący nie mówi, o co
 | Czy kampania na normalnym jest za łatwa | Liczba porażek i zdanie, w którym gracz sam mówi o trudności | `grades` w `saga-cast.js` | |
 | Czy nadąża z czytaniem | „Co powiedziała ostatnia osoba?" po trzech scenach w ruchu | czas kwestii w `saga.js` | |
 | Czy historia działa | Następnego dnia: „Opowiedz mi ją w trzech zdaniach". Zapisz słowo w słowo | dopiero wtedy ruszać tekst | |
+| Czy trudny jest trudny mądrze | Po porażce na trudnym: „Dlaczego przegrałeś?" Dobra odpowiedź to własny błąd, zła to „za mocno biją" | `wits` w `saga-minds.js` | |
+| Czy ktoś zauważa, że przeciwnicy znają serię | Czy po napisie „ZNAJĄ TO!" zmienia ruch | próg w `wits` | |
+| Czy obręcze pomagają, czy przeszkadzają | Ile razy szarfa rzucona w rywala łapie obręcz wbrew woli gracza | `rings` w `brawl-maps.js` | |
 | Dźwięk | Dziesięć minut na głośniku telefonu, potem w słuchawkach. Co męczy, czego nie słychać | miks | |
 
 ### Następnego dnia

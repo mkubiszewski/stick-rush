@@ -1,5 +1,7 @@
 # Audyt z 29.12: punkt po punkcie
 
+Pełna lista 150 punktów z dokumentu właściciela: [ROADMAP.md](ROADMAP.md). Ten plik zostaje jako skrót wcześniejszego audytu.
+
 Bez spoilerów. Trzy stany: **jest** (działa i ma próbę lub obejrzany wynik), **na telefonie** (zrobione, ale prawdę powie dopiero urządzenie), **ludzie** (nie da się tego rozstrzygnąć bez graczy). Nie ma tu ocen: komputer nie wystawia sobie 10/10.
 
 | Obszar | Co zrobione | Dowód | Stan |
@@ -13,7 +15,7 @@ Bez spoilerów. Trzy stany: **jest** (działa i ma próbę lub obejrzany wynik),
 | Dialogi i reżyseria | Wycięte kwestie opisujące obraz, wchodzenie w słowo, cisza jako ujęcie, zbliżenia, reakcja słuchacza, sceny bez słów, drobne rozmowy w biegu; kwestia zostaje na ekranie, aż da się ją przeczytać (wyjątki: 4%) | `saga`, `lang`, `route` | jest |
 | Kampania | Każdy rozdział ma własną czynność i jedną własną sekwencję (kontrakty w `docs/spoilers/`) | `side`, `route` | jest |
 | Dźwięk | Temat główny i motywy, muzyka reagująca na walkę, uderzenia z warstw, podłoża i stal, oddech według wysiłku, stereo, napięcie szarfy, cisza przed ważną chwilą | `sound` | miks na głośniku — na telefonie |
-| PvP | Link bez rejestracji, natychmiastowy rewanż, przewidywanie i łagodna korekta, próby przy 50, 100, 150 i 200 ms, wyrównany czas reakcji gospodarza i gościa (przy 150 ms zostaje 2–4 klatki przewagi), powrót po zerwaniu, ranking znajomych i historia, powtórki, lekcja po przegranej, bez płatnych przewag | `brawl-web`, `even` | sieć symulowana; dwa prawdziwe telefony — na telefonie |
+| PvP | Link bez rejestracji, natychmiastowy rewanż, przewidywanie i łagodna korekta, próby przy 50, 100, 150 i 200 ms, wyrównany czas reakcji gospodarza i gościa (mediana przewagi 0–1 klatki do 200 ms, w symulacji), powrót po zerwaniu, ranking znajomych i historia, powtórki, lekcja po przegranej, bez płatnych przewag | `brawl-web`, `even` | sieć symulowana; dwa prawdziwe telefony — na telefonie |
 | Interfejs | Przesuwane przyciski i ich wielkość, układ prosty i leworęczny, miejsce na wyspę, brak skoków układu, natychmiastowe wznowienie, osobne wstrząsy, kamera i spokojny obraz | `ui`, `brawl-touch`, `solo` | jest |
 | Powody do powrotu | Bieg na czas z duchem i linkiem do znajomego, osiem sztuczek, turniej, stroje, zapis najlepszej akcji; bez energii, kar za nieobecność i reklam | `course`, `run-web`, `road` | czy wracają — ludzie |
 

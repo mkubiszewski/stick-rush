@@ -33,7 +33,19 @@ Szczegóły i liczby: [raport](EXECUTION_LOG.md), pętle 1–4. Najważniejsze z
 4. Co ósma kwestia w kampanii znikała, zanim dało się ją przeczytać.
 5. Na dole ch4 gracz mógł odbijać się bez końca.
 
-**Czego nadal nie wiadomo:** czy walka bawi po godzinie, czy historia porusza, jak brzmi miks i jak gra działa na telefonie. Na drugim szczeblu turnieju bezmyślne wciskanie daje prawie tyle samo wygranych co znajomość zasad (58% i 59% w modelu). Przy 150 ms gość nie zobaczy mocnego kopnięcia na czas. Tego nie rozstrzygnie kolejna zmiana bez graczy, więc następnym krokiem jest [próba](PLAYTEST.md), nie wersja 87.
+**Czego nadal nie wiadomo:** czy walka bawi po godzinie, czy historia porusza, jak brzmi miks i jak gra działa na telefonie. Tego nie rozstrzygnie kolejna zmiana bez graczy.
+
+## Droga do 10/10 (wersja 88)
+
+Dokument właściciela ma 150 punktów. Każdy ma stan, dowód i to, czego brakuje: [ROADMAP.md](ROADMAP.md). Najważniejsze, co wyszło po drodze:
+
+1. O wyniku walki decydowało miejsce: lewa strona wygrywała 64–68% równych pojedynków. Teraz 49–51%.
+2. Na 17 z 24 aren szarfa nie miała żadnej obręczy.
+3. Przeciwnicy w kampanii nie wymagali niczego: sam atak wygrywał na każdym poziomie. Teraz się zasłaniają, obchodzą i uczą powtarzanych serii.
+4. Gospodarz meczu online nie ma już wyczuwalnej przewagi do 200 ms, w symulacji.
+5. Powrót do kampanii kosztował dwa dotknięcia, kosztuje jedno.
+
+**Nierozwiązane:** modele kompetentny i ekspert wygrywają z botami rzadziej, niż chce dokument, a na trudnym losowe wciskanie radzi sobie z grupami lepiej niż model grający rozsądnie.
 
 ## Ocena
 

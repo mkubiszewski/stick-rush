@@ -49,13 +49,33 @@ const Arenas=(()=>{
   {name:'Bagno',theme:3,spawn:[[230,440],[1050,440],[530,360],[750,360]],
    solids:[[-200,690,1680,70,X],[130,460,200,20,S,[70,0,330]],[950,460,200,20,S,[-70,0,330]],[470,380,120,20,C],[690,380,120,20,C],[580,520,120,20,J],[560,230,160,16,O]]}
  ]
+ // Every open place has its own use for the scarf: rings over what separates people there. Falling past an edge needs none, the scarf takes the edge itself.
+ const rings={
+  Port:[[495,220],[785,220]],          // from a side roof over the head of whoever holds the middle
+  Dachy:[[405,230],[875,230]],          // across the streets
+  Kuźnia:[[380,240],[900,240]],         // over the lava, between floor and lift
+  Lodowisko:[[640,210]],                // the only thing on the ice that holds
+  Tartak:[[450,230],[830,230]],         // under the travelling saw
+  Magazyn:[[352,250],[928,250]],        // over the crates, a kick on the way breaks them
+  Windy:[[490,200],[790,200]],          // from a lift that leaves to the one that comes
+  Trampoliny:[[430,240],[850,240]],     // a bounce, a swing, the far side
+  Kruszarnia:[[240,240],[1040,240]],    // what is left when the floor has gone
+  Wieża:[[120,130],[1160,130]],         // round the tower, outside the walls
+  Jeże:[[470,250],[810,250]],           // from pillar to pillar over the spikes
+  Most:[[640,240]],                     // when the bridge breaks under everybody
+  Karuzela:[[330,220],[950,220]],       // into the circle of the saws and out of it
+  Prasa:[[500,230],[780,230]],          // above the closing walls
+  Kosmos:[[440,250],[840,250]],         // half the weight, twice the flight
+  Bagno:[[420,240],[860,240]]           // over the swamp when the leaves crumble
+ }
+ for(const m of maps)m.hooks=rings[m.name]
  // Walled arenas: nothing to fall into, and a cracked wall leads to the next one.
  const calm=[
   {name:'Dojo',theme:0,decor:'dojo',hooks:[[400,392],[880,392]]},{name:'Klub walki',theme:4,decor:'ring',hooks:[[640,392]]},{name:'Neonowy dach',theme:1,decor:'neon',hooks:[[360,392],[640,392],[920,392]]},
   {name:'Stara fabryka',theme:2,decor:'forge',hooks:[[330,392],[950,392]],more:[[540,430,200,16,O]]},{name:'Leśna świątynia',theme:3,decor:'shrine',hooks:[[640,392]]},{name:'Nabrzeże',theme:0,decor:'dock',hooks:[[520,392],[760,392]],more:[[170,440,170,16,O],[940,440,170,16,O]]}
  ]
  for(const c of calm)maps.push({name:c.name,theme:c.theme,decor:c.decor,hooks:c.hooks,arena:true,spawn:ring,solids:box(...c.more||[])})
- const pitch={name:'Boisko',theme:3,pitch:true,spawn:[[330,580],[950,580],[200,580],[1080,580]],
+ const pitch={name:'Boisko',theme:3,pitch:true,hooks:[[640,330]],spawn:[[330,580],[950,580],[200,580],[1080,580]],
   solids:[[-60,600,1400,130,S],[-60,-400,60,1100,S],[1280,-400,60,1100,S],[0,400,96,18,S],[1184,400,96,18,S],[420,440,130,16,O],[730,440,130,16,O]]}
  maps.push(pitch)
  const hard=['Kuźnia','Windy','Kruszarnia','Jeże','Karuzela','Kosmos','Bagno','Prasa']

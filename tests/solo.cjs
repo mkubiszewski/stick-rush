@@ -11,6 +11,11 @@ async function open(browser,url,seed,viewport={width:1000,height:560}){
 }
 // Waits with the game's own clock, so a slow machine does not change the rhythm.
 const till=(p,n)=>p.evaluate(n=>new Promise(ok=>{const end=s.tick+n,f=()=>s.tick>=end?ok():setTimeout(f,4);f()}),n)
+// A string of keys in the rhythm of the game: every press is a real key event, sent on its own tick, however busy the machine is. It begins when the feet are on the floor.
+const beat=(p,list)=>p.evaluate(list=>new Promise(ok=>{let at=s.tick,i=0;const key=(type,code)=>dispatchEvent(new KeyboardEvent(type,{code,bubbles:true})),up=[]
+ const f=()=>{if(!i&&s.players[0].ground<0){at=s.tick+1;return setTimeout(f,2)}
+  while(up.length&&s.tick>=up[0][1])key('keyup',up.shift()[0]);if(i<list.length&&s.tick>=at){const [code,n=0]=list[i++];key('keydown',code);up.push([code,s.tick+3]);at=s.tick+n}
+  i<list.length||up.length?setTimeout(f,2):ok()};f()}),list)
 async function school(browser,url){
  // A small window: without a graphics card a big one drops frames and the key rhythm with them.
  const p=await open(browser,url+'?szkola',null,{width:640,height:360}),tap=async(k,n=0)=>{await p.keyboard.press(k);if(n)await till(p,n)}
@@ -19,8 +24,8 @@ async function school(browser,url){
  const hold=async(n,...k)=>{for(const q of k)await p.keyboard.down(q);await till(p,n);for(const q of k.reverse())await p.keyboard.up(q)}
  const steps=[
   async()=>{await tap('KeyE')},async()=>{await tap('KeyE');await p.waitForFunction(()=>s.players[1].stun>6&&s.players[1].x-s.players[0].x<80);await tap('KeyJ',6);await tap('KeyJ')},async()=>hold(52,'KeyE'),async()=>hold(70,'KeyW','KeyE'),
-  async()=>{await tap('KeyJ',12);await tap('KeyJ',12);await tap('KeyJ')},async()=>{await tap('KeyJ',12);await tap('KeyJ',12);await tap('KeyK')},
-  async()=>{await tap('KeyK',26);await tap('KeyL',12);await tap('KeyJ',8);await tap('KeyJ')},async()=>{await tap('Space',12);await tap('KeyK')},async()=>{await tap('KeyE')},
+  ()=>beat(p,[['KeyJ',12],['KeyJ',12],['KeyJ']]),()=>beat(p,[['KeyJ',12],['KeyJ',12],['KeyK']]),
+  ()=>beat(p,[['KeyK',26],['KeyL',12],['KeyJ',8],['KeyJ']]),()=>beat(p,[['Space',12],['KeyK']]),async()=>{await tap('KeyE')},
   async()=>{await p.waitForFunction(()=>s.players[1].warn>0);await p.waitForFunction(()=>s.players[1].act?.k==='launch'&&s.players[1].act.age>=1&&s.players[1].act.age<7);await tap('KeyL')},async()=>{await p.waitForFunction(()=>s.players[1].warn>0);await p.waitForFunction(()=>s.players[1].act?.k==='launch'&&s.players[1].act.age>=1&&s.players[1].act.age<7);await tap('KeyL');await p.waitForFunction(()=>s.players[0].ripe>0&&!s.freeze);await tap('KeyJ')},
   async()=>{await p.waitForFunction(()=>s.players[0].stun>0&&Brawl.escape(s.players[0])===Brawl.bits.JUMP);await tap('Space')},async()=>{await tap('KeyU')},
   async()=>{await p.waitForFunction(()=>s.players[0].stun>4&&!s.freeze);await tap('KeyU')}
