@@ -38,19 +38,21 @@ async function live(browser) {
   await page.waitForFunction(playable, null, { timeout: 60000 })
   // From here the rival stands still, so the clip shows the player's hands and nothing else. Same path, same keyboard, known seed.
   await page.evaluate(() => {
-    const g = window.game, s = g.sim.create({ roster: [{ name: 'A', fighter: 0 }, { name: 'B', fighter: 1 }], mode: 'duel', goal: 3, seed: 5, arena: g.sim.arenas.findIndex(a => a.name === 'Taras Wiatru') })
+    const g = window.game, s = g.sim.create({ roster: [{ name: 'A', fighter: 0 }, { name: 'B', fighter: 1 }], mode: 'duel', goal: 3, seed: 5, arena: g.sim.arenas.findIndex(a => a.name === 'Dojo') })
     s.drop = 1e9; const Local = g.loop.session.constructor
     return g.fight(new Local(g.sim, s, g.input, [{ device: 'me' }, { idle: true, mode: 'still' }]), () => undefined, null)
   })
   await page.waitForFunction(playable, null, { timeout: 60000 })
   const at = () => page.evaluate(() => window.game.peek().state.players[0].x), before = await at()
-  await page.keyboard.down('KeyD')
-  await page.waitForFunction(x => { const p = window.game.peek().state.players[0]; return p.run === 1 && p.x > x + 30 && p.ground >= 0 }, before, { timeout: 20000 })
+  // Which side a fighter starts on belongs to the rules, so the keys are chosen by it.
+  const [on, off] = await page.evaluate(() => { const [p, q] = window.game.peek().state.players; return q.x > p.x }) ? ['KeyD', 'KeyA'] : ['KeyA', 'KeyD']
+  await page.keyboard.down(on)
+  await page.waitForFunction(x => { const p = window.game.peek().state.players[0]; return p.run && Math.abs(p.x - x) > 30 && p.ground >= 0 }, before, { timeout: 20000 })
   await shot('stride')
   const hold = async (key, ms) => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key) }
-  await page.keyboard.up('KeyD'); await page.waitForTimeout(700)
-  await hold('KeyA', 500); await hold('KeyD', 500); await page.waitForTimeout(600); await hold('KeyW', 220); await page.waitForTimeout(1300)
-  await page.keyboard.down('KeyD'); await page.waitForFunction(() => { const [p, q] = window.game.peek().state.players; return q.x - p.x < 80 }, null, { timeout: 30000 }); await page.keyboard.up('KeyD')
+  await page.keyboard.up(on); await page.waitForTimeout(700)
+  await hold(off, 500); await hold(on, 500); await page.waitForTimeout(600); await hold('KeyW', 220); await page.waitForTimeout(1300)
+  await page.keyboard.down(on); await page.waitForFunction(() => { const [p, q] = window.game.peek().state.players; return Math.abs(q.x - p.x) < 80 }, null, { timeout: 30000 }); await page.keyboard.up(on)
   await page.waitForFunction(playable, null, { timeout: 20000 })
   await page.keyboard.down('KeyJ'); await page.waitForFunction(() => window.game.peek().state.players[0].act, null, { timeout: 20000 }); await shot('fight'); await page.keyboard.up('KeyJ')
   for (let i = 0; i < 6; i++) await hold('KeyJ', 110)
