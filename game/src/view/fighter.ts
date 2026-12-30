@@ -58,7 +58,9 @@ export class FighterView {
     const t = () => ({ armN: new Float32Array(TRAIL), armF: new Float32Array(TRAIL), legN: new Float32Array(TRAIL), legF: new Float32Array(TRAIL) })
     this.tx = t(); this.ty = t()
   }
-  light(stage: Ground): void { const t = stage.theme; this.figure.light(t.ambient, t.rim, t.shadow); this.shadow.tint = t.ground ?? 0xffffff }
+  /** How dark the shadow is right under the feet. */
+  private firm = 0.75
+  light(stage: Ground): void { const t = stage.theme; this.figure.light(t.ambient, t.rim, t.shadow); this.shadow.tint = t.ground ?? 0xffffff; this.firm = t.ground === undefined ? 0.75 : 1 }
   hurt(power: number): void { this.flash = Math.max(this.flash, power) }
   /** Feet that came down this tick. A landing speaks for itself, so the steps in it stay quiet. */
   get steps(): Animator['contacts'] { return this.hush ? NONE : this.anim.contacts }
@@ -147,7 +149,7 @@ export class FighterView {
     this.arm(p, x, y)
     const g = stage.under(x, y - 6), d = g - y
     this.shadow.visible = g < 900 && d < 420
-    if (this.shadow.visible) { const k = Math.max(0.35, 1 - d / 460); this.shadow.position.set(x, g + 1); this.shadow.scale.set(k * 0.95 * size * f.wide / KIT, k * 0.8 / KIT); this.shadow.alpha = k * 0.75 }
+    if (this.shadow.visible) { const k = Math.max(0.35, 1 - d / 460); this.shadow.position.set(x, g + 1); this.shadow.scale.set(k * 0.95 * size * f.wide / KIT, k * 0.8 / KIT); this.shadow.alpha = k * this.firm }
   }
   /** Draws the scarf when it is a tool. Returns true while it is not hanging from the neck. */
   private rope(s: SimState, p: Body, others: Map<number, FighterView>, a: number): boolean {

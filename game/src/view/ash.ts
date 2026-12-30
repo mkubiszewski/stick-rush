@@ -1,4 +1,4 @@
-import { Assets, Container, Mesh, MeshGeometry, Sprite, type Texture } from 'pixi.js'
+import { Assets, Container, Mesh, MeshGeometry, Sprite, Texture } from 'pixi.js'
 import type { Camera } from './camera'
 import { Drift, glow, Pane, ramp } from './soft'
 
@@ -26,11 +26,31 @@ export async function loadAsh(): Promise<Ash> {
   if (parts.some((p) => !at[p])) throw new Error('ash: a layer is missing')
   const all = await Promise.allSettled(parts.map((p) => Assets.load<Texture>({ src: url(at[p].name), data: smooth })))
   const bad = all.find((r) => r.status === 'rejected')
-  if (bad) { await dropAsh(board); throw bad.reason }
+  if (bad) { await unload(board); throw bad.reason }
   all.forEach((r, i) => { if (r.status === 'fulfilled') tex[parts[i]!] = r.value })
+  tex.temple = heal(tex.temple, embers)
   return { board, at, tex }
 }
-export async function dropAsh(board: Board): Promise<void> { await Promise.allSettled(board.layers.map((l) => Assets.unload(url(l.name)))) }
+const unload = async (board: Board): Promise<void> => { await Promise.allSettled(board.layers.map((l) => Assets.unload(url(l.name)))) }
+export async function dropAsh(ash: Ash): Promise<void> { ash.tex.temple.destroy(true); await unload(ash.board) }
+
+/** Sparks painted into the air hang there for ever while everything else moves: [x, y, radius]. Living ones fly instead. */
+const embers = [[190, 468, 40], [286, 466, 20], [257, 491, 16], [235, 541, 24], [461, 409, 24], [626, 162, 24], [138, 502, 10]] as const
+/** Takes out what glows in these places and lets the mist around it close over the gap. */
+function heal(from: Texture, spots: readonly (readonly [number, number, number])[]): Texture {
+  const c = document.createElement('canvas'); c.width = from.width; c.height = from.height
+  const pen = c.getContext('2d', { willReadFrequently: true })!; pen.drawImage(from.source.resource as CanvasImageSource, 0, 0)
+  for (const [x, y, r] of spots) { const part = pen.getImageData(x - r, y - r, r * 2, r * 2); close(part.data, r * 2); pen.putImageData(part, x - r, y - r) }
+  return Texture.from({ resource: c, ...smooth })
+}
+function close(d: Uint8ClampedArray, n: number): void {
+  const warm = (i: number): number => d[i * 4]! - d[i * 4 + 2]!, all = Array.from({ length: n * n }, (_, i) => warm(i)).sort((a, b) => a - b)
+  const limit = all[all.length >> 1]! + 26, gap = new Set<number>()
+  for (let i = 0; i < n * n; i++) if (warm(i) > limit) for (let v = -3; v <= 3; v++) for (let u = -3; u <= 3; u++) {
+    const a = i % n + u, b = (i / n | 0) + v; if (a > 0 && b > 0 && a < n - 1 && b < n - 1) gap.add(b * n + a)
+  }
+  for (let k = 0; k < 90; k++) for (const i of gap) for (let q = i * 4; q < i * 4 + 4; q++) d[q] = (d[q - 4]! + d[q + 4]! + d[q - n * 4]! + d[q + n * 4]!) / 4 + 0.25
+}
 
 // ---------------------------------------------------------------- what is far: drawn on the screen
 /** The valley and the burning monastery. They cover any screen without stretching and slide less than the ground does. */
@@ -85,6 +105,17 @@ class Sheet {
     const w = Math.abs(u1 - u0) * k, h = Math.abs(v1 - v0) * k * tall, a = this.dot(u0, v0, x, y), b = this.dot(u1, v0, x + w, y), c = this.dot(u1, v1, x + w, y + h), d = this.dot(u0, v1, x, y + h)
     this.idx.push(a, b, c, a, c, d); return this
   }
+  /** A part cut along a line of its own: corners in the picture, fanned from the first; `put` says where each lands. */
+  shape(corners: readonly (readonly [number, number])[], put: (u: number, v: number) => [number, number]): this {
+    const first = this.pos.length / 2
+    corners.forEach(([u, v], i) => { this.dot(u, v, ...put(u, v)); if (i > 1) this.idx.push(first, first + i - 1, first + i) })
+    return this
+  }
+  /** A stroke of ink, thick in the middle and uneven like a brush, in the darkest colour of the picture at u, v. */
+  ink(line: readonly (readonly [number, number, number])[], u: number, v: number): this {
+    line.forEach(([x, y, w], i) => { const a = this.dot(u, v, x - w * 0.62, y), b = this.dot(u, v, x + w * 0.62, y); if (i) this.idx.push(a - 2, b - 2, b, a - 2, b, a) })
+    return this
+  }
   /** The whole picture on a net: some cells left out, some corners free to move. */
   net(xs: number[], ys: number[], x: number, y: number, hole: (u: number, v: number) => boolean, weight: Weight): this {
     const first = this.pos.length / 2, n = xs.length
@@ -97,7 +128,7 @@ class Sheet {
   }
   mesh(texture: Texture): Mesh {
     const geometry = new MeshGeometry({ positions: new Float32Array(this.pos), uvs: new Float32Array(this.uv), indices: new Uint32Array(this.idx) })
-    geometry.batchMode = 'no-batch'
+    if (this.soft.length) geometry.batchMode = 'no-batch'
     return new Mesh({ geometry, texture })
   }
 }
@@ -109,10 +140,14 @@ const bannerCloth: Weight = (x, y) => within(x, 284, 418) * within(y, 84, 178) *
 /** The pale strips a cut left on both sides of the big post. */
 const fringe = (x: number, y: number): boolean => (x > 241 && x < 246.5 || x > 289 && x < 294) && (y > 515 && y < 521 || y > 538 && y < 556 || y > 570 && y < 607 || y > 620 && y < 634)
 
-/** The first post with the bank of rock behind it, as steps [from, to, top]; and the post alone. */
-const bank = [[0, 34, 470], [34, 92, 452], [92, 104, 474], [104, 118, 492]] as const, cap = [[0, 22, 491], [22, 28, 500], [28, 118, 518]] as const
 /** The big post and the broken end behind it, without the pale strips: [from, to, top, bottom]. */
 const broken = [[241, 300, 465, 516], [241, 246, 521, 538], [241, 246, 556, 570], [241, 246, 607, 620], [241, 246, 634, 646], [246, 289, 516, 646], [289, 294, 521, 538], [289, 294, 556, 570], [289, 294, 634, 646], [294, 420, 516, 646]] as const
+
+/** Two tufts of the pine, their lower sides cut between needles, tip by tip. */
+const crown = [[0, 88], [136, 88], [136, 116], [100, 114], [104, 122], [80, 119], [86, 131], [62, 125], [64, 139], [44, 131], [44, 148], [28, 139], [26, 156], [13, 146], [9, 164], [0, 160]] as const
+const spray = [[0, 220], [44, 222], [44, 240], [34, 239], [33, 250], [22, 246], [20, 258], [11, 254], [9, 268], [0, 272]] as const
+/** Sparks painted under the boards, covered with the wood beside them: [x, y, width, height, from where]. */
+const sparks = [[18, 136, 24, 18, 26, 4], [342, 172, 28, 22, 9, -24], [704, 153, 20, 16, -2, 22], [998, 98, 22, 15, 34, 0], [1712, 120, 18, 15, 22, 2]] as const
 
 /** Glints painted on the boards, as [x, width] on the board; the light in them moves a little. */
 const glints = [[372, 150], [880, 190], [1392, 160]] as const
@@ -121,7 +156,7 @@ export class AshDeck {
   readonly node = new Container()
   private readonly cloth: { mesh: Mesh; pos: Float32Array; soft: Sway[]; push: number }[] = []; private readonly shine: Sprite[] = []
   /** Low mist between the railing and the fighters: it takes the ink out of what stands behind them. */
-  private readonly haze = new Drift(0xf3d3b8, 0.62)
+  private readonly haze = new Drift(0xf3d3b8, 0.24)
   private time = 0
   /** Height of the far edge of the boards in the world; from there down they are solid. */
   readonly back: number
@@ -133,9 +168,16 @@ export class AshDeck {
     const wall = (x: number): number => (x - MIDDLE) / SCALE + board.artboard[0] / 2
     this.haze.box(-1400, board.contactY - 214, 4700, 230); this.haze.slide(0, 4700 / 1280)
     this.planks = this.boards(ash)
-    n.addChild(this.twin(ash), this.pine(ash), this.banner(ash), this.haze.mesh, this.planks, this.dusk(ash))
+    n.addChild(this.twin(ash), this.pine(ash), this.banner(ash), this.calm(board.contactY), this.haze.mesh, this.planks, this.dusk(ash))
     for (const [x, w] of glints) { const s = new Sprite(glow()); s.anchor.set(0.5); s.position.set(x, 676); s.scale.set(w * 1.5 / 128, 44 / 128); s.tint = 0xff9a3c; s.blendMode = 'add'; s.alpha = 0; this.shine.push(s); n.addChild(s) }
     for (const x of [wall(left), wall(right)]) { n.addChild(this.post(ash, x, x < 923)) }
+  }
+  /** The even part of that mist. Whoever stands before the tree or a post is seen against it, whatever drifts by. */
+  private calm(y: number): Container {
+    const box = new Container(), a = new Sprite(ramp()), b = new Sprite(ramp(true)), top = y - 262
+    a.position.set(-1400, top); a.setSize(4700, 130); b.position.set(-1400, top + 130); b.setSize(4700, 100); box.addChild(a, b); box.alpha = 0.4
+    for (const q of [a, b]) q.tint = 0xf0d0b5
+    return box
   }
   private keep(sheet: Sheet, mesh: Mesh, push: number): Mesh {
     this.cloth.push({ mesh, pos: mesh.geometry.getBuffer('aPosition').data as Float32Array, soft: sheet.soft, push }); return mesh
@@ -148,28 +190,21 @@ export class AshDeck {
     const m = s.mesh(ash.tex.pine); m.tint = 0xd9cdc6; return m
   }
   private pine(ash: Ash): Mesh {
-    const { x, y, width: w, height: h } = ash.at.pine, s = new Sheet(ash.at.pine), foot = (v: number): number => y + v
-    const right = ash.at.banner.x + ash.at.banner.width
-    // The railing goes on past the edge, turned over at the post it was cut through, and ends in the same broken rail.
-    this.rail(s, x, foot, -1, 31)
-    // On the other side the banner was cut too: the same railing, now the right way round, closes it.
-    this.rail(s, right + 92, foot, 1, 123, true); this.bank(s, right + 92, foot, -1, true)
+    const { x, y, width: w, height: h } = ash.at.pine, s = new Sheet(ash.at.pine)
+    // The nearest tuft and its twig run on past the edge and end in needles of their own.
+    s.shape(crown, (u, v) => [x - u * 0.86, y + v + u * 0.1]).shape(spray, (u, v) => [x - u * 0.9, y + v + u * 0.12]).shape([[0, 181], [26, 181], [0, 195]], (u, v) => [x - u, y + v - u * 0.1])
     s.net([0, 84, 90, 100, 110, 120, 130, 141, 150, 156, 241, 246.5, 289, 294, 344, 354, 366, 378, 390, w], [0, 340, 366, 385, 405, 425, 445, 465, 485, 507, 515, 521, 538, 556, 570, 588, 600, 607, 620, 634, h], x, y, fringe, pineCloth)
-    // Tufts from the far side of the crown hide where its near side was cut.
-    s.piece(66, 130, 22, 83, x - 116, y + 88).piece(130, 250, 22, 96, x - 52, y + 88).piece(66, 200, 22, 92, x - 74, y + 128, 0.86).piece(540, 676, 180, 252, x - 60, y + 150, 0.8).piece(0, 42, 208, 262, x - 2, y + 208).piece(42, 0, 208, 262, x - 40, y + 208)
+    // The near side of the trunk was cut off straight; a line of ink gives it bark again.
+    s.ink([[x + 1, y + 286, 1], [x, y + 302, 5], [x + 3, y + 318, 7], [x + 1, y + 334, 4.5], [x + 4, y + 352, 7.5], [x + 1, y + 372, 5], [x + 4, y + 392, 8], [x + 1, y + 414, 6], [x + 3, y + 436, 8], [x, y + 474, 9]], 57, 362)
+    this.wing(s, x, y, -1); this.wing(s, ash.at.banner.x + ash.at.banner.width, y, 1)
     return this.keep(s, s.mesh(ash.tex.pine), 1)
   }
-  /** The bank of rock behind the first post, without the cloth that hangs in front of it. */
-  private bank(s: Sheet, x: number, foot: (v: number) => number, way: number, bare = false): void {
-    for (const [u0, u1, v] of bare ? cap : bank) this.lay(s, u0, u1, v, 646, x, foot(v), way)
-    // The ember glowing in the rock was painted once and is seen once.
-    if (way < 0) s.piece(104, 74, 577, 603, x - 71, foot(577))
-  }
-  /** `short` brings the big post closer, to where the mast of the wall stands before it: one post is seen there, not two. */
-  private rail(s: Sheet, x: number, foot: (v: number) => number, way: number, short: number, bare = false): void {
-    this.bank(s, x, foot, way, bare)
-    if (short < 123) this.lay(s, 118, 241 - short, 518, 646, x, foot(518), way)
-    for (const [u0, u1, v0, v1] of broken) this.lay(s, u0, u1, v0, v1, x - short * way, foot(v0), way)
+  /** Both railings were cut at the edge of the board. One whole post closes the cut; plain rails lead on to the mast of the wall and end broken behind it. */
+  private wing(s: Sheet, x: number, y: number, way: number): void {
+    this.lay(s, 118, 241, 518, 646, x + (24 - 118) * way, y + 518, way)
+    for (const k of [147, 179]) this.lay(s, 209, 241, 518, 646, x + (k - 209) * way, y + 518, way)
+    for (const [u0, u1, v0, v1] of broken) this.lay(s, u0, u1, v0, v1, x + (211 - 241) * way, y + v0, way)
+    for (const [u0, u1, v0, v1] of broken) if (u1 < 300 && u0 >= 246 || v1 === 516) this.lay(s, u0, u1, v0, v1, x - 267 * way, y + v0, way)
   }
   /** A part of the railing at its own distance from the post at x, to the right of it or turned over to the left. */
   private lay(s: Sheet, u0: number, u1: number, v0: number, v1: number, x: number, y: number, way: number): void {
@@ -189,25 +224,31 @@ export class AshDeck {
       const turn = i % 2, l = x - 290 * (i + 1), r = x + w + (i ? 346 + 250 * (i - 1) : 0)
       if (turn) s.piece(0, 290, 0, lip, l, y); else s.piece(290, 0, 0, lip, l, y)
       if (!i) s.piece(w, 1500, 0, lip, r, y); else if (turn) s.piece(1500, 1750, 0, lip, r, y); else s.piece(1750, 1500, 0, lip, r, y)
-      if (turn) under(1158, 868, l, lip); else under(868, 1158, l, lip)
     }
-    for (let i = 0; i < 7; i++) if (i % 2) under(1480, 1680, x + w + 200 * i, lip); else under(1680, 1480, x + w + 200 * i, lip)
+    // Under the ends stands a longer run of supports, joined post to post and never turned over.
+    under(1010, 1600, x - 590, lip); under(1010, 1600, x - 1180, lip); under(1152, 1600, x + w, lip); under(1010, 1600, x + w + 448, lip)
+    for (const [u, v, a, b, du, dv] of sparks) s.piece(u + du, u + du + a, v + dv, v + dv + b, x + u, y + v)
     return s.mesh(ash.tex.deck)
   }
   /** Under the boards the light ends, well before the picture does. */
   private dusk(ash: Ash): Container {
-    const box = new Container(), y = ash.at.deck.y + 138, tall = 134, wide = 5200, x = 923 - wide / 2
+    const box = new Container(), y = ash.at.deck.y + 108, tall = 128, wide = 5200, x = 923 - wide / 2
     const a = new Sprite(ramp()); a.position.set(x, y); a.setSize(wide, tall); a.tint = 0x1c1214
     const b = new Sprite(ramp(true)); b.position.set(x, y + tall); b.setSize(wide, 2600); b.tint = 0x1c1214
     box.addChild(a, b); return box
   }
   /** What stops a fighter: a mast on the front of the boards, its inner face exactly where the rules have the wall. */
   private post(ash: Ash, x: number, left: boolean): Container {
-    const box = new Container(), s = new Sheet(ash.at.banner), k = 1.3, foot = ash.board.contactY + 6
-    const lay = (u0: number, u1: number, v0: number, v1: number, at: number, y: number, size: number, tall = 1): void => { if (left) s.piece(u0, u1, v0, v1, -at - (u1 - u0) * size, y, size, tall); else s.piece(u1, u0, v0, v1, at, y, size, tall) }
-    for (let y = foot - 150 * k, i = 0; i < 14; i++) { y -= 118 * k; if (i % 2) lay(423.5, 435, 176, 58, 15 * k, y, k); else lay(423.5, 435, 58, 176, 15 * k, y, k) }
-    lay(151, 196, 127, 291, 0, foot - 164 * k, k)
-    const m = s.mesh(ash.tex.banner); m.tint = 0xe6dad2; box.addChild(m); box.position.x = x
+    const box = new Container(), k = 1.3, foot = ash.board.contactY + 6
+    const lay = (u0: number, u1: number, v0: number, v1: number, at: number, y: number, alpha: number): void => {
+      const s = new Sheet(ash.at.banner)
+      if (left) s.piece(u0, u1, v0, v1, -at - (u1 - u0) * k, y, k); else s.piece(u1, u0, v0, v1, at, y, k)
+      const m = s.mesh(ash.tex.banner); m.tint = 0xe6dad2; m.alpha = alpha; box.addChild(m)
+    }
+    // Upwards it is lost in the paper: the wall goes on, the eye does not follow it over the sun.
+    for (let y = foot - 150 * k, i = 0; i < 9; i++) { y -= 118 * k; if (i % 2) lay(423.5, 435, 176, 58, 15 * k, y, 1 - i * 0.1); else lay(423.5, 435, 58, 176, 15 * k, y, 1 - i * 0.1) }
+    lay(151, 196, 127, 291, 0, foot - 164 * k, 1)
+    box.position.x = x
     return box
   }
   /** Called before the stage empties itself. */

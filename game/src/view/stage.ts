@@ -23,7 +23,7 @@ export class Stage {
   onChange: (what: 'creak' | 'break' | 'return', material: 'paper' | 'wood', x: number, y: number) => void = () => undefined
   private readonly atlas: Atlas; private readonly bits: Particles
   private pieces: Piece[] = []; private hanging: Hanging[] = []; private saws: Sprite[] = []; private liquids: Liquid[] = []; private flood: Liquid | null = null
-  private cracks: Sprite[][] = [[], []]
+  private cracks: Container[][] = [[], []]
   private map: ArenaMap | null = null; private time = 0; private airAt = 0; deck: AshDeck | null = null
   /** Nothing moves by itself: the calm setting. */
   still = false
@@ -49,8 +49,9 @@ export class Stage {
     const deck = this.deck = new AshDeck(ash, floor[1], left[0] + left[2], right[0])
     this.back.addChild(deck.node)
     for (const side of [0, 1]) for (let k = 0; k < 3; k++) {
-      const c = kit(this.atlas, 'crack'), [x, y] = deck.mark(side, k)
-      c.rotation = Math.PI / 2 + (k - 1) * 0.35; c.scale.set(0.42 / KIT); c.position.set((side ? right[0] : left[0] + left[2]) + x, floor[1] + y); c.visible = false; this.back.addChild(c); this.cracks[side]!.push(c)
+      // Fire behind the split wood: a dark line alone would not be seen on it.
+      const c = new Container(), line = kit(this.atlas, 'crack'), heat = kit(this.atlas, 'glow'), [x, y] = deck.mark(side, k)
+      line.rotation = Math.PI / 2 + (k - 1) * 0.35; line.scale.set(0.5 / KIT); line.tint = 0x33201a; heat.tint = 0xff9440; heat.alpha = 0.85; heat.scale.set(0.42 / KIT, 0.62 / KIT); heat.blendMode = 'add'; c.addChild(heat, line); c.position.set((side ? right[0] : left[0] + left[2]) + x, floor[1] + y); c.visible = false; this.back.addChild(c); this.cracks[side]!.push(c)
     }
   }
   // ---------------------------------------------------------------- pieces
@@ -122,7 +123,7 @@ export class Stage {
     const r = new Sprite(cut(this.atlas, 'strut', 12, 28)); r.anchor.x = 0.5; r.scale.set(0.2 / KIT, (y1 - y0) / 28 / KIT); r.position.set(x, y0); r.tint = 0xd8b88c; to.addChild(r)
   }
   private hook(x: number, y: number): void {
-    this.rope(this.back, x, -80, y - 26)
+    this.rope(this.back, x, -80, y - (this.deck ? 20 : 26))
     const s = kit(this.atlas, 'ring'); s.position.set(x, y); this.front.addChild(s)
     this.hanging.push({ node: s, x, y: y - 27, len: 27, a: 0, v: 0, prev: 0, light: null })
     s.pivot.y = -27 * KIT; s.position.y = y - 27
@@ -214,7 +215,7 @@ export class Stage {
     const x = Math.random() * 1500 - 60
     if (t.air === 'leaf') this.bits.spawn(Math.random() < 0.6 ? 'leaf0' : 'leaf1', { x: x + 120, y: -20, vx: t.wind * (1.6 + Math.random()), vy: 0.9 + Math.random() * 0.8, spin: 0.03 + Math.random() * 0.05, life: 460, size: 0.7 + Math.random() * 0.5, alpha: 0.9 })
     // Few, small and carried by the same wind as the cloth: they come from the fire at the back.
-    else if (t.air === 'cinder') this.bits.spawn('spark', { x: x + 160, y: 420 + Math.random() * 230, vx: -0.9 - Math.random() * 1.1, vy: -0.35 - Math.random() * 0.7, life: 240 + Math.random() * 120, size: 0.16 + Math.random() * 0.12, tint: 0xff8a2e, alpha: 0.85, face: true })
+    else if (t.air === 'cinder') this.bits.spawn('spark', { x: x + 160, y: 420 + Math.random() * 230, vx: -0.9 - Math.random() * 1.1, vy: -0.35 - Math.random() * 0.7, life: 240 + Math.random() * 120, size: 0.34 + Math.random() * 0.22, tint: 0xff8a2e, face: true })
     else if (t.air === 'ember') this.bits.spawn('spark', { x, y: 740, vx: Math.random() - 0.5, vy: -1.4 - Math.random() * 1.6, life: 260, size: 0.34, tint: 0xffa04a, add: true, face: true })
     else this.bits.spawn('glow', { x, y: Math.random() * 620, vx: t.wind * 0.6, vy: (Math.random() - 0.6) * 0.35, life: 240, size: 0.07 + Math.random() * 0.07, tint: t.glow, alpha: 0.75, add: true })
   }

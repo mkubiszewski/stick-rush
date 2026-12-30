@@ -17,7 +17,7 @@ async function load(name: string): Promise<World> {
   return { ash: null, tex: await Promise.all(layers.map(([n]) => Assets.load<Texture>(`assets/${name}-${n}.webp`))) }
 }
 async function drop(name: string, w: World): Promise<void> {
-  if (w.ash) return dropAsh(w.ash.board)
+  if (w.ash) return dropAsh(w.ash)
   await Promise.allSettled(layers.map(([n]) => Assets.unload(`assets/${name}-${n}.webp`)))
 }
 /** Painted layers that slide at their own depth. They live in screen space, so any aspect ratio is covered. */
