@@ -65,9 +65,12 @@ function encoder() {
   const root = process.env.PLAYWRIGHT_BROWSERS_PATH || `${process.env.HOME}/.cache/ms-playwright`, dir = readdirSync(root).find(n => n.startsWith('ffmpeg'))
   return dir && `${root}/${dir}/ffmpeg-linux`
 }
-function movie(file, frames, repeat) {
-  const run = spawn(encoder(), ['-loglevel', 'error', '-f', 'image2pipe', '-avioflags', 'direct', '-c:v', 'mjpeg', '-framerate', '60', '-i', '-', '-y', '-an', '-c:v', 'vp8', '-qmin', '0', '-qmax', '30', '-crf', '8', '-deadline', 'realtime', '-cpu-used', '6', '-b:v', '4M', file], { stdio: ['pipe', 'inherit', 'inherit'] })
-  for (const f of frames) for (let i = 0; i < repeat; i++) run.stdin.write(f)
+/** A slower film is the same pictures shown longer, so it costs no more to encode. */
+function movie(file, frames, slow) {
+  const run = spawn(encoder(), ['-loglevel', 'error', '-f', 'image2pipe', '-avioflags', 'direct', '-c:v', 'mjpeg', '-framerate', String(60 / slow), '-i', 'pipe:0', '-y', '-an', '-c:v', 'vp8', '-qmin', '0', '-qmax', '30', '-crf', '8', '-deadline', 'realtime', '-cpu-used', '6', '-b:v', '4M', file], { stdio: ['pipe', 'inherit', 'inherit'] })
+  // If the encoder gives up, its exit code says so; the broken pipe itself is not news.
+  run.stdin.on('error', () => undefined)
+  for (const f of frames) run.stdin.write(f)
   run.stdin.end()
   return new Promise((done, fail) => run.on('close', c => c ? fail(Error('ffmpeg ' + c)) : done()))
 }
