@@ -497,7 +497,7 @@ function foresee(){
  const next=Brawl.unpack(JSON.parse(Brawl.pack(s)));next.echo=1
  line.forEach((inp,k)=>{if(next.phase!=='fight')return;const all={[own]:inp};seats.forEach((q,i)=>{const w=q.link&&q.queue[k];if(w)all[i]={b:w[1],a:w[2]}});Brawl.step(next,all)})
  if(was)drift(new Map(was.players.map(p=>[p.id,[p.x,p.y]])),next.players)
- front=next;settle(own)
+ front=next;soften(own)
 }
 // The difference between the old guess and the new one, kept per body and worn off over a few ticks.
 function drift(before,players){
@@ -507,7 +507,7 @@ function drift(before,players){
  }
 }
 // The own body answers at once; the rival's surprise is spread over a few more ticks, so a turn never looks like a jump.
-function settle(own){for(const [id,o] of shift){const far=Math.hypot(...o),k=id===own?.8:Math.max(.87,1-8/(far||1));shift.set(id,[o[0]*k,o[1]*k])}}
+function soften(own){for(const [id,o] of shift){const far=Math.hypot(...o),k=id===own?.8:Math.max(.87,1-8/(far||1));shift.set(id,[o[0]*k,o[1]*k])}}
 // One guest input per tick. When they pile up, take two and keep every press. A reserve nobody needed for a second is only delay.
 function nextNet(q){
  q.spare=Math.min(q.spare??9,q.queue.length)
@@ -656,7 +656,7 @@ function guestTick(){
  if(pending.length>60)pending.shift()
  BrawlNet.links()[0]?.send({k:'i',l:pending.slice(-4),n:newest})
  if(!paused)predict(inp)
- settle(me)
+ soften(me)
 }
 function smooth(state){
  if(role!=='guest'&&!front)return state
@@ -1046,10 +1046,12 @@ $('solo').onclick=()=>openLobby(false,'solo')
 $('duo').onclick=()=>openLobby(false,'duo')
 $('duoNet').onclick=()=>openLobby(true,'net')
 // A new story starts at once, a saved one opens on the place where it stopped.
-$('tale').onclick=()=>savedWorld()?openWorld():openLobby(false,'solo')
+// One tap is the story, the first time and every next one. The way to its settings stands below.
+$('tale').onclick=()=>openLobby(false,'solo')
+$('places').onclick=openWorld
 $('pair').onclick=()=>{openWorld();$('duo').focus({focusVisible:true})}
 $('versus').onclick=()=>{mode='duel';show('home')}
-function frontLabel(){const w=savedWorld()?.world;ended=w?.ends.length||0;$('taleNote').textContent=w?Saga.tales[w.at].name:''}
+function frontLabel(){const w=savedWorld()?.world;ended=w?.ends.length||0;$('taleNote').textContent=w?Saga.tales[w.at].name:'';$('places').hidden=!w}
 // One tap to a fight. The rival is picked to match how the last fights went.
 $('quick').onclick=()=>{
  const level=store.get('quick',0),near=Solo.rivals.filter(r=>Math.abs(ladder.indexOf(r.level)-level)<2),r=near[Math.random()*near.length|0]

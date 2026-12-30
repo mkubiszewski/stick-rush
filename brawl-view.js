@@ -19,7 +19,7 @@ const BrawlView=(()=>{
  let c,g,W=0,H=0,dpr=1,cam={x:640,y:360,z:.7},shake=0,punch=0,kick=[0,0],lag={},thumb=0,wipe=0,wipeDir=1,ghost=null,parts=[],texts=[],rigs=new Map(),record='',wears=[],drops=[],seen=0,feed=[],flash=0,round=-1,blood=true,calm=false,ticks=0
 
  function init(canvas,thumbs){thumb=thumbs?1:0;c=canvas;g=c.getContext('2d');calm=matchMedia('(prefers-reduced-motion: reduce)').matches;setCalm(calm)}
- function reset(){parts=[];texts=[];rigs.clear();drops=[];seen=0;feed=[];round=-1;SagaView.clear();Impact.clear()}
+ function reset(){parts=[];texts=[];rigs.clear();drops=[];seen=0;feed=[];round=-1;for(const k in names)delete names[k];SagaView.clear();Impact.clear()}
  const circle=(x,y,r,f)=>{g.fillStyle=f;g.beginPath();g.arc(x,y,max(0,r),0,PI*2);g.fill()}
  const line=(col,w,...p)=>{
   g.strokeStyle=col;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath()
@@ -591,8 +591,8 @@ const BrawlView=(()=>{
  // ---- World
  // Walled arenas borrow a place from the painted world.
  const homes={dojo:['hill',false],ring:['pit',false],neon:['roofs',false],forge:['forge',false],shrine:['grove',true],dock:['harbor',false],yard:['hill',false]}
- // The open maps stand in the same painted world. Kosmos keeps its own sky: there is no ground to paint there.
- const lands={Port:['dusk',false],Dachy:['town',false],Kuźnia:['forge',false],Lodowisko:['snow',false],Tartak:['fort',false],Magazyn:['train',false],Windy:['roofs',false],Trampoliny:['hill',false],Kruszarnia:['dojo',false],Wieża:['peak',false],Jeże:['grove',true],Most:['harbor',false],Karuzela:['town',false],Prasa:['pit',false],Bagno:['grove',false],Boisko:['hill',true]}
+ // The open maps stand in the same painted world.
+ const lands={Port:['dusk',false],Kosmos:['space',false],Dachy:['town',false],Kuźnia:['forge',false],Lodowisko:['snow',false],Tartak:['fort',false],Magazyn:['train',false],Windy:['roofs',false],Trampoliny:['hill',false],Kruszarnia:['dojo',false],Wieża:['peak',false],Jeże:['grove',true],Most:['harbor',false],Karuzela:['town',false],Prasa:['pit',false],Bagno:['grove',false],Boisko:['hill',true]}
  const painted=map=>homes[map.decor]||lands[map.name]
  function backdrop(s,map){
   const arena=painted(map)
@@ -616,8 +616,13 @@ const BrawlView=(()=>{
  }
  // Walls of the yard: a plain dark face with a lit edge, so a foot always knows where the wall is.
  function yardWall({x,y,w,h}){
-  g.fillStyle='#2b3340';g.fillRect(x,y,w,h);g.fillStyle='#151b24';g.fillRect(x+6,y+6,w-12,h-12)
-  g.fillStyle='#3a4553';const top=max(y+20,Math.ceil((cam.y-700)/56)*56),end=min(y+h-20,cam.y+700);for(let v=top;v<end;v+=56)g.fillRect(x+6,v,w-12,3)
+  // Stacked beams, the grain running along; only what the camera sees is drawn.
+  g.fillStyle='#1c1214';g.fillRect(x,y,w,h);const top=max(y,Math.floor((cam.y-700)/56)*56),end=min(y+h,cam.y+700)
+  for(let v=top;v<end;v+=56){
+   const k=abs(sin(v*12.9+x)),b=min(54,end-v),q=g.createLinearGradient(0,v,0,v+54);q.addColorStop(0,k>.5?'#6b4632':'#5e3c2c');q.addColorStop(.3,'#452a22');q.addColorStop(1,'#291a19');g.fillStyle=q;g.fillRect(x+2,v,w-4,b)
+   if(w>60)for(let i=0;i<4;i++){const a=x+20+(k*977+i*131)%(w-50);line('#1c121466',1.6,a,v+12+i*10,min(x+w-6,a+60+i*30),v+13+i*10)}
+   g.fillStyle='#e8b98a30';g.fillRect(x+2,v,w-4,2)
+  }
   line(Look.gold,2.5,x,y,x,y+h);line(Look.gold,2.5,x+w,y,x+w,y+h)
  }
  function glass({x,y,w,h}){g.fillStyle='#a9e4ff55';g.fillRect(x,y,w,h);line('#e8fbff',2,x+w*.3,y+6,x+w*.7,y+h-10);line('#e8fbffcc',2.5,x,y,x,y+h);line('#e8fbffcc',2.5,x+w,y,x+w,y+h);line(ink,3,x-2,y,x+w+2,y)}
@@ -1176,7 +1181,7 @@ const BrawlView=(()=>{
   // Is a fighter under the buttons right now?
  const covered=(s,box)=>s.players.some(p=>{if(p.dead||p.hide||p.npc)return false;const x=W/2+(p.x-cam.x)*cam.z,y=H/2+(p.y-p.h/2-cam.y)*cam.z,r=30*cam.z;return x+r>box.left&&x-r<box.right&&y+r*1.4>box.top&&y-r*1.4<box.bottom})
  // What the ground is made of here, for the ear.
- const grounds={hill:'grass',dusk:'grass',grove:'grass',snow:'snow',peak:'snow',forge:'metal',train:'metal',roofs:'stone',town:'stone',fort:'stone',dojo:'wood',pit:'wood',harbor:'wood'}
+ const grounds={hill:'grass',dusk:'grass',grove:'grass',snow:'snow',peak:'snow',forge:'metal',train:'metal',roofs:'stone',town:'stone',fort:'stone',dojo:'wood',pit:'wood',harbor:'wood',space:'stone'}
  const tops={grass:'grass',moss:'grass',sand:'grass',snow:'snow',iron:'metal',wagon:'metal',stone:'stone',quay:'stone',tiles:'stone',ash:'stone'}
  const ground=s=>s.saga?tops[World.look()?.top]||'wood':grounds[painted(Arenas.maps[s.map])?.[0]]||'stone'
  return {ground,covered,setRecord:t=>{record=t},init,reset,consume,update,draw,colors,setBlood:v=>{blood=v},setButtons:v=>{keep=v},setMotion,setSafe:v=>{safe=v},setCalm,isCalm:()=>calm,cam:()=>cam}

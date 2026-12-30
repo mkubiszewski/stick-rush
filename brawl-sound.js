@@ -45,12 +45,17 @@ const BrawlSound=(()=>{
   e.gain.setValueAtTime(v,t);e.gain.exponentialRampToValueAtTime(.001,t+d)
   node.connect(e).connect(lane||out)
  }
+ // No two blows sound the same: every event is a little higher or lower than the last. Tunes and bells stay in tune.
+ let bend=1
+ const tuned=new Set(['bell','relic','done','clear','name','place','goal','go','crown','card','known','offer','took'])
  function tone(type,a,b,d,v){
+  a*=bend;b*=bend
   const o=ctx.createOscillator(),t=ctx.currentTime
   o.type=type;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,b),t+d)
   env(o,v,d);o.start();o.stop(t+d)
  }
  function wash(a,b,d,v,q=.8){
+  a*=bend;b*=bend;v*=.92+Math.random()*.16
   const n=ctx.createBufferSource(),f=ctx.createBiquadFilter(),t=ctx.currentTime
   n.buffer=noise;n.loop=true;f.type='bandpass';f.Q.value=q
   f.frequency.setValueAtTime(a,t);f.frequency.exponentialRampToValueAtTime(b,t+d)
@@ -176,7 +181,7 @@ const BrawlSound=(()=>{
   if(!on||!ctx||ctx.state!=='running')return
   const now=ctx.currentTime
   if(now-(last[e.t]??-1)<.03)return
-  last[e.t]=now;lane=sides.length&&Number.isFinite(e.x)&&e.x?sides[Math.max(0,Math.min(4,Math.round(2+(e.x-ear)/300)))]:null;play[e.t]?.(e);lane=null
+  last[e.t]=now;bend=tuned.has(e.t)?1:.94+Math.random()*.12;lane=sides.length&&Number.isFinite(e.x)&&e.x?sides[Math.max(0,Math.min(4,Math.round(2+(e.x-ear)/300)))]:null;play[e.t]?.(e);lane=null;bend=1
  }
  function volume(v){Object.assign(vol,v);if(out)out.gain.value=loud();if(music)tape.gain.value=base()}
  // Phones suspend audio after a call or a trip to another app. The next touch brings it back.

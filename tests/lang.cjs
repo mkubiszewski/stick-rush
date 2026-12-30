@@ -22,4 +22,9 @@ const same=new Set(['wleciał','Zero','Florek','Zenka','Bolek','Olek','Hana','Mi
 const bad=[...texts].filter(t=>{if(same.has(t))return false;const q=L.t(t);return q===t&&!same.has(t)||/[ąćęłńśźż]/i.test(q.replace(/Boż\w+/g,''))})
 assert.deepEqual(bad.filter(t=>!/^[, ]|\.$|^ | $/.test(t)||t.length>40),[])
 for(const [pl,en] of [['Poziom 7','Level 7'],['2. Zdzisiek','2. Stan'],['RUNDA 2 · KUŹNIA','ROUND 2 · FORGE'],['3 z 8','3 of 8'],['Zosia wygrywa mecz!','Zosia wins the match!'],['Zosia poleciał po chleb','Zosia popped out for bread']])assert.equal(L.t(pl),en)
+// Plain scripts share their names: a second function of the same name silently takes the place of the first.
+for(const file of require('node:fs').readdirSync(require('node:path').join(__dirname,'..')).filter(f=>f.endsWith('.js'))){
+ const seen={},text=require('node:fs').readFileSync(require('node:path').join(__dirname,'..',file),'utf8')
+ for(const m of text.matchAll(/^( ?)(?:async )?function\*? (\w+)/gm)){const k=m[1]+m[2];require('node:assert/strict').ok(!seen[k],file+': two functions called '+m[2]);seen[k]=1}
+}
 console.log('lang ok',texts.size)

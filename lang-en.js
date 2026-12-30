@@ -14,6 +14,7 @@ FURIA=>FURY
 UŻYJ=>USE
 Pomiń scenę=>Skip scene
 Kampania=>Campaign
+Rozdziały=>Chapters
 Kampania we dwoje=>Campaign for two
 Ustawienia=>Settings
 Czerwona szarfa=>The Red Scarf
