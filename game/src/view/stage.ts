@@ -201,6 +201,7 @@ export class Stage {
     else if (t.air === 'ember') this.bits.spawn('spark', { x, y: 740, vx: Math.random() - 0.5, vy: -1.4 - Math.random() * 1.6, life: 260, size: 0.34, tint: 0xffa04a, add: true, face: true })
     else this.bits.spawn('glow', { x, y: Math.random() * 620, vx: t.wind * 0.6, vy: (Math.random() - 0.6) * 0.35, life: 240, size: 0.07 + Math.random() * 0.07, tint: t.glow, alpha: 0.75, add: true })
   }
+  drift(ride: number): number { for (const p of this.pieces) if (p.i === ride && p.moving) return p.x - p.px; return 0 }
   /** Top of the floor under a point, for shadows and debris. */
   under(x: number, y: number): number {
     let best = 1e9

@@ -12,7 +12,7 @@ const world: Record<string, [name: string, gain: number, gap?: number]> = {
 const extra = ['w-clap-few', 'w-clap-some', 'w-clap-many', 'w-sea'], KEPT = 3
 
 export class StorySound {
-  private tunes: Record<string, Tune> | null = null; private asked = false; private now = ''; private want = ''; private mood = -1; private quiet = false; private rate = 1; private readonly recent: string[] = []; private readonly loading = new Set<string>(); private strides = new Map<number, number>()
+  private tunes: Record<string, Tune> | null = null; private asked = false; private now = ''; private want = ''; private mood = -1; private quiet = false; private rate = 1; private readonly recent: string[] = []; private readonly loading = new Set<string>()
   constructor(private readonly mixer: Mixer) {}
   private async load(): Promise<void> {
     this.asked = true
@@ -21,7 +21,6 @@ export class StorySound {
   }
   tick(s: StoryState): void {
     if (this.mixer.live && !this.asked) void this.load()
-    this.steps(s)
     if (!this.tunes || s.tick % 6) return
     const g = s.saga, id = this.tunes[g.tune] ? g.tune : 'tail', t = this.tunes[id]!, mood = Math.max(0, Math.min(2, g.mood | 0)), hush = !!g.hush || s.phase === 'lost'
     this.mixer.bed('w-sea', t.sea * 0.42 * (hush ? 0.6 : 1))
@@ -55,20 +54,13 @@ export class StorySound {
     const r = this.recent, i = r.indexOf(id); if (i >= 0) r.splice(i, 1); r.push(id)
     while (r.length > KEPT) { const old = r.shift()!; this.mixer.forget(this.tunes![old]!.stems.map((n) => `tale-${old}-${n}`)) }
   }
-  private steps(s: StoryState): void {
-    if (s.tick % 6 || s.phase !== 'fight') return
-    const at = s.players[0]?.x ?? 0
-    for (const p of s.players) {
-      if (p.ground < 0 || Math.abs(p.vx) < 1.2 || !p.run || p.hide || Math.abs(p.x - at) > 700) continue
-      const d = (this.strides.get(p.id) ?? 0) + Math.abs(p.vx) * 6, step = Math.abs(p.vx) < 3 ? 40 : 61
-      this.strides.set(p.id, d % step); if (d > step) this.mixer.play('step', { gain: p.id < 4 ? 0.45 : 0.22, pan: (p.x - at) / 900, rate: 0.95 })
-    }
-  }
+  /** A sole on the road, `x` from the middle of the screen. */
+  step(p: { id: number }, x: number, power: number): void { if (Math.abs(x) < 700) this.mixer.step(x, power * (p.id < 4 ? 0.9 : 0.45), 0.95) }
   event(e: FxEvent, s: StoryState, x: number): void {
     const pan = (e.x - x) / 900
     if (e.t === 'clap') { const n = e.n || 6; return this.mixer.play(n < 4 ? 'w-clap-few' : n < 12 ? 'w-clap-some' : 'w-clap-many', { pan: 0, gain: 0.8, gap: 0.5 }) }
     const q = world[e.t]
     if (q) this.mixer.play(q[0], { pan, gain: q[1], ...(q[2] ? { gap: q[2] } : {}) }); else this.mixer.event({ ...e, x: 640 + e.x - x }, s)
   }
-  stop(): void { this.want = this.now = ''; this.mood = -1; this.quiet = false; this.mixer.stop(); this.mixer.bed('w-sea', 0); this.strides = new Map() }
+  stop(): void { this.want = this.now = ''; this.mood = -1; this.quiet = false; this.mixer.stop(); this.mixer.bed('w-sea', 0) }
 }

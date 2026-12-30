@@ -43,7 +43,7 @@ export class StoryView {
   readonly lens = new Lens(); readonly painter = new Painter(7); readonly bits: Particles
   onEvent: (e: FxEvent, s: StoryState) => void = () => undefined
   calm = false
-  private readonly place = new Place(); private readonly cast: Cast; private readonly effects: Effects; private readonly cues = new Cues(0); private readonly glide = new Glide()
+  private readonly place = new Place(); readonly cast: Cast; private readonly effects: Effects; private readonly cues = new Cues(0); private readonly glide = new Glide()
   private readonly world = [new Container(), new Container(), new Container()] as const; private readonly shadows = new Container(); private readonly ribbons = new Ribbons()
   private ticks = 0; private voice: Voice | null = null; private round = -1; private map = -1; private scene!: Scenery; private story!: Story
 
@@ -75,13 +75,13 @@ export class StoryView {
     if (s.round !== this.round || s.map !== this.map) { if (this.round !== s.round) this.lens.reset(); this.round = s.round; this.map = s.map; this.bits.clear(); this.glide.clear() }
     this.ticks++; this.place.solids = sim.solids(s)
     this.voice = this.scene.SagaView.voice(s)
-    this.cast.tick(s, this.place, this.voice); this.glide.tick(s)
     this.cues.take(s, (e) => this.react(e, s))
+    this.cast.tick(s, this.place, this.voice); this.glide.tick(s)
     this.lens.tick(sim, s, this.voice, (k) => this.story.saga.lines(s, k)?.length ?? 0)
   }
   private react(e: FxEvent, s: StoryState): void {
     if (e.t === 'shake') this.lens.hit(e.n ?? 5)
-    this.cast.react(e); this.effects.show(e, s); this.onEvent(e, s)
+    this.cast.react(e, s); this.effects.show(e, s); this.onEvent(e, s)
   }
   render(a: number, dt: number, s: StoryState): void {
     if (!this.lens.z) return

@@ -1,4 +1,4 @@
-import { Application, TextureSource } from 'pixi.js'
+import { Application, TextureSource, UPDATE_PRIORITY } from 'pixi.js'
 import { Mixer } from './audio/mixer'
 import { canFilm, film, give } from './game/clip'
 import { Loop } from './game/loop'
@@ -46,8 +46,12 @@ class Game implements Host {
     step(0.35)
     // Signs in the world are painted once, so their letters must be there first.
     await Promise.all(['700 20px "Barlow Condensed"', '400 20px Marcellus'].flatMap((f) => ['a', 'ąż'].map((t) => document.fonts.load(f, t)))).catch(() => undefined)
-    this.view = await View.create(this.app); this.loop = new Loop(this.view, this.app.ticker); this.loop.onTick = (s) => this.tick(s)
+    this.view = await View.create(this.app); this.loop = new Loop(this.view, this.app.ticker); this.sparingly(); this.loop.onTick = (s) => this.tick(s)
     this.view.onEvent = (e, s) => { if (this.scene === 'match') { this.mixer.event(e, s); this.hud.event(e, s, this.sim); this.side?.event(e, s); this.deeds.saw(e, s, this.progress.modes.Road.familyOf); this.feel(e.t, e.a, e.b, e.n) } else if (this.scene === 'replay') this.mixer.event(e, s) }
+    // Steps and swings come from the drawing, once per tick that was really shown: no doubles after a rollback, none in a pause.
+    const heard = () => this.scene === 'match' || this.scene === 'replay'
+    this.view.onStep = (p, x, power) => { if (heard()) this.mixer.step(x - 640, power, (p.st.size ?? 1) > 1.05 ? 0.86 : 1) }
+    this.view.onSwing = (p, k) => { if (heard()) this.mixer.swing(k, p.x - 640) }
     this.view.stage.onChange = (what, material, x) => { if (this.scene === 'match') this.mixer.play(what === 'break' ? `break-${material}` : 'creak', { pan: (x - 640) / 900, gain: what === 'return' ? 0.35 : 0.8 }) }
     step(0.6)
     this.settings(); this.menu = new Menu(this)
@@ -62,6 +66,12 @@ class Game implements Host {
     const guest = this.progress.modes.Course.unpack(location.hash)
     if (guest) { guest.name ||= T('foe'); history.replaceState(null, '', location.pathname + location.search); this.menu.home(); this.yard(guest) }
     if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol === 'https:' && !('Capacitor' in window)) navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('offline', e))
+  }
+  /** The application draws on every frame by itself; here it asks first, so a pause costs a phone nothing. */
+  private sparingly(): void {
+    const { app, loop } = this
+    app.ticker.remove(app.render, app); app.ticker.add(() => { if (!loop.still) app.render() }, undefined, UPDATE_PRIORITY.LOW)
+    app.renderer.on('resize', () => loop.stir())
   }
   private wire(): void {
     this.input.onPause = () => this.pause(); this.hud.onPause = () => this.pause()
@@ -230,11 +240,8 @@ class Game implements Host {
     this.hud.tick(s.state, this.sim); this.mixer.mood(s.state); this.cards.tick(this.sim, s.state, s.mine)
     ui.classList.toggle('choosing', !this.cards.node.hidden); ui.classList.toggle('over-now', s.state.phase === 'end')
     if (s instanceof RollbackSession && s.state.tick % 30 === 0) this.hud.ping(`${T('ping')} ${Math.round(s.stats.rtt)} ms`)
-    if (s.state.tick % 6 === 0) this.steps(s.state)
     if (s.state.phase === 'end' && !this.ended) { this.ended = true; this.finish(s) } else if (s.state.phase !== 'end' && this.ended) { this.ended = false; this.close(); this.mixer.start('fight') }
   }
-  private stepAt = [0, 0, 0, 0]
-  private steps(s: SimState): void { for (const p of s.players) if (p.id < 4 && p.ground >= 0 && Math.abs(p.vx) > 2.5 && p.run) { this.stepAt[p.id]! += Math.abs(p.vx) * 6; if (this.stepAt[p.id]! > 61) { this.stepAt[p.id]! -= 61; this.mixer.play('step', { gain: 0.5, pan: (p.x - 640) / 900 }) } } }
   private feel(t: string, a = -1, b = -1, n = 0): void {
     const s = this.loop.session
     if (!s || !this.store.settings.buzz || !['hit', 'parry', 'slam', 'ko', 'splat'].includes(t)) return

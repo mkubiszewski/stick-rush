@@ -45,7 +45,7 @@ jobs:
           npm run build
           npm test
           cd ..
-          node .github/studio/capture.cjs
+          LIVE_ONLY=1 node .github/studio/capture.cjs
           cd game
           npm run e2e -- --trace off --workers=1
       - if: always()

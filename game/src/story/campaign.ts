@@ -59,6 +59,7 @@ export class Campaign implements Picture {
     this.ui.onAnswer = (n) => { const s = this.session?.state; if (s) this.story.saga.choose(s, n) }
     this.ui.onPause = () => deps.pause(); this.cards.onPick = (seat, at) => { const s = this.session?.state; if (s) this.story.choose(s, seat, at) }
     this.view.onEvent = (e, s) => this.event(e, s)
+    this.view.cast.onStep = (p, x, power) => this.sound.step(p, x - this.view.lens.view.x, power); this.view.cast.onSwing = (p, k) => deps.mixer.swing(k, p.x - this.view.lens.view.x)
   }
   static async load(deps: Deps): Promise<Campaign> { const c = new Campaign(deps); await c.words(); return c }
   /** The English dictionary comes only to those who read English. */

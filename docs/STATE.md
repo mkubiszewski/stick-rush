@@ -7,7 +7,7 @@ Cała gra działa w nowym silniku: TypeScript, PixiJS 8, WebGL. **Od 30.12.2026 
 | Obszar | Stan |
 |---|---|
 | Walka: pojedynek, rozróba, mieszanka, fale, trening | 25 aren, sześciu wojowników, karty, broń |
-| Ruch | nowy sterownik (zasady w wersji 2), osobno chód, rozpęd, odrzut, lot i szarfa |
+| Ruch | nowy sterownik (zasady w wersji 2), osobno chód, rozpęd, odrzut, lot i szarfa. Sprint 01: stopy trzymają ziemię, biodra prowadzą cios, ciało odpowiada na uderzenie i na blok, obrót ma własne rysunki ([pomiary](MOTION.md)). **Czeka na ocenę człowieka i próbę na telefonie** |
 | Kampania | dziewięć rozdziałów i siedem historii pobocznych, jedna lub dwie osoby. Otwarcie bez znikających podłóg. Zapis z pierwszego wydania jest przejmowany |
 | Szkoła, turniej, bieg na czas, stroje, powtórki, film | przeniesione, z postępem z pierwszego wydania |
 | Online | pokoje do czterech osób z botami i rewanżem, rollback, protokół 3. **Bez próby przez internet** |

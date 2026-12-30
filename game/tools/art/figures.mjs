@@ -1,4 +1,5 @@
 import { INK, area, brush, fold, piece, shade, stroke } from './ink.mjs'
+import { turning } from './turn.mjs'
 import { weave } from './wardrobe.mjs'
 
 /**
@@ -231,6 +232,6 @@ export function parts({ id, heavy, c }) {
   const box = { scarf: [-108, -204, 196, 224], pal: [-108, -214, 200, 234], horns: [-144, -256, 266, 300], ninja: [-104, -240, 214, 260], straw: [-150, -222, 290, 262], plume: [-158, -268, 250, 290], helm: [-108, -240, 204, 262] }
   const kind = { scarf: 'scarf', pal: 'pal', bull: 'horns', fox: 'ninja', crane: 'straw', spark: 'plume', wall: 'helm' }[id]
   for (const m in moods) out['head_' + m] = P(box[kind], heads[kind](c, moods[m]))
-  return out
+  return Object.assign(out, turning(kind, heavy, c))
 }
 export { P, armHeavy, armSlim, ear, face, fist, flap, foot, hips, jaw, moods, open, ribbon, skinShade, skull }

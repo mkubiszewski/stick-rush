@@ -1,5 +1,5 @@
 import { Buffer, BufferUsage, Geometry, GlProgram, Mesh, Shader, type Texture, UniformGroup } from 'pixi.js'
-import type { Cloth } from './cloth'
+import { long, type Cloth } from './cloth'
 import type { Mood } from './pose'
 import { bones, Skeleton } from './skeleton'
 
@@ -55,6 +55,10 @@ export class Figure {
   private f = 1; private x0 = 0; private y0 = 0; private scale = 1
   private readonly px = new Float32Array(24); private readonly py = new Float32Array(24)
   readonly wide: number
+  /** 1 in the instant the body turns round, 0 when it is done. In between it is seen from the front. */
+  turn = 0
+  /** Where the body looks: 1 along its way, 0 at the viewer, below 0 still a little the other way. */
+  private get yaw(): number { return 1 - 1.6 * this.turn }
 
   constructor(texture: Texture, sheet: FighterSheet) {
     this.sheet = sheet; this.wide = sheet.heavy ? 1.5 : 1
@@ -108,7 +112,7 @@ export class Figure {
     const x0 = -p.o[0] * k * sx, y0 = -p.o[1] * k * sy, x1 = x0 + w * k * sx, y1 = y0 + h * k * sy
     const X = this.worldX(x), Y = this.worldY(y), f = this.f
     // Light comes from the upper right of the screen; bring it into the turned part.
-    const Lx = 0.6 * f, Ly = -0.8, lx = Lx * c + Ly * s, ly = -Lx * s + Ly * c, b = this.v
+    const Lx = 0.6 * f, Ly = -0.8, lx = (Lx * c + Ly * s) * Math.sign(sx), ly = -Lx * s + Ly * c, b = this.v
     this.put(X + (x0 * c - y0 * s) * f, Y + x0 * s + y0 * c, u, v, shade, lx, ly)
     this.put(X + (x1 * c - y0 * s) * f, Y + x1 * s + y0 * c, u + w, v, shade, lx, ly)
     this.put(X + (x1 * c - y1 * s) * f, Y + x1 * s + y1 * c, u + w, v + h, shade, lx, ly)
@@ -124,13 +128,13 @@ export class Figure {
     const [u, v, w, h] = p.r, k = this.scale / this.sheet.density * width, { px, py } = this
     const top = p.o[1], len = p.l ?? h, b = this.v
     let total = 0
-    for (let i = 1; i < n; i++) total += Math.hypot(px[i]! - px[i - 1]!, py[i]! - py[i - 1]!)
+    for (let i = 1; i < n; i++) total += long(px[i]! - px[i - 1]!, py[i]! - py[i - 1]!)
     let run = 0
     for (let i = 0; i < n; i++) {
       const a = Math.max(0, i - 1), z = Math.min(n - 1, i + 1)
       let tx = px[z]! - px[a]!, ty = py[z]! - py[a]!
-      const d = Math.hypot(tx, ty) || 1; tx /= d; ty /= d
-      if (i) run += Math.hypot(px[i]! - px[i - 1]!, py[i]! - py[i - 1]!)
+      const d = long(tx, ty) || 1; tx /= d; ty /= d
+      if (i) run += long(px[i]! - px[i - 1]!, py[i]! - py[i - 1]!)
       const t = total ? run / total : 0
       // The ends carry the artwork that lies beyond the joints.
       const over = i === 0 ? -top : i === n - 1 ? h - top - len : 0, V = v + top + len * t + over, e = over * this.scale / this.sheet.density
@@ -166,7 +170,7 @@ export class Figure {
   }
   /** The scarf as a rope from the hand to a point in the world, with a travelling wave that dies when it is taut. */
   rope(x0: number, y0: number, x1: number, y1: number, slack: number, time: number, width = 0.62): void {
-    const n = 20, dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d
+    const n = 20, dx = x1 - x0, dy = y1 - y0, d = long(dx, dy) || 1, nx = -dy / d, ny = dx / d
     for (let i = 0; i < n; i++) {
       const t = i / (n - 1), w = Math.sin(t * 13 - time * 0.9) * slack * Math.sin(t * Math.PI) + slack * 0.6 * Math.sin(t * Math.PI)
       this.px[i] = x0 + dx * t + nx * w; this.py[i] = y0 + dy * t + ny * w
@@ -175,32 +179,42 @@ export class Figure {
   }
 
   draw(mood: Mood, handN: string, handF: string, cloths: { scarf: Cloth | null; tail?: Cloth; band?: Cloth; sash?: Cloth }, skirt: number): void {
-    const s = this.skeleton, far = 0.32, sx = 1 - Math.abs(s.twist) * 0.1, sy = 1 + s.stretch
-    const wrist = (j: Float32Array) => Math.atan2(j[5]! - j[3]!, j[4]! - j[2]!) - Math.PI / 2
+    const s = this.skeleton, q = this.turn, yaw = this.yaw, far = 0.32 + 0.68 * q, near = 1 - 0.68 * q, sy = 1 + s.stretch
+    // Until the body has passed the viewer it is the other side of it that is closer.
+    const back = yaw < 0, quarter = yaw < 0.7 && !!this.sheet.frames.chestQ, q1 = quarter ? 'Q' : '', side = back ? -1 : 1
+    const thin = side * (quarter ? 1 : 1 - 0.14 * Math.min(1, 1 - Math.abs(yaw))), sx = (1 - Math.abs(s.twist) * (quarter ? 0 : 0.1)) * thin
     if (cloths.scarf) this.cloth('scarf', cloths.scarf, 0.8, 0.86)
     if (cloths.tail) this.cloth('tail', cloths.tail, 0.75)
     if (cloths.band) this.cloth('bandTail', cloths.band, 0.8)
-    this.limb('arm', s.armF, far, 0.94); this.quad(handF, s.armF[4]!, s.armF[5]!, wrist(s.armF), far)
     const gown = !!this.sheet.frames.skirt
-    if (!gown) this.quad('flapB', s.hipX - 1.5, s.hipY - 1, s.torso + skirt * 0.8 + 0.12, far + 0.1)
-    this.limb('leg', s.legF, far, 0.94); this.quad('foot', s.legF[4]!, s.legF[5]!, s.footF, far)
-    if (this.sheet.heavy) this.quad('shoulder', s.armF[0]!, s.armF[1]!, s.chest + 0.1, far, 0.9, 0.9)
-    this.limb('leg', s.legN, 1); this.quad('foot', s.legN[4]!, s.legN[5]!, s.footN, 1)
-    this.quad('hips', s.hipX, s.hipY, s.torso, 1)
+    if (back) this.arm(s.armN, handN, near, 0.94, false); else this.arm(s.armF, handF, far, 0.94, false)
+    if (!gown) this.quad('flapB', s.hipX - 1.5 * yaw, s.hipY - 1, s.torso + skirt * 0.8 + 0.12 * yaw, far + 0.1, side)
+    if (back) this.leg(s.legN, s.footN, near, 0.94); else this.leg(s.legF, s.footF, far, 0.94)
+    if (this.sheet.heavy) this.pad(back ? s.armN : s.armF, s.chest + 0.1, back ? near : far, 0.9)
+    if (back) this.leg(s.legF, s.footF, far, 1); else this.leg(s.legN, s.footN, near, 1)
+    this.quad('hips' + q1, s.hipX, s.hipY, s.torso, 1, thin)
     if (gown) this.gown(skirt)
-    else this.quad('flapF', s.hipX + 2.4 * this.wide, s.hipY - 0.5, s.torso + skirt, 1)
+    else this.quad('flapF', s.hipX + 2.4 * this.wide * yaw, s.hipY - 0.5, s.torso + skirt, 1, side)
     if (cloths.sash) this.cloth('sash', cloths.sash, 1)
-    this.quad('chest', s.waistX, s.waistY, s.chest, 1, sx, sy)
+    this.quad('chest' + q1, s.waistX, s.waistY, s.chest, 1, sx, sy)
     // The neck stays under the collar, the head turns on it.
-    this.head(mood, s.neckX + Math.sin(s.chest) * 0.4, s.neckY - Math.cos(s.chest) * 0.4, s.head)
-    this.quad('collar', s.neckX, s.neckY + 0.6, s.chest * 0.8 + s.head * 0.2, 1)
-    this.limb('arm', s.armN, 1); if (this.sheet.heavy) this.quad('shoulder', s.armN[0]!, s.armN[1]!, s.chest * 0.7 - 0.1, 1)
-    this.quad(handN, s.armN[4]!, s.armN[5]!, wrist(s.armN), 1)
+    this.head(mood, s.neckX + Math.sin(s.chest) * 0.4, s.neckY - Math.cos(s.chest) * 0.4, s.head, quarter, thin)
+    this.quad('collar', s.neckX, s.neckY + 0.6, s.chest * 0.8 + s.head * 0.2, 1, side)
+    if (back) this.arm(s.armF, handF, far, 1, true); else this.arm(s.armN, handN, near, 1, true)
   }
-  private head(mood: Mood, x: number, y: number, a: number): void {
-    if (!this.sheet.frames.skull) return this.quad('head_' + mood, x, y, a, 1)
+  private arm(j: Float32Array, hand: string, shade: number, width: number, front: boolean): void {
+    this.limb('arm', j, shade, width)
+    if (front && this.sheet.heavy) this.pad(j, this.skeleton.chest * 0.7 - 0.1, 1 - 0.4 * this.turn, 1)
+    this.quad(hand, j[4]!, j[5]!, Math.atan2(j[5]! - j[3]!, j[4]! - j[2]!) - Math.PI / 2, shade)
+  }
+  private leg(j: Float32Array, foot: number, shade: number, width: number): void { this.limb('leg', j, shade, width); this.quad('foot', j[4]!, j[5]!, foot, shade) }
+  private pad(j: Float32Array, angle: number, shade: number, k: number): void { this.quad('shoulder', j[0]!, j[1]!, angle, shade, k, k) }
+  private head(mood: Mood, x: number, y: number, a: number, quarter: boolean, sx: number): void {
+    // The turn is over in a few ticks, so it needs only the faces that differ at a glance.
+    if (quarter) return this.quad('headQ_' + (mood === 'fierce' || mood === 'hurt' ? mood : 'calm'), x, y, a, 1, sx)
+    if (!this.sheet.frames.skull) return this.quad('head_' + mood, x, y, a, 1, sx)
     const k = this.sheet.child ? 1.28 : 1
-    this.quad('back', x, y, a, 0.8, k, k); this.quad('skull', x, y, a, 1, k, k); this.quad('face_' + mood, x, y, a, 1, k, k); this.quad('top', x, y, a, 1, k, k)
+    this.quad('back', x, y, a, 0.8, k * sx, k); this.quad('skull', x, y, a, 1, k * sx, k); this.quad('face_' + mood, x, y, a, 1, k * sx, k); this.quad('top', x, y, a, 1, k * sx, k)
   }
   /** A skirt follows both legs: it hangs from the hips to between the knees and opens with the step. */
   private gown(swing: number): void {
@@ -220,12 +234,12 @@ export class Figure {
   }
   /** Where hair and cloth hang from, in the world. */
   anchor(which: 'scarf' | 'tail' | 'band' | 'sash', out: { x: number; y: number }): void {
-    const s = this.skeleton
+    const s = this.skeleton, yaw = this.yaw
     let x = 0, y = 0
-    if (which === 'scarf') { x = s.neckX - 3.5; y = s.neckY + 0.5 }
-    else if (which === 'sash') { x = s.hipX + 3; y = s.hipY - 2 }
+    if (which === 'scarf') { x = s.neckX - 3.5 * yaw; y = s.neckY + 0.5 }
+    else if (which === 'sash') { x = s.hipX + 3 * yaw; y = s.hipY - 2 }
     else {
-      const ox = which === 'tail' ? -7.6 : -7, oy = which === 'tail' ? -14.2 : -10, c = Math.cos(s.head), k = Math.sin(s.head)
+      const ox = (which === 'tail' ? -7.6 : -7) * yaw, oy = which === 'tail' ? -14.2 : -10, c = Math.cos(s.head), k = Math.sin(s.head)
       x = s.neckX + ox * c - oy * k; y = s.neckY + ox * k + oy * c
     }
     out.x = this.worldX(x); out.y = this.worldY(y)

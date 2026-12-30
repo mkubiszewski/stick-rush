@@ -1,0 +1,54 @@
+name: Motion film
+run-name: Motion film · ${{ github.event.pull_request.number || github.ref_name }}
+# The same moves, arena and seed filmed on the base of a pull request and on its head. No secrets, no paid services.
+on:
+  pull_request:
+    branches: [main]
+    paths: ['game/**', '.github/studio/**', '.github/workflows/motion.yml']
+permissions:
+  contents: read
+concurrency:
+  group: motion-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  film:
+    name: ${{ matrix.side }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [baseline, candidate]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - if: matrix.side == 'baseline'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: before
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - run: |
+          npm ci --prefix game
+          cd game && npx --no-install playwright install --with-deps chromium
+      - if: matrix.side == 'baseline'
+        run: npm ci --prefix before/game
+      - name: Build and film
+        env:
+          FOLDER: ${{ matrix.side == 'baseline' && 'before/game' || 'game' }}
+          FRAMES: scarf-no-effects
+        run: |
+          npm run build --prefix "$FOLDER"
+          node .github/studio/capture.cjs "$FOLDER" evidence
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: motion-${{ matrix.side }}
+          path: evidence/
+          retention-days: 30
+          if-no-files-found: error

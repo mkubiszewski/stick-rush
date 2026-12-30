@@ -71,6 +71,9 @@ export class Mixer {
     s.onended = () => { this.voices--; p.disconnect() }
     s.start()
   }
+  /** A sole meets the ground. A shuffle in the guard is a breath, a stride at full speed a clear beat. */
+  step(x: number, power: number, rate = 1): void { this.play('step', { gain: 0.52 * power ** 1.7, pan: x / 900, rate }) }
+  swing(k: string, x: number): void { this.play(k === 'scarf' ? 'scarf-throw' : heavy.has(k) ? 'swing-heavy' : 'swing-light', { gain: k === 'scarf' ? 1 : 0.7, pan: x / 900 }) }
   /** A great blow clears the room for a moment. */
   dip(depth: number, seconds: number): void {
     if (!this.ctx) return
@@ -153,7 +156,6 @@ export class Mixer {
       case 'hit':
         if (n >= 11 || e.big) { p('hit-heavy', { gain: Math.min(1, 0.62 + n / 60) }); this.dip(0.55, 0.12) } else if (n >= 7) p('hit-mid', { gain: 0.8 }); else p('hit-light', { gain: 0.72 })
         break
-      case 'swing': if (e.k === 'scarf') p('scarf-throw'); else p(heavy.has(e.k ?? '') ? 'swing-heavy' : 'swing-light', { gain: 0.7 }); break
       case 'jump': p('jump', { rate: e.n === 2 ? 1.22 : 1 }); break
       case 'land': p('land', { gain: 0.7 }); break
       case 'dash': case 'slip': case 'skip': case 'vault': case 'rush': case 'chase': p('dash', { gain: 0.8 }); break

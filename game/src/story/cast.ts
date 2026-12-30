@@ -5,7 +5,7 @@ import { loadFighter } from '../anim/assets'
 import type { Mood } from '../anim/pose'
 import type { FxEvent } from '../sim/types'
 import type { Atlas } from '../view/atlas'
-import { FighterView, type Ground } from '../view/fighter'
+import { FighterView, react, type Ground } from '../view/fighter'
 import type { Ribbons } from '../view/ribbon'
 import { type Art, dress, loadFolk } from './folk'
 import type { Voice } from './lens'
@@ -61,6 +61,7 @@ export class Cast {
   }
   light(place: Ground): void { for (const v of this.views.values()) v.light(place) }
 
+  onStep: (p: StoryBody, x: number, power: number) => void = () => undefined; onSwing: (p: StoryBody, k: string) => void = () => undefined
   tick(s: StoryState, place: Ground, voice: Voice | null): void {
     this.voice = voice; this.age++
     this.danger = s.saga.on || s.players.some((p) => p.team === 1 && !p.dead && !p.meek && !p.npc && Math.abs(p.x - (s.players[0]?.x ?? 0)) < 760)
@@ -70,6 +71,8 @@ export class Cast {
       if (v.node.parent !== home) home.addChild(v.node)
       v.feel = this.face(s, p)
       v.tick(s, p, place)
+      if (!p.hide) for (const q of v.steps) this.onStep(p, q.x, q.power)
+      if (v.swing) this.onSwing(p, v.swing)
     }
     for (const [id, v] of this.views) if (!s.players.some((p) => p.id === id && !p.look)) { v.destroy(); this.views.delete(id); this.kinds.delete(id) }
     this.order(s)
@@ -108,13 +111,7 @@ export class Cast {
     if (p.id < 4) return p.hp < p.max * 0.22 ? null : r('ready', tick, 9)
     return r(build === 'big' ? 'standBig' : build === 'old' ? 'standOld' : 'stand', tick + p.id * 37, 9)
   }
-  react(e: FxEvent): void {
-    const v = this.views.get(e.a ?? -1)
-    if (e.t === 'block') v?.play('blocked', 9)
-    else if (e.t === 'parry') v?.play('parry', 14)
-    else if (e.t === 'fling' || e.t === 'reel') v?.play('reel', 12)
-    else if (e.t === 'slam') v?.play('slamLand', 16)
-  }
+  react(e: FxEvent, s: StoryState): void { react(this.views, e, s) }
   render(a: number, s: StoryState, place: Ground, ribbons: Ribbons): void {
     for (const p of s.players) {
       const v = this.views.get(p.id)

@@ -1,14 +1,14 @@
 import { type Application, Container, Rectangle } from 'pixi.js'
 import { fighterIds, loadFighter } from '../anim/assets'
 import type { Simulation } from '../sim/adapter'
-import type { FxEvent, SimState } from '../sim/types'
+import type { Body, FxEvent, SimState } from '../sim/types'
 import { type Atlas, KIT, kit, loadAtlas } from './atlas'
 import { Backdrop } from './backdrop'
 import { Camera } from './camera'
 import { Cues } from './cues'
 import { Dark } from './dark'
 import { Effects } from './effects'
-import { FighterView } from './fighter'
+import { FighterView, react } from './fighter'
 import { Objects } from './objects'
 import { Particles } from './particles'
 import { Ribbons } from './ribbon'
@@ -22,6 +22,8 @@ interface Trace { v: FighterView | null; body: SimState['players'][number]; at: 
 export class View {
   readonly camera = new Camera(); readonly backdrop = new Backdrop(); readonly bits: Particles; readonly stage: Stage
   onEvent: (e: FxEvent, s: SimState) => void = () => undefined
+  /** A sole that came down, and a limb that cut the air: moments only the drawing knows. */
+  onStep: (p: Body, x: number, power: number) => void = () => undefined; onSwing: (p: Body, k: string) => void = () => undefined
   readonly node = new Container(); private readonly app: Application; readonly atlas: Atlas
   private readonly world = new Container(); private readonly actors = new Container(); private readonly shadows = new Container()
   private readonly ribbons = new Ribbons(); private readonly objects: Objects; private readonly effects: Effects; private readonly cues = new Cues(); private readonly dark = new Dark()
@@ -63,23 +65,22 @@ export class View {
   }
   /** Reactions a pose machine cannot see in the state alone. */
   private react(e: FxEvent, s: SimState): void {
-    const v = this.fighters.get(e.a ?? -1)
-    if (e.t === 'block') v?.play('blocked', 9)
-    else if (e.t === 'parry') v?.play('parry', 14)
-    else if (e.t === 'fling' || e.t === 'reel') v?.play('reel', 12)
-    else if (e.t === 'slam') v?.play('slamLand', 16)
-    this.effects.show(e, s); this.onEvent(e, s)
+    react(this.fighters, e, s); this.effects.show(e, s); this.onEvent(e, s)
   }
   tick(sim: Simulation, s: SimState): void {
     if (s.map !== this.arena || s.round !== this.round) this.enter(sim, s)
     this.stage.tick(sim, s); this.objects.tick(s)
+    // First what happened, then how the bodies take it: a blow and its reaction share a tick.
+    this.cues.take(s, (e) => this.react(e, s))
     for (const p of s.players) {
       if (!this.fighters.has(p.id)) { const r = s.roster[p.id]; void this.fighter(sim, p.id, r ? fighterIds[r.fighter] ?? 'scarf' : p.boss ? 'wall' : fighterIds[1 + p.id % 4]!, r?.wear) }
       const v = this.fighters.get(p.id)
-      v?.tick(s, p, this.stage); if (v?.style) v.shine(this.bits)
+      if (!v) continue
+      v.tick(s, p, this.stage); if (v.style) v.shine(this.bits)
+      for (const q of v.steps) this.onStep(p, q.x, q.power)
+      if (v.swing) this.onSwing(p, v.swing)
     }
     for (const [id, v] of this.fighters) { const here = s.players.some((p) => p.id === id); v.node.visible = here; if (!here) { v.shadow.visible = false; if (id >= s.roster.length) { v.destroy(); this.fighters.delete(id); this.kinds.delete(id) } } }
-    this.cues.take(s, (e) => this.react(e, s))
     this.camera.follow(s)
   }
   /** `a` is how far the screen is between the last two ticks, `dt` the time since the last picture, in ticks. */

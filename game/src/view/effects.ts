@@ -3,7 +3,7 @@ import type { FighterView, Ground } from './fighter'
 import type { Particles } from './particles'
 
 const R = (a = 1): number => (Math.random() - 0.5) * 2 * a
-interface Shaken { hit(power: number, dx?: number, dy?: number): void }
+interface Shaken { hit(power: number, dx?: number, dy?: number): void; look?(x: number, ticks: number): void }
 type Look = (e: FxEvent, s: SimState) => void
 
 /** What each event of the rules looks like. The size of an effect follows the size of the blow, never the other way round. */
@@ -20,18 +20,18 @@ export class Effects {
   }
   private flash(x: number, y: number, size: number, tint = 0xffffff, life = 7): void {
     this.bits.spawn('hit' + (Math.random() * 3 | 0), { x, y, size, grow: 1.35, life, rot: Math.random() * 6, tint })
-    this.bits.spawn('glow', { x, y, size: size * 2.6, grow: 1.2, life: life + 5, alpha: 0.5, tint: this.stage.theme.glow, add: true })
+    this.bits.spawn('glow', { x, y, size: size * 2.6, grow: 1.2, life: life + (life < 5 ? 2 : 5), alpha: 0.5, tint: this.stage.theme.glow, add: true })
   }
   private lines(x: number, y: number, dir: number, n: number, tint = 0xffffff): void {
     this.bits.many(n, 'streak', () => ({ x: x - dir * 20, y: y + R(26), vx: dir * (7 + Math.random() * 8), vy: R(0.6), drag: 0.86, life: 12, size: 0.5 + Math.random() * 0.6, tint, alpha: 0.8 }))
   }
   private hit(e: FxEvent): void {
     const n = e.n ?? 5, big = !!e.big, dir = e.d ?? 0, k = Math.min(1, n / 22), v = this.views.get(e.a ?? -1)
-    v?.hurt(0.55 + k * 0.4)
-    this.flash(e.x, e.y, 0.32 + k * 0.62, big ? 0xfff0c0 : 0xffffff, big ? 10 : 6)
+    v?.hurt(0.14 + k * 0.36)
+    this.flash(e.x, e.y, big ? 0.32 + k * 0.62 : 0.24 + k * 0.4, big ? 0xfff0c0 : 0xffffff, big ? 9 : 3)
     this.sparks(e.x, e.y, 5 + k * 13, 4 + k * 8, big ? 0xffb454 : 0xffe6b0, dir)
     if (big) { this.lines(e.x, e.y, dir || 1, 5); this.dust(e.x, this.stage.under(e.x, e.y), 4, 4, dir) }
-    this.cam.hit(1.2 + k * 8 + (big ? 2 : 0), dir * 0.7, 0)
+    this.cam.hit(1.2 + k * 8 + (big ? 2 : 0), dir * 0.7, 0); if (big) this.cam.look?.(e.x, 26)
   }
   private ground(e: FxEvent, power: number): void {
     const y = this.stage.under(e.x, e.y - 6), g = y < 900 ? y : e.y
