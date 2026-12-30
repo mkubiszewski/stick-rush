@@ -1,5 +1,12 @@
 // The whole campaign on one save, with keys only. ROUTE=kind|rough|hands|explore  FROM=ch1 TO=ch9  SAVE=1 reloads the save between chapters.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{start,B,S}=require('./play.cjs'),b=B.bits
+// Every remark said over the play has to stay long enough to be read: 26 letters a second is already a rush.
+const words={n:0,lost:[],last:null}
+{const real=B.step;B.step=(s,i)=>{
+ const r=real(s,i),q=s.saga?.say,x=q&&S.lines(s,q.k)?.[q.i]?.[1],w=words.last,id=q&&q.k+q.i
+ if(w&&w.id!==id){words.n++;if(w.len>12&&!w.x.endsWith(' —')&&w.len/w.t*60>26)words.lost.push(w.id+' '+(w.t/60).toFixed(1)+' s');words.last=null}
+ if(x){words.last??={id,x,len:x.length,t:0};words.last.t++}
+ return r}}
 const E=process.env,route=E.ROUTE||'kind',from=E.FROM||'ch1',to=E.TO||'ch9',peace=route==='kind'
 let g=start(from,{seed:+(E.SEED||3),text:route==='explore'?'all':'skip',players:+(E.PLAYERS||1),grade:E.GRADE,done:from==='ch1'?[]:['ch1'],f:JSON.parse(E.F||'{}')})
 const shim=()=>g,say=console.log;let times={}
@@ -25,3 +32,4 @@ for(const id of Object.keys(bots)){
  assert.ok(ok,id+' not finished, stands at '+g.beat);g.sane();if(E.SAVE&&g.s.phase!=='end')reload()
 }
 say('route',route,'ok',JSON.stringify(times),'ending',g.s.ending||'-','falls',g.s.world.falls,JSON.stringify(g.s.world.f),'cards',g.s.roster[0].cards.length)
+say('remarks',words.n,'gone before read',words.lost.length);if(E.V)say(words.lost.join('\n'));if(from==='ch1'&&to==='ch9')assert.ok(words.lost.length<words.n*.05,'remarks vanish before they can be read: '+words.lost.slice(0,9).join(', '))

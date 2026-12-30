@@ -1,6 +1,8 @@
-# Próba z pięcioma osobami
+# Próba z graczami
 
 Nikt jeszcze nie przeprowadził tej próby. Tabele niżej są puste i wypełnia je prowadzący. Bez spoilerów.
+
+Kolejność: najpierw pięć osób według tabel niżej, żeby znaleźć miejsca, w których gra się zacina. Po poprawkach 10–20 nowych osób według [ostatniej części](#dziesięć-do-dwudziestu-osób). Ta sama osoba nie liczy się dwa razy.
 
 ## Zasady
 
@@ -59,7 +61,9 @@ Nikt jeszcze nie przeprowadził tej próby. Tabele niżej są puste i wypełnia 
 
 To progi ustalone przed próbą. Jeśli wynik ich nie spełni, zmień grę, nie progi.
 
-## Dziesięć osób: progi z audytu
+## Dziesięć do dwudziestu osób
+
+### Progi z audytu
 
 Zapisuj tylko to, co naprawdę się stało. Puste pole znaczy „nie sprawdzono”.
 
@@ -70,3 +74,24 @@ Zapisuj tylko to, co naprawdę się stało. Puste pole znaczy „nie sprawdzono�
 | 7 z 10 pamięta chwilę z kampanii | pytanie następnego dnia, bez naprowadzania | |
 | 6 z 10 wraca następnego dnia | bez przypominania | |
 | 3 z 10 wysyła grę dalej | link, film albo bieg wysłany z własnej woli | |
+
+Przy większej grupie licz te same proporcje.
+
+### Pytania, na które pomiar nie odpowiedział
+
+Każde wynika z konkretnej wątpliwości po audycie. Prowadzący nie mówi, o co chodzi.
+
+| Wątpliwość | Jak sprawdzić | Co zmienić, jeśli wyjdzie źle | Wynik |
+|---|---|---|---|
+| Czy znajomość zasad daje przewagę nad wciskaniem | Para rozgrywa mecz. Jednej osobie pokaż Szkołę walki, zagrajcie znowu. Czy wynik się odwraca w co najmniej 7 z 10 par | tempo i kary po pudle | |
+| Czy ktoś czuje się zablokowany | Zanotuj każde „nic nie mogę zrobić" i sekundę | granica 170 klatek w `brawl.js` | |
+| Gospodarz i gość | Dwa mecze online z zamianą ról, bez mówienia, kto jest kim. „W którym meczu gra była po twojej stronie?" Odpowiedzi powinny rozłożyć się po równo | `Even` w `brawl-net.js` | |
+| Czy gospodarz czuje opóźnienie własnych ciosów | „Czy przyciski reagowały tak samo w obu meczach?" | najwyższe opóźnienie w `Even` | |
+| Czy kampania na normalnym jest za łatwa | Liczba porażek i zdanie, w którym gracz sam mówi o trudności | `grades` w `saga-cast.js` | |
+| Czy nadąża z czytaniem | „Co powiedziała ostatnia osoba?" po trzech scenach w ruchu | czas kwestii w `saga.js` | |
+| Czy historia działa | Następnego dnia: „Opowiedz mi ją w trzech zdaniach". Zapisz słowo w słowo | dopiero wtedy ruszać tekst | |
+| Dźwięk | Dziesięć minut na głośniku telefonu, potem w słuchawkach. Co męczy, czego nie słychać | miks | |
+
+### Następnego dnia
+
+Napisz tylko: „Dzięki za wczoraj. Pamiętasz coś z gry?". Nie proś o powrót. Zanotuj, czy ktoś zagrał sam z siebie, i co wspomniał jako pierwsze.

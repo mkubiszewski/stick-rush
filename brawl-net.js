@@ -1,6 +1,6 @@
 // Rooms over PeerJS. Carries strings only; the app decides what they mean.
 const BrawlNet=(()=>{
- const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',prefix='sr-brawl-v19-'
+ const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',prefix='sr-brawl-v20-'
  const random=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>alphabet[x%32]).join('')
  const valid=c=>c.length===6&&[...c].every(x=>alphabet.includes(x))
  let peer,epoch=0,links=[]

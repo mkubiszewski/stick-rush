@@ -185,7 +185,7 @@ const SagaView=(()=>{
  }
  function hud(s,me,u,ui,colors){
   g=ui.g;W=ui.W;H=ui.H;t=ui.t;kit={...kit,...ui,colors};v=tools()
-  const q=s.saga,L=ui.label,bosses=s.players.filter(p=>p.boss&&!p.dead&&p.named),busy=['talk','menu','lost'].includes(s.phase)||q.veil
+  const q=s.saga,L=ui.label,bosses=s.players.filter(p=>p.boss&&!p.dead&&p.named),busy=['talk','menu','lost'].includes(s.phase)&&!s.talk?.wait||q.veil&&(q.veil.t>0||!!q.veil.again)
   own(s).screen?.(v,s,q.b)
   const hurt=s.players.some(p=>s.roster[p.id]&&p.hp<p.max-1),fight=q.on||hurt||s.players.some(p=>p.team===1&&!p.meek&&!p.dead&&abs(p.x-cam.x)<700)
   fade=max(0,min(1,fade+(fight&&!busy&&!own(s).nobars?.(s,q.b)?.06:-.02)))
@@ -248,7 +248,7 @@ const SagaView=(()=>{
  }
  // Who speaks right now, how it sounds and whether the mouth still moves.
  function voice(s){
-  const q=s.saga?.say,talk=s.phase==='talk'&&s.talk,line=talk?Saga.lines(s,talk.key)?.[talk.i]:q&&Saga.lines(s,q.k)?.[q.i];if(!line||line[0]==='opis')return null
+  const q=s.saga?.say,talk=s.phase==='talk'&&!s.talk?.wait&&s.talk,line=talk?Saga.lines(s,talk.key)?.[talk.i]:q&&Saga.lines(s,q.k)?.[q.i];if(!line||line[0]==='opis')return null
   const p=speaker(s,line[0],q?.by),n=talk?talk.age:q.t
   return {who:line[0],p,mood:tone(line[1]),open:n<16+line[1].length*1.5}
  }

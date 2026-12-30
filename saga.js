@@ -7,7 +7,7 @@ const Saga=(()=>{
  const gear=typeof Gear!=='undefined'?Gear:require('./brawl-gear.js')
  const cast=typeof SagaCast!=='undefined'?SagaCast:require('./saga-cast.js')
  const minds=typeof SagaMinds!=='undefined'?SagaMinds:require('./saga-minds.js')
- const {LEFT,RIGHT,UP,DOWN,JUMP,HIT,HEAVY,GUARD,THROW}=brawl.bits,{abs,sign,min,max,atan2,hypot,cos,sin,floor,round,PI}=Math
+ const {LEFT,RIGHT,UP,DOWN,JUMP,HIT,HEAVY,GUARD,THROW}=brawl.bits,{abs,sign,min,max,atan2,hypot,cos,sin,floor,ceil,round,PI}=Math
  const clamp=(v,a,b)=>max(a,min(b,v)),MAIN=600
  let kit
  const tales={},spots={}
@@ -30,7 +30,8 @@ const Saga=(()=>{
  const folk=(s,k)=>tale(s)?.people[k]||cast.people[k]
  // How somebody looks: colour, hat, name and arms. People first, then foes.
  function look(s,k){const q=folk(s,k);if(q)return {name:q[0],col:q[1],hat:q[2]};const d=defOf(s,k)||{};return {name:d.title||'',col:d.col||'#9aa58f',hat:d.hat||'',arms:d.arms}}
- const factor=s=>cast.grades[s.grade]||cast.grades.normal
+ // The hard way starts like the usual one, with a little more weight. From chapter 3 on it asks for what has been learned.
+ const factor=s=>s.grade==='hard'&&stage(s)>1?cast.late:cast.grades[s.grade]||cast.grades.normal
  const far=(p,o)=>hypot(o.x-p.x,o.y-p.y)
  // Every defeat in the same place quietly softens it a little.
  const relief=s=>1-(s.grade==='hard'?.04:.07)*min(6,s.world.tries||0)
@@ -120,7 +121,7 @@ const Saga=(()=>{
   now=s
   g.rage=heroes(s).map(p=>p.rage)
   s.map=spots[c.id+'.'+b.map];s.blocks=kit.blocksOf(s);s.shots=[];s.items=[];s.scene=null;s.freeze=0;s.time=0
-  Object.assign(g,{on:false,l:0,r:arenas.maps[s.map].w,haz:[],food:[],props:[],solids:[],ties:[],cones:[],uses:[],say:null,cue:null,tip:'',wall:null,wind:0,cam:null,hush:0,mood:0,bpm:0,crew:1,goal:null,keys:null,near:-1,palm:null,used:null,uses0:[],still:0,nosafe:0})
+  Object.assign(g,{on:false,l:0,r:arenas.maps[s.map].w,haz:[],food:[],props:[],solids:[],ties:[],cones:[],uses:[],say:null,cue:null,tip:'',wall:null,wind:0,cam:null,hush:0,mood:0,bpm:0,crew:1,waiting:[],goal:null,keys:null,near:-1,palm:null,used:null,uses0:[],still:0,nosafe:0})
   const [x,y]=Array.isArray(at)?at:[at]
   heal(s);for(const id in s.pads)if(!s.roster[id])delete s.pads[id];else s.pads[id].tap=0
   b.set?.(use(s))
@@ -152,7 +153,7 @@ const Saga=(()=>{
   save(){save(t.s)},flag(k,v=1){t.f[k]=v;save(t.s)},
   // -- words
   say(k,who,now){utter(t.s,k,who===undefined?-1:typeof who==='object'?who?.id??-1:t.who(who)?.id??-1,now)},
-  mute(){t.g.say=t.g.next=null},
+  mute(){t.g.say=null;t.g.waiting=[]},
   talk(k){speak(t.s,k)},
   ask(k,items){t.s.menu={k:'ask',title:k,at:0,age:0,items};t.s.phase='menu';t.g.answer=null;t.hold()},
   answer(){const a=t.g.answer;t.g.answer=null;return a},
@@ -373,7 +374,10 @@ const Saga=(()=>{
  }
  // Everything goes dark for a moment and comes back as another scene.
  function curtain(s){
-  const g=s.saga,v=g.veil;v.t++;g.uses0=[]
+  const g=s.saga,v=g.veil;g.uses0=[]
+  // The last words of a scene are read in the light.
+  if(!v.t&&!v.again&&unheard(s)&&(v.hold=(v.hold||0)+1)<260)return
+  v.t++
   if(v.t<(v.again?40:30))return
   if(v.end)return close(s,v.k)
   if(v.t>(v.again?40:30)){if(v.t>=(v.again?64:58))g.veil=null;return}
@@ -469,24 +473,29 @@ const Saga=(()=>{
  function voice(s){
   const g=s.saga,q=g.say,list=q&&lines(s,q.k)
   if(q&&!list)g.say=null
-  if(g.next&&(!g.say||++g.next.w>180)){g.say=g.next;g.next=null;return}
-  if(!g.say||++q.t<=(cut(list[q.i][1])?12:52)+list[q.i][1].length*1.75)return
+  const queue=g.waiting||(g.waiting=[]),first=queue[0];for(const l of queue)l.w++
+  if(first&&(!g.say||told(s)&&(q.i===list.length-1||first.w>300))){g.say=queue.shift();return}
+  if(!g.say||++q.t<=(cut(list[q.i][1])?12:44)+list[q.i][1].length*2.7)return
   q.t=0;if(++q.i>=list.length)g.say=null
  }
+ // Nobody can follow a line that is gone before it has been read: this long it stays whatever happens next.
+ const left=s=>{const q=s.saga.say,x=q&&lines(s,q.k)?.[q.i]?.[1];return x?max(0,ceil((cut(x)?8:20)+x.length*2.2-q.t)):0},told=s=>!left(s)
+ const unheard=s=>{const g=s.saga,l=g.say&&lines(s,g.say.k);return !!(g.waiting?.length||l&&(g.say.i<l.length-1||!told(s)))}
  // Nobody finishes a line that breaks off: whoever speaks next comes in at once. A line that is only dots is a look, not words.
  const cut=x=>x.endsWith(' —'),hushed=x=>x==='…'
- // A passing remark waits for a conversation in progress; a third one replaces the waiting one.
+ // Whatever is said next waits until the last words have been read. Two may wait, a third one pushes out the older.
  function utter(s,k,by,now){
-  const g=s.saga,q=g.say,list=q&&lines(s,q.k),line={k,i:0,t:0,by}
-  if(!now&&list&&list.length>1&&q.k!==k){g.next={...line,w:0};return}
+  const g=s.saga,q=g.say,list=q&&lines(s,q.k),line={k,i:0,t:0,by},queue=g.waiting||[]
+  if(!now&&list&&q.k!==k&&(list.length>1||!told(s))){if(!queue.some(l=>l.k===k))g.waiting=[...queue,{...line,w:0}].slice(-2);return}
   // Asking again about the same thing moves the answer on instead of starting it over.
   if(!now&&list&&list.length>1&&q.k===k){if(q.t>10&&(q.t=0,++q.i>=list.length))g.say=null;return}
-  g.next=null;g.say=line
+  if(!now&&q?.k===k&&!told(s))return
+  g.waiting=[];g.say=line
  }
  // ---- Conversations stop the world: any main button moves on, Dodge skips.
  function speak(s,key){
   if(!lines(s,key))return
-  s.talk={key,i:0,age:0};s.phase='talk';s.menu=null;s.saga.say=s.saga.next=null
+  const late=!told(s)&&left(s);s.talk={key,i:0,age:0,...late&&{wait:late}};s.phase='talk';s.menu=null;s.saga.waiting=[];if(!late)s.saga.say=null
   for(const id in s.pads)s.pads[id].tap=0
   for(const p of alive(s))Object.assign(p,{vx:0,guard:0,act:null,dash:0,chase:-1,run:0})
  }
@@ -501,6 +510,8 @@ const Saga=(()=>{
   const q=s.talk,all=heroes(s).map(p=>s.pads[p.id]),robots=s.roster.every(r=>r.bot)
   q.age++
   const go=all.some(p=>p.tap&(HIT|HEAVY|JUMP)),skip=all.some(p=>p.tap&GUARD)
+  // The remark that was in the air when the conversation began is read first. A button moves on.
+  if(q.wait){q.age=0;if(s.saga.say)s.saga.say.t++;if(go||skip||robots)q.wait=1;if(!--q.wait)s.saga.say=null;if(!skip){for(const id in s.pads)s.pads[id].tap=0;return}}
   for(const id in s.pads)s.pads[id].tap=0
   const x=lines(s,q.key)[q.i][1]
   if(go||skip||robots&&q.age>12||hushed(x)&&q.age>84||cut(x)&&q.age>10+x.length*1.5)next(s,skip)

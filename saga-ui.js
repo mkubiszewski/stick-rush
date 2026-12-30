@@ -10,7 +10,7 @@ const SagaUi=(()=>{
  }
  function reset(){sig='';badge='';$('badge').hidden=true}
  function sync(s,screen,me,coarse){
-  const line=s.talk&&Saga.lines(s,s.talk.key)?.[s.talk.i],m=s.menu
+  const line=s.talk&&!s.talk.wait&&Saga.lines(s,s.talk.key)?.[s.talk.i],m=s.menu
   const on=!screen&&(s.phase==='talk'&&!!line||s.phase==='menu'&&!!m)
   const now=[on,s.phase==='intro',s.talk?.key,s.talk?.i,m?.k,m?.at,m?.items.map(q=>q[0]).join('|')].join()
   if(now!==sig){sig=now;paint(s,on,line,m,coarse)}

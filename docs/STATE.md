@@ -1,4 +1,4 @@
-# Stan · 29.12.2026
+# Stan · 30.12.2026
 
 Bez spoilerów. Nikt z zewnątrz jeszcze nie grał w tę wersję.
 
@@ -19,9 +19,21 @@ Zapis ze starej kampanii nie pasuje do nowej historii. Gra zachowuje go osobno i
 
 ## Kierunek
 
-Ocena przekazana przez właściciela: wersja 70 dostała 8/10 (69: 7,5, wcześniej 6,5). Wersja 71 odpowiada na trzy z czterech uwag: wyrazistość postaci, sprawczość w otwarciu i fabułę. Nowej oceny jeszcze nie ma. Czwartej uwagi, czyli płynności na telefonie i jakości online, nie da się sprawdzić z komputera. Służy do tego [próba z pięcioma osobami](PLAYTEST.md).
+Ocena przekazana przez właściciela: wersja 70 dostała 8/10 (69: 7,5, wcześniej 6,5). Wersja 71 odpowiada na trzy z czterech uwag: wyrazistość postaci, sprawczość w otwarciu i fabułę. Nowej oceny jeszcze nie ma. Czwartej uwagi, czyli płynności na telefonie i jakości online, nie da się sprawdzić z komputera. Służy do tego [próba z graczami](PLAYTEST.md).
 
 Po wersji 71 przyszedł audyt z listą piętnastu obszarów. Co z niej jest zrobione, co trzeba sprawdzić na telefonie, a co mogą rozstrzygnąć tylko ludzie: [CHECKLIST.md](CHECKLIST.md).
+
+## Niezależny audyt, cztery pętle
+
+Szczegóły i liczby: [raport](EXECUTION_LOG.md), pętle 1–4. Najważniejsze znaleziska, wszystkie potwierdzone pomiarem przed poprawką:
+
+1. Chwyt wygrywał z 17 z 19 innych ruchów, a serie potrafiły zabrać kontrolę na 14,7 s.
+2. Gospodarz meczu online miał o 135–148 ms więcej na reakcję.
+3. Obniżenie ostrości zatrzymywało obraz na ćwierć sekundy w środku walki.
+4. Co ósma kwestia w kampanii znikała, zanim dało się ją przeczytać.
+5. Na dole ch4 gracz mógł odbijać się bez końca.
+
+**Czego nadal nie wiadomo:** czy walka bawi po godzinie, czy historia porusza, jak brzmi miks i jak gra działa na telefonie. Na drugim szczeblu turnieju bezmyślne wciskanie daje prawie tyle samo wygranych co znajomość zasad (58% i 59% w modelu). Przy 150 ms gość nie zobaczy mocnego kopnięcia na czas. Tego nie rozstrzygnie kolejna zmiana bez graczy, więc następnym krokiem jest [próba](PLAYTEST.md), nie wersja 87.
 
 ## Ocena
 
@@ -42,7 +54,7 @@ Trzej krytycy byli agentami, nie ludźmi. Ocenili grę dwa razy: przed poprawkam
 1. Test na prawdziwym iPhonie: płynność, temperatura, dźwięk, haptyka, zasięg kciuków.
 2. Konto Apple Developer, podpis, adres kontaktowy w polityce prywatności.
 3. Prawa do `nightfall.mp3` i `hit1–3.wav` ([ASSETS.md](ASSETS.md)) oraz sprawdzenie nazwy.
-4. [Próba z pięcioma osobami](PLAYTEST.md). Pytania: czy po minucie umieją użyć szarfy celowo i czy sami klikają „Rewanż”.
+4. [Próba z graczami](PLAYTEST.md). Pytania: czy po minucie umieją użyć szarfy celowo i czy sami klikają „Rewanż”.
 5. Własny serwer sygnałowy i TURN, jeśli online ma być obietnicą sprzedażową. To koszt, więc decyzja właściciela.
 
 ## Pomiary

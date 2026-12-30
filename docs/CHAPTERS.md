@@ -24,7 +24,7 @@ Silnik kampanii (`saga.js`) prowadzi rozdział złożony z **kroków** (beats). 
 | `t.p` `t.all` `t.time` `t.s` `t.g` | prowadzący bohater, wszyscy żywi, wiek wizyty, stan, `s.saga` |
 | `t.f` `t.hab` | flagi świata (zapisywane) i zwyczaje gracza |
 | `t.go(krok)` `t.cut(krok)` `t.fail()` `t.end()` | przejście, przejście przez ściemnienie (wejście na zimno), łagodny powrót do punktu, koniec rozdziału |
-| `t.say(klucz,kto?)` `t.quiet` | dymek bez zatrzymania gry (ponowne pytanie przewija na następny); `true`, gdy nikt nie mówi |
+| `t.say(klucz,kto?)` `t.quiet` | dymek bez zatrzymania gry (zostaje, aż da się go przeczytać; ponowne pytanie przewija na następny); `true`, gdy nikt nie mówi |
 | kwestia z ` —` na końcu | urwana: następna osoba wchodzi w słowo bez czekania na gracza |
 | kwestia `…` | cisza: znika ramka tekstu, zostają twarze, po ok. 1,4 s rozmowa idzie dalej |
 | `t.talk(klucz)` | rozmowa, która zatrzymuje świat (gracz może pominąć) |
@@ -106,5 +106,5 @@ Rysunek, ciąg dalszy: `sky(s,b)` zwraca nazwę albo `{k,night,x}` (`x`: o ile o
 - Od czwartego rozdziału przeciwnik po trzech lekkich ciosach z rzędu zasłania się i oddaje. Mocny cios albo szarfa zdejmuje zasłonę.
 - `t.g.still=1`: scena tylko do oglądania. Przytrzymany dowolny przycisk przewija ją trzy razy szybciej, więc nie licz w niej na wejście gracza.
 - Osoba z `back=1` jest rysowana za rzeczą z `mid:1` (stół, lada), a bohater przed nią.
-- Drugi gracz zostawiony daleko w tyle zostaje przyciągnięty. Dymki czekają w kolejce, `t.say(k,kto,1)` wchodzi od razu.
+- Drugi gracz zostawiony daleko w tyle zostaje przyciągnięty. Czekają najwyżej dwa dymki, zmiana sceny czeka na ostatni (do 260 klatek). `t.say(k,kto,1)` wchodzi od razu.
 - Wyjątek w rozdziale nie wywraca gry: wraca do ostatniego punktu (najwyżej 5 razy) i zapisuje błąd w konsoli.

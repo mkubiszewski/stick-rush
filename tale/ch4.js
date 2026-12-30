@@ -30,7 +30,10 @@ function nets(t){
   // The last net of all is always there. It costs dignity only.
   if(p.y>LOW&&p.ground<0&&p.held<0){
    p.y=LOW;toss(t,p,21,'low')
-   for(let d=0;d<900;d+=30){const s=[1,-1].find(s=>t.y(p.x+s*d,280)!==null&&p.x+s*d>t.g.l+30&&p.x+s*d<t.g.r-30);if(s){p.vx=d<40?0:s*min(7.5,2.5+d/70);break}}
+   for(let d=0;d<900;d+=30){const s=[1,-1].find(s=>t.y(p.x+s*d,280)!==null&&p.x+s*d>t.g.l+30&&p.x+s*d<t.g.r-30);if(s){p.vx=d?s*min(7.5,2.5+d/70):0;break}}
+   // Under a thick floor straight up leads nowhere: out to the nearest open place first.
+   const lid=x=>all.some(q=>!q[4]&&q[3]>20&&q[1]>300&&q[1]<LOW&&x>q[0]-14&&x<q[0]+q[2]+14)
+   if(lid(p.x))for(let d=10;d<900;d+=10){const s=[1,-1].find(s=>p.x+s*d>t.g.l+30&&p.x+s*d<t.g.r-30&&!lid(p.x+s*d));if(s){p.vx=s*t.clamp((d+30)/26,4,9);break}}
    if(hero&&t.time-(g.lowAt||-999)>500){g.lowAt=t.time;t.g.fell=(t.g.fell||0)+1;if(!g.say&&!g.on)t.say('nisko'+(1+(t.g.fell-1)%3),p)}
   }
  }

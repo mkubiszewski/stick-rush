@@ -543,6 +543,18 @@ Baza `ae5d1dc`. Obejrzane: 12 losowych chwil walki, 15 map i osiem ekranów na t
 
 Liczby pochodzą z Chromium z płótnem liczonym przez procesor, nie z telefonu.
 
+## 30.12 · pętla 4: kampania
+
+Baza: commit pętli 3. Cztery trasy przez całą kampanię, trzy poziomy trudności, siedem historii pobocznych. Przeczytany cały scenariusz głównej historii. Tekstu nie zmieniano: nie znalazłem dowodu, że to on jest problemem.
+
+- **Kwestie znikały, zanim dało się je przeczytać.** 60 z 460 kwestii mówionych w ruchu (13%) wymagało ponad 26 znaków na sekundę, bo ucinała je następna kwestia, rozmowa albo zmiana sceny. Teraz następna czeka, a scena zamyka się po ostatnim zdaniu. Zostaje 17–21 z około 470 (4%); część z nich przerywa sam automat, bo stale wciska przyciski. Mediana tempa: 18 → 16 znaków na sekundę. Trasy trwają prawie tyle samo. Koszt: przed zmianą sceny postać może stać najwyżej 4,3 s. Próba: `tests/route.cjs`.
+- **Siatka bez wyjścia (ch4).** Z 132 miejsc nad dolną siatką 46 odbijało gracza bez końca pod grubą podłogą, jeśli sam nie skręcił. Teraz 0. Wykryła to trasa na poziomie łatwym.
+- **„Trudny" nie był trudny.** Automat wciskający sam atak przechodził od rozdziału 3 do końca bez porażki i zwykle tracił mniej niż jedną trzecią życia. Od rozdziału 3 poziom trudny ma teraz ciosy mocniejsze 2,2 raza i wytrzymalszych przeciwników (×1,25). Cztery przebiegi, najniższy stan życia od rozdziału 3: 8, 62, 52 i 1% (przed zmianą 68, 56, 64 i 82%), bez porażki, wszystkie do ukończenia. Atakowanie bez obrony nadal wystarcza, tylko kosztuje więcej.
+- **Zostawione:** poziom normalny. Też jest łatwy (automat traci najwyżej 21% życia naraz), ale automat biega i celuje lepiej niż nowy gracz. Rozstrzygną to ludzie.
+- **Korekta do pętli 2:** przewaga gospodarza przy równym naciśnięciu dla 150 ms to 2–4 klatki, nie stałe 2. Próg próby dla tego opóźnienia: 5. Przed pętlą 2 było 8. Próby `even` i `brawl-web` trzeba uruchamiać osobno; pod obciążeniem mierzą komputer, nie grę.
+
+Regresja: wszystkie próby z README, cztery trasy, siedem historii pobocznych, `perf frames` (p99 4–11 ms). Trasa `kind` na trudnym nie przechodzi ch4, także w wersji 82: automat stoi w rogu i się nie broni. Dźwięk sprawdzony tylko programowo, nikt go nie odsłuchał. Protokół v20, cache 86.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola
