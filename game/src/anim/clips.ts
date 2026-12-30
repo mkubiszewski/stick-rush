@@ -165,7 +165,7 @@ export const clips = {
   ]),
   // The back foot steps in under the body, the knee comes up in front of the chest, only then the leg opens; it folds again before it comes down.
   launch: kick('n', guard, [
-    [0, {}, 'io', { mood: 'fierce' }], [0.2, { x: 1, y: 9, t: 12, c: 9, fx: -10, fy: -3.5, fa: 14 }, 'io'], [0.4, { pv: -0.6, x: 2, y: 12.5, t: 15, c: 12, h: -20, sh: -0.4, fx: -5, fy: 0, fa: 4, ax: 9, ay: 6, bx: 13, by: 2 }],
+    [0, {}, 'io', { mood: 'fierce' }], [0.06, { fx: -13, fy: -3, fa: 16 }, 'out'], [0.2, { x: 1, y: 9, t: 12, c: 9, fx: -10, fy: -7, fa: 14 }, 'io'], [0.4, { pv: -0.6, x: 2, y: 12.5, t: 15, c: 12, h: -20, sh: -0.4, fx: -5, fy: 0, fa: 4, ax: 9, ay: 6, bx: 13, by: 2 }],
     [0.7, { pv: 0.3, x: 0, y: 8.5, t: 2, c: 8, h: -8, thigh: 88, knee: 112, point: 10, ax: 12, ay: 2, bx: 9, by: 0 }],
     [1.05, { pv: 0.9, x: 1.5, y: 1.5, t: -23, c: -7, h: 14, sh: 0.6, fa: 10, thigh: 146, knee: 26, point: 48, ax: -13, ay: 7, bx: -13, by: -1, sq: 0.06 }],
     [2, { x: 2, y: 2, t: -20, thigh: 143, knee: 30, point: 44 }], [2.3, { x: 3, y: 5, t: -6, c: 2, h: 0, sh: 0.4, thigh: 98, knee: 98, point: 16, ax: 4, ay: 6, bx: 2, by: 0, sq: 0 }],
