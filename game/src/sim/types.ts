@@ -21,7 +21,7 @@ export interface Body {
 export interface Shot { id?: number; k: string; x: number; y: number; vx: number; vy: number; r: number; a?: number }
 export interface Item { x: number; y: number; k: string; vy: number }
 export interface Seat {
-  id: number; name: string; bot: boolean; level: number; fighter: number; wins: number; rage: number
+  id: number; name: string; bot: boolean; level: number; fighter: number; wins: number; rage: number; wear?: number[]
   tally: Record<string, number>
 }
 export interface SimState {
@@ -38,7 +38,9 @@ export interface ArenaMap {
 export interface WorldSolid { x: number; y: number; w: number; h: number; t: number; i: number; dx: number; dy: number }
 export interface PadInput { b: number; a?: number | null }
 export type Inputs = Record<number, PadInput>
-export interface RosterEntry { name: string; bot?: boolean; level?: number; fighter?: number }
+/** What a player wears: trail of blows, sign of a knock-out, title, outfit. Shown only, never read by the rules. */
+export type Wear = [number, number, number, number]
+export interface RosterEntry { name: string; bot?: boolean; level?: number; fighter?: number; wear?: Wear }
 export interface MatchOptions { roster: RosterEntry[]; mode?: string; goal?: number; seed?: number; arena?: number }
 
 export interface BrawlApi {

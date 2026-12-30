@@ -51,6 +51,14 @@ export class Store {
     void tx.objectStore('kv').put(got.settings, 'settings'); void tx.objectStore('kv').put(got.profile, 'profile'); void tx.objectStore('kv').put(true, 'imported')
     await tx.done
   }
+  /** Progress of a mode: what was won here, else what the first release left behind. The caller checks the shape. */
+  async progress(key: string): Promise<unknown> {
+    try {
+      const own = await this.db?.get('kv', 'mode.' + key); if (own !== undefined) return own
+      const old = await this.db?.get('legacy', 'brawl.' + key); return old === undefined ? null : JSON.parse(old)
+    } catch { return null }
+  }
+  saveProgress(key: string, v: unknown): Promise<void> { return this.put('mode.' + key, structuredClone(v)) }
   private put(k: string, v: unknown): Promise<void> { return this.db ? this.db.put('kv', v, k).then(() => undefined, (e) => console.warn('save', e)) : Promise.resolve() }
   saveSettings(): Promise<void> { return this.put('settings', this.settings) }
   saveProfile(): Promise<void> { return this.put('profile', this.profile) }

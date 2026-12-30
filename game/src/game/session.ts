@@ -11,11 +11,13 @@ export interface Session {
   readonly canPause: boolean
   /** Seat → how far a late correction moved it, for the picture to smooth out. */
   readonly slide?: readonly [number, number][]
+  /** How fast time runs, 1 when absent. */
+  readonly pace?: number
   /** Advances one fixed tick. False when it has to wait (a peer too far behind). */
   advance(): boolean
   close(): void
 }
-export type Driver = { device: Device } | { bot: number } | { idle: true; mode: 'still' | 'blocks' }
+export type Driver = { device: Device } | { bot: number } | { mind: (s: SimState, id: number) => number } | { idle: true; mode: 'still' | 'blocks' }
 
 export class LocalSession implements Session {
   readonly sim: Simulation; readonly state: SimState; readonly mine: number[]; readonly canPause = true
@@ -30,6 +32,7 @@ export class LocalSession implements Session {
     this.drivers.forEach((d, i) => {
       if ('device' in d) inputs[i] = this.pads.read(d.device, this.taken)
       else if ('bot' in d) inputs[i] = this.sim.think(s, i, (this.minds[i] ??= {}), d.bot)
+      else if ('mind' in d) inputs[i] = { b: d.mind(s, i) }
       else inputs[i] = { b: d.mode === 'blocks' ? 64 : 0 }
     })
     // Opponents the rules bring in themselves (waves) think at a level that rises with the wave.

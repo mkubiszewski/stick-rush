@@ -1,4 +1,5 @@
 import { INK, area, brush, fold, piece, shade, stroke } from './ink.mjs'
+import { weave } from './wardrobe.mjs'
 
 /**
  * Six fighters. Every part is drawn facing right with its joint at the origin.
@@ -11,7 +12,7 @@ function legSlim(c) {
   const d = 'M-50 -34 C-66 20 -70 96 -62 160 C-60 206 -56 246 -40 278 C-34 306 -30 344 -25 386 L27 386 C31 344 36 304 42 274 C56 236 62 200 62 158 C64 92 58 14 50 -34 Z'
   const wrap = 'M-44 268 C-20 284 22 284 46 266 L30 392 L-28 392 Z'
   return P([-80, -44, 160, 442], piece(d, c.pants,
-    area('M-80 -40 L-18 -40 C-34 60 -40 150 -22 270 L-30 400 L-80 400 Z', shade(c.pants, -0.42), 0.8)
+    weave(c, -60, 292, 1) + area('M-80 -40 L-18 -40 C-34 60 -40 150 -22 270 L-30 400 L-80 400 Z', shade(c.pants, -0.42), 0.8)
     + area('M22 -40 C40 40 46 120 36 210 C52 190 66 160 70 100 L64 -40 Z', shade(c.pants, 0.16), 0.75)
     + brush([-8, 20], [6, 90], [-12, 164], 5, shade(c.pants, -0.6)) + brush([26, 60], [38, 120], [20, 190], 4, shade(c.pants, -0.55))
     + brush([-52, 176], [-10, 196], [40, 176], 5) + brush([-48, 204], [-14, 214], [22, 200], 4) + brush([-30, 236], [0, 262], [34, 240], 4)
@@ -22,7 +23,7 @@ function legSlim(c) {
 function legHeavy(c) {
   const d = 'M-66 -36 C-84 20 -88 100 -78 170 C-74 214 -60 244 -54 276 C-52 312 -46 348 -40 388 L44 388 C48 350 56 312 58 276 C70 240 80 208 82 164 C84 90 78 16 68 -36 Z'
   return P([-98, -46, 196, 446], piece(d, c.pants,
-    area('M-100 -40 L-26 -40 C-44 60 -48 160 -30 280 L-34 400 L-100 400 Z', shade(c.pants, -0.42), 0.8)
+    weave(c, -60, 292, 1) + area('M-100 -40 L-26 -40 C-44 60 -48 160 -30 280 L-34 400 L-100 400 Z', shade(c.pants, -0.42), 0.8)
     + area('M34 -40 C54 40 60 130 48 220 L90 160 L84 -40 Z', shade(c.pants, 0.15), 0.7)
     + brush([-6, 10], [12, 80], [-10, 150], 6, shade(c.pants, -0.6)) + brush([38, 50], [50, 100], [30, 170], 5, shade(c.pants, -0.55))
     // Knee plate and greave
@@ -34,7 +35,7 @@ function armSlim(c) {
   return P([-58, -46, 114, 330], piece(d, c.skin,
     area('M-60 90 L-10 90 C-16 160 -14 220 -8 290 L-60 290 Z', shade(c.skin, -0.34), 0.75)
     + stroke('M22 150 C24 170 18 190 14 200', shade(c.skin, 0.45), 5, 0.7)
-    + area('M-60 -50 L60 -50 L58 92 C46 112 30 106 14 116 C-4 124 -22 112 -60 116 Z', c.coat)
+    + area('M-60 -50 L60 -50 L58 92 C46 112 30 106 14 116 C-4 124 -22 112 -60 116 Z', c.coat) + weave(c, -60, 92)
     + area('M-60 -50 L-14 -50 C-26 10 -26 70 -14 126 L-60 126 Z', shade(c.coat, -0.42), 0.85)
     + area('M16 -40 C34 -10 34 40 24 86 L60 84 L56 -40 Z', shade(c.coat, 0.2), 0.7)
     + brush([-6, 4], [10, 40], [-4, 88], 4, shade(c.coat, -0.66)) + brush([-34, 30], [-12, 46], [16, 40], 4, shade(c.coat, -0.66)) + brush([-30, 66], [-4, 84], [26, 72], 4, shade(c.coat, -0.66))
@@ -77,7 +78,7 @@ function foot(c, k = 1) {
 function chestSlim(c) {
   const d = 'M-50 16 C-56 -34 -80 -100 -78 -156 C-76 -196 -52 -222 -18 -232 L28 -234 C54 -224 72 -200 76 -164 C80 -128 62 -92 56 -56 C52 -30 52 -6 50 16 C18 28 -22 28 -50 16 Z'
   return P([-98, -252, 194, 290], piece(d, c.coat,
-    area('M-100 -250 L-34 -250 C-54 -170 -40 -80 -14 40 L-100 40 Z', shade(c.coat, -0.44), 0.85)
+    weave(c, -260, 180) + area('M-100 -250 L-34 -250 C-54 -170 -40 -80 -14 40 L-100 40 Z', shade(c.coat, -0.44), 0.85)
     + area('M52 -220 C74 -190 74 -150 58 -110 C52 -90 48 -60 48 -30 L90 -30 L96 -220 Z', shade(c.coat, 0.2), 0.75)
     + area('M-8 -240 L36 -240 C48 -190 52 -140 40 -96 C22 -140 4 -190 -8 -240 Z', c.under)
     + stroke('M4 -200 Q26 -186 46 -196', shade(c.under, 0.25), 4, 0.6) + stroke('M14 -172 Q32 -160 48 -168', shade(c.under, 0.25), 4, 0.6)
@@ -89,7 +90,7 @@ function chestHeavy(c) {
   const d = 'M-72 18 C-84 -40 -112 -100 -110 -160 C-106 -206 -74 -232 -28 -240 L34 -242 C76 -232 104 -200 108 -158 C112 -110 92 -70 84 -30 C80 -10 80 4 76 18 C30 32 -30 32 -72 18 Z'
   const plate = 'M-92 -190 C-60 -222 60 -226 96 -186 C104 -140 90 -96 70 -64 C30 -40 -30 -40 -64 -62 C-90 -96 -100 -140 -92 -190 Z'
   return P([-130, -262, 260, 306], piece(d, c.coat,
-    area('M-140 -260 L-50 -260 C-70 -170 -56 -70 -30 50 L-140 50 Z', shade(c.coat, -0.44), 0.85)
+    weave(c, -260, 180) + area('M-140 -260 L-50 -260 C-70 -170 -56 -70 -30 50 L-140 50 Z', shade(c.coat, -0.44), 0.85)
     + piece(plate, c.metal, area('M-110 -230 L-30 -230 C-48 -160 -40 -90 -16 -30 L-110 -30 Z', shade(c.metal, -0.5), 0.8) + area('M56 -214 C86 -190 90 -150 74 -108 L110 -110 L110 -220 Z', shade(c.metal, 0.4), 0.75)
       + stroke('M-84 -176 Q4 -150 92 -174', INK, 6) + stroke('M-80 -120 Q4 -92 84 -118', INK, 6) + brush([10, -210], [16, -130], [6, -50], 5)
       + stroke('M-88 -186 C-58 -214 58 -218 92 -182', c.trim, 11) + [-60, -10, 44].map((x) => `<circle cx="${x}" cy="${-148 + Math.abs(x) * -0.05}" r="6" fill="${c.trim}" stroke="${INK}" stroke-width="4"/>`).join(''), { line: 10 })
@@ -102,14 +103,14 @@ function shoulder(c) {
 function hips(c, k = 1) {
   const d = 'M-54 -44 C-60 -10 -64 24 -54 50 C-20 66 24 66 56 48 C62 20 58 -14 52 -46 C16 -56 -22 -54 -54 -44 Z'
   return P([-78 * k, -64 * k, 156 * k, 136 * k], `<g transform="scale(${k} 1)">` + piece(d, c.pants,
-    area('M-80 -60 L-20 -60 C-34 0 -26 40 -10 70 L-80 70 Z', shade(c.pants, -0.42), 0.8) + brush([0, 10], [6, 36], [-4, 60], 5)
+    weave(c, -60, 80, 1) + area('M-80 -60 L-20 -60 C-34 0 -26 40 -10 70 L-80 70 Z', shade(c.pants, -0.42), 0.8) + brush([0, 10], [6, 36], [-4, 60], 5)
     + piece('M-60 -46 C-20 -36 20 -36 60 -48 L62 -8 C22 6 -22 6 -62 -4 Z', c.sash, area('M-70 -50 L-16 -42 L-18 6 L-70 4 Z', shade(c.sash, -0.42), 0.8) + stroke('M-60 -28 Q0 -14 62 -30', shade(c.sash, -0.6), 5) + stroke('M20 -36 Q44 -38 58 -42', shade(c.sash, 0.4), 5, 0.8), { line: 8 })
     + (k > 1 ? `<circle cx="22" cy="-20" r="21" fill="${c.trim}" stroke="${INK}" stroke-width="7"/><circle cx="22" cy="-20" r="9" fill="${shade(c.trim, -0.5)}"/>` : piece('M14 -40 C32 -46 44 -30 40 -14 C34 0 16 0 10 -12 C6 -24 8 -34 14 -40 Z', c.sash, brush([16, -30], [28, -22], [32, -10], 4), { line: 7 }))) + '</g>')
 }
 function flap(c, front) {
   const d = front ? 'M-30 -8 C-34 40 -30 90 -22 134 L6 148 L36 128 C42 86 42 36 36 -8 Z' : 'M-38 -8 C-52 40 -58 92 -52 136 L-18 148 L16 134 C24 90 26 40 24 -8 Z'
   return P([-74, -22, 130, 184], piece(d, c.coat,
-    area('M-80 -20 L-6 -20 C-18 40 -18 100 -8 160 L-80 160 Z', shade(c.coat, -0.42), 0.8) + brush([4, 20], [12, 70], [2, 122], 5, shade(c.coat, -0.7)) + stroke(front ? 'M-26 120 L6 134 L38 114' : 'M-56 122 L-18 134 L18 120', c.trim, 9)))
+    weave(c, -260, 180) + area('M-80 -20 L-6 -20 C-18 40 -18 100 -8 160 L-80 160 Z', shade(c.coat, -0.42), 0.8) + brush([4, 20], [12, 70], [2, 122], 5, shade(c.coat, -0.7)) + stroke(front ? 'M-26 120 L6 134 L38 114' : 'M-56 122 L-18 134 L18 120', c.trim, 9)))
 }
 
 // ---------------------------------------------------------------- heads

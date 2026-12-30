@@ -28,7 +28,7 @@ export class Backdrop {
       // A spare margin for the slide, plus the ragged painted border.
       const k = Math.max(w / 1920, h / 1080) * (1.08 + f * 0.24 + (zoom - 1) * f * 0.5)
       const spareX = Math.max(0, (1920 * k - w) / 2 - 8), spareY = Math.max(0, (1080 * k - h) / 2 - 6)
-      const dx = -(v.x - 640) * f * px * 0.8 + v.sx * f, dy = -(v.y - 420) * f * px * 0.6 + v.sy * f
+      const dx = (cam.wide > 1280 ? (0.5 - v.x / cam.wide) * 2 * spareX * Math.min(1, 0.4 + f) : -(v.x - 640) * f * px * 0.8) + v.sx * f, dy = -(v.y - 420) * f * px * 0.6 + v.sy * f
       s.scale.set(k * 1920 / t.width, k * 1080 / t.height)
       s.position.set(w / 2 + Math.max(-spareX, Math.min(spareX, dx)), h / 2 + Math.max(-spareY, Math.min(spareY, dy)))
     }

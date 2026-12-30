@@ -12,12 +12,14 @@ import type { Plugin } from 'vite'
  */
 export const root = resolve(import.meta.dirname, '../..')
 export const files = ['brawl-maps.js', 'brawl-gear.js', 'brawl.js', 'brawl-bot.js']
-const id = 'virtual:legacy-sim', textId = 'virtual:legacy-text'
+/** The first release's school, tournament, course and road of a player: pure bookkeeping over the same rules. */
+const modes = ['brawl-solo.js', 'brawl-course.js', 'brawl-road.js']
+const id = 'virtual:legacy-sim', textId = 'virtual:legacy-text', modesId = 'virtual:legacy-modes'
 
 /** English for the names the rules carry (arenas, fighters, cards, twists). Campaign lines never enter this bundle. */
 function texts(): string {
   const said = new Set<string>()
-  for (const f of ['brawl-maps.js', 'brawl-gear.js']) for (const m of readFileSync(resolve(root, f), 'utf8').matchAll(/'([^'\n]{2,})'/g)) said.add(m[1]!)
+  for (const f of ['brawl-maps.js', 'brawl-gear.js', ...modes]) for (const m of readFileSync(resolve(root, f), 'utf8').matchAll(/'([^'\n]{2,})'/g)) said.add(m[1]!)
   const out: Record<string, string> = {}
   for (const line of readFileSync(resolve(root, 'lang-en.js'), 'utf8').split('\n')) { const [pl, en] = line.split('=>'); if (pl && en && said.has(pl)) out[pl] = en }
   if (Object.keys(out).length < 60) throw new Error('legacy-text: the translation file changed shape')
@@ -62,9 +64,10 @@ return { Arenas, Gear, Brawl, Bot };
 export function legacySim(): Plugin {
   return {
     name: 'legacy-sim',
-    resolveId: (q) => (q === id || q === textId ? '\0' + q : null),
+    resolveId: (q) => (q === id || q === textId || q === modesId ? '\0' + q : null),
     load(q) {
       if (q === '\0' + textId) return texts()
+      if (q === '\0' + modesId) return `export function createModes(Brawl, Arenas) {\nconst module = undefined;\n${modes.map((f) => { this.addWatchFile(resolve(root, f)); return readFileSync(resolve(root, f), 'utf8') }).join('\n')}\nreturn { Solo, Course, Road };\n}`
       if (q !== '\0' + id) return null
       for (const f of files) this.addWatchFile(resolve(root, f))
       return wrap()

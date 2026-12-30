@@ -12,6 +12,8 @@ export const Btn = { LEFT: 1, RIGHT: 2, UP: 4, DOWN: 8, JUMP: 16, HIT: 32, GUARD
 
 /** Everything outside `sim/` talks to the rules through this, never to the legacy globals. */
 export interface Simulation {
+  /** The rules themselves, for the bookkeeping of the modes that is written against them. */
+  readonly rules: Rules
   readonly version: SimVersion
   readonly arenas: readonly ArenaMap[]
   readonly pitch: number
@@ -51,7 +53,7 @@ type Rules = ReturnType<typeof createLegacy>
 /** One interface over a set of rules. `seed` turns the shared dice before a bot thinks. */
 export function adapt({ Arenas, Gear, Brawl, Bot }: Rules, version: SimVersion, seed: (n: number) => void): Simulation {
   return {
-    version, arenas: Arenas.maps, pitch: Arenas.pitch, fighters: Gear.fighters, moves: Gear.moves, cards: Gear.cards, titles: Gear.titles, twists: Gear.twists, kinds: Gear.kinds,
+    rules: { Arenas, Gear, Brawl, Bot }, version, arenas: Arenas.maps, pitch: Arenas.pitch, fighters: Gear.fighters, moves: Gear.moves, cards: Gear.cards, titles: Gear.titles, twists: Gear.twists, kinds: Gear.kinds,
     create: (o) => Brawl.create(o),
     step: (s, i) => Brawl.step(s, i),
     solids: (s) => Brawl.solids(s),

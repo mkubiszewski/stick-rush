@@ -12,7 +12,7 @@ export class Hud {
   private rows: Row[] = []; private readonly call = document.createElement('div'); private readonly chain: HTMLElement[] = []; private readonly chainWas = [0, 0]; private readonly chainAt = [0, 0]
   private readonly net = document.createElement('div'); private phase = ''; private round = 0; private callAt = 0; private wrote = new WeakMap<HTMLElement, string>()
   constructor() { this.node.className = 'hud'; this.node.hidden = true }
-  build(sim: Simulation, s: SimState, faces: string[], colors: string[]): void {
+  build(sim: Simulation, s: SimState, faces: string[], colors: string[], titles: string[] = []): void {
     this.node.replaceChildren(); this.rows = []; this.phase = ''; this.round = 0; this.chain.length = 0
     const many = s.roster.length > 2, bars = document.createElement('div'); bars.className = many ? 'bars many' : 'bars'
     s.roster.forEach((r, i) => {
@@ -20,6 +20,7 @@ export class Hud {
       el.innerHTML = `<img alt=""><div class="bar"><u></u><i></i></div><div><div class="bar thin"><i></i></div><div class="bar thin fury"><i></i></div></div><div class="line"><span></span><div class="pips"></div><span></span></div>`
       const img = el.querySelector('img')!; img.src = faces[i] ?? ''
       const [name, gun] = el.querySelectorAll<HTMLElement>('.line>span'); name!.textContent = r.name || L(sim.fighters[r.fighter]?.name ?? '')
+      if (titles[i]) { const t = document.createElement('em'); t.textContent = titles[i]!; name!.append(' ', t) }
       const pips = el.querySelector<HTMLElement>('.pips')!, list = Array.from({ length: s.mode === 'lab' || s.mode === 'coop' ? 0 : s.goal }, () => { const b = document.createElement('b'); pips.append(b); return b })
       const [box, stam, fury] = el.querySelectorAll<HTMLElement>('.bar')
       this.rows.push({ root: el, box: box!, lag: box!.querySelector('u')!, hp: box!.querySelector('i')!, stam: stam!.querySelector('i')!, fury: fury!.querySelector('i')!, furyBox: fury!, pips: list, gun: gun!, was: 1, lagAt: 0 })
@@ -31,6 +32,7 @@ export class Hud {
     const pause = document.createElement('button'); pause.type = 'button'; pause.className = 'round'; pause.innerHTML = icons.pause; pause.setAttribute('aria-label', T('paused')); pause.onclick = () => this.onPause()
     this.node.append(bars, this.call, pause, this.net)
   }
+  face(i: number, url: string): void { const img = this.rows[i]?.root.querySelector('img'); if (img) img.src = url }
   show(on: boolean): void { this.node.hidden = !on }
   ping(text: string): void { this.net.hidden = !text; this.text(this.net, text) }
   private text(el: HTMLElement, v: string): void { if (this.wrote.get(el) !== v) { el.textContent = v; this.wrote.set(el, v) } }
@@ -38,11 +40,11 @@ export class Hud {
   say(text: string, small = false, ticks = 60): void {
     this.call.className = 'call' + (small ? ' small' : ''); const s = document.createElement('span'); s.textContent = text; this.call.replaceChildren(s); this.callAt = ticks
   }
-  event(e: FxEvent, _s: SimState, sim: Simulation): void {
+  event(e: FxEvent, s: SimState, sim: Simulation): void {
     const w = calls[e.t]
     if (w) this.say(T(w), true, 44)
     else if (e.t === 'parry') this.say(T('parryCall'), true, 26)
-    else if (e.t === 'go') { this.say(T('fight'), false, 50); this.call.classList.add('go') }
+    else if (e.t === 'go' && s.mode !== 'lab') { this.say(T('fight'), false, 50); this.call.classList.add('go') }
     else if (e.t === 'hit' && e.big && (e.n ?? 0) >= 11 && e.k && sim.titles[e.k] && this.callAt < 8) this.say(L(sim.titles[e.k]!), true, 30)
   }
   private intro(s: SimState, sim: Simulation): void {

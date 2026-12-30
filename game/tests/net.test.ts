@@ -61,9 +61,9 @@ describe('rollback', () => {
 describe('handshake', () => {
   it('agrees on one match over a line that loses a third of the packets', async () => {
     const l = line(30, 20, 0.33, 9), t = setInterval(() => l.pass(16), 1)
-    const [a, b] = await Promise.all([agree(l.ends[0], 0, { name: 'Ada', fighter: 1 }, 3), agree(l.ends[1], 1, { name: 'B<b>', fighter: 99 }, 5)])
+    const [a, b] = await Promise.all([agree(l.ends[0], 0, { name: 'Ada', fighter: 1, wear: [0, 0, 0, 0] }, 3), agree(l.ends[1], 1, { name: 'B<b>', fighter: 99, wear: [0, 0, 0, 0] }, 5)])
     clearInterval(t)
-    expect(a).toEqual(b); expect(a.arena).toBe(3); expect(a.roster[1]).toEqual({ name: 'Bb', fighter: 0 })
+    expect(a).toEqual(b); expect(a.arena).toBe(3); expect(a.roster[1]).toEqual({ name: 'Bb', fighter: 0, wear: [0, 0, 0, 0] })
   })
 })
 void (0 as unknown as SimState)

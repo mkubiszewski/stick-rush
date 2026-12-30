@@ -34,7 +34,9 @@ export class Touch {
     this.mark = sig
     for (const { el } of this.buttons) { const b = el.dataset.b!; el.style.visibility = keys && !keys.includes(b) ? 'hidden' : ''; if (b === 'HIT') { el.classList.toggle('use', use); el.querySelector('span')!.textContent = T(use ? 'use' : 'hit') } if (b === 'THROW') el.classList.toggle('call-me', call) }
   }
-  private mark = ''
+  private mark = ''; private lit = ''
+  /** Lights the one button that comes next. */
+  point(key: string): void { if (key === this.lit) return; this.lit = key; for (const { el } of this.buttons) el.classList.toggle('call-me', el.dataset.b === key) }
   private tilt(e: PointerEvent, zone: HTMLElement): void {
     const o = this.origin
     if (o?.id !== e.pointerId) return

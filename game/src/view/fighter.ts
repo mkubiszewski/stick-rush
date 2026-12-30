@@ -7,6 +7,7 @@ import { type Clip, type Mood, sample } from '../anim/pose'
 import type { Skeleton } from '../anim/skeleton'
 import type { Body, SimState } from '../sim/types'
 import { type Atlas, GEAR, KIT, kit } from './atlas'
+import type { Particles } from './particles'
 import type { Ribbons } from './ribbon'
 import type { Theme } from './themes'
 import type { Texture } from 'pixi.js'
@@ -18,6 +19,9 @@ const TRAIL = 9
 const guns = new Set(['pistol', 'uzi', 'shotgun', 'rail', 'rocket', 'grenade', 'hole', 'chicken', 'gust', 'frost', 'flame'])
 /** Strikes that leave a sweep of colour, and how wide it is. Quick jabs stay clean. */
 const sweeps: Record<string, number> = { jab2: 5, hook: 9, spin: 11, knee: 7, upper: 10, axe: 12, launch: 11, sweep: 10, flash: 12, drop: 10, back: 11, air: 7, air2: 8, slam: 13, katana: 15, hammer: 17 }
+/** Trails won on the road: ribbon, colour of the crumbs, what they are and how they fall. The order is the order of the wardrobe. */
+const styles: [number, number, string, number][] = [[0xfff0d0, 0, 'spark', 0], [0xff7a2a, 0xffb050, 'spark', -0.06], [0x7fd8ff, 0xd8f6ff, 'spark', 0.05], [0xff9ccf, 0xffb6d8, 'leaf1', 0.04], [0xa594ff, 0xe6e0ff, 'spark', 0], [0xf0b420, 0xffe890, 'spark', 0.1], [0xffffff, 0xffffff, 'spark', 0.05], [0x3a1f5c, 0x4a3070, 'puff1', -0.05]]
+const hue = (t: number): number => { const c = (k: number) => Math.round(150 + 105 * Math.cos(6.283 * (t + k))); return (c(0) << 16) | (c(0.33) << 8) | c(0.67) }
 type Limb = 'armN' | 'armF' | 'legN' | 'legF'
 const limbs: Limb[] = ['armN', 'armF', 'legN', 'legF']
 
@@ -35,6 +39,10 @@ export class FighterView {
   private readonly tx: Record<Limb, Float32Array>; private readonly ty: Record<Limb, Float32Array>; private readonly speed: Record<Limb, number> = { armN: 0, armF: 0, legN: 0, legF: 0 }
   private lead: Limb = 'armN'; private hot = 0; private trailKey = ''
   private readonly atlas: Atlas; private gunKey = ''
+  /** Trail of blows chosen by the player, see `styles`. */
+  style = 0
+  /** A memory of a run rather than a person. */
+  pale = false
   p!: Body
 
   constructor(atlas: Atlas, id: string, art: { texture: Texture; sheet: FighterSheet }, moves: Record<string, (number | string)[]>) {
@@ -104,7 +112,7 @@ export class FighterView {
     f.draw(this.anim.blink < 0 && (mood === 'calm' || mood === 'smile') ? 'blink' : mood, m.a, m.b, { scarf: out ? null : c.scarf ?? null, ...(c.tail ? { tail: c.tail } : {}), ...(c.band ? { band: c.band } : {}), ...(c.sash ? { sash: c.sash } : {}) }, this.skirt)
     f.end()
     this.colour(s, p)
-    if (this.hot > 0.05 && this.trailKey) ribbons.add(this.tx[this.lead], this.ty[this.lead], TRAIL, (sweeps[this.trailKey] ?? 6) * size, 0xfff0d0, this.hot * 0.8)
+    if (this.hot > 0.05 && this.trailKey) ribbons.add(this.tx[this.lead], this.ty[this.lead], TRAIL, (sweeps[this.trailKey] ?? 6) * size * (this.style ? 1.5 : 1), this.style ? this.dye() : 0xfff0d0, this.hot * (this.style ? 1 : 0.8))
     if (p.dash || Math.abs(p.vx) > 11) ribbons.add(this.tx.armF, this.ty.armF, TRAIL, 13 * size, this.color, 0.3)
     this.arm(p, x, y)
     const g = stage.under(x, y - 6), d = g - y
@@ -123,7 +131,15 @@ export class FighterView {
     void s
     return false
   }
+  private dye(): number { return this.style === 6 ? hue(this.time * 0.05) : styles[this.style]![0] }
+  /** Sparks, petals or snow shed by the limb that strikes. */
+  shine(bits: Particles): void {
+    if (this.hot < 0.4 || this.time % 2) return
+    const [, tint, name, g] = styles[this.style] ?? styles[1]!, x = this.tx[this.lead][TRAIL - 1]!, y = this.ty[this.lead][TRAIL - 1]!, r = Math.random
+    bits.spawn(name, { x: x + (r() - 0.5) * 8, y: y + (r() - 0.5) * 8, vx: (r() - 0.5) * 2.4, vy: (r() - 0.5) * 2 - g * 5, g, drag: 0.95, spin: (r() - 0.5) * 0.3, rot: r() * 6, life: 20 + r() * 14, size: name === 'leaf1' ? 0.5 : name === 'puff1' ? 0.2 : 0.6, tint: this.style === 6 ? hue(r()) : tint, add: name === 'spark' || name === 'glow' })
+  }
   private colour(s: SimState, p: Body): void {
+    if (this.pale) return this.figure.tint(0.62, 0.86, 1, 0.72, 0.42)
     const f = this.figure, alpha = p.dead && s.phase === 'fight' ? 0.55 : p.inv > 8 && !p.dash && s.phase === 'fight' ? 0.62 + 0.3 * Math.sin(this.time * 0.7) : 1
     if (this.flash) f.tint(1, 0.96, 0.88, Math.min(0.85, this.flash), alpha)
     else if (p.frozen) f.tint(0.62, 0.86, 1, 0.55, alpha)

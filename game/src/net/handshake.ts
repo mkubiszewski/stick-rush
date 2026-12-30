@@ -1,14 +1,14 @@
 import { LATEST } from '../sim/adapter'
-import type { MatchOptions } from '../sim/types'
+import type { MatchOptions, Wear } from '../sim/types'
 import type { Transport } from './transport'
 
 /** Both ends must run the same rules on the same inputs, so everything that could differ is agreed first. */
-export const PROTOCOL = 1
-export interface Card { name: string; fighter: number }
+export const PROTOCOL = 2
+export interface Card { name: string; fighter: number; wear: Wear }
 interface Hello { k: 'hello'; p: number; v: number; me: Card }
 interface Start { k: 'start'; o: MatchOptions }
 interface Ready { k: 'ready' }
-const clean = (c: Partial<Card> | undefined): Card => ({ name: String(c?.name ?? '').replace(/[^\p{L}\p{N} ._-]/gu, '').slice(0, 12), fighter: Number.isInteger(c?.fighter) && c!.fighter! >= 0 && c!.fighter! < 6 ? c!.fighter! : 0 })
+const clean = (c: Partial<Card> | undefined): Card => ({ name: String(c?.name ?? '').replace(/[^\p{L}\p{N} ._-]/gu, '').slice(0, 12), fighter: Number.isInteger(c?.fighter) && c!.fighter! >= 0 && c!.fighter! < 6 ? c!.fighter! : 0, wear: [8, 7, 20, 10].map((n, i) => { const v = c?.wear?.[i]; return Number.isInteger(v) && v! >= 0 && v! < n ? v! : 0 }) as Wear })
 /** The channel may lose packets, so each side repeats itself until the next step proves it was heard. */
 export function agree(link: Transport, seat: 0 | 1, me: Card, arena: number): Promise<MatchOptions> {
   return new Promise((ok, fail) => {

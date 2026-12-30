@@ -11,6 +11,8 @@ export class Camera {
   motion = 1
   /** How close the camera may come: phones use less of the world so fighters stay readable. */
   closest = 440
+  /** How far the arena reaches. In one wider than a screen only the player is followed, with a look ahead. */
+  wide = WORLD_W
   /** Fixed framing for the screen where fighters are chosen: [x, y, height]. */
   still: [number, number, number] | null = null
   readonly view = { x: 640, y: 400, h: 720, sx: 0, sy: 0 }
@@ -25,20 +27,21 @@ export class Camera {
     this.shake *= 0.86; this.kickX *= 0.78; this.kickY *= 0.78; this.punch *= 0.8; this.seed++
     if (this.shake < 0.15) this.shake = 0
     if (this.still) { [this.x, this.y, this.h] = this.still; return }
+    const long = this.wide > WORLD_W
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9
     for (const p of s.players) {
-      if (p.dead && p.id >= s.roster.length) continue
-      const lead = p.stun ? 0 : Math.max(-60, Math.min(60, p.vx * 9))
-      const x = Math.max(-80, Math.min(WORLD_W + 80, p.x)), y = Math.max(0, Math.min(WORLD_H + 40, p.y))
+      if (p.dead && p.id >= s.roster.length || long && p.id) continue
+      const reach = long ? 260 : 60, lead = p.stun ? 0 : Math.max(-reach, Math.min(reach, p.vx * (long ? 26 : 9)))
+      const x = Math.max(-80, Math.min(this.wide + 80, p.x)), y = Math.max(0, Math.min(WORLD_H + 40, p.y))
       x0 = Math.min(x0, x + Math.min(0, lead)); x1 = Math.max(x1, x + Math.max(0, lead)); y0 = Math.min(y0, y - 90); y1 = Math.max(y1, y)
     }
     if (x0 > x1) { x0 = 400; x1 = 880; y0 = 300; y1 = 600 }
     const final = (s.phase === 'outro' || s.phase === 'end') && s.won.length === 1
     if (final) { const p = s.players.find((q) => q.id === s.won[0]); if (p) { x0 = p.x - 90; x1 = p.x + 90; y0 = p.y - 110; y1 = p.y } }
-    const near = final ? this.closest * 0.8 : this.closest
+    const near = long ? Math.max(560, this.closest) : final ? this.closest * 0.8 : this.closest
     const h = Math.max(near, Math.min(WORLD_H, Math.max((x1 - x0 + 250) / this.aspect, y1 - y0 + 210)))
     const w = h * this.aspect
-    const tx = w >= WORLD_W ? WORLD_W / 2 : Math.max(w / 2, Math.min(WORLD_W - w / 2, (x0 + x1) / 2))
+    const tx = w >= this.wide ? this.wide / 2 : Math.max(w / 2, Math.min(this.wide - w / 2, (x0 + x1) / 2))
     const ty = Math.max(h / 2 - 40, Math.min(WORLD_H - h / 2, y1 - y0 > h * 0.55 ? (y0 + y1) / 2 - h * 0.04 : y1 - h * 0.25))
     this.h += (h - this.h) * (h > this.h ? k * 1.5 : k * 0.55); this.x += (tx - this.x) * k; this.y += (ty - this.y) * k
   }

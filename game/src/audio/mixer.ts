@@ -109,6 +109,8 @@ export class Mixer {
     nodes[0]!.onended = () => out.disconnect()
     this.song = { name, nodes, gains: taps, out }; this.began = { at, from, len }
   }
+  /** What is heard, for a film of a replay. */
+  stream(): MediaStream | null { const c = this.ctx; if (!c) return null; const d = c.createMediaStreamDestination(); this.master.connect(d); setTimeout(() => this.master.disconnect(d), 20000); return d.stream }
   private began = { at: 0, from: 0, len: 1 }
   get playing(): string { return this.song?.name ?? '' }
   get live(): boolean { return this.ctx?.state === 'running' && !!this.meta }

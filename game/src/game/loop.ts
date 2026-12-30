@@ -23,7 +23,7 @@ export class Loop {
     const t0 = performance.now()
     let ran = 0
     if (!this.paused) {
-      this.acc += ms
+      this.acc += ms * (s.pace ?? 1)
       while (this.acc >= TICK && ran < MOST) {
         if (!s.advance()) { this.acc = Math.min(this.acc, TICK); break }
         if (this.session !== s) return
@@ -35,7 +35,7 @@ export class Loop {
       if (ran === MOST) this.acc = 0
     }
     const t1 = performance.now()
-    this.view.render(this.paused ? 1 : Math.min(1, this.acc / TICK), this.paused ? 0 : ms / TICK, s.state, s.slide)
+    this.view.render(this.paused ? 1 : Math.min(1, this.acc / TICK), this.paused ? 0 : ms / TICK * (s.pace ?? 1), s.state, s.slide)
     this.cost.sim += t1 - t0; this.cost.view += performance.now() - t1; this.cost.frames++
   }
 }

@@ -64,6 +64,16 @@ export class Effects {
     this.bits.many(14, 'streak', () => { const a = Math.random() * 6.283; return { x: e.x, y: e.y, vx: Math.cos(a) * 19, vy: Math.sin(a) * 19, drag: 0.88, life: 22, size: 1.2, face: true } })
     this.cam.hit(14)
   }
+  /** The mark a player leaves on a knock-out, by its place in the wardrobe. */
+  sign(k: number, x: number, y: number): void {
+    const up = () => ({ x, y, vx: R(8), vy: -4 - Math.random() * 11, rot: R(3), spin: R(0.25) }), pick = (l: number[], i: number) => l[i % l.length]!
+    if (k === 1) this.bits.many(24, 'coin', () => ({ ...up(), g: 0.42, life: 70, size: 0.5 + Math.random() * 0.4, floor: this.stage.under(x, y - 8) - 6 }))
+    if (k === 2) this.bits.many(56, 'paper', (i) => ({ ...up(), g: 0.14, drag: 0.95, life: 95, size: 0.7 + Math.random() * 0.6, tint: pick([0xff5a3c, 0x43dcf0, 0xffd23f, 0xb48cff, 0x8dff9a], i) }))
+    if (k === 3) this.bits.many(26, 'feather', () => ({ ...up(), vy: -2 - Math.random() * 6, g: 0.05, drag: 0.95, spin: R(0.07), life: 110, size: 0.6 + Math.random() * 0.5 }))
+    if (k === 4) this.bits.many(24, 'star', (i) => { const a = i * Math.PI / 6, v = i < 12 ? 6 : 10; return { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 0.93, spin: 0.12, life: 52, size: i < 12 ? 0.9 : 0.55, grow: 0.5 } })
+    if (k === 5) this.bits.many(18, ['puff0', 'puff1', 'puff2'], () => ({ x: x + R(20), y: y + R(24), vx: R(1.6), vy: -1 - Math.random() * 2.4, g: -0.05, drag: 0.97, life: 74, size: 0.5, grow: 1.9, alpha: 0.6, tint: 0xcfe6ff }))
+    if (k === 6) for (let j = 0; j < 3; j++) { const u = x + (j - 1) * 130, v = y - 100 - (j % 2) * 70, tint = pick([0xff6a4c, 0xffd23f, 0x53e4f8], j); this.bits.spawn('glow', { x: u, y: v, size: 2.4, grow: 1.6, life: 22, tint, add: true }); this.bits.many(20, 'spark', (i) => ({ x: u, y: v, vx: Math.cos(i * 0.314) * 8, vy: Math.sin(i * 0.314) * 8, g: 0.09, drag: 0.95, life: 46, size: 1.3, tint, face: true, add: true })) }
+  }
   private cloth(e: FxEvent, n: number): void {
     const tint = this.views.get(e.a ?? -1)?.color ?? 0xd8402c
     this.bits.many(n, 'streak', () => { const a = Math.random() * 6.283; return { x: e.x, y: e.y, vx: Math.cos(a) * 5, vy: Math.sin(a) * 5, drag: 0.86, life: 13, size: 0.4, tint, face: true } })
@@ -83,7 +93,7 @@ export class Effects {
     splat: (e) => { this.flash(e.x, e.y, 0.9, 0xffe8c0, 10); this.dust(e.x, e.y, 8, 5); this.cam.hit(9, 1, 0) },
     boom: (e) => this.boom(e), burst: (e) => { this.boom({ ...e, r: 60 }) },
     fury: (e) => this.fury(e), comeback: (e) => this.fury(e), revive: (e) => this.fury(e),
-    ko: (e) => this.ko(e), finish: (e) => this.ko(e), crush: (e) => this.ground(e, 12),
+    ko: (e, s) => { this.ko(e); if (e.b !== undefined && e.b !== e.a) this.sign(s.roster[e.b]?.wear?.[1] ?? 0, Math.max(60, Math.min(1e5, e.x)), Math.min(e.y, 560)) }, finish: (e) => this.ko(e), crush: (e) => this.ground(e, 12),
     whip: (e) => { this.cloth(e, 9); this.flash(e.x, e.y, 0.4); this.cam.hit(2.5) }, lash: (e) => this.cloth(e, 8), loop: (e) => this.cloth(e, 10), snag: (e) => this.cloth(e, 8), free: (e) => this.cloth(e, 14), grip: (e) => this.cloth(e, 8),
     hook: (e) => { this.sparks(e.x, e.y, 6, 4, 0xffe0a0); this.cloth(e, 5) },
     fling: (e) => { this.lines(e.x, e.y, 1, 4); this.lines(e.x, e.y, -1, 4); this.cam.hit(4) }, bowl: (e) => { this.flash(e.x, e.y, 0.8); this.cam.hit(6) },

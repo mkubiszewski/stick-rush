@@ -1,5 +1,8 @@
 import type { Device } from '../input/pads'
 import type { Simulation } from '../sim/adapter'
+import type { Progress } from '../modes/modes'
+import { clock } from '../modes/side'
+import type { Wear } from '../sim/types'
 import type { Store } from '../store'
 import { themes } from '../view/themes'
 import { icons } from './icons'
@@ -16,6 +19,8 @@ export interface Host {
   duel(o: { fighter: number; foe: number; arena: number; level: number }): void
   party(p: Party): void
   practice(): void
+  progress: Progress; school(): void; yard(): void; climb(i: number): void
+  dress(wear: Wear, kind: number): void
   resume: (() => void) | null
   /** The campaign, loaded when it is first asked for. */
   tale(): Promise<TaleDoor>
@@ -76,7 +81,8 @@ export class Menu {
     add('campaign', 'campaignNote', () => void this.tale())
     add('local', 'localNote', () => this.together())
     add('online', 'onlineNote', () => this.net())
-    add('practice', 'practiceNote', () => h.practice())
+    add('drill', 'drillNote', () => this.alone())
+    add('closet', 'closetNote', () => this.closet())
     const s = el('button', 'item', `<strong>${T('settings')}</strong><span></span>`); s.onclick = () => this.options(() => this.home()); list.append(s)
     p.append(list)
   }
@@ -133,6 +139,45 @@ export class Menu {
     box.append(this.steps(T('heroes'), [T('alone'), T('pair')], this.two ? 1 : 0, (n) => { this.two = !!n; say() }), this.steps(T('grade'), q.grades.map((g) => g[1]), Math.max(0, q.grades.findIndex((g) => g[0] === s.grade)), (n) => { s.grade = q.grades[n]![0]; void h.store.saveSettings() }), hint)
     if (q.name) { const w = el('button', 'quiet', T('wipe')); w.onclick = () => { if (w.dataset.sure) void q.wipe().then(() => this.tale()); else { w.dataset.sure = '1'; w.textContent = T('wipeSure') } }; foot.append(w) }
     p.append(note, go, box, foot); say(); go.focus({ preventScroll: true })
+  }
+
+  // ---------------------------------------------------------------- things to do alone
+  alone(): void {
+    const h = this.host, g = h.progress, { Solo } = g.modes, p = this.page('', T('drill'), () => this.home()), list = el('nav', 'list'), sum = g.tour.reduce((a, n) => a + n, 0)
+    const add = (w: Word, note: string, go: () => void) => { const b = el('button', 'item', `<strong>${T(w)}</strong><span>${esc(note)}</span>`); b.onclick = go; list.append(b) }
+    add('school', g.school ? T('schoolDone') : T('schoolNote'), () => h.school())
+    add('run', g.run ? `${T('bestRun')}: ${clock(g.run.t)}` : T('runNote'), () => h.yard())
+    add('tour', sum ? `${T('stars')}: ${sum}/${Solo.rivals.length * 3}` : T('tourNote'), () => this.ladder())
+    add('free', T('freeNote'), () => h.practice())
+    p.append(list); this.first()
+  }
+  ladder(): void {
+    const h = this.host, g = h.progress, { rivals } = g.modes.Solo, p = this.page('solid', T('tour'), () => this.alone()), rung = g.rung, box = el('div', 'ladder'), say = el('p', 'lede'), go = el('button', 'main', T('face')); let at = Math.min(rung, rivals.length - 1)
+    const tiles = rivals.map((r, i) => {
+      const shut = i > rung, b = el('button', 'rival', `<img alt="" src="${h.faces[r.fighter] ?? ''}"><b>${shut ? '?' : esc(L(r.name))}</b><span aria-label="${T('stars')}: ${g.tour[i]}">${[0, 1, 2].map((k) => `<i class="${k < g.tour[i]! ? 'on' : ''}"></i>`).join('')}</span>`) as HTMLButtonElement
+      b.disabled = shut; b.onclick = () => { at = i; draw() }; box.append(b); return b
+    })
+    const draw = () => { tiles.forEach((b, i) => b.classList.toggle('on', i === at)); const r = rivals[at]!; say.textContent = getLang() === 'pl' ? `${r.name}: „${r.say}”` : `${L(r.name)}: “${L(r.say)}”` }
+    go.onclick = () => h.climb(at)
+    const row = el('div', 'row'); row.append(el('p', 'note', T('tourStars')), go); p.append(box, say, row); draw(); go.focus({ preventScroll: true })
+  }
+  // ---------------------------------------------------------------- what a player has won and wears
+  closet(kind = 3): void {
+    const h = this.host, g = h.progress, { Road } = g.modes, r = g.road, p = this.page('closet', T('closet'), () => { g.save('road'); this.home() })
+    const lvl = el('div', 'lvl', `<b>${T('lvl')} ${r.lvl}</b><span>${r.xp}/${Road.need(r.lvl)}</span><div class="bar"><i style="transform:scaleX(${(r.xp / Road.need(r.lvl)).toFixed(3)})"></i></div>`), tabs = el('div', 'steps'), body = el('div', 'closetBody')
+    const name = (n: string) => L(n), how = (n: number | string) => (typeof n === 'number' ? T('opens').replace('{}', String(n)) : `${T('toGet')}: ${n[0] === 'w' ? L('10 wygranych nim') : L(Road.how(n))}`)
+    const show = (k: number) => {
+      ;[...tabs.children].forEach((b, i) => b.classList.toggle('on', [3, 0, 1, 2, 4][i] === k))
+      if (k === 4) return body.replaceChildren(...r.tasks.map((n, i) => {
+        const [text, goal] = Road.tasks[n]!, d = el('div', 'task', `<b>${esc(L(text))}</b><span>${goal > 1 ? `${r.got[i]}/${goal}` : ''}</span><div class="bar"><i style="transform:scaleX(${r.got[i]! / goal})"></i></div>`), b = el('button', 'quiet', T('swapTask')); b.onclick = () => { Road.bring(r, i); g.save('road'); show(4) }; d.append(b); return d
+      }))
+      const grid = el('div', 'looks'), note = el('p', 'note'), order = Road.looks[k]!.map((q, i) => [i, q] as const).sort((a, b) => (Number(a[1][1]) || 99) - (Number(b[1][1]) || 99))
+      const tryOn = (i: number) => { const q = Road.looks[k]![i]!, free = Road.open(r, k, i), wear = [...r.wear] as Wear; wear[k] = i; if (free) { r.wear[k] = i; g.save('road') } h.dress(wear, k); note.textContent = free ? T('worn') : how(q[1]); tiles.forEach((b) => { const n = Number(b.dataset.i); b.classList.toggle('on', n === r.wear[k]); b.classList.toggle('try', n === i) }) }
+      const tiles = order.map(([i, q]) => { const free = Road.open(r, k, i), b = el('button', 'look' + (free ? '' : ' shut'), `<b>${esc(name(q[0]))}</b><small>${free ? '' : typeof q[1] === 'number' ? `${T('lvl').toLowerCase()} ${q[1]}` : '★'}</small>`); b.dataset.i = String(i); b.onclick = () => tryOn(i); grid.append(b); return b })
+      body.replaceChildren(grid, note); tryOn(r.wear[k]!)
+    }
+    for (const [k, t] of [[3, L(Road.kinds[3]!)], [0, L(Road.kinds[0]!)], [1, L(Road.kinds[1]!)], [2, L(Road.kinds[2]!)], [4, T('tasks')]] as const) { const b = el('button', '', esc(t)); b.onclick = () => show(k); tabs.append(b) }
+    p.append(lvl, tabs, body, el('p', 'note', T('ofAll').replace('{}', String(Road.owned(r))).replace('{}', String(Road.total())))); show(kind); this.first()
   }
 
   // ---------------------------------------------------------------- one screen, up to four people

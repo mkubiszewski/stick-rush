@@ -44,7 +44,7 @@ export class Stage {
     const [x, y, w, h, t, move] = q
     if (t === L) { const l = new Liquid(x, y, w, Math.max(h, 760 - y)); this.liquids.push(l); this.front.addChild(l.mesh); return }
     const node = new Container(); let whole: Sprite | null = null, hurt: Sprite | null = null
-    if (x < -90 || y < -200) { this.wall(q); return }
+    if (h > w && (x < -90 || y < -200)) { this.wall(q); return }
     if (t === S || t === I) this.block(node, w, t === S && y + h >= 700 ? 780 - y : h, t === I)
     else if (t === O) { this.eave(node, w); if (!move) this.support(x, y, w) }
     else if (t === J) { whole = kit(this.atlas, 'spring'); whole.scale.set(w / 80 / KIT, h / 22 / KIT) }
@@ -124,10 +124,10 @@ export class Stage {
   }
   /** Walls of the duel halls run far outside the picture; only what can be seen is built. */
   private wall(q: Solid): void {
-    const node = new Container(), x0 = Math.max(-420, q[0]), x1 = Math.min(1700, q[0] + q[2]), y0 = Math.max(-60, q[1]), y1 = Math.min(780, q[1] + q[3])
+    const wide = this.map!.w ?? 1280, node = new Container(), x0 = Math.max(-420, q[0]), x1 = Math.min(wide + 420, q[0] + q[2]), y0 = Math.max(-60, q[1]), y1 = Math.min(780, q[1] + q[3])
     if (q[2] > q[3]) { this.block(node, x1 - x0, y1 - y0, q[4] === I); node.position.set(x0, y0) }
     else {
-      const left = q[0] < 640
+      const left = q[0] < wide / 2
       for (let y = y0; y < y1; y += 95) for (let k = 0; k * 51 < x1 - x0; k++) {
         const s = new Sprite(cut(this.atlas, 'wall', 52, Math.min(96, y1 - y))); s.scale.set((left ? -1 : 1) / KIT, 1 / KIT); s.position.set(left ? x1 - k * 51 : x0 + k * 51, y); node.addChild(s)
       }
