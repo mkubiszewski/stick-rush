@@ -10,7 +10,7 @@ Obraz czyta stan zasad i niczego w nim nie zmienia. Kroki i świst ciosu biorą 
 
 ## Największa zmiana w jednym kroku symulacji
 
-Jednostki świata, wojownik ma około 92 wysokości. Kolano w stopniach. Zapis: przed → po. Lewa i prawa strona dają wyniki tej samej wielkości.
+Jednostki świata, wojownik ma około 92 wysokości. Kolano w stopniach. Zapis: przed → po. Lewa i prawa strona dają to samo, poza jednym przypadkiem: kolano lisicy przy ciosie z biegu różni się o 5°.
 
 | Sytuacja | Kostka w pionie | Kolano | Poślizg stojącej stopy | Biodra |
 |---|---|---|---|---|
@@ -24,9 +24,9 @@ Jednostki świata, wojownik ma około 92 wysokości. Kolano w stopniach. Zapis: 
 | Lisica: nawrót | 13,1 → 6,5 | 79 → 48 | 6,6 → 2,6 | 3,7 → 1,6 |
 | Mocny cios (kopnięcie w górę) | 46,5 → 30,4 | 53 → 65 | 12,8 → 0,0 | 14,2 → 8,0 |
 
-Gorzej niż przed: kostka szarfy w zwykłym biegu (+0,3), jej poślizg w biegu (+0,6), kolano przy mocnym kopnięciu (+12°) i kostka przy lądowaniu (+2,1). Pierwsze dwie wartości są poniżej jednego piksela na telefonie.
+Gorzej niż przed: kostka szarfy w zwykłym biegu (+0,3), jej poślizg w biegu (+0,6), kolano przy mocnym kopnięciu (+12°) i kostka przy lądowaniu (+2,1).
 
-Dobiegowy zasięg kończyny w ciosie był dobry już wcześniej: 99–100% w pierwszym kroku okna trafienia, dla wszystkich dziewięciu ciosów idących do przodu. Zmieniło się to, co go napędza.
+Zasięg kończyny w ciosie był dobry już wcześniej: 99–100% w pierwszym kroku okna trafienia, dla wszystkich dziewięciu ciosów idących do przodu. Zmieniło się to, co go napędza.
 
 ## Progi
 
