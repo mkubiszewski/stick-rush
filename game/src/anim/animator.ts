@@ -6,6 +6,9 @@ import { at, type Channel, type Clip, type Marks, N, sample } from './pose'
 export const STRIDE = 122
 const WALK = 68
 const RAD2 = 180 / Math.PI
+/** Ground covered by one cycle of an unhurried walk. */
+export const STROLL = 68
+export interface Pick { name: ClipName; t: number; key: string; blend: number }
 type Moves = Record<string, (number | string)[]>
 
 /**
@@ -25,6 +28,8 @@ export class Animator {
   private one: { name: ClipName; left: number } | null = null
   private foot = [{ on: false, x: 0, lift: 0, from: 0 }, { on: false, x: 0, lift: 0, from: 0 }]
   blink = 90
+  /** The campaign may ask for a clip of its own; blows and falls always come first. */
+  story: ((p: Body, tick: number, phase: number) => Pick | null) | null = null
   private stopped = 0
 
   constructor(id: string, moves: Moves) {
@@ -34,7 +39,7 @@ export class Animator {
   /** Reactions that only an event can tell: a stopped blow, a pull, a landing Meteor. */
   play(name: ClipName, ticks: number): void { this.one = { name, left: ticks }; this.age = 0 }
 
-  private pick(s: SimState, p: Body): { name: ClipName; t: number; key: string; blend: number } {
+  private pick(s: SimState, p: Body): Pick {
     const a = p.act, tick = this.age
     const r = (name: ClipName, t: number, key: string = name, blend = 5) => ({ name, t, key, blend })
     if (p.dead) return r('lying', p.ground >= 0 ? Math.min(18, tick) : 0, 'dead', 3)
@@ -60,6 +65,8 @@ export class Animator {
         return r(a.k as ClipName, t, key, 2)
       }
     }
+    const own = this.story?.(p, tick, this.phase)
+    if (own) return own
     if (this.one && this.one.left > 0) return r(this.one.name, tick, 'one-' + this.one.name, 2)
     if (p.chase >= 0) return r('chase', tick, 'chase', 2)
     if (p.dash) return r(p.dashDir === p.f ? 'dash' : 'backdash', 9 - p.dash, 'dash' + p.dashDir * p.f, 2)
@@ -95,7 +102,8 @@ export class Animator {
     if (this.one && (--this.one.left <= 0 || p.act || !grounded || p.run && Math.abs(p.vx) > 3.4)) this.one = null
 
     const ahead = p.vx * p.f
-    this.phase += grounded ? (ahead > 0 ? ahead / STRIDE : ahead / WALK) : 0
+    const size = p.st.size ?? 1, slow = this.name === 'stroll' || this.name === 'carryWalk'
+    this.phase += grounded ? (slow ? ahead / STROLL : ahead > 0 ? ahead / STRIDE : ahead / WALK) / size : 0
     const c = this.pick(s, p)
     if (c.key !== this.lastKey) {
       // Start from whatever is on screen and let the difference die out: no pops, no waiting for a clip to end.
@@ -120,11 +128,11 @@ export class Animator {
     this.marks = sample(clips[name] as Clip, t, r)
     if (name === 'run') {
       // Slow steps are short and low, a sprint leans in. The stance stays locked because stride scales with it.
-      const v = Math.abs(p.vx), k = Math.min(1, v / 4.2)
+      const v = Math.abs(p.vx) / (p.st.size ?? 1), k = Math.min(1, v / 4.2)
       if (k < 1) { sample(clips.idle, 0, this.alt); for (let i = 0; i < N; i++) if (i !== at.nx && i !== at.fx) r[i] = this.alt[i]! + (r[i]! - this.alt[i]!) * k }
       r[at.t] = r[at.t]! + Math.max(0, v - 5.3) * 3.2
     }
-    if (name !== 'lying') for (let i = 0; i < N; i++) r[i] = r[i]! + this.add[i]!
+    if (name !== 'lying' && name !== 'sleep') for (let i = 0; i < N; i++) r[i] = r[i]! + this.add[i]!
     // Acceleration tips the body, whichever clip is on.
     const want = p.ground >= 0 && !p.stun ? Math.max(-7, Math.min(7, (p.vx - this.wasV) * p.f * 3.2)) : 0
     this.lean += (want - this.lean) * 0.25; r[at.t] = r[at.t]! + this.lean
@@ -138,15 +146,15 @@ export class Animator {
   }
   /** Feet that stand stay where they are in the world and step only when the body has really moved on. */
   private plant(c: Clip, p: Body, grounded: boolean): void {
-    const chans: [Channel, Channel][] = [['nx', 'ny'], ['fx', 'fy']]
+    const chans: [Channel, Channel][] = [['nx', 'ny'], ['fx', 'fy']], size = p.st.size ?? 1
     for (let i = 0; i < 2; i++) {
-      const q = this.foot[i]!, [cx, cy] = chans[i]!, want = p.x + this.cur[at[cx]]! * p.f
+      const q = this.foot[i]!, [cx, cy] = chans[i]!, want = p.x + this.cur[at[cx]]! * p.f * size
       if (!c.plant || !grounded || this.cur[at[cy]]! < -2) { q.on = false; q.lift = 0; continue }
       if (!q.on) { q.on = true; q.x = want; q.lift = 0 }
       const gap = want - q.x, other = this.foot[1 - i]!
       if (!q.lift && Math.abs(gap) > 7 && (!other.lift || Math.abs(gap) > 22)) { q.lift = 6; q.from = q.x }
       if (q.lift) { q.lift--; const t = 1 - q.lift / 6; q.x = q.from + (want - q.from) * t * t * (3 - 2 * t); this.cur[at[cy]] = -Math.sin(t * Math.PI) * Math.min(7, 2 + Math.abs(want - q.from) * 0.2) }
-      this.cur[at[cx]] = (q.x - p.x) * p.f
+      this.cur[at[cx]] = (q.x - p.x) * p.f / size
     }
   }
   blend(a: number): Float32Array {

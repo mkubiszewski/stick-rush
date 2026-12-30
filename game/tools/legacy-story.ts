@@ -37,10 +37,28 @@ function paint(): string {
   // A soft light is the most common stroke of all; the renderer has one ready instead of a picture for every colour.
   return swap(read('saga-paint.js'), ' function soft(g,x,y,rx,ry,c,a=1){', ' function soft(g,x,y,rx,ry,c,a=1){if(g.soft)return g.soft(x,y,rx,ry,c,a);')
 }
+/** The scenery drew a whole old screen; the new one asks it for the parts it still paints. */
+function view(): string {
+  return swap(read('saga-view.js'), ' return {voice,head,', ' return {screen(c,w,h,ticks,s){g=c;W=w;H=h;t=ticks;v=tools();own(s).screen?.(v,s,s.saga.b)},voice,head,')
+}
+/** Passers-by are the new figures as well. */
+const people = 'Figure.paint = (old => (g, q, o) => g.soft ? page.figure(g, q, o) : old(g, q, o))(Figure.paint);'
+/** Three chapters read their own picture back from the canvas. The new picture never leaves the graphics card, so they say what they want instead. */
+const asks: Record<string, (code: string) => string> = {
+  // Weak eyes: the far world goes soft.
+  'tale/ch5-view.js': (code) => swap(code, ' if(k<=.02)return\n', ' v.g.fog=min(1,k);return\n'),
+  // The finished picture turns over like a pancake.
+  'tale/s3-view.js': (code) => swap(code, 'if(x===1&&y===1)return\n', 'g.turn.x=x;g.turn.y=y;return\n'),
+  // A night with holes in it: darkness on its own layer, rubbed out where light falls.
+  'tale/s4-view.js': (code) => swap(swap(swap(swap(code, "const {g}=v,c=g.canvas,keep=night.c||=document.createElement('canvas'),z=.5,w=Math.ceil(c.width*z),h=Math.ceil(c.height*z);if(keep.width!==w||keep.height!==h){keep.width=w;keep.height=h}", 'const {g}=v;'),
+    "const q=keep.getContext('2d'),m=g.getTransform();q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-over';q.clearRect(0,0,w,h);", 'const q=g.to(4);q.save();q.setTransform(1,0,0,1,0,0);'),
+    "q.fillRect(0,0,w,h);q.setTransform(m.a*z,m.b*z,m.c*z,m.d*z,m.e*z,m.f*z);q.globalCompositeOperation='destination-out'", "q.fillRect(0,0,v.W,v.H);q.restore();q.globalCompositeOperation='destination-out'"),
+    ' g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(keep,0,0,c.width,c.height);g.restore()', " g.globalCompositeOperation='source-over';g.to(5)"),
+}
 function views(): string {
   return tales().map((k) => {
     const f = `tale/${k}-view.js`
-    return existsSync(resolve(root, f)) ? `/* ${k} */{${read(f)}\n}` : ''
+    return existsSync(resolve(root, f)) ? `/* ${k} */{${asks[f]?.(read(f)) ?? read(f)}\n}` : ''
   }).join('\n')
 }
 function wrap(): string {
@@ -51,7 +69,7 @@ ${tales().map((k) => `{${k === 'ch1' ? opening() : read(`tale/${k}.js`)}\n}`).jo
 let scene = null;
 if (page) {
   const Math = globalThis.Math, { document, Lang, BrawlView } = page;
-${scenery.map((f) => (f === 'saga-paint.js' ? paint() : read(f))).join('\n')}
+${scenery.map((f) => (f === 'saga-paint.js' ? paint() : f === 'saga-view.js' ? view() : f === 'figure.js' ? read(f) + people : read(f))).join('\n')}
 ${views()}
   scene = { World, Props, Life, SagaView };
 }

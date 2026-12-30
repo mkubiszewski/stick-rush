@@ -1,16 +1,15 @@
 import type { FxEvent, SimState } from '../sim/types'
-import type { Camera } from './camera'
-import type { FighterView } from './fighter'
+import type { FighterView, Ground } from './fighter'
 import type { Particles } from './particles'
-import type { Stage } from './stage'
 
 const R = (a = 1): number => (Math.random() - 0.5) * 2 * a
+interface Shaken { hit(power: number, dx?: number, dy?: number): void }
 type Look = (e: FxEvent, s: SimState) => void
 
 /** What each event of the rules looks like. The size of an effect follows the size of the blow, never the other way round. */
 export class Effects {
-  private readonly bits: Particles; private readonly cam: Camera; private readonly stage: Stage; private readonly views: Map<number, FighterView>
-  constructor(bits: Particles, cam: Camera, stage: Stage, views: Map<number, FighterView>) { this.bits = bits; this.cam = cam; this.stage = stage; this.views = views }
+  private readonly bits: Particles; private readonly cam: Shaken; private readonly stage: Ground; private readonly views: Map<number, FighterView>
+  constructor(bits: Particles, cam: Shaken, stage: Ground, views: Map<number, FighterView>) { this.bits = bits; this.cam = cam; this.stage = stage; this.views = views }
   show(e: FxEvent, s: SimState): void { this.table[e.t]?.(e, s) }
 
   private dust(x: number, y: number, n: number, power: number, dir = 0): void {

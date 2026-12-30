@@ -32,7 +32,7 @@ export interface SimState {
 }
 export type Solid = [number, number, number, number, number, number[]?]
 export interface ArenaMap {
-  name: string; theme: number; decor?: string; arena?: boolean; yard?: boolean; w?: number; gravity?: number; level?: number
+  name: string; theme: number; decor?: string; arena?: boolean; yard?: boolean; w?: number; base?: number; sky?: string; night?: boolean; gravity?: number; level?: number
   spawn: [number, number][]; solids: Solid[]; hooks: [number, number][]; saws?: number[][]
 }
 export interface WorldSolid { x: number; y: number; w: number; h: number; t: number; i: number; dx: number; dy: number }

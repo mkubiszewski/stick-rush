@@ -32,7 +32,7 @@ export const ease: Record<Ease, (t: number) => number> = {
   hold: (t) => (t < 1 ? 0 : 1),
 }
 export type Hand = 'fist' | 'open'
-export type Mood = 'calm' | 'fierce' | 'hurt' | 'blink' | 'smile'
+export type Mood = 'calm' | 'fierce' | 'hurt' | 'blink' | 'smile' | 'talk' | 'sad' | 'awe'
 export interface Marks { a: Hand; b: Hand; mood: Mood }
 export interface Frame { t: number; v: Float32Array; e: Ease; m: Marks }
 export interface Clip { frames: Frame[]; loop: boolean; end: number; plant: boolean }

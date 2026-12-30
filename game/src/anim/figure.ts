@@ -4,7 +4,7 @@ import type { Mood } from './pose'
 import { bones, Skeleton } from './skeleton'
 
 export interface PartFrame { r: [number, number, number, number]; o: [number, number]; l?: number }
-export interface FighterSheet { density: number; heavy: boolean; scarf: string; size: [number, number]; frames: Record<string, PartFrame> }
+export interface FighterSheet { density: number; heavy: boolean; scarf: string; size: [number, number]; frames: Record<string, PartFrame>; dye?: [number, number, number][]; child?: boolean }
 
 const MAX = 900
 const FLOATS = 7 // x, y, u, v, shade, light direction in texture space
@@ -21,11 +21,17 @@ const fragment = `#version 300 es
 precision highp float; precision highp int;
 in vec2 vUV; in float vShade; in vec2 vLight; in vec2 vWorld;
 uniform sampler2D uTexture;
-uniform vec3 uAmbient; uniform vec3 uRim; uniform vec4 uFlash; uniform vec3 uShadow; uniform float uFeet; uniform float uAlpha;
+uniform vec3 uAmbient; uniform vec3 uRim; uniform vec4 uFlash; uniform vec3 uShadow; uniform float uFeet; uniform float uAlpha; uniform float uDyed; uniform vec3 uCoat; uniform vec3 uTwo; uniform vec3 uHair; uniform vec3 uSkin;
 out vec4 color;
 void main(){
   vec4 c = texture(uTexture, vUV);
   if (c.a < 0.004) discard;
+  // People share one sheet: four pure colours stand for coat, second cloth, hair and skin. Shading is linear in them, so a swap is exact.
+  if (uDyed > 0.5) {
+    float coat = max(0.0, min(c.r, c.b) - c.g), two = max(0.0, c.g - max(c.r, c.b)), hair = max(0.0, min(c.g, c.b) - c.r), skin = max(0.0, c.b - max(c.r, c.g));
+    c.rgb += coat * (uCoat - vec3(1.0, 0.0, 1.0)) + two * (uTwo - vec3(0.0, 1.0, 0.0)) + hair * (uHair - vec3(0.0, 1.0, 1.0)) + skin * (uSkin - vec3(0.0, 0.0, 1.0));
+    c.rgb = max(c.rgb, 0.0);
+  }
   // Edges that face the light catch it; the ink itself warms up instead of a line being drawn on top.
   float open = 1.0 - texture(uTexture, vUV + vLight).a;
   vec3 lit = c.rgb * mix(uShadow, uAmbient, vShade);
@@ -67,7 +73,8 @@ export class Figure {
     this.u = new UniformGroup({
       uAmbient: { value: new Float32Array([1, 1, 1]), type: 'vec3<f32>' }, uRim: { value: new Float32Array([0.5, 0.4, 0.3]), type: 'vec3<f32>' },
       uFlash: { value: new Float32Array([1, 1, 1, 0]), type: 'vec4<f32>' }, uShadow: { value: new Float32Array([0.5, 0.46, 0.62]), type: 'vec3<f32>' },
-      uFeet: { value: 0, type: 'f32' }, uAlpha: { value: 1, type: 'f32' },
+      uFeet: { value: 0, type: 'f32' }, uAlpha: { value: 1, type: 'f32' }, uDyed: { value: sheet.dye ? 1 : 0, type: 'f32' },
+      ...Object.fromEntries(['uCoat', 'uTwo', 'uHair', 'uSkin'].map((k, i) => [k, { value: new Float32Array(sheet.dye?.[i] ?? [1, 1, 1]), type: 'vec3<f32>' }])) as Record<string, { value: Float32Array; type: 'vec3<f32>' }>,
     })
     const shader = new Shader({ glProgram: program, resources: { uTexture: texture.source, uSampler: texture.source.style, figure: this.u } })
     this.mesh = new Mesh({ geometry, shader })
@@ -167,26 +174,44 @@ export class Figure {
     this.strip('scarf', n, 1, this.f, width)
   }
 
-  draw(mood: Mood, handN: string, handF: string, cloths: { scarf: Cloth | null; tail?: Cloth; band?: Cloth; sash: Cloth }, skirt: number): void {
+  draw(mood: Mood, handN: string, handF: string, cloths: { scarf: Cloth | null; tail?: Cloth; band?: Cloth; sash?: Cloth }, skirt: number): void {
     const s = this.skeleton, far = 0.32, sx = 1 - Math.abs(s.twist) * 0.1, sy = 1 + s.stretch
     const wrist = (j: Float32Array) => Math.atan2(j[5]! - j[3]!, j[4]! - j[2]!) - Math.PI / 2
     if (cloths.scarf) this.cloth('scarf', cloths.scarf, 0.8, 0.86)
     if (cloths.tail) this.cloth('tail', cloths.tail, 0.75)
     if (cloths.band) this.cloth('bandTail', cloths.band, 0.8)
     this.limb('arm', s.armF, far, 0.94); this.quad(handF, s.armF[4]!, s.armF[5]!, wrist(s.armF), far)
-    this.quad('flapB', s.hipX - 1.5, s.hipY - 1, s.torso + skirt * 0.8 + 0.12, far + 0.1)
+    const gown = !!this.sheet.frames.skirt
+    if (!gown) this.quad('flapB', s.hipX - 1.5, s.hipY - 1, s.torso + skirt * 0.8 + 0.12, far + 0.1)
     this.limb('leg', s.legF, far, 0.94); this.quad('foot', s.legF[4]!, s.legF[5]!, s.footF, far)
     if (this.sheet.heavy) this.quad('shoulder', s.armF[0]!, s.armF[1]!, s.chest + 0.1, far, 0.9, 0.9)
     this.limb('leg', s.legN, 1); this.quad('foot', s.legN[4]!, s.legN[5]!, s.footN, 1)
     this.quad('hips', s.hipX, s.hipY, s.torso, 1)
-    this.quad('flapF', s.hipX + 2.4 * this.wide, s.hipY - 0.5, s.torso + skirt, 1)
-    this.cloth('sash', cloths.sash, 1)
+    if (gown) this.gown(skirt)
+    else this.quad('flapF', s.hipX + 2.4 * this.wide, s.hipY - 0.5, s.torso + skirt, 1)
+    if (cloths.sash) this.cloth('sash', cloths.sash, 1)
     this.quad('chest', s.waistX, s.waistY, s.chest, 1, sx, sy)
     // The neck stays under the collar, the head turns on it.
-    this.quad('head_' + mood, s.neckX + Math.sin(s.chest) * 0.4, s.neckY - Math.cos(s.chest) * 0.4, s.head, 1)
+    this.head(mood, s.neckX + Math.sin(s.chest) * 0.4, s.neckY - Math.cos(s.chest) * 0.4, s.head)
     this.quad('collar', s.neckX, s.neckY + 0.6, s.chest * 0.8 + s.head * 0.2, 1)
     this.limb('arm', s.armN, 1); if (this.sheet.heavy) this.quad('shoulder', s.armN[0]!, s.armN[1]!, s.chest * 0.7 - 0.1, 1)
     this.quad(handN, s.armN[4]!, s.armN[5]!, wrist(s.armN), 1)
+  }
+  private head(mood: Mood, x: number, y: number, a: number): void {
+    if (!this.sheet.frames.skull) return this.quad('head_' + mood, x, y, a, 1)
+    const k = this.sheet.child ? 1.28 : 1
+    this.quad('back', x, y, a, 0.8, k, k); this.quad('skull', x, y, a, 1, k, k); this.quad('face_' + mood, x, y, a, 1, k, k); this.quad('top', x, y, a, 1, k, k)
+  }
+  /** A skirt follows both legs: it hangs from the hips to between the knees and opens with the step. */
+  private gown(swing: number): void {
+    const s = this.skeleton, a = s.legN, b = s.legF, kx = (a[2]! + b[2]!) / 2, ky = Math.max(a[3]!, b[3]!), fx = (a[4]! + b[4]!) / 2, fy = Math.max(a[5]!, b[5]!), n = 7
+    const X0 = s.hipX, Y0 = s.hipY + 1, X2 = kx + (fx - kx) * 0.62 - swing * 6, Y2 = ky + (fy - ky) * 0.62
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1), q = 1 - t
+      this.px[i] = this.worldX(X0 * q * q + kx * 2 * q * t + X2 * t * t); this.py[i] = this.worldY(Y0 * q * q + ky * 2 * q * t + Y2 * t * t)
+    }
+    const open = Math.min(0.55, Math.abs(a[4]! - b[4]!) / 80)
+    this.strip('skirt', n, 1, this.f, 1, (t) => 0.92 + t * open)
   }
   end(): void {
     // Unused indices collapse to one point instead of resizing the buffer.

@@ -1,3 +1,4 @@
+import { people } from './people'
 import { clip, type Clip, type Key } from './pose'
 
 /**
@@ -10,6 +11,7 @@ const air: Key = { ...guard, y: 0, nx: 6, ny: -8, na: 25, fx: -8, fy: -3, fa: 45
 const g = (k: Key): Key => ({ ...guard, ...k })
 
 export const clips = {
+  ...people,
   // ------------------------------------------------------------ standing
   idle: clip(guard, [
     [0, {}], [16, { y: 6.8, c: 7, ax: 15.4, ay: -1.6, bx: 12.4, by: -2.6 }], [34, { y: 5, c: 4, h: -6, ax: 14.6, ay: -3.6, by: -4.6 }],
@@ -205,9 +207,12 @@ export type ClipName = keyof typeof clips
 /** What stays true of a fighter in every clip: added on top of each pose. */
 export const manner: Record<string, { idle: ClipName; add: Key; cadence: number }> = {
   scarf: { idle: 'idle', add: {}, cadence: 1 },
+  pal: { idle: 'idle', add: { y: 1, c: 2, t: -1 }, cadence: 0.98 },
   bull: { idle: 'idleHeavy', add: { c: 4, h: -3, ax: 1.5, ay: 2 }, cadence: 0.86 },
   fox: { idle: 'idle', add: { y: 2.5, t: 4, h: -3 }, cadence: 1.14 },
   crane: { idle: 'idle', add: { y: -2.5, t: -4, c: -2, h: 3 }, cadence: 0.92 },
   spark: { idle: 'idle', add: { c: -3, h: -2, ay: 1.5 }, cadence: 1.06 },
   wall: { idle: 'idleHeavy', add: { y: 1.5, t: -2, c: 2, ay: -3, by: -3 }, cadence: 0.84 },
+  // People: somebody slight, somebody large, somebody who has carried a lot, a child.
+  folk: { idle: 'idle', add: {}, cadence: 1 }, big: { idle: 'idleHeavy', add: { c: 3, ax: 2 }, cadence: 0.86 }, old: { idle: 'tired', add: { c: 5, h: -5 }, cadence: 0.9 }, kid: { idle: 'idle', add: { c: -2, h: -4 }, cadence: 1.2 },
 }

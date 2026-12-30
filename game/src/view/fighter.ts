@@ -1,14 +1,18 @@
 import { Container, Sprite } from 'pixi.js'
 import { Animator } from '../anim/animator'
-import type { ClipName } from '../anim/clips'
+import { type ClipName, clips } from '../anim/clips'
 import { Cloth } from '../anim/cloth'
 import { Figure, type FighterSheet } from '../anim/figure'
+import { type Clip, type Mood, sample } from '../anim/pose'
 import type { Skeleton } from '../anim/skeleton'
 import type { Body, SimState } from '../sim/types'
 import { type Atlas, GEAR, KIT, kit } from './atlas'
 import type { Ribbons } from './ribbon'
-import type { Stage } from './stage'
+import type { Theme } from './themes'
 import type { Texture } from 'pixi.js'
+
+/** What a body needs to know about the place it stands in. */
+export interface Ground { readonly theme: Pick<Theme, 'ambient' | 'rim' | 'shadow' | 'wind' | 'dust' | 'glow' | 'stone'>; under(x: number, y: number): number }
 
 const TRAIL = 9
 const guns = new Set(['pistol', 'uzi', 'shotgun', 'rail', 'rocket', 'grenade', 'hole', 'chicken', 'gust', 'frost', 'flame'])
@@ -22,8 +26,10 @@ export class FighterView {
   readonly node = new Container(); readonly shadow: Sprite
   readonly anim: Animator; readonly figure: Figure
   readonly color: number
+  /** What the story shows on this face while the clip has nothing stronger to say. */
+  feel: Mood | null = null
   private readonly weapon = new Sprite()
-  private readonly cloths: { scarf: Cloth; tail?: Cloth; band?: Cloth; sash: Cloth }
+  private readonly cloths: { scarf?: Cloth; tail?: Cloth; band?: Cloth; sash?: Cloth }
   private readonly at = { x: 0, y: 0 }
   private x = 0; private y = 0; private px = 0; private py = 0; private skirt = 0; private flash = 0; private time = 0; private fresh = true
   private readonly tx: Record<Limb, Float32Array>; private readonly ty: Record<Limb, Float32Array>; private readonly speed: Record<Limb, number> = { armN: 0, armF: 0, legN: 0, legF: 0 }
@@ -36,15 +42,15 @@ export class FighterView {
     this.color = parseInt(art.sheet.scarf.slice(1), 16)
     this.shadow = kit(atlas, 'shadow'); this.weapon.visible = false
     this.node.addChild(this.weapon, this.figure.mesh)
-    this.cloths = { scarf: new Cloth(58, 12, 0.3), sash: new Cloth(15, 5), ...(art.sheet.frames.tail ? { tail: new Cloth(27, 8) } : {}), ...(art.sheet.frames.bandTail ? { band: new Cloth(14, 5) } : {}) }
+    this.cloths = { ...(art.sheet.dye ? {} : { scarf: new Cloth(58, 12, 0.3), sash: new Cloth(15, 5) }), ...(art.sheet.frames.tail ? { tail: new Cloth(27, 8) } : {}), ...(art.sheet.frames.bandTail ? { band: new Cloth(14, 5) } : {}) }
     const t = () => ({ armN: new Float32Array(TRAIL), armF: new Float32Array(TRAIL), legN: new Float32Array(TRAIL), legF: new Float32Array(TRAIL) })
     this.tx = t(); this.ty = t()
   }
-  light(stage: Stage): void { const t = stage.theme; this.figure.light(t.ambient, t.rim, t.shadow) }
+  light(stage: Ground): void { const t = stage.theme; this.figure.light(t.ambient, t.rim, t.shadow) }
   hurt(power: number): void { this.flash = Math.max(this.flash, power) }
   play(name: ClipName, ticks: number): void { this.anim.play(name, ticks) }
 
-  tick(s: SimState, p: Body, stage: Stage): void {
+  tick(s: SimState, p: Body, stage: Ground): void {
     this.p = p; this.time++
     if (this.fresh || Math.hypot(p.x - this.x, p.y - this.y) > 220) { this.px = p.x; this.py = p.y; for (const k of limbs) this.tx[k].fill(0) } else { this.px = this.x; this.py = this.y }
     this.x = p.x; this.y = p.y
@@ -57,7 +63,7 @@ export class FighterView {
     this.track(p)
     this.fresh = false
   }
-  private drape(stage: Stage, p: Body): void {
+  private drape(stage: Ground, p: Body): void {
     const wind = stage.theme.wind * 0.16, floor = stage.under(p.x, p.y - 4) - 1
     for (const n of ['scarf', 'tail', 'band', 'sash'] as const) {
       const c = this.cloths[n]
@@ -84,7 +90,7 @@ export class FighterView {
   setMoves(m: Record<string, (number | string)[]>): void { this.moves = m }
   private active(k: string, age: number): boolean { const m = this.moves[k]; return !!m && age >= (m[0] as number) - 3 && age <= (m[1] as number) + 2 }
 
-  render(a: number, s: SimState, stage: Stage, ribbons: Ribbons, others: Map<number, FighterView>, slide?: readonly [number, number]): void {
+  render(a: number, s: SimState, stage: Ground, ribbons: Ribbons, others: Map<number, FighterView>, slide?: readonly [number, number]): void {
     const p = this.p, f = this.figure, sk = f.skeleton, size = p.st.size ?? 1
     const hold = s.freeze && s.phase === 'fight', b = a
     // During a stop the one who was hit shivers; the picture is alive while the rules stand still.
@@ -94,7 +100,8 @@ export class FighterView {
     const c = this.cloths
     for (const q of [c.scarf, c.tail, c.band, c.sash]) q?.blend(b)
     const m = this.anim.marks, out = this.rope(s, p, others, a)
-    f.draw(this.anim.blink < 0 && m.mood === 'calm' ? 'blink' : m.mood, m.a, m.b, { scarf: out ? null : c.scarf, ...(c.tail ? { tail: c.tail } : {}), ...(c.band ? { band: c.band } : {}), sash: c.sash }, this.skirt)
+    const mood = this.feel && (m.mood === 'calm' || m.mood === 'smile') ? this.feel : m.mood
+    f.draw(this.anim.blink < 0 && (mood === 'calm' || mood === 'smile') ? 'blink' : mood, m.a, m.b, { scarf: out ? null : c.scarf ?? null, ...(c.tail ? { tail: c.tail } : {}), ...(c.band ? { band: c.band } : {}), ...(c.sash ? { sash: c.sash } : {}) }, this.skirt)
     f.end()
     this.colour(s, p)
     if (this.hot > 0.05 && this.trailKey) ribbons.add(this.tx[this.lead], this.ty[this.lead], TRAIL, (sweeps[this.trailKey] ?? 6) * size, 0xfff0d0, this.hot * 0.8)
@@ -135,6 +142,14 @@ export class FighterView {
     const ang = gun ? p.aim : wrist - (g === 'boomer' ? 0 : 0.5 * p.f)
     w.position.set(f.worldX(j[4]!), f.worldY(j[5]!)); w.rotation = ang
     w.scale.set(size * (gun ? 1.05 : 0.95), size * (Math.abs(ang) > Math.PI / 2 ? -1 : 1) * (gun ? 1.05 : 0.95))
+  }
+  /** One drawing of a clip at the origin, for pictures of people who are part of the scenery. */
+  pose(name: ClipName, t: number): void {
+    const f = this.figure, a = this.anim, m = sample(clips[name] as Clip, t, a.out)
+    f.skeleton.solve(a.out, f.wide); f.begin(0, 0, 1, 1)
+    for (const n of ['scarf', 'tail', 'band', 'sash'] as const) { const c = this.cloths[n]; if (!c) continue; f.anchor(n, this.at); c.reset(this.at.x, this.at.y, -1); c.blend(1) }
+    const c = this.cloths
+    f.draw(m.mood, m.a, m.b, { scarf: c.scarf ?? null, ...(c.tail ? { tail: c.tail } : {}), ...(c.band ? { band: c.band } : {}), ...(c.sash ? { sash: c.sash } : {}) }, 0); f.end(); f.tint(1, 1, 1, 0, 1)
   }
   skeleton(): Skeleton { return this.figure.skeleton }
   destroy(): void { this.node.destroy({ children: true }); this.shadow.destroy() }

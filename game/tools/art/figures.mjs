@@ -121,6 +121,10 @@ const moods = {
   hurt: { shut: 1, brow: [-8, 6], mouth: 'cry' },
   blink: { shut: 2, brow: [0, 0], mouth: 'M34 -29 Q44 -25 52 -31' },
   smile: { lid: 1, brow: [-3, 2], mouth: 'M30 -32 Q44 -18 54 -36' },
+  // What a story needs on a face: words, worry, wonder.
+  talk: { lid: 0, brow: [-2, 0], mouth: 'talk' },
+  sad: { lid: 4, brow: [-9, 7], mouth: 'M34 -25 Q44 -33 53 -26' },
+  awe: { lid: -4, brow: [-8, -8], mouth: 'round' },
 }
 function eye(x, y, w, h, c, m, far) {
   if (m.shut === 1) return stroke(far ? `M${x - w * .5} ${y - 7} L${x + w * .5} ${y} L${x - w * .4} ${y + 7}` : `M${x + w * .55} ${y - 8} L${x - w * .5} ${y} L${x + w * .5} ${y + 8}`, INK, 6)
@@ -136,6 +140,8 @@ function face(c, m, heavy) {
     + brush([4, by + o], [18, by - 5], [38, by + 5 + i], heavy ? 7 : 5, c.brow) + brush([46, by + 5 + i], [54, by - 2], [62, by + 2 + o], heavy ? 5 : 4, c.brow)
     + brush([61, -70], [66, -62], [58, -55], 2.5)
     + (m.mouth === 'teeth' ? `<path d="M28 -36 Q42 -42 56 -36 L54 -22 Q42 -18 31 -23Z" fill="#fff6e6" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>${stroke('M31 -29 L55 -29 M39 -37 L40 -21 M47 -38 L48 -21', INK, 2.5)}`
+      : m.mouth === 'talk' ? `<path d="M33 -36 Q44 -39 55 -35 Q54 -17 43 -16 Q34 -19 33 -36Z" fill="#5a1626" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><path d="M36 -34 Q44 -36 53 -33 L52 -29 L37 -30Z" fill="#fff6e6"/>`
+      : m.mouth === 'round' ? `<ellipse cx="45" cy="-26" rx="7" ry="9" fill="#5a1626" stroke="${INK}" stroke-width="5"/>`
       : m.mouth === 'cry' ? `<path d="M34 -36 Q46 -44 55 -34 Q54 -16 42 -16 Q34 -20 34 -36Z" fill="#5a1626" stroke="${INK}" stroke-width="5"/><path d="M38 -22 Q44 -26 50 -21 L44 -17Z" fill="#e2616a"/>` : stroke(m.mouth, INK, 5))
 }
 const skinShade = (c) => area('M-90 -170 L-20 -170 C-40 -110 -30 -50 10 10 L-90 10 Z', shade(c.skin, -0.3), 0.7) + area('M-10 -130 L74 -130 L74 -110 C40 -102 10 -104 -10 -112 Z', shade(c.skin, -0.36), 0.6) + area('M6 -4 C30 0 50 -10 58 -30 L70 -10 L30 14 Z', shade(c.skin, -0.3), 0.6)
@@ -144,7 +150,13 @@ const lock = (d, c, hi = '') => piece(d, c.hair, area('M-120 -220 L-30 -220 C-50
 const sheen = (c, d) => stroke(d, shade(c.hair, 0.32), 7, 0.8)
 const band = (c) => piece('M-70 -112 C-30 -128 30 -132 66 -116 L66 -98 C30 -112 -30 -108 -70 -92 Z', c.cloth, area('M-80 -120 L-24 -130 L-26 -100 L-80 -84 Z', shade(c.cloth, -0.4), 0.8) + stroke('M10 -120 Q40 -122 60 -112', shade(c.cloth, 0.5), 5, 0.8), { line: 8 })
 
-const heads = {
+export const heads = {
+ // Short unruly hair under the band, a freckled nose.
+  pal: (c, m) => piece(skull, c.skin, skinShade(c) + [[8, -58], [18, -62], [26, -55], [14, -52]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="${shade(c.skin, -0.45)}"/>`).join('')) + face(c, m) + ear(c)
+    + lock('M-66 -76 C-84 -84 -92 -112 -78 -126 C-92 -140 -84 -166 -62 -168 C-58 -190 -28 -198 -14 -186 C2 -204 34 -200 38 -182 C60 -184 76 -164 68 -146 C80 -134 74 -118 68 -112 C40 -128 -20 -130 -46 -108 C-52 -96 -48 -80 -52 -66 Z', c, sheen(c, 'M-40 -160 Q0 -182 38 -160') + brush([-60, -160], [-44, -140], [-52, -116], 4) + brush([-10, -186], [0, -160], [-8, -132], 4) + brush([34, -182], [40, -160], [32, -134], 4))
+    + band(c)
+    + lock('M4 -132 C-4 -118 0 -104 12 -96 C12 -108 20 -114 30 -116 C34 -106 44 -100 56 -100 C56 -118 44 -138 24 -140 C14 -140 8 -138 4 -132 Z', c, brush([22, -138], [26, -122], [22, -108], 3)),
+
   scarf: (c, m) => lock('M-20 -170 C-70 -176 -96 -130 -84 -84 C-78 -56 -62 -36 -46 -30 C-52 -56 -48 -84 -30 -96 Z', c)
     + piece(skull, c.skin, skinShade(c) + area('M4 -58 C14 -62 26 -60 30 -54 C22 -48 10 -48 4 -58Z', '#e8745a', 0.35)) + face(c, m) + ear(c)
     + lock('M-70 -104 C-78 -150 -44 -186 4 -184 C48 -182 74 -152 70 -116 C40 -132 -20 -132 -70 -104 Z', c, sheen(c, 'M-30 -160 Q6 -176 40 -156') + brush([-40, -178], [-30, -150], [-46, -116], 4) + brush([20, -184], [30, -160], [20, -124], 4))
@@ -155,7 +167,7 @@ const heads = {
   horns: (c, m) => piece(jaw, c.skin, skinShade(c)) + face(c, m, true)
     // Beard
     + lock('M-44 -62 C-44 -20 -20 16 26 26 C56 28 72 0 68 -34 C60 -44 50 -46 42 -42 C30 -48 16 -44 8 -34 C-6 -40 -22 -52 -30 -70 Z', c, brush([0, -20], [10, 4], [24, 20], 5) + brush([30, -22], [38, 0], [40, 20], 4) + brush([54, -26], [58, -10], [52, 8], 4))
-    + (m.mouth === 'teeth' || m.mouth === 'cry' ? `<path d="M30 -34 Q44 -40 56 -33 Q54 -20 43 -18 Q32 -20 30 -34Z" fill="#fff6e6" stroke="${INK}" stroke-width="5"/>` : stroke('M32 -30 Q44 -34 56 -29', INK, 6))
+    + (m.mouth === 'teeth' || m.mouth === 'cry' || m.mouth === 'talk' || m.mouth === 'round' ? `<path d="M30 -34 Q44 -40 56 -33 Q54 -20 43 -18 Q32 -20 30 -34Z" fill="#fff6e6" stroke="${INK}" stroke-width="5"/>` : stroke('M32 -30 Q44 -34 56 -29', INK, 6))
     + piece('M-80 -96 C-82 -150 -44 -186 4 -184 C52 -182 80 -146 76 -98 C60 -108 48 -110 40 -108 L36 -92 L24 -108 C-10 -112 -50 -106 -80 -96 Z', c.metal, area('M-100 -190 L-30 -190 C-50 -150 -46 -120 -34 -96 L-100 -90 Z', shade(c.metal, -0.5), 0.8) + stroke('M20 -170 C48 -164 62 -142 64 -122', shade(c.metal, 0.6), 9, 0.9) + stroke('M-80 -104 C-46 -118 40 -122 76 -106', c.trim, 13) + brush([0, -184], [10, -150], [4, -116], 5))
     + piece('M-52 -150 C-90 -150 -122 -178 -124 -226 C-108 -204 -84 -196 -54 -192 C-36 -186 -34 -156 -52 -150 Z', c.bone, area('M-130 -230 L-90 -180 L-40 -150 L-60 -140 L-130 -170 Z', shade(c.bone, -0.45), 0.7) + brush([-92, -186], [-86, -172], [-92, -160], 4) + brush([-72, -188], [-66, -174], [-70, -156], 4))
     + piece('M36 -166 C62 -176 88 -200 90 -240 C104 -206 96 -160 62 -140 C44 -136 28 -152 36 -166 Z', c.bone, area('M30 -150 L80 -170 L104 -200 L100 -140 L40 -130 Z', shade(c.bone, -0.45), 0.6)),
@@ -197,6 +209,8 @@ const skins = { warm: '#f0b48c', tan: '#d18f64', deep: '#8a5238', pale: '#f3c6a6
 /** Order follows the fighter list in the rules: Szarfa, Byk, Lis, Żuraw, Iskra, Mur. */
 export const cast = [
   { id: 'scarf', heavy: false, c: { skin: skins.warm, hair: '#2a2438', brow: '#1d1828', iris: '#c8741c', coat: '#b23a34', under: '#2c2536', trim: '#f0dfbe', pants: '#38406e', wrap: '#e6d8be', shoe: '#3b2f3a', sash: '#e8b24a', scarf: '#d8302a', cloth: '#d8302a' } },
+  // The second hero of the campaign.
+  { id: 'pal', heavy: false, c: { skin: skins.tan, hair: '#5a3a26', brow: '#3a2418', iris: '#4a7a4c', coat: '#4a6a4c', under: '#e4d6b8', trim: '#e6c9a0', pants: '#5a4634', wrap: '#d9c7a4', shoe: '#33281f', sash: '#a8502e', scarf: '#f0c23c', cloth: '#f0c23c' } },
   { id: 'bull', heavy: true, c: { skin: skins.brown, hair: '#3a2620', brow: '#2a1a16', iris: '#7fb2a8', coat: '#5c3a30', under: '#2c2536', trim: '#e0a63e', pants: '#4a3b40', wrap: '#c7b293', shoe: '#2e2528', sash: '#8d3f2a', scarf: '#2f9c94', cloth: '#2f9c94', metal: '#6d8288', bone: '#ecdcba' } },
   { id: 'fox', heavy: false, c: { skin: skins.pale, hair: '#c4622a', brow: '#7a3516', iris: '#3f9a5c', coat: '#3f4a52', under: '#262430', trim: '#e07a32', pants: '#2f343f', wrap: '#b9c0b4', shoe: '#2a2630', sash: '#e07a32', scarf: '#e0862e', cloth: '#4a5a60' } },
   { id: 'crane', heavy: false, c: { skin: skins.tan, hair: '#4a4452', brow: '#33303c', iris: '#5a6ca8', coat: '#dcd6c8', under: '#35405c', trim: '#3f6ea0', pants: '#4c5e84', wrap: '#efe6d2', shoe: '#4a3a34', sash: '#3f6ea0', scarf: '#4c86c4', cloth: '#4c86c4', straw: '#d9b566' } },
@@ -212,9 +226,10 @@ export function parts({ id, heavy, c }) {
   }
   if (heavy) out.shoulder = shoulder(c)
   if (id === 'scarf') out.tail = tail(c)
-  if (id === 'scarf' || id === 'spark') out.bandTail = ribbon(c, c.cloth, 11, 170)
-  const box = { scarf: [-108, -204, 196, 224], horns: [-144, -256, 266, 300], ninja: [-104, -240, 214, 260], straw: [-150, -222, 290, 262], plume: [-158, -268, 250, 290], helm: [-108, -240, 204, 262] }
-  const kind = { scarf: 'scarf', bull: 'horns', fox: 'ninja', crane: 'straw', spark: 'plume', wall: 'helm' }[id]
+  if (id === 'scarf' || id === 'spark' || id === 'pal') out.bandTail = ribbon(c, c.cloth, 11, 170)
+  const box = { scarf: [-108, -204, 196, 224], pal: [-108, -214, 200, 234], horns: [-144, -256, 266, 300], ninja: [-104, -240, 214, 260], straw: [-150, -222, 290, 262], plume: [-158, -268, 250, 290], helm: [-108, -240, 204, 262] }
+  const kind = { scarf: 'scarf', pal: 'pal', bull: 'horns', fox: 'ninja', crane: 'straw', spark: 'plume', wall: 'helm' }[id]
   for (const m in moods) out['head_' + m] = P(box[kind], heads[kind](c, moods[m]))
   return out
 }
+export { P, armHeavy, armSlim, ear, face, fist, flap, foot, hips, jaw, moods, open, ribbon, skinShade, skull }
