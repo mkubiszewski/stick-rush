@@ -75,6 +75,10 @@ export const clips = {
   chase: clip({ ...air, rot: 0 }, [[0, { rot: 40, t: 14, c: -4, h: -34, nx: -8, ny: 4, na: 78, fx: -14, fy: -2, fa: 80, ax: 18, ay: -14, bx: -14, by: 8, sq: 0.14 }], [8, { rot: 52, sq: 0.2, ax: 22, ay: -16 }, 'out']]),
   // ------------------------------------------------------------ defence and being hit
   guard: clip(g({ x: -3, y: 9, t: -3, c: 13, h: -4, sh: 0.1, nx: 14, fx: -15, ax: 11, ay: -8, bx: 12, by: -11, ae: 1, be: 1 }), [[0, {}, 'io', { mood: 'fierce' }], [10, { y: 9.8 }], [20, { y: 9 }]], { loop: true, plant: true }),
+// A parry sweeps the blow aside with the back of the near arm and leaves the chest open for the answer.
+  parry: clip(g({ t: -2, c: -4, sh: 0.8, ax: 17, ay: -11, bx: 6, by: 4 }), [
+    [0, {}, 'io', { mood: 'fierce', a: 'open' }], [3, { x: 3, t: 8, c: 10, sh: -0.7, ax: 23, ay: -9, nx: 17 }, 'out'], [7, { ax: 12, ay: -20, sh: -0.9 }, 'out'], [14, guard, 'io', { mood: 'calm', a: 'fist' }],
+  ], { plant: true }),
   blocked: clip(g({ x: -9, y: 11, t: -12, c: 15, h: -2, nx: 16, fx: -18, fa: 16, ax: 8, ay: -9, bx: 9, by: -12 }), [[0, {}, 'io', { mood: 'fierce' }], [8, { x: -3, y: 9, t: -3, c: 13 }, 'out']], { plant: true }),
   hitHead: clip(g({ x: -7, y: 5, t: -13, c: -18, h: -30, sh: -0.6, nx: 15, na: -14, fx: -17, fa: 0, ax: 6, ay: 9, bx: -13, by: -2 }), [
     [0, {}, 'io', { mood: 'hurt', a: 'open', b: 'open' }], [5, { x: -10, t: -18, c: -23, h: -38, ax: 11, ay: -4, bx: -17, by: -7 }, 'out'], [16, { x: -5, y: 8, t: -3, c: 8, h: 4, ax: 11, ay: 9, bx: 4, by: 12 }], [28, guard],

@@ -25,6 +25,7 @@ export class Animator {
   private one: { name: ClipName; left: number } | null = null
   private foot = [{ on: false, x: 0, lift: 0, from: 0 }, { on: false, x: 0, lift: 0, from: 0 }]
   blink = 90
+  private stopped = 0
 
   constructor(id: string, moves: Moves) {
     this.m = manner[id] ?? manner.scarf!; this.moves = moves
@@ -55,7 +56,7 @@ export class Animator {
       if (a.k === 'whirl') return r('whirl', a.age, key, 5)
       if (a.k in clips && m) {
         const [w, e, end] = m as [number, number, number], g = a.age
-        const t = a.k === 'scarf' ? (g < w ? g / w : 1 + Math.min(1.99, (g - w) / 14)) : g < w ? g / w : g <= e ? 1 + (g - w) / Math.max(1, e - w + 1) : 2 + (g - e) / Math.max(1, end - e)
+        const t = a.k === 'scarf' ? (g < w ? g / w : 1 + Math.min(1.99, (g - w) / 14)) : g < w ? g / w : g <= e ? 1.06 + 0.94 * (g - w) / Math.max(1, e - w + 1) : 2 + (g - e) / Math.max(1, end - e)
         return r(a.k as ClipName, t, key, 2)
       }
     }
@@ -79,7 +80,9 @@ export class Animator {
 
   tick(s: SimState, p: Body): void {
     this.prev.set(this.cur)
-    if (s.freeze && s.phase === 'fight') return
+    // A stop holds the drawing of the contact itself: the blow fully out, the other body already giving way.
+    this.stopped = s.freeze && s.phase === 'fight' ? this.stopped + 1 : 0
+    if (this.stopped > 2) return
     const grounded = p.ground >= 0
     if (p.stun > 0 && (p.stun >= this.stunFull || !this.lastKey.startsWith('hit'))) this.stunFull = Math.max(1, p.stun)
     if (!p.stun) this.stunFull = 1

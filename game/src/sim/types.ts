@@ -50,7 +50,8 @@ export interface BrawlApi {
   again(s: SimState, id: number): void
   escape(s: SimState, p: Body): number
 }
-export interface GearApi { moves: Record<string, (number | string)[]>; fighters: { name: string; text: string; hat: string }[]; titles: Record<string, string> }
+export interface GearApi { moves: Record<string, (number | string)[]>; fighters: { name: string; text: string; hat: string }[]; titles: Record<string, string>; cards: Card[]; twists: Record<string, unknown>; kinds: Record<string, unknown> }
+export interface Card { name: string; text: string; icon: string; curse: boolean }
 export interface BotApi { think(s: SimState, id: number, mem: object, level?: number): PadInput }
 
 export interface MoverEnv {

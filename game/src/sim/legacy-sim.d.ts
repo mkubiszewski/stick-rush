@@ -6,3 +6,7 @@ declare module 'virtual:legacy-sim' {
     extraMaps?: ArenaMap[],
   ): { Arenas: { maps: ArenaMap[]; pitch: number; types: Record<string, number> }; Gear: GearApi; Brawl: BrawlApi; Bot: BotApi }
 }
+declare module 'virtual:legacy-text' {
+  const texts: Record<string, string>
+  export default texts
+}

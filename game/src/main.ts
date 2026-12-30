@@ -1,0 +1,214 @@
+import { Application, TextureSource } from 'pixi.js'
+import { Mixer } from './audio/mixer'
+import { Loop } from './game/loop'
+import { type Driver, LocalSession, type Session } from './game/session'
+import { type Device, Pads } from './input/pads'
+import { Touch } from './input/touch'
+import { agree } from './net/handshake'
+import { peerMeeting } from './net/peer'
+import { RollbackSession } from './net/rollback'
+import type { Room, Transport } from './net/transport'
+import { Btn, createSimulation, LATEST } from './sim/adapter'
+import type { MatchOptions, SimState } from './sim/types'
+import { type Saved, Store } from './store'
+import { Hud } from './ui/hud'
+import { type Host, Menu, type Party } from './ui/menu'
+import { CardTable, endSheet, pauseSheet } from './ui/overlays'
+import { L, setLang, T } from './ui/text'
+import { View } from './view/view'
+
+type Scene = 'demo' | 'preview' | 'match'
+const ui = document.getElementById('ui')!, seed = (): number => crypto.getRandomValues(new Uint32Array(1))[0]!
+const div = (cls: string): HTMLElement => { const d = document.createElement('div'); d.className = cls; return d }
+
+class Game implements Host {
+  readonly sim = createSimulation(LATEST); readonly store = new Store(); faces: string[] = []; resume: (() => void) | null = null
+  private readonly app = new Application(); private view!: View; private loop!: Loop
+  private readonly mixer = new Mixer(); private readonly input = new Pads(window); private readonly touch = new Touch(this.input)
+  private readonly hud = new Hud(); private readonly cards = new CardTable(); private menu!: Menu; private sheet: HTMLElement | null = null
+  private scene: Scene = 'demo'; private room: Room | null = null; private again: () => void = () => undefined; private change: (() => void) | null = null; private level = 1; private ended = false; private busy = 0
+  private readonly terrace = this.sim.arenas.findIndex((a) => a.decor === 'terrace')
+
+  async start(): Promise<void> {
+    const load = div('load'); load.innerHTML = '<h1 class="title">Stick <b>Rush</b></h1><i><b></b></i>'; ui.append(load)
+    const step = (p: number) => load.style.setProperty('--p', String(p))
+    await this.store.open(); if (this.store.settings.lang) setLang(this.store.settings.lang)
+    step(0.15)
+    TextureSource.defaultOptions.scaleMode = 'linear'
+    try { await this.app.init({ canvas: document.getElementById('scene') as HTMLCanvasElement, resizeTo: window, background: 0x1a1226, antialias: true, preference: 'webgl', powerPreference: 'high-performance', resolution: Math.min(devicePixelRatio, 2), autoDensity: true }) } catch (e) { console.error(e); load.textContent = T('noGl'); return }
+    step(0.35)
+    this.view = await View.create(this.app); this.loop = new Loop(this.view, this.app.ticker); this.loop.onTick = (s) => this.tick(s)
+    this.view.onEvent = (e, s) => { if (this.scene === 'match') { this.mixer.event(e, s); this.hud.event(e, s, this.sim); this.feel(e.t, e.a, e.b, e.n) } }
+    this.view.stage.onChange = (what, material, x) => { if (this.scene === 'match') this.mixer.play(what === 'break' ? `break-${material}` : 'creak', { pan: (x - 640) / 900, gain: what === 'return' ? 0.35 : 0.8 }) }
+    step(0.6)
+    this.settings(); this.menu = new Menu(this)
+    ui.append(this.hud.node, this.touch.node, this.cards.node, this.menu.node)
+    const turn = div('turn'); turn.textContent = T('rotate'); ui.append(turn)
+    const demo = this.exhibition(); await this.view.prepare(this.sim, demo.state); step(0.85)
+    this.faces = await Promise.all(this.sim.fighters.map((_, i) => this.view.portrait(this.sim, i)))
+    const saved = await this.store.match(LATEST); if (saved) this.resume = () => this.restore(saved)
+    this.loop.set(demo); this.menu.home(); step(1)
+    load.classList.add('gone'); setTimeout(() => load.remove(), 500)
+    this.wire(); document.body.dataset.ready = '1'
+    if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('offline', e))
+  }
+  private wire(): void {
+    this.input.onPause = () => this.pause(); this.hud.onPause = () => this.pause()
+    this.cards.onPick = (seat, at) => this.pick(seat, at)
+    for (const t of ['pointerdown', 'keydown'] as const) addEventListener(t, () => { this.mixer.unlock() }, { capture: true })
+    addEventListener('pointerdown', (e) => { if (this.scene === 'match' && e.pointerType === 'touch') this.touch.show(true) })
+    addEventListener('contextmenu', (e) => e.preventDefault())
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.remember(); if (this.loop.session?.canPause) this.pause(true); this.mixer.pause(true) } else this.mixer.pause(false) })
+    addEventListener('pagehide', () => this.remember())
+    this.app.ticker.add(() => this.menuPad())
+  }
+  private padWas = 0
+  /** A gamepad also drives the menus: its cross moves the focus, A presses, B goes back. */
+  private menuPad(): void {
+    const open = this.menu.node.childElementCount > 0 || this.sheet
+    const b = this.input.connected().reduce((a, i) => a | this.input.read(`pad${i}` as Device).b, 0), tap = b & ~this.padWas
+    this.padWas = b
+    if (!open || !tap) return
+    const root = this.sheet ?? this.menu.node
+    if (tap & Btn.JUMP) { const f = document.activeElement as HTMLElement | null; (f && root.contains(f) ? f : root.querySelector<HTMLElement>('.main,button'))?.click(); return }
+    if (tap & Btn.GUARD) { root.querySelector<HTMLElement>('.head button')?.click(); return }
+    if (this.sheet) { const all = [...root.querySelectorAll<HTMLElement>('button')], i = all.indexOf(document.activeElement as HTMLElement); all[(i + (tap & Btn.UP ? -1 : 1) + all.length) % all.length]?.focus(); return }
+    this.menu.move((tap & Btn.RIGHT ? 1 : 0) - (tap & Btn.LEFT ? 1 : 0), (tap & Btn.DOWN ? 1 : 0) - (tap & Btn.UP ? 1 : 0))
+  }
+  // ---------------------------------------------------------------- scenes behind the menu
+  private exhibition(): LocalSession {
+    const a = Math.floor(Math.random() * 6), s = this.sim.create({ roster: [{ name: '', fighter: 0 }, { name: '', fighter: 1 + a % 5 }], mode: 'lab', seed: seed(), arena: this.terrace })
+    return new LocalSession(this.sim, s, this.input, [{ bot: 2 }, { bot: 2 }])
+  }
+  demo(): void { if (this.scene === 'demo' && this.loop.session) return; void this.enter('demo', this.exhibition()); this.mixer.start('menu') }
+  preview(a: number, b: number): void {
+    const s = this.sim.create({ roster: [{ name: '', fighter: a }, { name: '', fighter: b }], mode: 'lab', seed: 1, arena: this.terrace })
+    s.phase = 'fight'; const [p, q] = s.players; Object.assign(p!, { x: 545, y: 560, f: 1 }); Object.assign(q!, { x: 735, y: 560, f: -1 })
+    void this.enter('preview', new LocalSession(this.sim, s, this.input, [{ idle: true, mode: 'still' }, { idle: true, mode: 'still' }]))
+  }
+  private async enter(scene: Scene, session: Session): Promise<boolean> {
+    const turn = ++this.busy
+    this.view.camera.still = scene === 'preview' ? [640, 600, 330] : null
+    await this.view.prepare(this.sim, session.state)
+    if (turn !== this.busy) { session.close(); return false }
+    this.scene = scene; this.view.camera.closest = innerHeight < 480 ? 330 : 410; this.loop.set(session); this.loop.paused = false
+    this.input.playing = scene === 'match'; this.hud.show(scene === 'match'); this.touch.show(scene === 'match' && matchMedia('(pointer:coarse)').matches)
+    return true
+  }
+  // ---------------------------------------------------------------- matches
+  private async fight(session: Session, again: () => void, change: (() => void) | null): Promise<void> {
+    this.close(); this.menu.hide(); this.ended = false; this.input.clear()
+    if (!(await this.enter('match', session))) return
+    this.again = again; this.change = change
+    const s = session.state
+    this.hud.build(this.sim, s, s.roster.map((r) => this.faces[r.fighter]!), s.roster.map((r) => this.view.color(r.id))); this.hud.show(true); this.mixer.start('fight')
+    ;(document.activeElement as HTMLElement | null)?.blur()
+  }
+  duel(o: { fighter: number; foe: number; arena: number; level: number }): void {
+    this.level = o.level
+    const s = this.sim.create({ roster: [{ name: this.store.profile.name || T('you'), fighter: o.fighter }, { name: L(this.sim.fighters[o.foe]!.name), fighter: o.foe, bot: true, level: o.level }], mode: 'duel', goal: 3, seed: seed(), arena: o.arena })
+    void this.fight(new LocalSession(this.sim, s, this.input, [{ device: 'me' }, { bot: o.level }]), () => this.duel(o), () => this.toMenu(() => this.menu.choose()))
+  }
+  party(p: Party): void {
+    const seats = p.seats.filter((q) => q.by), s = this.sim.create({ roster: seats.map((q, i) => ({ name: q.by === 'bot' ? L(this.sim.fighters[q.fighter]!.name) : `${i + 1}`, fighter: q.fighter, bot: q.by === 'bot', level: 1 })), mode: p.mode, goal: p.mode === 'duel' ? 3 : 5, seed: seed(), arena: -1 })
+    void this.fight(new LocalSession(this.sim, s, this.input, seats.map((q): Driver => (q.by === 'bot' ? { bot: 1 } : { device: q.by as Device }))), () => this.party(p), null)
+  }
+  practice(): void {
+    const me = this.store.profile, s = this.sim.create({ roster: [{ name: me.name || T('you'), fighter: me.fighter }, { name: T('frameHint'), fighter: me.foe }], mode: 'lab', seed: seed(), arena: this.terrace })
+    void this.fight(new LocalSession(this.sim, s, this.input, [{ device: 'me' }, { idle: true, mode: 'still' }]), () => this.practice(), null)
+  }
+  private restore(m: Saved): void {
+    this.resume = null; this.level = m.level; const f = m.state.roster
+    void this.fight(new LocalSession(this.sim, m.state, this.input, [{ device: 'me' }, { bot: m.level }]), () => this.duel({ fighter: f[0]!.fighter, foe: f[1]!.fighter, arena: -1, level: m.level }), null).then(() => this.pause(true))
+  }
+  /** A duel cut short by a call or a closed tab can be picked up again. */
+  private remember(): void {
+    const s = this.loop?.session
+    if (this.scene !== 'match' || !(s instanceof LocalSession) || s.state.mode !== 'duel' || s.state.roster.length !== 2 || !s.state.roster[1]!.bot) return
+    void this.store.saveMatch(s.state.phase === 'end' ? null : { version: LATEST, state: this.sim.save(s.state), level: this.level })
+  }
+  private tick(s: Session): void {
+    if (this.scene !== 'match') return
+    this.hud.tick(s.state, this.sim); this.mixer.mood(s.state); this.cards.tick(this.sim, s.state, s.mine)
+    if (s instanceof RollbackSession && s.state.tick % 30 === 0) this.hud.ping(`${T('ping')} ${Math.round(s.stats.rtt)} ms`)
+    if (s.state.tick % 6 === 0) this.steps(s.state)
+    if (s.state.phase === 'end' && !this.ended) { this.ended = true; this.finish(s) } else if (s.state.phase !== 'end' && this.ended) { this.ended = false; this.close(); this.mixer.start('fight') }
+  }
+  private stepAt = [0, 0, 0, 0]
+  private steps(s: SimState): void { for (const p of s.players) if (p.id < 4 && p.ground >= 0 && Math.abs(p.vx) > 2.5 && p.run) { this.stepAt[p.id]! += Math.abs(p.vx) * 6; if (this.stepAt[p.id]! > 61) { this.stepAt[p.id]! -= 61; this.mixer.play('step', { gain: 0.5, pan: (p.x - 640) / 900 }) } } }
+  private feel(t: string, a = -1, b = -1, n = 0): void {
+    const s = this.loop.session
+    if (!s || !this.store.settings.buzz || !['hit', 'parry', 'slam', 'ko', 'splat'].includes(t)) return
+    const drivers = s instanceof LocalSession ? s.drivers : []
+    for (const i of s.mine) if (i === a || i === b) { const d = drivers[i]; this.input.rumble(d && 'device' in d ? d.device : 'me', Math.min(1, 0.2 + n / 25)); if (!this.touch.node.hidden && n > 8) navigator.vibrate?.(i === a ? 26 : 12) }
+  }
+  private finish(s: Session): void {
+    const st = s.state, me = s.mine[0]
+    if (st.mode === 'duel' && s.mine.length === 1 && me !== undefined) {
+      const p = this.store.profile, won = st.won.includes(me); if (won) p.wins++; else p.losses++
+      p.bestChain = Math.max(p.bestChain, st.roster[me]!.tally.combo ?? 0); void this.store.saveProfile(); void this.store.saveMatch(null); this.resume = null
+      if (won) this.mixer.play('victory')
+    }
+    this.mixer.start('menu')
+    setTimeout(() => {
+      if (this.loop.session !== s || st.phase !== 'end' && !(s instanceof RollbackSession)) return
+      const online = s instanceof RollbackSession
+      this.open(endSheet(this.sim, s.state, s.mine, { again: online ? () => { this.input.touchTaps |= Btn.HIT; const b = this.sheet?.querySelector<HTMLButtonElement>('.main'); if (b) { b.disabled = true; b.textContent = T('waiting') } } : this.again, change: this.change, menu: () => this.toMenu(() => this.menu.home()) }))
+    }, 1500)
+  }
+  private pick(seat: number, at: number): void {
+    const s = this.loop.session as Session, q = (s.state as SimState & { picks: { id: number; at: number }[] }).picks.find((k) => k.id === seat)
+    if (!q) return
+    // Moves the choice with the same buttons a player would press, so it also travels over the network.
+    const go = () => { if (s !== this.loop.session || s.state.phase !== 'cards') return; const now = (s.state as SimState & { picks: { id: number; at: number; done: number }[] }).picks.find((k) => k.id === seat); if (!now || now.done >= 0) return; this.input.touchTaps |= now.at === at ? Btn.HIT : Btn.RIGHT; setTimeout(go, 90) }
+    go()
+  }
+  // ---------------------------------------------------------------- over the match
+  private open(sheet: HTMLElement): void { this.close(); this.sheet = sheet; ui.append(sheet); this.touch.show(false); this.input.playing = false; sheet.querySelector<HTMLElement>('.main')?.focus({ preventScroll: true }) }
+  private close(): void { this.sheet?.remove(); this.sheet = null; if (this.scene === 'match') { this.input.playing = true; this.touch.show(matchMedia('(pointer:coarse)').matches) } }
+  private pause(only = false): void {
+    if (this.scene !== 'match' || this.ended) return
+    if (this.sheet) { if (!only) { this.close(); this.loop.paused = false } return }
+    const s = this.loop.session!
+    if (s.canPause) this.loop.paused = true
+    this.input.clear()
+    const back = () => { this.close(); this.loop.paused = false; this.input.clear() }
+    const sheet = pauseSheet({ go: back, settings: () => { this.sheet?.remove(); this.menu.options(() => { this.menu.hide(); this.open(sheet) }) }, quit: () => { this.remember(); this.toMenu(() => this.menu.home()) } })
+    this.open(sheet)
+  }
+  private toMenu(show: () => void): void {
+    this.close(); this.hangUp(); const s = this.loop.session; this.loop.set(null); s?.close()
+    this.cards.node.hidden = true; this.scene = 'demo'; this.hud.show(false); this.touch.show(false); this.input.playing = false; this.mixer.start('menu')
+    void this.store.match(LATEST).then((m) => { this.resume = m ? () => this.restore(m) : null; show() })
+  }
+  // ---------------------------------------------------------------- network
+  hangUp(): void { this.room?.close(); this.room = null }
+  online(kind: 'host' | 'join', code: string, say: (t: string, code?: string) => void): void {
+    this.hangUp(); say(T('connecting'))
+    const failed = (w: 'no-room' | 'no-network') => say(T(w === 'no-room' ? 'noRoom' : 'noNet'))
+    if (kind === 'host') this.room = peerMeeting.host({ ready: (c) => say(T('codeNote'), c), joined: (t) => void this.meet(t, 0, say), failed })
+    else this.room = peerMeeting.join(code, { joined: (t) => void this.meet(t, 1, say), failed })
+  }
+  async meet(link: Transport, seat: 0 | 1, say: (t: string) => void): Promise<void> {
+    let o: MatchOptions
+    try { o = await agree(link, seat, { name: this.store.profile.name || `${T('players')} ${seat + 1}`, fighter: this.store.profile.fighter }, this.store.profile.arena < 0 ? this.terrace : this.store.profile.arena) } catch (e) { say(T((e as Error).message === 'version' ? 'versions' : 'lost')); this.hangUp(); link.close(); return }
+    const s = new RollbackSession(this.sim, this.sim.create(o), seat, link, RollbackSession.reader(this.input))
+    const over = () => { if (this.loop.session !== s) return; this.toMenu(() => { this.menu.home() }); this.notice(T('lost')) }
+    link.onClose = over; s.onDesync = (t) => { console.error('desync at tick', t); link.close(); over() }
+    await this.fight(s, () => undefined, null)
+  }
+  private notice(text: string): void { const n = div('call small'); n.innerHTML = '<span></span>'; n.firstElementChild!.textContent = text; ui.append(n); setTimeout(() => n.remove(), 2600) }
+
+  settings(): void {
+    const s = this.store.settings
+    this.mixer.setVolume(s.music, s.sounds); this.touch.buzz = s.buzz; this.touch.node.style.setProperty('--ts', String(s.touch)); this.touch.label()
+    this.view.camera.motion = s.motion && !s.calm ? 1 : 0; this.view.bits.density = s.calm ? 0.35 : 1
+  }
+  pads(): number[] { return this.input.connected() }
+  sound(n: 'ui-move' | 'ui-ok'): void { this.mixer.play(n, { gain: n === 'ui-move' ? 0.5 : 0.8 }) }
+  /** For automated checks only: reads, never steers. */
+  peek(): { scene: Scene; state: SimState | undefined; cost: Loop['cost']; particles: number; session: Session | null } { return { scene: this.scene, state: this.loop.session?.state, cost: this.loop.cost, particles: this.view.bits.count, session: this.loop.session } }
+}
+const game = new Game()
+if (new URLSearchParams(location.search).has('probe')) (window as unknown as { game: Game }).game = game
+game.start().catch((e) => { console.error(e); const n = div('load'); n.textContent = String((e as Error).message ?? e); ui.append(n) })

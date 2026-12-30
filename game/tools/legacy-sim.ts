@@ -12,7 +12,17 @@ import type { Plugin } from 'vite'
  */
 const root = resolve(import.meta.dirname, '../..')
 const files = ['brawl-maps.js', 'brawl-gear.js', 'brawl.js', 'brawl-bot.js']
-const id = 'virtual:legacy-sim'
+const id = 'virtual:legacy-sim', textId = 'virtual:legacy-text'
+
+/** English for the names the rules carry (arenas, fighters, cards, twists). Campaign lines never enter this bundle. */
+function texts(): string {
+  const said = new Set<string>()
+  for (const f of ['brawl-maps.js', 'brawl-gear.js']) for (const m of readFileSync(resolve(root, f), 'utf8').matchAll(/'([^'\n]{2,})'/g)) said.add(m[1]!)
+  const out: Record<string, string> = {}
+  for (const line of readFileSync(resolve(root, 'lang-en.js'), 'utf8').split('\n')) { const [pl, en] = line.split('=>'); if (pl && en && said.has(pl)) out[pl] = en }
+  if (Object.keys(out).length < 60) throw new Error('legacy-text: the translation file changed shape')
+  return 'export default ' + JSON.stringify(out)
+}
 
 function swap(code: string, from: string, to: string): string {
   if (code.split(from).length !== 2) throw new Error(`legacy-sim: expected exactly one "${from}"`)
@@ -50,8 +60,9 @@ return { Arenas, Gear, Brawl, Bot };
 export function legacySim(): Plugin {
   return {
     name: 'legacy-sim',
-    resolveId: (q) => (q === id ? '\0' + id : null),
+    resolveId: (q) => (q === id || q === textId ? '\0' + q : null),
     load(q) {
+      if (q === '\0' + textId) return texts()
       if (q !== '\0' + id) return null
       for (const f of files) this.addWatchFile(resolve(root, f))
       return wrap()

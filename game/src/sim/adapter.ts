@@ -2,7 +2,7 @@ import { createLegacy } from 'virtual:legacy-sim'
 import { newArenas } from './arenas'
 import { controllerV2 } from './controller'
 import { detMath } from './detmath'
-import type { ArenaMap, Body, Inputs, MatchOptions, PadInput, SimState, WorldSolid } from './types'
+import type { ArenaMap, Body, Card, Inputs, MatchOptions, PadInput, SimState, WorldSolid } from './types'
 
 /** Rule sets a match can run on. Peers must agree on this before the first tick. */
 export type SimVersion = 1 | 2
@@ -17,6 +17,9 @@ export interface Simulation {
   readonly pitch: number
   readonly fighters: readonly { name: string; text: string; hat: string }[]
   readonly moves: Record<string, (number | string)[]>
+  readonly cards: readonly Card[]
+  readonly titles: Readonly<Record<string, string>>
+  readonly twists: Readonly<Record<string, unknown>>; readonly kinds: Readonly<Record<string, unknown>>
   create(o: MatchOptions): SimState
   step(s: SimState, inputs: Inputs): void
   solids(s: SimState): WorldSolid[]
@@ -50,7 +53,7 @@ export function createSimulation(version: SimVersion = LATEST): Simulation {
   // Version 1 keeps the legacy movement bit for bit apart from the shared trigonometry.
   const { Arenas, Gear, Brawl, Bot } = createLegacy(math, version === 2 ? controllerV2 : null, version === 2 ? newArenas : [])
   return {
-    version, arenas: Arenas.maps, pitch: Arenas.pitch, fighters: Gear.fighters, moves: Gear.moves,
+    version, arenas: Arenas.maps, pitch: Arenas.pitch, fighters: Gear.fighters, moves: Gear.moves, cards: Gear.cards, titles: Gear.titles, twists: Gear.twists, kinds: Gear.kinds,
     create: (o) => Brawl.create(o),
     step: (s, i) => Brawl.step(s, i),
     solids: (s) => Brawl.solids(s),

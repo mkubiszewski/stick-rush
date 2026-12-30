@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { build as arena } from './arena.mjs'
+import { build as gear } from './gear.mjs'
 import { cast, parts } from './figures.mjs'
 import { DENSITY, K, out, raster, sheet } from './raster.mjs'
 
@@ -15,3 +16,4 @@ const only = process.argv[2]
 mkdirSync(out, { recursive: true })
 if (!only || only === 'figures') await figures()
 if (!only || only === 'arena') await arena()
+if (!only || only === 'gear') await gear()
