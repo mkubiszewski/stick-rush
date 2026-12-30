@@ -4,13 +4,15 @@ const assert=require('node:assert/strict'),http=require('node:http'),fs=require(
 const {chromium}=require('playwright'),{fakePeer}=require('./peer.cjs')
 const root=process.env.GAME_ROOT||path.join(__dirname,'..'),types={html:'text/html',css:'text/css',js:'text/javascript'}
 const server=http.createServer((q,r)=>fs.readFile(path.join(root,q.url.split(/[?#]/)[0]),(e,b)=>{r.writeHead(e?404:200,{'content-type':types[q.url.split(/[?#]/)[0].split('.').pop()]||'application/octet-stream'});r.end(b)}))
+// What a page shows: the host looks ahead over his own wait, the guest over the line.
+const eyes=()=>{window.seenNow=()=>typeof front!=='undefined'&&front||s}
 const mid=a=>a.slice().sort((x,y)=>x-y)[a.length>>1]
 const place=()=>{const [p,o]=s.players;for(const [q,x,f] of [[p,600,1],[o,656,-1]])Object.assign(q,{x,y:580,vx:0,vy:0,f,stun:0,down:0,kd:0,act:null,inv:0,hp:q.max,guard:0,str:'',link:0,chain:{n:0,fam:[],ttl:0,to:-1},rage:0,shut:0,ripe:0,stick:0,held:-1,want:0});s.freeze=0;s.time=100;s.clash=-999}
 const press=([code,at])=>{setTimeout(()=>{dispatchEvent(new KeyboardEvent('keydown',{code}));setTimeout(()=>dispatchEvent(new KeyboardEvent('keyup',{code})),70)},at-Date.now())}
 // Watches the picture of one page: when the kick of `by` appears and when the other one loses health.
-const watch=([by,ms])=>new Promise(ok=>{let seen=0;const from=performance.now(),q=1-by,hp=s.players[q].hp,eye=setInterval(()=>{const now=performance.now(),a=s.players[by].act;if(!seen&&a?.k==='launch')seen=now;if(s.players[q].hp<hp-1||now-from>ms){clearInterval(eye);ok(seen&&s.players[q].hp<hp-1?now-seen:0)}},2)})
+const watch=([by,ms])=>new Promise(ok=>{let seen=0;const from=performance.now(),q=1-by,hp=seenNow().players[q].hp,eye=setInterval(()=>{const now=performance.now(),a=seenNow().players[by].act;if(!seen&&a?.k==='launch')seen=now;if(seenNow().players[q].hp<hp-1||now-from>ms){clearInterval(eye);ok(seen&&seenNow().players[q].hp<hp-1?now-seen:0)}},2)})
 // From the key to the own body starting the blow.
-const answer=me=>new Promise(ok=>{const from=performance.now();dispatchEvent(new KeyboardEvent('keydown',{code:'KeyJ'}));const eye=setInterval(()=>{if(s.players[me].act||performance.now()-from>600){clearInterval(eye);dispatchEvent(new KeyboardEvent('keyup',{code:'KeyJ'}));ok(performance.now()-from)}},2)})
+const answer=me=>new Promise(ok=>{const from=performance.now();dispatchEvent(new KeyboardEvent('keydown',{code:'KeyJ'}));const eye=setInterval(()=>{if(seenNow().players[me].act||performance.now()-from>600){clearInterval(eye);dispatchEvent(new KeyboardEvent('keyup',{code:'KeyJ'}));ok(performance.now()-from)}},2)})
 async function line(browser,url,rtt){
  const context=await browser.newContext({locale:'pl-PL',viewport:{width:640,height:360}});await context.addInitScript(fakePeer,rtt)
  await context.addInitScript(()=>{Object.defineProperty(document,'hidden',{get:()=>false});window.requestAnimationFrame=f=>setTimeout(()=>f(performance.now()),16)})
@@ -18,6 +20,7 @@ async function line(browser,url,rtt){
  const host=await open('A');await host.click('#online');await host.waitForFunction(()=>document.querySelector('#roomCode').textContent.length===6)
  const guest=await open('B','#'+await host.textContent('#roomCode'));await guest.click('#join button');await host.waitForFunction(()=>seats.length===2);await host.click('#start');await guest.waitForFunction(()=>s?.players.length===2)
  await host.evaluate(()=>{s.map=0;s.blocks=Arenas.maps[0].solids.map((_,i)=>i?0:1);s.twist=s.gift='';s.kind='ko';s.drop=1e9;s.wait=1});await guest.waitForFunction(()=>s.phase==='fight'&&s.map===0)
+ for(const p of [host,guest])await p.evaluate(eyes)
  await guest.waitForTimeout(3000)
  const warn={host:[],guest:[]},race=[],own=[],ownGuest=[]
  for(let i=0;i<5;i++){
@@ -39,7 +42,7 @@ async function line(browser,url,rtt){
 }
 async function main(){
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));const url='http://127.0.0.1:'+server.address().port+'/index.html',browser=await chromium.launch(),out=[]
- const list=[50,100,150];out.push(...await Promise.all(list.map(r=>line(browser,url,r))));await browser.close();server.close()
+ const list=(process.env.RTT||'50,100,150').split(',').map(Number);out.push(...await Promise.all(list.map(r=>line(browser,url,r))));await browser.close();server.close()
  if(process.env.GAME_ROOT)return
  for(const r of out){
   // Seen over several runs: 0-2 ticks at 50 and 100 ms, 2-4 at 150. Before the change it was 5, 6 and 8.

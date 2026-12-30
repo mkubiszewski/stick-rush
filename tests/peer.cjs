@@ -1,6 +1,9 @@
 // Half of the round trip in each direction, a third of it more at worst. window.mute loses everything this page sends.
+// With a line {rtt,jitter,loss}: up to `jitter` ms more each way, and a lost packet comes again a round trip and 100 ms later,
+// because the channel of the game is unordered but repeats what was lost.
 function fakePeer(rtt=175){
- const bus=new BroadcastChannel('peers'),lag=()=>rtt*.4+Math.random()*rtt*.2,all={}
+ const line=typeof rtt==='object'?rtt:null
+ const bus=new BroadcastChannel('peers'),lag=()=>line?line.rtt/2+Math.random()*line.jitter+(Math.random()*100<line.loss?line.rtt+100:0):rtt*.4+Math.random()*rtt*.2,all={}
  bus.onmessage=({data:m})=>setTimeout(()=>all[m.to]?.(m),lag())
  class Emitter{on(k,f){(this.h??={})[k]=[...(this.h[k]||[]),f]}emit(k,v){for(const f of this.h?.[k]||[])f(v)}}
  class Conn extends Emitter{

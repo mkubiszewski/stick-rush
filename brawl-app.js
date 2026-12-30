@@ -21,7 +21,7 @@ try{blood=localStorage.rushRed!=='off'}catch{}
 const seatKey=()=>{try{return sessionStorage.seat||=BrawlNet.random(8)}catch{return BrawlNet.random(8)}}
 let key=seatKey(),newest=0,seq=0,pending=[],shift=new Map(),rejoin=0,code=''
 // Host side
-let serial=0,sentAt=[],hurry=false,ahead=[],due=0
+let told=0,news=0,serial=0,sentAt=[],hurry=false,ahead=[],due=0
 // The title picture stands in for the fight until one begins.
 const poster=$('poster'),brushy=poster.getContext('2d')
 // The menus happen in the world of the campaign: where the hero stopped, at that hour, with whoever walks along.
@@ -435,7 +435,7 @@ function goHome(error=''){
  const tale=mode==='saga'
  climb=-1;quick=yard=false;Solo.stop()
  if(role==='guest')history.replaceState(null,'',location.pathname+location.search)
- BrawlNet.close();room='';role='';s=null;lobby=null;paused=false;rejoin=0;seats=[]
+ BrawlNet.close();room='';role='';s=null;lobby=null;paused=false;rejoin=0;seats=[];front=null;shift.clear()
  signature='';BrawlView.reset();BrawlSound.tune(false);BrawlSound.quiet();SagaMusic.stop()
  $('error').textContent=error;note('');if(tale&&!error)openWorld();else show('home')
 }
@@ -476,16 +476,38 @@ function aimAt(m,state,id){
  const y=(m.y-innerHeight/2)*(state.twist==='flip'?-1:1)
  return Math.atan2(y/c.z+c.y-Brawl.chest(p),(m.x-innerWidth/2)/c.z+c.x-p.x)
 }
-// Online the host's own blows wait as long as the picture travels, so both sides get the same warning. The story has no sides.
+// Online the host's own buttons wait as long as the guest's buttons travel, so neither side is first. The story has no sides.
+// What the host sees is then foreseen exactly like at the guest's: the own body answers at once, the rival is guessed for the same few ticks.
 let held=0
 function evenly(q,now){
  if(!room||mode==='saga'||s.phase!=='fight'){q.line=[];q.was=now.b;return now}
- const old=Even.pass(q.line??=[],held,now),b=Even.blend(q.was||0,old?old.b:q.was||0,now.b)
- const a=old&&old.b&Even.ACTS&~(q.was||0)?old.a:now.a
+ const old=Even.pass(q.line??=[],held,now)||{b:q.was||0,a:now.a}
  if(now.b&Even.ACTS&~(q.press||0))hurry=true
- q.press=now.b;q.was=b;return {b,a}
+ q.press=now.b;q.was=old.b;return old
 }
 const measure=()=>{held=Even.wait(held,seats.filter(q=>q.link&&!q.gone&&q.loop!==undefined).map(q=>q.loop))}
+let front=null
+const shown=()=>front||s
+function foresee(){
+ const own=seats.findIndex(q=>q.line?.length&&!q.link)
+ if(role!=='host'||own<0||!room||mode==='saga'||s.phase!=='fight'||paused){if(front){front=null;shift.clear()}return}
+ const line=seats[own].line,last=line.at(-1),was=front?.round===s.round&&front.map===s.map?front:null
+ // Where the last guess would be by now, to spread the difference instead of showing it as a jump.
+ if(was&&was.phase==='fight')Brawl.step(was,{[own]:last})
+ const next=Brawl.unpack(JSON.parse(Brawl.pack(s)));next.echo=1
+ line.forEach((inp,k)=>{if(next.phase!=='fight')return;const all={[own]:inp};seats.forEach((q,i)=>{const w=q.link&&q.queue[k];if(w)all[i]={b:w[1],a:w[2]}});Brawl.step(next,all)})
+ if(was)drift(new Map(was.players.map(p=>[p.id,[p.x,p.y]])),next.players)
+ front=next;settle(own)
+}
+// The difference between the old guess and the new one, kept per body and worn off over a few ticks.
+function drift(before,players){
+ for(const p of players){
+  const old=before?.get(p.id),had=shift.get(p.id)||[0,0],dx=old?old[0]+had[0]-p.x:0,dy=old?old[1]+had[1]-p.y:0
+  shift.set(p.id,Math.hypot(dx,dy)<300?[dx,dy]:[0,0])
+ }
+}
+// The own body answers at once; the rival's surprise is spread over a few more ticks, so a turn never looks like a jump.
+function settle(own){for(const [id,o] of shift){const far=Math.hypot(...o),k=id===own?.8:Math.max(.87,1-8/(far||1));shift.set(id,[o[0]*k,o[1]*k])}}
 // One guest input per tick. When they pile up, take two and keep every press. A reserve nobody needed for a second is only delay.
 function nextNet(q){
  q.spare=Math.min(q.spare??9,q.queue.length)
@@ -558,7 +580,7 @@ function guestLost(l){
  why='gone'
 }
 function tellLobby(l){
- l.send({k:'lobby',you:seats.findIndex(q=>q.link===l),mode,goal,live:!!s,seats:seats.map(q=>({name:q.name,dev:q.dev,fighter:q.fighter||0}))})
+ l.send({k:'lobby',n:serial,o:++told,you:seats.findIndex(q=>q.link===l),mode,goal,live:!!s,seats:seats.map(q=>({name:q.name,dev:q.dev,fighter:q.fighter||0}))})
 }
 const tellAll=()=>BrawlNet.links().forEach(tellLobby)
 function snapshot(){
@@ -581,7 +603,7 @@ $('join').onsubmit=e=>{
 }
 function joinRoom(){
  BrawlNet.join(code,{
-  open(l){role='guest';newest=0;seq=0;pending=[];l.send({k:'hi',name:store.get('name',heroes[1]),fighter:look(),wear:roads[0].wear,key})},
+  open(l){role='guest';newest=news=0;seq=0;pending=[];l.send({k:'hi',name:store.get('name',heroes[1]),fighter:look(),wear:roads[0].wear,key})},
   data:hostSays,
   lost(){if(role==='guest'){rejoin=performance.now()+60000;note('Połączenie zerwane. Wracam do pokoju…',0);joinRoom()}},
   fail(type){
@@ -594,7 +616,9 @@ function hostSays(l,m){
  if(m.k==='full')return goHome('Pokój jest pełny albo mecz już trwa.')
  if(m.k==='bye')return goHome('Gospodarz zakończył grę.')
  if(m.k==='lobby'){
-  if(rejoin){rejoin=0;note('')}
+  // The channel keeps no order: old news about the room must not end a match that has begun, nor an old picture bring one back.
+  if(m.o<=news||!m.live&&m.n<newest)return
+  news=m.o;newest=Math.max(newest,m.n);if(rejoin){rejoin=0;note('')}
   history.replaceState(null,'','#'+code)
   lobby=m;me=m.you
   if(!m.live){s=null;signature='';BrawlView.reset();if(screen!=='pick')show('lobby');renderLobby()}
@@ -614,18 +638,14 @@ function accept(m){
  s=next;paused=m.p;pauseText=m.w;if(first)freshMatch()
  ahead=Array.isArray(m.h)?m.h:[];due=0
  if(!paused)for(const [,b,a] of pending)predict({b,a})
- for(const p of s.players){
-  const old=same&&before.get(p.id),had=shift.get(p.id)||[0,0]
-  const dx=old?old[0]+had[0]-p.x:0,dy=old?old[1]+had[1]-p.y:0
-  shift.set(p.id,Math.hypot(dx,dy)<300?[dx,dy]:[0,0])
- }
+ drift(same?before:null,s.players)
 }
 // Stops short of deciding a round. Only the host does that.
 function predict(input){
  s.echo=1
  if(s.phase!=='fight')return
  const all={[me]:input}
- ahead.forEach((h,i)=>{const pad=s.pads[i];if(h&&h[due]!==undefined&&pad&&i!==me)all[i]={b:Even.blend(pad.b,h[due],pad.b),a:pad.a}})
+ ahead.forEach((h,i)=>{const pad=s.pads[i];if(h&&h[due]!==undefined&&pad&&i!==me)all[i]={b:h[due],a:pad.a}})
  due++;Brawl.step(s,all)
 }
 function guestTick(){
@@ -636,11 +656,10 @@ function guestTick(){
  if(pending.length>60)pending.shift()
  BrawlNet.links()[0]?.send({k:'i',l:pending.slice(-4),n:newest})
  if(!paused)predict(inp)
- // The own body answers at once; the rival's surprise is spread over a few more ticks, so a turn never looks like a jump.
- for(const [id,o] of shift){const far=Math.hypot(...o),k=id===me?.8:Math.max(.87,1-8/(far||1));shift.set(id,[o[0]*k,o[1]*k])}
+ settle(me)
 }
 function smooth(state){
- if(role!=='guest')return state
+ if(role!=='guest'&&!front)return state
  return {...state,players:state.players.map(p=>{const o=shift.get(p.id);return o&&(Math.abs(o[0])>.3||Math.abs(o[1])>.3)?{...p,x:p.x+o[0],y:p.y+o[1]}:p})}
 }
 
@@ -974,7 +993,8 @@ function tick(){
  Pads.flush()
  judge()
  if(Replay.on())return void(Replay.tick(e=>BrawlSound.event(e))||(signature=''))
- if(!paused)BrawlView.update(smooth(s))
+ foresee()
+ if(!paused)BrawlView.update(smooth(shown()))
  if(paused)BrawlSound.quiet();else BrawlSound.frame(s,role==='guest'?me:0,BrawlView.cam().x,BrawlView.ground(s))
  if(!paused&&!s.saga&&s.mode!=='lab')Replay.record(s)
  if(!paused&&role!=='guest'&&Moments.watch(s)&&s.phase==='fight')BrawlSound.event({t:'grow'})
@@ -1000,7 +1020,7 @@ function loop(now){
  $('moment').hidden=!(s&&!screen&&!paused&&!BrawlNet.links().length&&Moments.offered()&&!Replay.on()&&s.phase==='fight'&&!s.saga?.still)
  runLabel()
  const film=s&&Replay.on()&&Replay.state();if(film)$('menuBtn').hidden=true;$('film').hidden=!film;Clip.watch()
- const page=screen==='end'||!$('gift').hidden;poster.hidden=!!s&&!page;if(!poster.hidden){if(count>>1!==painted){painted=count>>1;paint()}}else BrawlView.draw(film||smooth(s),me,!!film)
+ const page=screen==='end'||!$('gift').hidden;poster.hidden=!!s&&!page;if(!poster.hidden){if(count>>1!==painted){painted=count>>1;paint()}}else BrawlView.draw(film||smooth(shown()),me,!!film)
  if(count>>1!==posed){posed=count>>1;animateLiving()}
  Silk.pads(s&&!screen?[]:Pads.pads());Silk.frame(count)
 }

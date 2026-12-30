@@ -1,6 +1,6 @@
 // Rooms over PeerJS. Carries strings only; the app decides what they mean.
 const BrawlNet=(()=>{
- const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',prefix='sr-brawl-v21-'
+ const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',prefix='sr-brawl-v22-'
  const random=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>alphabet[x%32]).join('')
  const valid=c=>c.length===6&&[...c].every(x=>alphabet.includes(x))
  let peer,epoch=0,links=[]
@@ -83,13 +83,10 @@ const BrawlNet=(()=>{
  },1500)
  return {host,join,close,wake,random,valid,links:()=>links}
 })()
-// The same fight for both ends of the line. The host decides everything, so without help the host's blows start sooner and the
-// guest sees them later. The host's own buttons wait for half of the way there and back, and what already waits is told to the guest.
-// Walking and jumping never wait.
+// The same fight for both ends of the line. The host decides everything, so without help the host's buttons count sooner.
+// They wait for half of the way there and back, and what already waits is told to the guest. The host's screen looks ahead over the wait.
 const Even=(()=>{
- const WAYS=15,ACTS=32|64|128|512|1024,MOST=5
- // A blow takes along the direction it was pressed with; otherwise the stick is the present one.
- const blend=(was,old,now)=>(old&ACTS)|(now&~ACTS&~WAYS)|((old&ACTS&~was?old:now)&WAYS)
+ const ACTS=32|64|128|512|1024,MOST=10
  // Ticks from a picture sent to the first input that has seen it.
  const learn=(loop,seen)=>loop===undefined?seen:loop+(Math.min(seen,60)-loop)*.06
  // Half of the longest way, moved only by a clear change.
@@ -104,6 +101,6 @@ const Even=(()=>{
   while(line.length>held){out=line.shift();b|=out.b}
   return out?{b,a:out.a}:null
  }
- return {ACTS,blend,learn,wait,pass}
+ return {ACTS,learn,wait,pass}
 })()
 if(typeof module!=='undefined')module.exports={Even}

@@ -31,10 +31,10 @@ function answer(ready){
 // Nobody is caught in it forever: after a perfect dodge the victim can guard again within a second.
 {const {o}=dodge(2);assert.equal(o.stun,0)}
 console.log('Kontra OK')
-// Online the host's blows wait; no press may get lost when the wait grows or shrinks, and walking never waits.
+// Online the host's buttons wait; no press may get lost when the wait grows or shrinks, and the last ones are the present ones.
 {
  const {Even:E}=require('../brawl-net.js'),line=[],got=[];let was=0
- for(let t=0;t<120;t++){const now=(t%10<2?HIT:0)|(t<60?RIGHT:LEFT),held=t<40?0:t<80?5:2,old=E.pass(line,held,{b:now,a:null}),b=E.blend(was,old?old.b:was,now);if(b&HIT&&!(was&HIT))got.push(t);if(!(old&&old.b&HIT))assert.equal(b&3,now&3,'legs answer at once');was=b}
- assert.equal(got.length,12,'every press arrives once: '+got)
- assert.equal(E.wait(3,[]),0);assert.equal(E.wait(0,[40]),5);assert.equal(E.wait(3,[6.8]),3)
+ for(let t=0;t<120;t++){const now=(t%10<2?HIT:0)|(t<60?RIGHT:LEFT),held=t<40?0:t<80?5:2,old=E.pass(line,held,{b:now,a:null}),b=old?old.b:was;if(b&HIT&&!(was&HIT))got.push(t);was=b}
+ assert.equal(was&3,LEFT,'the turn arrived');assert.equal(got.length,12,'every press arrives once: '+got)
+ assert.equal(E.wait(3,[]),0);assert.equal(E.wait(0,[40]),10);assert.equal(E.wait(3,[6.8]),3)
 }
