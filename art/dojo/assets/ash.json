@@ -1,0 +1,49 @@
+{
+  "artboard": [
+    1846,
+    852
+  ],
+  "contactY": 674,
+  "layers": [
+    {
+      "id": "valley",
+      "name": "ash-valley.webp",
+      "x": 0,
+      "y": 0,
+      "width": 1846,
+      "height": 852
+    },
+    {
+      "id": "temple",
+      "name": "ash-temple.webp",
+      "x": 1206,
+      "y": 0,
+      "width": 640,
+      "height": 666
+    },
+    {
+      "id": "pine",
+      "name": "ash-pine.webp",
+      "x": 0,
+      "y": 0,
+      "width": 685,
+      "height": 646
+    },
+    {
+      "id": "banner",
+      "name": "ash-banner.webp",
+      "x": 1392,
+      "y": 344,
+      "width": 454,
+      "height": 302
+    },
+    {
+      "id": "deck",
+      "name": "ash-deck.webp",
+      "x": 0,
+      "y": 640,
+      "width": 1846,
+      "height": 212
+    }
+  ]
+}
