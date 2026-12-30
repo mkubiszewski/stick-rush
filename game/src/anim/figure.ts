@@ -1,5 +1,5 @@
 import { Buffer, BufferUsage, Geometry, GlProgram, Mesh, Shader, type Texture, UniformGroup } from 'pixi.js'
-import type { Cloth } from './cloth'
+import { long, type Cloth } from './cloth'
 import type { Mood } from './pose'
 import { bones, Skeleton } from './skeleton'
 
@@ -55,6 +55,8 @@ export class Figure {
   private f = 1; private x0 = 0; private y0 = 0; private scale = 1
   private readonly px = new Float32Array(24); private readonly py = new Float32Array(24)
   readonly wide: number
+  /** 1 in the instant the body turns round: near limbs are still where the far ones were, the trunk is seen from the front. */
+  turn = 0
 
   constructor(texture: Texture, sheet: FighterSheet) {
     this.sheet = sheet; this.wide = sheet.heavy ? 1.5 : 1
@@ -124,13 +126,13 @@ export class Figure {
     const [u, v, w, h] = p.r, k = this.scale / this.sheet.density * width, { px, py } = this
     const top = p.o[1], len = p.l ?? h, b = this.v
     let total = 0
-    for (let i = 1; i < n; i++) total += Math.hypot(px[i]! - px[i - 1]!, py[i]! - py[i - 1]!)
+    for (let i = 1; i < n; i++) total += long(px[i]! - px[i - 1]!, py[i]! - py[i - 1]!)
     let run = 0
     for (let i = 0; i < n; i++) {
       const a = Math.max(0, i - 1), z = Math.min(n - 1, i + 1)
       let tx = px[z]! - px[a]!, ty = py[z]! - py[a]!
-      const d = Math.hypot(tx, ty) || 1; tx /= d; ty /= d
-      if (i) run += Math.hypot(px[i]! - px[i - 1]!, py[i]! - py[i - 1]!)
+      const d = long(tx, ty) || 1; tx /= d; ty /= d
+      if (i) run += long(px[i]! - px[i - 1]!, py[i]! - py[i - 1]!)
       const t = total ? run / total : 0
       // The ends carry the artwork that lies beyond the joints.
       const over = i === 0 ? -top : i === n - 1 ? h - top - len : 0, V = v + top + len * t + over, e = over * this.scale / this.sheet.density
@@ -166,7 +168,7 @@ export class Figure {
   }
   /** The scarf as a rope from the hand to a point in the world, with a travelling wave that dies when it is taut. */
   rope(x0: number, y0: number, x1: number, y1: number, slack: number, time: number, width = 0.62): void {
-    const n = 20, dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d
+    const n = 20, dx = x1 - x0, dy = y1 - y0, d = long(dx, dy) || 1, nx = -dy / d, ny = dx / d
     for (let i = 0; i < n; i++) {
       const t = i / (n - 1), w = Math.sin(t * 13 - time * 0.9) * slack * Math.sin(t * Math.PI) + slack * 0.6 * Math.sin(t * Math.PI)
       this.px[i] = x0 + dx * t + nx * w; this.py[i] = y0 + dy * t + ny * w
@@ -175,7 +177,7 @@ export class Figure {
   }
 
   draw(mood: Mood, handN: string, handF: string, cloths: { scarf: Cloth | null; tail?: Cloth; band?: Cloth; sash?: Cloth }, skirt: number): void {
-    const s = this.skeleton, far = 0.32, sx = 1 - Math.abs(s.twist) * 0.1, sy = 1 + s.stretch
+    const s = this.skeleton, q = this.turn, far = 0.32 + 0.68 * q, near = 1 - 0.68 * q, thin = 1 - 0.26 * q, sx = (1 - Math.abs(s.twist) * 0.1) * thin, sy = 1 + s.stretch
     const wrist = (j: Float32Array) => Math.atan2(j[5]! - j[3]!, j[4]! - j[2]!) - Math.PI / 2
     if (cloths.scarf) this.cloth('scarf', cloths.scarf, 0.8, 0.86)
     if (cloths.tail) this.cloth('tail', cloths.tail, 0.75)
@@ -185,8 +187,8 @@ export class Figure {
     if (!gown) this.quad('flapB', s.hipX - 1.5, s.hipY - 1, s.torso + skirt * 0.8 + 0.12, far + 0.1)
     this.limb('leg', s.legF, far, 0.94); this.quad('foot', s.legF[4]!, s.legF[5]!, s.footF, far)
     if (this.sheet.heavy) this.quad('shoulder', s.armF[0]!, s.armF[1]!, s.chest + 0.1, far, 0.9, 0.9)
-    this.limb('leg', s.legN, 1); this.quad('foot', s.legN[4]!, s.legN[5]!, s.footN, 1)
-    this.quad('hips', s.hipX, s.hipY, s.torso, 1)
+    this.limb('leg', s.legN, near); this.quad('foot', s.legN[4]!, s.legN[5]!, s.footN, near)
+    this.quad('hips', s.hipX, s.hipY, s.torso, 1, thin)
     if (gown) this.gown(skirt)
     else this.quad('flapF', s.hipX + 2.4 * this.wide, s.hipY - 0.5, s.torso + skirt, 1)
     if (cloths.sash) this.cloth('sash', cloths.sash, 1)
@@ -194,11 +196,11 @@ export class Figure {
     // The neck stays under the collar, the head turns on it.
     this.head(mood, s.neckX + Math.sin(s.chest) * 0.4, s.neckY - Math.cos(s.chest) * 0.4, s.head)
     this.quad('collar', s.neckX, s.neckY + 0.6, s.chest * 0.8 + s.head * 0.2, 1)
-    this.limb('arm', s.armN, 1); if (this.sheet.heavy) this.quad('shoulder', s.armN[0]!, s.armN[1]!, s.chest * 0.7 - 0.1, 1)
-    this.quad(handN, s.armN[4]!, s.armN[5]!, wrist(s.armN), 1)
+    this.limb('arm', s.armN, near); if (this.sheet.heavy) this.quad('shoulder', s.armN[0]!, s.armN[1]!, s.chest * 0.7 - 0.1, 1)
+    this.quad(handN, s.armN[4]!, s.armN[5]!, wrist(s.armN), near)
   }
   private head(mood: Mood, x: number, y: number, a: number): void {
-    if (!this.sheet.frames.skull) return this.quad('head_' + mood, x, y, a, 1)
+    if (!this.sheet.frames.skull) return this.quad('head_' + mood, x, y, a, 1, 1 - 0.2 * this.turn)
     const k = this.sheet.child ? 1.28 : 1
     this.quad('back', x, y, a, 0.8, k, k); this.quad('skull', x, y, a, 1, k, k); this.quad('face_' + mood, x, y, a, 1, k, k); this.quad('top', x, y, a, 1, k, k)
   }

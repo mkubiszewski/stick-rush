@@ -1,8 +1,14 @@
+import { long } from './cloth'
 import { at } from './pose'
 
 /** Bone lengths in world units; they match the authored artwork. */
 export const bones = { hip: 38, thigh: 19.4, shin: 18.4, waist: 3.5, chest: 19.5, neck: 22.5, upper: 13.6, fore: 13 }
 const RAD = Math.PI / 180
+/** How far a full turn of the pelvis carries each hip, in world units. */
+export const YAW = 2.6
+/** A limb slows down over the last part of its reach instead of snapping straight, so a knee never pops. */
+const SOFT = 0.955
+export const LEG = bones.thigh + bones.shin
 
 /** Joints in the fighter's own space: x forward, y down, origin on the ground. Reused every frame, never reallocated. */
 export class Skeleton {
@@ -31,8 +37,9 @@ export class Skeleton {
     this.limb(this.armN, ux + cx * near, uy + cy * near, p[at.ax]!, p[at.ay]!, cr, sr, bones.upper, bones.fore, p[at.ae]! >= 0 ? 1 : -1)
     this.limb(this.armF, ux + cx * far, uy + cy * far, p[at.bx]!, p[at.by]!, cr, sr, bones.upper, bones.fore, p[at.be]! >= 0 ? 1 : -1)
     const tx = Math.cos(this.torso), ty = Math.sin(this.torso)
-    this.leg(this.legN, hx + tx * 2.2 * wide, hy + ty * 2.2 * wide, p[at.nx]!, p[at.ny]!, cr, sr)
-    this.leg(this.legF, hx - tx * 2.4 * wide, hy - ty * 2.4 * wide, p[at.fx]!, p[at.fy]!, cr, sr)
+    const yaw = p[at.pv]! * YAW
+    this.leg(this.legN, hx + tx * (2.2 + yaw) * wide, hy + ty * (2.2 + yaw) * wide, p[at.nx]!, p[at.ny]!, cr, sr)
+    this.leg(this.legF, hx - tx * (2.4 + yaw) * wide, hy - ty * (2.4 + yaw) * wide, p[at.fx]!, p[at.fy]!, cr, sr)
     this.footN = p[at.na]! * RAD + rot; this.footF = p[at.fa]! * RAD + rot
   }
   private leg(o: Float32Array, x: number, y: number, fx: number, fy: number, cr: number, sr: number): void {
@@ -45,9 +52,9 @@ export class Skeleton {
   }
   /** Two-bone IK. `side` 1 drops the joint below the line for a forward reach (elbow), -1 lifts it forward (knee). */
   private bend(o: Float32Array, x: number, y: number, tx: number, ty: number, a: number, b: number, side: number): void {
-    let dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy) || 0.001
-    const reach = (a + b) * 0.995
-    if (d > reach) { dx *= reach / d; dy *= reach / d; d = reach }
+    let dx = tx - x, dy = ty - y, d = long(dx, dy) || 0.001
+    const full = a + b, near = full * SOFT, rest = full * 0.997 - near
+    if (d > near) { const to = near + rest * (1 - Math.exp((near - d) / rest)); dx *= to / d; dy *= to / d; d = to }
     const min = Math.abs(a - b) + 1.5
     if (d < min) { dx *= min / d; dy *= min / d; d = min }
     const along = (a * a - b * b + d * d) / (2 * d), out = Math.sqrt(Math.max(0, a * a - along * along)) * side
