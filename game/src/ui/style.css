@@ -79,6 +79,8 @@ svg{display:block;width:1.6em;height:1.6em}
 /* ---- settings */
 .sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(var(--u)*24),1fr));gap:calc(var(--u)*1.2) calc(var(--u)*4);margin-top:calc(var(--u)*2);overflow-y:auto;touch-action:pan-y;padding-bottom:calc(var(--u)*2);max-width:calc(var(--u)*76)}
 .set{display:grid;gap:.35em;align-content:start}
+.sets{align-items:start}
+@media(pointer:coarse) and (hover:none){.set:has(.keys){display:none}}
 input[type=range]{width:100%;height:44px;accent-color:var(--red);touch-action:pan-x}
 input[type=text]{background:rgba(43,31,59,.9);border:0;border-bottom:3px solid var(--paper2);padding:calc(var(--u)*.8) calc(var(--u)*1);min-height:44px;width:100%;user-select:text;-webkit-user-select:text}
 .keys{display:grid;grid-template-columns:auto auto 1fr;gap:.3em 1.4em;font-size:calc(var(--u)*1.25)}
@@ -130,7 +132,7 @@ input[type=text]{background:rgba(43,31,59,.9);border:0;border-bottom:3px solid v
 .stats{display:grid;grid-template-columns:auto auto auto;gap:.2em 1.6em;font-size:calc(var(--u)*1.45)}.stats b{text-align:right}.stats span{color:var(--mist)}
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,calc(var(--u)*17)));gap:calc(var(--u)*1.4)}
 .pickcard{background:var(--paper);color:var(--ink);padding:calc(var(--u)*1.4);min-height:calc(var(--u)*20);display:grid;align-content:start;gap:calc(var(--u)*.7);border:4px solid var(--ink);box-shadow:0 0 0 3px var(--paper2);transition:transform .16s cubic-bezier(.2,.8,.2,1)}
-.pickcard em{font-style:normal;font-size:calc(var(--u)*5);line-height:1.1}.pickcard b{font:400 calc(var(--u)*2.1)/1.05 Marcellus,serif}
+.pickcard svg{width:calc(var(--u)*7);height:calc(var(--u)*7);display:block}.pickcard b{font:400 calc(var(--u)*2.1)/1.05 Marcellus,serif}
 .pickcard.on{transform:translateY(calc(var(--u)*-1.2));box-shadow:0 0 0 5px var(--red)}
 
 /* ---- touch */
@@ -161,3 +163,6 @@ input[type=text]{background:rgba(43,31,59,.9);border:0;border-bottom:3px solid v
  .cast{width:calc(var(--u)*46)}.who{text-shadow:0 1px 0 var(--ink),0 0 10px var(--ink),0 0 18px var(--ink)}
 .who small{color:var(--paper)!important}
 .who b{font-size:calc(var(--u)*2.8)}.act svg{margin-top:2px}}
+.choosing .touch,.over-now .touch{display:none}
+.hud{transition:opacity .4s}.over-now .hud{opacity:0}
+@media(max-height:480px){.end .big{font-size:calc(var(--u)*6.4)}.end>div{gap:calc(var(--u)*.7)}}

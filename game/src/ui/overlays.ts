@@ -1,5 +1,6 @@
 import type { SimState } from '../sim/types'
 import type { Simulation } from '../sim/adapter'
+import { cardArt } from './card-art'
 import { L, T, type Word } from './text'
 
 const make = (cls: string, html: string): HTMLElement => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d }
@@ -33,6 +34,6 @@ export class CardTable {
     if (!q) return
     const r = s.roster[q.id]!
     this.node.querySelector('h2')!.textContent = mine.length > 1 ? `${r.name || L(sim.fighters[r.fighter]!.name)}: ${T('pickCard').toLowerCase()}` : T('pickCard')
-    this.node.querySelector('.cards')!.replaceChildren(...q.offer.map((n, i) => { const c = sim.cards[n]!, b = button('', 'pickcard' + (i === q.at ? ' on' : ''), () => this.onPick(q.id, i)); b.innerHTML = `<em>${c.icon}</em><b>${esc(L(c.name))}</b><span>${esc(L(c.text))}</span>`; return b }))
+    this.node.querySelector('.cards')!.replaceChildren(...q.offer.map((n, i) => { const c = sim.cards[n]!, b = button('', 'pickcard' + (i === q.at ? ' on' : ''), () => this.onPick(q.id, i)); b.innerHTML = `${cardArt(c.name)}<b>${esc(L(c.name))}</b><span>${esc(L(c.text))}</span>`; return b }))
   }
 }

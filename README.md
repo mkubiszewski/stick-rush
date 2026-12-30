@@ -30,6 +30,17 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 Otwórz <http://127.0.0.1:8000/>. Nie ma kompilacji ani paczek. Aplikacja iOS: [ios/README.md](ios/README.md).
 
+## Wersja 2
+
+```sh
+cd game && npm ci
+npm run dev          # gra pod http://localhost:5173
+npm run typecheck && npm test
+npm run build && npm run e2e -- --trace off
+```
+
+Stan i braki: [docs/STATE.md](docs/STATE.md). Android: `npm run build && npx cap sync android`, potem `game/android` w Android Studio. iOS: `STICKRUSH_GAME=2` przy budowaniu.
+
 ## Testy
 
 ```sh

@@ -75,3 +75,22 @@ Kontrakty: `tests/even.cjs`, `tests/line.cjs` (sześć łączy, `FULL=1` 96), `t
 - Zmiana symulacji lub `pack` wymaga nowego `prefix` w `brawl-net.js`, żeby różne wersje się nie łączyły.
 - Zmiana plików gry wymaga nowego numeru `version` w `sw.js`.
 - Nowy tekst wpisz po polsku i dodaj linię w `lang-en.js`, a dla rozdziału w jego pliku `-en.js`. Brak wykryje `tests/lang.cjs`.
+
+## Wersja 2
+
+Katalog `game/`. Pierwsze wydanie pozostaje jedynym źródłem zasad walki: `tools/legacy-sim.ts` owija `brawl*.js` przy budowaniu i przerywa budowę, gdy zmieni się ich kształt.
+
+| Katalog | Rola |
+|---|---|
+| `src/sim/` | Adapter z numerem wersji zasad. 1: ruch z pierwszego wydania, 2: nowy sterownik i Taras Wiatru. Własna trygonometria, żeby obie strony meczu liczyły to samo |
+| `src/anim/`, `src/view/` | Obraz. `View.tick` raz na krok symulacji, `View.render` raz na klatkę ekranu. Czyta stan, niczego nie zmienia |
+| `src/audio/` | Web Audio: warstwy muzyki i efekty z tych samych zdarzeń co obraz |
+| `src/net/` | `Transport` i `Meeting` to wymienny styk sieci, `RollbackSession` jest nad nim. `Cues` pilnuje, by cofnięcie nie powtórzyło efektu |
+| `src/game/`, `src/ui/`, `src/input/`, `src/store.ts` | Pętla 60 Hz, ekrany, sterowanie, zapisy |
+| `tools/art/`, `tools/audio/` | Zasoby: `npm run assets`, `npm run audio` |
+| `tools/release.ts` | Dokłada pierwsze wydanie do `classic/` i tworzy listę plików offline |
+| `android/`, `../ios/` | Aplikacje. iOS pakuje wersję 2 tylko z `STICKRUSH_GAME=2` |
+
+- Zniszczenia: `s.blocks` decyduje naraz o kolizji, obrazie, odłamkach i dźwięku. Krucha podłoga najpierw ostrzega.
+- Zmiana zasad wymaga nowej `SimVersion`, zmiana wiadomości sieciowych nowego `PROTOCOL` w `src/net/handshake.ts`.
+- Strony wersji 2 mają stare i nowe zapisy pod tym samym adresem. Nie kasuj kluczy `brawl.*`: używa ich kampania w `classic/`.

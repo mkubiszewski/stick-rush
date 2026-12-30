@@ -1,5 +1,25 @@
 # Stan · 30.12.2026
 
+## Wersja 2 (`game/`), w budowie
+
+Nowy silnik: TypeScript, PixiJS 8, WebGL. Pierwsze wydanie w katalogu głównym jest nietknięte i nadal to ono działa na stronie. Opis budowy: [ARCHITECTURE.md](ARCHITECTURE.md#wersja-2). Jak uruchomić: [README](../README.md#wersja-2).
+
+| Obszar | Stan |
+|---|---|
+| Walka: pojedynek, rozróba, mieszanka, fale, trening | działa na 25 arenach, sześciu wojowników, karty, broń |
+| Ruch | nowy sterownik (reguły w wersji 2), osobno chód, rozpęd, odrzut, lot i szarfa |
+| Obraz | własne rysunki, atlasy, animacja z kluczowych póz, IK, tkanina |
+| Dźwięk | nagrane instrumenty (CC0), cztery warstwy zmieniające się z walką. **Nikt go jeszcze nie odsłuchał** |
+| Online | rollback, sprawdzony na symulowanym łączu i między dwiema kartami przeglądarki. **Bez próby przez internet i bez porównania ze starą siecią** |
+| Zapisy | IndexedDB; ustawienia i postęp pierwszego wydania są czytane raz i zostają na miejscu |
+| Kampania | **nieprzeniesiona.** Menu otwiera kampanię z pierwszego wydania |
+| Bieg na czas, szkoła, turniej, stroje, powtórki, czat pokoju | **nieprzeniesione**, są w pierwszym wydaniu |
+| Android, iOS | projekty gotowe, budowa bez podpisu w CI. **Żadnego telefonu nie było** |
+
+Następna karta: kampania w nowym silniku, zaczynając od `ch1`. Kolejność: scenariusz (`saga*.js`, `tale/`) za tym samym adapterem co walka → obsada jako nowe postacie → rekwizyty rozdziału jako zasoby w atlasie → rozmowy. Z otwarcia mają zniknąć znikające podłogi.
+
+## Pierwsze wydanie
+
 Bez spoilerów. Nikt z zewnątrz jeszcze nie grał w tę wersję.
 
 ## Co jest

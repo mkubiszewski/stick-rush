@@ -130,6 +130,7 @@ class Game implements Host {
   private tick(s: Session): void {
     if (this.scene !== 'match') return
     this.hud.tick(s.state, this.sim); this.mixer.mood(s.state); this.cards.tick(this.sim, s.state, s.mine)
+    ui.classList.toggle('choosing', !this.cards.node.hidden); ui.classList.toggle('over-now', s.state.phase === 'end')
     if (s instanceof RollbackSession && s.state.tick % 30 === 0) this.hud.ping(`${T('ping')} ${Math.round(s.stats.rtt)} ms`)
     if (s.state.tick % 6 === 0) this.steps(s.state)
     if (s.state.phase === 'end' && !this.ended) { this.ended = true; this.finish(s) } else if (s.state.phase !== 'end' && this.ended) { this.ended = false; this.close(); this.mixer.start('fight') }
@@ -167,7 +168,8 @@ class Game implements Host {
   private open(sheet: HTMLElement): void { this.close(); this.sheet = sheet; ui.append(sheet); this.touch.show(false); this.input.playing = false; sheet.querySelector<HTMLElement>('.main')?.focus({ preventScroll: true }) }
   private close(): void { this.sheet?.remove(); this.sheet = null; if (this.scene === 'match') { this.input.playing = true; this.touch.show(matchMedia('(pointer:coarse)').matches) } }
   private pause(only = false): void {
-    if (this.scene !== 'match' || this.ended) return
+    // Settings opened from the pause screen handle Escape themselves.
+    if (this.scene !== 'match' || this.ended || this.menu.node.childElementCount) return
     if (this.sheet) { if (!only) { this.close(); this.loop.paused = false } return }
     const s = this.loop.session!
     if (s.canPause) this.loop.paused = true
@@ -178,7 +180,7 @@ class Game implements Host {
   }
   private toMenu(show: () => void): void {
     this.close(); this.hangUp(); const s = this.loop.session; this.loop.set(null); s?.close()
-    this.cards.node.hidden = true; this.scene = 'demo'; this.hud.show(false); this.touch.show(false); this.input.playing = false; this.mixer.start('menu')
+    ui.classList.remove('choosing', 'over-now'); this.cards.node.hidden = true; this.scene = 'demo'; this.hud.show(false); this.touch.show(false); this.input.playing = false; this.mixer.start('menu')
     void this.store.match(LATEST).then((m) => { this.resume = m ? () => this.restore(m) : null; show() })
   }
   // ---------------------------------------------------------------- network

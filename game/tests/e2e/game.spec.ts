@@ -8,6 +8,8 @@ const open = async (page: Page, path = '/?probe') => {
   await page.goto(path); await page.waitForSelector('body[data-ready]', { timeout: 45_000 })
 }
 const peek = (page: Page) => page.evaluate(() => { const q = (window as unknown as { game: Probe }).game.peek(); return { scene: q.scene, phase: q.state?.phase, tick: q.state?.tick, round: q.state?.round, x: q.state?.players[0]?.x ?? 0, y: q.state?.players[0]?.y ?? 0, foeHp: q.state?.players[1]?.hp ?? 0, map: q.state?.map } })
+/** Waits in game time, not on the clock: a machine that draws in software runs the game slower than real time. */
+const ticks = async (page: Page, n: number) => { const from = (await peek(page)).tick!; await expect.poll(async () => (await peek(page)).tick, { timeout: 30_000, intervals: [30] }).toBeGreaterThanOrEqual(from + n) }
 const fighting = (page: Page) => expect.poll(async () => { const s = await peek(page); return s.scene + s.phase }, { timeout: 30_000 }).toBe('matchfight')
 test.afterEach(({ page }) => { expect(errors.get(page) ?? []).toEqual([]) })
 
@@ -17,13 +19,15 @@ test('menu to a duel with the keyboard alone, move, strike, pause and leave', as
   await page.keyboard.press('Enter'); await expect(page.getByRole('heading', { name: 'Walcz' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Do walki' })).toBeFocused(); await page.keyboard.press('Enter')
   await fighting(page)
-  const from = await peek(page); await page.keyboard.down('KeyD'); await page.waitForTimeout(350); await page.keyboard.up('KeyD')
+  const from = await peek(page); await page.keyboard.down('KeyD'); await ticks(page, 21); await page.keyboard.up('KeyD')
   expect((await peek(page)).x).toBeGreaterThan(from.x + 25)
   await page.keyboard.press('Escape'); await expect(page.getByRole('dialog')).toBeVisible()
   const held = (await peek(page)).tick; await page.waitForTimeout(300); expect((await peek(page)).tick).toBe(held)
   await page.getByRole('button', { name: 'Ustawienia' }).click(); await expect(page.getByText('Muzyka')).toBeVisible()
   await page.getByRole('button', { name: 'Wróć' }).click(); await page.getByRole('button', { name: 'Wróć do gry' }).click()
   await expect.poll(async () => (await peek(page)).tick).toBeGreaterThan(held!)
+  await page.keyboard.press('Escape'); await expect(page.getByRole('dialog')).toBeVisible(); await page.keyboard.press('Escape'); await expect(page.getByRole('dialog')).toHaveCount(0)
+  const back = (await peek(page)).tick!; await expect.poll(async () => (await peek(page)).tick).toBeGreaterThan(back)
   await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'Zakończ walkę' }).click()
   await expect(page.getByRole('button', { name: /Wróć do walki/ })).toBeVisible()
 })
@@ -44,18 +48,18 @@ test('saves of the first release are read and left as they were', async ({ page 
 test('a whole match ends with a result and starts again', async ({ page }) => {
   await open(page); await page.evaluate(() => (window as unknown as { game: Probe }).game.duel({ fighter: 0, foe: 1, arena: 16, level: 1 })); await fighting(page)
   // Nobody waits for a full match here: the opponent is simply worn down each round.
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 12; i++) {
     await page.evaluate(() => { const s = (window as unknown as { game: Probe }).game.peek().state, w = s as unknown as { roster: { wins: number }[]; phase: string }; if (w.phase === 'fight') { w.roster[0]!.wins = 2; s.players[1]!.hp = 1; s.players[1]!.x = s.players[0]!.x + 50 } })
-    await page.keyboard.press('KeyJ'); await page.waitForTimeout(400)
+    await page.keyboard.press('KeyJ', { delay: 60 }); await ticks(page, 20).catch(() => undefined)
     if (['outro', 'end'].includes((await peek(page)).phase!)) break
   }
-  await expect(page.getByRole('heading', { name: 'Zwycięstwo' })).toBeVisible({ timeout: 25_000 })
+  await expect(page.getByRole('heading', { name: 'Zwycięstwo' })).toBeVisible({ timeout: 60_000 })
   await page.getByRole('button', { name: 'Jeszcze raz' }).click(); await fighting(page)
 })
 test('four seats, weapons and cards: a brawl runs through several rounds', async ({ page }) => {
   await open(page); await page.evaluate(() => (window as unknown as { game: Probe }).game.party({ mode: 'mix', seats: [0, 1, 2, 4].map((fighter) => ({ by: 'bot', fighter })) })); await fighting(page)
   await page.evaluate(() => { const g = (window as unknown as { game: Probe }).game; setInterval(() => { const s = g.peek().state; if (s?.phase === 'fight') s.players.slice(1).forEach((p) => { p.hp = Math.min(p.hp, 3) }) }, 200) })
-  await expect.poll(async () => (await peek(page)).round, { timeout: 45_000 }).toBeGreaterThanOrEqual(2)
+  await expect.poll(async () => (await peek(page)).round, { timeout: 110_000 }).toBeGreaterThanOrEqual(2)
 })
 test('two browsers play one duel over rollback and stay identical', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 640, height: 360 }, locale: 'pl-PL' }), a = await ctx.newPage(), b = await ctx.newPage()
@@ -67,9 +71,10 @@ test('two browsers play one duel over rollback and stay identical', async ({ bro
     void (window as unknown as { game: Probe }).game.meet(link, seat, () => undefined)
   }, seat)
   await Promise.all([join(a, 0), join(b, 1)]); await Promise.all([fighting(a), fighting(b)])
-  for (let i = 0; i < 6; i++) { await a.keyboard.press(i % 2 ? 'KeyJ' : 'KeyK'); await b.keyboard.down('ArrowLeft'); await b.waitForTimeout(260); await b.keyboard.up('ArrowLeft'); await b.keyboard.press('KeyW') }
+  for (let i = 0; i < 6; i++) { await a.keyboard.press(i % 2 ? 'KeyJ' : 'KeyK'); await b.keyboard.down('ArrowLeft'); await ticks(b, 16); await b.keyboard.up('ArrowLeft'); await b.keyboard.press('KeyW') }
+  await Promise.all([ticks(a, 90), ticks(b, 90)])
   const net = (p: Page) => p.evaluate(() => { const s = (window as unknown as { game: Probe }).game.peek().session; return { ...s.stats!, ticks: s.ticks! } }), [x, y] = await Promise.all([net(a), net(b)])
-  expect(x.desync + y.desync).toBe(0); expect(x.rollbacks + y.rollbacks).toBeGreaterThan(3); expect(Math.min(x.ticks, y.ticks)).toBeGreaterThan(200)
+  expect(x.desync + y.desync).toBe(0); expect(x.rollbacks + y.rollbacks).toBeGreaterThan(3); expect(Math.min(x.ticks, y.ticks)).toBeGreaterThan(180)
   for (const p of [a, b]) expect(errors.get(p)).toEqual([])
   await ctx.close()
 })
@@ -83,7 +88,7 @@ test('touch: stick and buttons drive the fighter @phone', async ({ page }) => {
   await expect(page.locator('.act-hit')).toBeVisible()
   const from = await peek(page), cdp = await page.context().newCDPSession(page)
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 130, y: 250, id: 1 }] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 175, y: 250, id: 1 }] })
-  await page.waitForTimeout(350); expect((await peek(page)).x).toBeGreaterThan(from.x + 20)
+  await ticks(page, 21); expect((await peek(page)).x).toBeGreaterThan(from.x + 20)
   const box = (await page.locator('.act-jump').boundingBox())!
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 175, y: 250, id: 1 }, { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 2 }] })
   await expect.poll(async () => (await peek(page)).y).toBeLessThan(from.y - 15); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })

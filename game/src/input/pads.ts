@@ -21,7 +21,7 @@ export class Pads {
   constructor(target: Window) {
     target.addEventListener('keydown', (e) => {
       if (/^(INPUT|SELECT|TEXTAREA)$/.test((e.target as HTMLElement | null)?.tagName ?? '') || e.ctrlKey || e.metaKey || e.altKey) return
-      if (this.playing && (e.code === 'Escape' || e.code === 'KeyP')) { if (!e.repeat) this.onPause(); return }
+      if (e.code === 'Escape' || (this.playing && e.code === 'KeyP')) { if (!e.repeat) this.onPause(); return }
       if (this.playing && (left[e.code] || right[e.code] || both[e.code])) e.preventDefault()
       if (!e.repeat) this.tapped.add(e.code)
       this.down.add(e.code)
@@ -50,7 +50,7 @@ export class Pads {
     if (on(4)) b |= FURY
     if (on(8)) b |= TAUNT
     const start = on(9) ? 1 : 0
-    if (start && !this.padWas.get(i) && this.playing) this.onPause()
+    if (start && !this.padWas.get(i)) this.onPause()
     this.padWas.set(i, start)
     return { b, a: Math.hypot(rx, ry) > 0.45 ? Math.round(Math.atan2(ry, rx) * 100) / 100 : null }
   }

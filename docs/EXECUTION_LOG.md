@@ -582,6 +582,29 @@ Baza `37c2696`. Punkt po punkcie: [ROADMAP.md](ROADMAP.md). Tu tylko przed → p
 
 Protokół v22, cache 88.
 
+## 2026-12-30 · wersja 2, pierwszy grywalny przekrój
+
+**Baza:** `14f9a09` · gałąź `claude/dazzling-rubin-qc3gze` · Chromium bez karty graficznej, 1280×720 i 844×390 z emulacją dotyku. Telefonu nie było.
+
+**Zrobione:** silnik, sterownik ruchu, sześć postaci, 25 aren w sześciu nastrojach, efekty, muzyka, menu, HUD, dotyk, pady, zapisy, rollback, 24 rysunki kart, projekty Android i iOS, CI.
+
+| Próba | Wynik |
+|---|---|
+| `tsc`, `vitest` | czysto, 18 z 18 |
+| Playwright, 8 scenariuszy | 8 z 8, także przypięte do jednego procesora |
+| Rollback, 60 ms w jedną stronę, wahania 30 ms, 12% strat | sumy kontrolne zgodne |
+| Koszt, czterech walczących, mediana / p99 | zasady 0 / 0,5 ms, przygotowanie klatki 0,1 / 0,5 ms, średnio 39 wywołań rysowania, najwięcej 78. Czasu GPU nie zmierzono |
+| Paczka | 6,1 MB bez `classic/` |
+| Testy pierwszego wydania (17 w Node) | 16 przechodzi, `ladder` nie, patrz niżej |
+
+**Znalezione przy oglądaniu i próbach.** Escape nie zamykał pauzy. Shadery z wartościami `highp` i `mediump` nie kompilowały się na arenach z lawą. Nadlatujący cios pokazywał kadr sprzed trafienia. Pierwsze przebiegi testów w CI mierzyły czas zegarem zamiast krokami gry i padały na wolnej maszynie.
+
+**`ladder` i `scarf`, sprawa dla właściciela.** `tests/players.cjs` zapamiętywał `Math.random`, zanim `ladder.cjs` podstawił własny los, więc „te same kości" nigdy nie były prawdą i wynik zmieniał się z biegu na bieg (50–63%). Kolejność naprawiona, wynik jest teraz powtarzalny: model kompetentny wygrywa z drugim botem 59%, próg to 60%, więc domyślny bieg **zawodzi**. Pełny bieg (600) daje 61% i przechodzi. Progu ani ziarna nie zmieniono: trzeba zdecydować, czy wzmocnić model, osłabić bota, czy zwiększyć próbę. `scarf` zawodzi losowo, 2 z 12 biegów, na `fling>3`; tak samo było przed zmianami.
+
+**Nieprzeniesione:** kampania, bieg na czas, szkoła, turniej, stroje, powtórki. **Niesprawdzone:** mecz przez internet, porównanie z siecią v22, prawdziwy GPU, telefony, gamepad, brzmienie. Nikt poza autorem zmian nie grał.
+
+**Cofnięcie:** wszystko jest w `game/`, `.github/workflows/game.yml` i drobnych zmianach w `ios/` oraz `tests/ladder.cjs`. Pierwsze wydanie nie zależy od żadnego z tych plików.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola
