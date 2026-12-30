@@ -639,6 +639,31 @@ Nowa sieć traci około 10 ms na własnym ciosie, a oddaje 25–50 ms więcej na
 
 **Decyzje właściciela:** próg `ladder`, prawa do `nightfall.mp3` i `hit1–3.wav` (nowy silnik ich nie używa, są tylko w `classic/`).
 
+## 2026-12-30 · Sprint 01 · ruch i czucie walki
+
+**Baza → integracja:** `d4b7c69` → `feature/stick_rush_sprint01`, PR do `main` bez scalania. **Środowisko:** Chromium bez karty graficznej, 844×390 i 960×540. Żadnego telefonu.
+
+**Stan wejściowy.** Baza: `tsc` czysto, Vitest 42/42. Zgłoszenie odtworzone co do kroku: po puszczeniu biegu stopa spadała o 15,06 jednostki w kroku 21.
+
+| ID / stan | Objaw → rezultat | Dowód |
+|---|---|---|
+| M1 nagrywanie · DONE | skrypt brał podgląd postaci za walkę → bramka sprawdza scenę, fazę, podłoże i reakcję na klawisz | workflow Motion film, ta sama próba na bazie i kandydacie |
+| M2 chód i bieg · DO WERYFIKACJI | stopy żyły w układzie ciała i przy obrocie traciły pozycję → stoją w świecie | [MOTION.md](MOTION.md), `motion.test.ts` |
+| M3 ciosy i reakcje · DO WERYFIKACJI | wszystkie części ciała ruszały naraz, trafiony bielał i znikał → biodra przed barkiem i pięścią, ciało oddaje kierunek, siłę i masę | plansze w `docs/motion/` |
+| M4 kamera · DO WERYFIKACJI | zbliżenie falowało z odległością → kadr otwiera się od razu, zamyka dopiero po decyzji, cios pcha go raz w swoją stronę | `camera.test.ts` |
+| M5 dźwięk · DO WERYFIKACJI | kroki z osobnego licznika co sześć kroków → z kontaktu stopy, świst tuż przed trafieniem | test kontaktów. Nikt nie słuchał |
+| M6 wydajność · DONE | pauza rysowała bez przerwy, tkaniny zaśmiecały pamięć → pauza stoi, przydział −11% w menu i −18% w walce | `profile.cjs`, trzy przebiegi |
+
+**Przegląd własny (1 z 2 poprawek).** Autor ocenił sam siebie, to nie jest niezależna recenzja. Znalezione na nagraniu, nie w testach: leżący miał nogi w podłodze, kucyk składał się na czubku głowy po lądowaniu, hamowanie było za wąskie, smuga kopnięcia miała ściętą krawędź. Wszystkie poprawione, na leżenie jest test.
+
+**Regresja:** Vitest 75/75, `tsc` czysto, Playwright 17 zaliczonych i 2 pominięte jak na bazie. Pierwsze wydanie bez zmian w plikach, siedem jego testów przeszło. Zasady walki, `SimVersion`, `PROTOCOL` i zapisy bez zmian.
+
+**Widoczne braki:** wojownik w biegu nadal ma jedną głowę z profilu, więc zwrot to dwa kroki zwężenia, a nie prawdziwy obrót. Rzadsze ciosy (młot, katana, meteor) dostały tylko wspólne poprawki. Klipy kampanii poza chodem nie były przerysowane. Przy wstawaniu but wchodzi w podłogę na 14 jednostek, tak samo jak na bazie.
+
+**Niesprawdzone:** iPhone i Android, prawdziwa karta graficzna, brzmienie kroków, ocena człowieka.
+
+**Cofnięcie:** `git revert` zatwierdzeń gałęzi, bez wpływu na zapisy.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola
