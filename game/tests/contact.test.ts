@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { Animator } from '../src/anim/animator'
 import { clips } from '../src/anim/clips'
@@ -116,6 +117,31 @@ describe('letting go of the run at any moment', () => {
     for (const left of [false, true]) {
       const f = sweep(fighter, left, size)
       expect(f[15]!.y).toBeLessThan(size < 1 ? 6 : 4.6); expect(f[30]!.y, f[30]!.at).toBeLessThan(size < 1 ? 7.5 : 5.6); expect(Math.max(...f.map((q) => q.knee))).toBeLessThan(50)
+    }
+  })
+})
+
+describe('turning round', () => {
+  it('has its own drawings of the head, the trunk and the hips for every fighter', () => {
+    for (const id of [...names, 'pal']) {
+      const { frames, size } = JSON.parse(readFileSync(new URL(`../public/assets/fighter-${id}.json`, import.meta.url), 'utf8')) as { frames: Record<string, unknown>; size: [number, number] }
+      for (const part of ['chestQ', 'hipsQ', 'headQ_calm', 'headQ_fierce', 'headQ_hurt']) expect(frames[part], `${id} ${part}`).toBeDefined()
+      expect(Math.max(...size)).toBeLessThanOrEqual(2048)
+    }
+  })
+  it('passes the viewer in a few pictures and never holds back a blow', () => {
+    for (const id of ['scarf', 'bull', 'fox']) {
+      const s = stage(sim, { ticks: 1 }), p = s.players[0]!, a = new Animator(id, sim.moves), sk = new Skeleton()
+      while (s.phase !== 'fight') sim.step(s, {})
+      for (let i = 0; i < 60; i++) { sim.step(s, {}); a.tick(s, p) }
+      p.f = p.f > 0 ? -1 : 1
+      const seen: number[] = [], hit = sim.moves.jab1![0] as number
+      let reach = 0
+      for (let t = 0; t <= hit; t++) { p.act = { k: 'jab1', age: t, hits: [], hit: true, ang: 0 } as never; a.tick(s, p); seen.push(a.facing(0)); sk.solve(a.cur, 1); reach = Math.max(sk.armN[4]!, sk.armF[4]!) }
+      expect(seen[0]).toBe(1); for (let i = 1; i < seen.length; i++) expect(seen[i]!).toBeLessThan(seen[i - 1]! || 1)
+      expect(seen.filter((v) => v > 0).length).toBeGreaterThanOrEqual(4) // more than a flip
+      expect(a.facing(1)).toBe(0) // and over when the fist arrives
+      expect(reach, id).toBeGreaterThan(24)
     }
   })
 })

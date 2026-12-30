@@ -13,6 +13,8 @@ const FULL = 5.35
 const WALK = 56
 /** Harm from which a blocked blow counts as a heavy one: jabs and body blows do 6 to 8, hooks, kicks and launchers more. */
 const HEAVY = 9
+/** Share of a turn done in one tick: the body is seen from the front for about four. */
+const TURN = 0.2
 const RAD2 = 180 / Math.PI
 /** Ground covered by one cycle of an unhurried walk. */
 export const STROLL = 68
@@ -56,8 +58,10 @@ export class Animator {
   private time = 0; private shift = 0; private nextShift = 150; private fidget = 0; private look = 0
   private readonly wants: [Want, Want] = [{ x: 0, y: 0, a: 0, down: true }, { x: 0, y: 0, a: 0, down: true }]
   private readonly ground: Ground = { x: 0, vx: 0, f: 1, size: 1, big: 1, drift: 0, on: true, still: false, gait: false, quick: false, slack: 9, pace: 0.4 }
-  /** 1 on the tick a body turned round, dying out over a few: the limbs change sides in depth, not at once. */
+  /** 1 on the tick a body turned round, dying out over a few. Only the drawing takes time: rules, feet and hands already face the new way. */
   turned = 0
+  /** How much of a turn is left between the last tick and this one. */
+  facing(a: number): number { return Math.max(0, this.turned - a * TURN) }
   blink = 90
   /** The campaign may ask for a clip of its own; blows and falls always come first. */
   story: ((p: Body, tick: number, phase: number) => Pick | null) | null = null
@@ -150,7 +154,7 @@ export class Animator {
   /** `drift` is how far a moving floor carried the body this tick. */
   tick(s: SimState, p: Body, drift = 0): void {
     this.prev.set(this.cur); this.time++
-    this.turned = this.turned > 0.05 ? this.turned * 0.62 : 0
+    this.turned = Math.max(0, this.turned - TURN)
     // A stop holds the drawing of the contact itself: the blow fully out, the other body already giving way.
     this.stopped = s.freeze && s.phase === 'fight' ? this.stopped + 1 : 0
     if (this.stopped > 2) { this.feet.landed.length = 0; return }
@@ -324,6 +328,13 @@ export class Animator {
     const lean = this.lean.step(push * 5.2), dip = this.dip.step(), nod = this.nod.step(-push * 2.2), arm = this.arm.step()
     c[at.t] = c[at.t]! + lean; c[at.x] = c[at.x]! + lean * 0.24; c[at.y] = c[at.y]! + Math.max(-3, dip) + Math.abs(lean) * 0.1; c[at.h] = c[at.h]! + nod - lean * 0.45; c[at.c] = c[at.c]! + nod * 0.4
     c[at.ax] = c[at.ax]! + arm * 2.2; c[at.ay] = c[at.ay]! - arm * 0.5 + dip * 0.35; c[at.by] = c[at.by]! + dip * 0.35
+    this.open(c)
+  }
+  /** Seen from the front in the middle of a turn, shoulders and hips are as wide apart as they get. */
+  private open(c: Float32Array): void {
+    if (!this.turned) return
+    const k = Math.sin(this.turned * Math.PI)
+    c[at.sh] = c[at.sh]! + (-1.25 - c[at.sh]!) * k; c[at.pv] = c[at.pv]! + (-0.7 - c[at.pv]!) * k
   }
   /** Feet take their places in the world and the hips come down to whatever leg has to reach further. */
   private plant(p: Body): void {

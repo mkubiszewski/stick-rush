@@ -87,7 +87,7 @@ export class FighterView {
     this.anim.tick(s, p, p.ground >= 0 && p.ride >= 0 ? stage.drift?.(p.ride) ?? 0 : 0); this.cut(p)
     this.flash *= 0.5; if (this.flash < 0.03) this.flash = 0
     const f = this.figure, size = p.st.size ?? 1
-    f.skeleton.solve(this.anim.cur, f.wide); f.begin(p.x, p.y, p.f, size)
+    f.skeleton.solve(this.anim.cur, f.wide); f.begin(p.x, p.y, p.f, size); f.turn = this.anim.facing(1)
     this.skirt.step(Math.max(-0.7, Math.min(0.7, -p.vx * p.f * 0.055 + (p.ground < 0 ? -p.vy * 0.02 * p.f : 0))))
     this.drape(stage, p)
     this.track(p)
@@ -136,7 +136,7 @@ export class FighterView {
     sk.solve(this.anim.blend(b), f.wide); f.begin(x, y, p.f, size)
     const c = this.cloths
     for (const q of [c.scarf, c.tail, c.band, c.sash]) q?.blend(b)
-    f.turn = this.anim.turned * (1 - b * 0.38)
+    f.turn = this.anim.facing(b)
     const m = this.anim.marks, out = this.rope(s, p, others, a)
     const mood = this.feel && (m.mood === 'calm' || m.mood === 'smile') ? this.feel : m.mood
     f.draw(this.anim.blink < 0 && (mood === 'calm' || mood === 'smile') ? 'blink' : mood, m.a, m.b, { scarf: out ? null : c.scarf ?? null, ...(c.tail ? { tail: c.tail } : {}), ...(c.band ? { band: c.band } : {}), ...(c.sash ? { sash: c.sash } : {}) }, Math.max(-0.95, Math.min(0.95, this.skirt.x)))
