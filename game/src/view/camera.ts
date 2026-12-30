@@ -22,6 +22,8 @@ export class Camera {
   cut(s: SimState): void { this.follow(s, 1); this.px = this.x; this.py = this.y; this.ph = this.h }
   follow(s: SimState, k = 0.085): void {
     this.px = this.x; this.py = this.y; this.ph = this.h
+    this.shake *= 0.86; this.kickX *= 0.78; this.kickY *= 0.78; this.punch *= 0.8; this.seed++
+    if (this.shake < 0.15) this.shake = 0
     if (this.still) { [this.x, this.y, this.h] = this.still; return }
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9
     for (const p of s.players) {
@@ -39,8 +41,6 @@ export class Camera {
     const tx = w >= WORLD_W ? WORLD_W / 2 : Math.max(w / 2, Math.min(WORLD_W - w / 2, (x0 + x1) / 2))
     const ty = Math.max(h / 2 - 40, Math.min(WORLD_H - h / 2, y1 - y0 > h * 0.55 ? (y0 + y1) / 2 - h * 0.04 : y1 - h * 0.25))
     this.h += (h - this.h) * (h > this.h ? k * 1.5 : k * 0.55); this.x += (tx - this.x) * k; this.y += (ty - this.y) * k
-    this.shake *= 0.86; this.kickX *= 0.78; this.kickY *= 0.78; this.punch *= 0.8; this.seed++
-    if (this.shake < 0.15) this.shake = 0
   }
   blend(a: number): void {
     const v = this.view, m = this.motion, t = this.seed + a

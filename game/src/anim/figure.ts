@@ -18,6 +18,7 @@ void main(){
   vUV = aUV; vShade = aShade; vLight = aLight; vWorld = aPosition;
 }`
 const fragment = `#version 300 es
+precision highp float; precision highp int;
 in vec2 vUV; in float vShade; in vec2 vLight; in vec2 vWorld;
 uniform sampler2D uTexture;
 uniform vec3 uAmbient; uniform vec3 uRim; uniform vec4 uFlash; uniform vec3 uShadow; uniform float uFeet; uniform float uAlpha;

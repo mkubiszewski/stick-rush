@@ -1,0 +1,91 @@
+import { expect, type Page, test } from '@playwright/test'
+
+interface Probe { peek(): { scene: string; state: { phase: string; tick: number; round: number; map: number; seed: number; players: { x: number; y: number; hp: number; vx: number; dead: boolean }[]; roster: { wins: number; fighter: number }[] }; session: { stats?: { desync: number; rollbacks: number; rtt: number }; ticks?: number }; particles: number }; duel(o: object): void; meet(t: object, seat: number, say: (s: string) => void): Promise<void>; party(o: object): void; store: { profile: { wins: number; losses: number; name: string } } }
+const errors = new WeakMap<Page, string[]>()
+const open = async (page: Page, path = '/?probe') => {
+  const list: string[] = []; errors.set(page, list)
+  page.on('pageerror', (e) => list.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') list.push(m.text()) })
+  await page.goto(path); await page.waitForSelector('body[data-ready]', { timeout: 45_000 })
+}
+const peek = (page: Page) => page.evaluate(() => { const q = (window as unknown as { game: Probe }).game.peek(); return { scene: q.scene, phase: q.state?.phase, tick: q.state?.tick, round: q.state?.round, x: q.state?.players[0]?.x ?? 0, y: q.state?.players[0]?.y ?? 0, foeHp: q.state?.players[1]?.hp ?? 0, map: q.state?.map } })
+const fighting = (page: Page) => expect.poll(async () => { const s = await peek(page); return s.scene + s.phase }, { timeout: 30_000 }).toBe('matchfight')
+test.afterEach(({ page }) => { expect(errors.get(page) ?? []).toEqual([]) })
+
+test('menu to a duel with the keyboard alone, move, strike, pause and leave', async ({ page }) => {
+  await open(page)
+  await page.keyboard.press('ArrowDown'); await expect(page.locator('.item').first()).toBeFocused()
+  await page.keyboard.press('Enter'); await expect(page.getByRole('heading', { name: 'Walcz' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Do walki' })).toBeFocused(); await page.keyboard.press('Enter')
+  await fighting(page)
+  const from = await peek(page); await page.keyboard.down('KeyD'); await page.waitForTimeout(350); await page.keyboard.up('KeyD')
+  expect((await peek(page)).x).toBeGreaterThan(from.x + 25)
+  await page.keyboard.press('Escape'); await expect(page.getByRole('dialog')).toBeVisible()
+  const held = (await peek(page)).tick; await page.waitForTimeout(300); expect((await peek(page)).tick).toBe(held)
+  await page.getByRole('button', { name: 'Ustawienia' }).click(); await expect(page.getByText('Muzyka')).toBeVisible()
+  await page.getByRole('button', { name: 'Wróć' }).click(); await page.getByRole('button', { name: 'Wróć do gry' }).click()
+  await expect.poll(async () => (await peek(page)).tick).toBeGreaterThan(held!)
+  await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'Zakończ walkę' }).click()
+  await expect(page.getByRole('button', { name: /Wróć do walki/ })).toBeVisible()
+})
+test('an interrupted duel survives a reload', async ({ page }) => {
+  await open(page); await page.evaluate(() => (window as unknown as { game: Probe }).game.duel({ fighter: 3, foe: 2, arena: 16, level: 0 })); await fighting(page)
+  await page.waitForTimeout(500); const was = await peek(page)
+  await page.evaluate(() => dispatchEvent(new Event('pagehide'))); await page.waitForTimeout(250)
+  await page.reload(); await page.waitForSelector('body[data-ready]'); await page.getByRole('button', { name: /Wróć do walki/ }).click()
+  await expect(page.getByRole('dialog')).toBeVisible(); const now = await peek(page)
+  expect(now.map).toBe(was.map); expect(now.tick!).toBeGreaterThanOrEqual(was.tick!)
+})
+test('saves of the first release are read and left as they were', async ({ page }) => {
+  await page.addInitScript(() => { localStorage['brawl.name'] = '"Ania"'; localStorage['brawl.fighter'] = '4'; localStorage['brawl.world'] = '{"ch":3}'; localStorage['brawl.volume'] = '{"music":0.2,"fx":0.4}' })
+  await open(page)
+  const got = await page.evaluate(async () => { const g = (window as unknown as { game: Probe & { store: { settings: { music: number } } } }).game; const db = await new Promise<IDBDatabase>((ok) => { const r = indexedDB.open('stick-rush'); r.onsuccess = () => ok(r.result) }); const kept = await new Promise((ok) => { const r = db.transaction('legacy').objectStore('legacy').get('brawl.world'); r.onsuccess = () => ok(r.result) }); return { name: g.store.profile.name, music: g.store.settings.music, kept, still: localStorage['brawl.world'] as string } })
+  expect(got).toEqual({ name: 'Ania', music: 0.2, kept: '{"ch":3}', still: '{"ch":3}' })
+})
+test('a whole match ends with a result and starts again', async ({ page }) => {
+  await open(page); await page.evaluate(() => (window as unknown as { game: Probe }).game.duel({ fighter: 0, foe: 1, arena: 16, level: 1 })); await fighting(page)
+  // Nobody waits for a full match here: the opponent is simply worn down each round.
+  for (let i = 0; i < 8; i++) {
+    await page.evaluate(() => { const s = (window as unknown as { game: Probe }).game.peek().state, w = s as unknown as { roster: { wins: number }[]; phase: string }; if (w.phase === 'fight') { w.roster[0]!.wins = 2; s.players[1]!.hp = 1; s.players[1]!.x = s.players[0]!.x + 50 } })
+    await page.keyboard.press('KeyJ'); await page.waitForTimeout(400)
+    if (['outro', 'end'].includes((await peek(page)).phase!)) break
+  }
+  await expect(page.getByRole('heading', { name: 'Zwycięstwo' })).toBeVisible({ timeout: 25_000 })
+  await page.getByRole('button', { name: 'Jeszcze raz' }).click(); await fighting(page)
+})
+test('four seats, weapons and cards: a brawl runs through several rounds', async ({ page }) => {
+  await open(page); await page.evaluate(() => (window as unknown as { game: Probe }).game.party({ mode: 'mix', seats: [0, 1, 2, 4].map((fighter) => ({ by: 'bot', fighter })) })); await fighting(page)
+  await page.evaluate(() => { const g = (window as unknown as { game: Probe }).game; setInterval(() => { const s = g.peek().state; if (s?.phase === 'fight') s.players.slice(1).forEach((p) => { p.hp = Math.min(p.hp, 3) }) }, 200) })
+  await expect.poll(async () => (await peek(page)).round, { timeout: 45_000 }).toBeGreaterThanOrEqual(2)
+})
+test('two browsers play one duel over rollback and stay identical', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 640, height: 360 }, locale: 'pl-PL' }), a = await ctx.newPage(), b = await ctx.newPage()
+  await Promise.all([open(a), open(b)])
+  // The same interface the internet link uses, carried by a channel between tabs that is late and loses packets.
+  const join = (page: Page, seat: number) => page.evaluate((seat) => {
+    const ch = new BroadcastChannel('line'), link = { onMessage: (_: unknown) => undefined, onClose: () => undefined, close: () => ch.close(), send(d: unknown) { if (Math.random() > 0.08) setTimeout(() => { try { ch.postMessage({ seat, d }) } catch { /* closed */ } }, 35 + Math.random() * 25) } }
+    ch.onmessage = (e: MessageEvent<{ seat: number; d: unknown }>) => { if (e.data.seat !== seat) link.onMessage(e.data.d) }
+    void (window as unknown as { game: Probe }).game.meet(link, seat, () => undefined)
+  }, seat)
+  await Promise.all([join(a, 0), join(b, 1)]); await Promise.all([fighting(a), fighting(b)])
+  for (let i = 0; i < 6; i++) { await a.keyboard.press(i % 2 ? 'KeyJ' : 'KeyK'); await b.keyboard.down('ArrowLeft'); await b.waitForTimeout(260); await b.keyboard.up('ArrowLeft'); await b.keyboard.press('KeyW') }
+  const net = (p: Page) => p.evaluate(() => { const s = (window as unknown as { game: Probe }).game.peek().session; return { ...s.stats!, ticks: s.ticks! } }), [x, y] = await Promise.all([net(a), net(b)])
+  expect(x.desync + y.desync).toBe(0); expect(x.rollbacks + y.rollbacks).toBeGreaterThan(3); expect(Math.min(x.ticks, y.ticks)).toBeGreaterThan(200)
+  for (const p of [a, b]) expect(errors.get(p)).toEqual([])
+  await ctx.close()
+})
+test('the first release ships beside the new one', async ({ page }) => {
+  const r = await page.request.get('/classic/index.html'); expect(r.ok()).toBe(true)
+  const sw = await (await page.request.get('/sw.js')).text(); expect(sw).toContain('fighter-scarf.webp'); expect(sw).not.toContain('classic/')
+})
+test('touch: stick and buttons drive the fighter @phone', async ({ page }) => {
+  test.skip(!test.info().project.use.hasTouch, 'touch project only')
+  await open(page); await page.evaluate(() => (window as unknown as { game: Probe }).game.duel({ fighter: 0, foe: 1, arena: 16, level: 0 })); await fighting(page)
+  await expect(page.locator('.act-hit')).toBeVisible()
+  const from = await peek(page), cdp = await page.context().newCDPSession(page)
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 130, y: 250, id: 1 }] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 175, y: 250, id: 1 }] })
+  await page.waitForTimeout(350); expect((await peek(page)).x).toBeGreaterThan(from.x + 20)
+  const box = (await page.locator('.act-jump').boundingBox())!
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 175, y: 250, id: 1 }, { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 2 }] })
+  await expect.poll(async () => (await peek(page)).y).toBeLessThan(from.y - 15); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  for (const b of await page.locator('.act').all()) { const r = (await b.boundingBox())!; expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(42) }
+})

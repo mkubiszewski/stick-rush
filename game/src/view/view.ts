@@ -38,7 +38,7 @@ export class View {
 
   /** Everything the next match needs, loaded before it starts. */
   async prepare(sim: Simulation, s: SimState): Promise<void> {
-    await Promise.all([...new Set(s.roster.map((r) => fighterIds[r.fighter] ?? 'scarf')), 'bull'].map(loadFighter))
+    await Promise.all([...new Set(s.roster.map((r) => fighterIds[r.fighter] ?? 'scarf')), ...(s.mode === 'coop' ? fighterIds : [])].map(loadFighter))
     this.reset(); this.enter(sim, s); await this.building
     for (const r of s.roster) await this.fighter(sim, r.id, fighterIds[r.fighter] ?? 'scarf')
   }
@@ -72,7 +72,7 @@ export class View {
     if (s.map !== this.arena || s.round !== this.round) this.enter(sim, s)
     this.stage.tick(sim, s); this.objects.tick(s)
     for (const p of s.players) {
-      if (!this.fighters.has(p.id)) { const r = s.roster[p.id]; void this.fighter(sim, p.id, r ? fighterIds[r.fighter] ?? 'scarf' : p.boss ? 'wall' : 'bull') }
+      if (!this.fighters.has(p.id)) { const r = s.roster[p.id]; void this.fighter(sim, p.id, r ? fighterIds[r.fighter] ?? 'scarf' : p.boss ? 'wall' : fighterIds[1 + p.id % 4]!) }
       this.fighters.get(p.id)?.tick(s, p, this.stage)
     }
     for (const [id, v] of this.fighters) { const here = s.players.some((p) => p.id === id); v.node.visible = here; if (!here) { v.shadow.visible = false; if (id >= s.roster.length) { v.destroy(); this.fighters.delete(id); this.kinds.delete(id) } } }

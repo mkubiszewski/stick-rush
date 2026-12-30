@@ -3,6 +3,8 @@ import { Assets, Rectangle, Sprite, type Spritesheet, Texture } from 'pixi.js'
 /** The shared artwork sheets. Frames are looked up by name; cut pieces are cached so tiling creates no garbage. */
 export interface Atlas { kit: Spritesheet; gear: Spritesheet }
 const smooth = { autoGenerateMipmaps: true, scaleMode: 'linear', mipmapFilter: 'linear' } as const
+/** Half a pixel off every cut side, so tiles never sample the empty gap between frames. */
+const EDGE = 0.2
 const parts = new Map<string, Texture>()
 
 export async function loadAtlas(): Promise<Atlas> {
@@ -24,6 +26,6 @@ export function kit(a: Atlas, name: string): Sprite {
 export function cut(a: Atlas, name: string, w: number, h: number): Texture {
   const t = a.kit.textures[name]!, W = Math.min(t.frame.width, Math.ceil(w * KIT)), H = Math.min(t.frame.height, Math.ceil(h * KIT)), key = `${name}|${W}|${H}`
   let out = parts.get(key)
-  if (!out) { out = new Texture({ source: t.source, frame: new Rectangle(t.frame.x, t.frame.y, W, H) }); parts.set(key, out) }
+  if (!out) { out = new Texture({ source: t.source, frame: new Rectangle(t.frame.x + EDGE, t.frame.y + EDGE, W - EDGE * 2, H - EDGE * 2) }); parts.set(key, out) }
   return out
 }

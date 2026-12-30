@@ -6,6 +6,7 @@ uniform mat3 uProjectionMatrix; uniform mat3 uWorldTransformMatrix; uniform mat3
 uniform vec4 uBox;
 void main(){ vec2 p = uBox.xy + aPosition * uBox.zw; vAt = p; gl_Position = vec4((uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix * vec3(p, 1.0)).xy, 0.0, 1.0); }`
 const fragment = `#version 300 es
+precision highp float; precision highp int;
 in vec2 vAt; out vec4 color;
 uniform vec4 uBox; uniform float uTime;
 float n1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);

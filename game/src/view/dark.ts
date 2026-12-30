@@ -6,6 +6,7 @@ const vertex = `#version 300 es
 in vec2 aPosition; out vec2 vAt; uniform mat3 uProjectionMatrix; uniform mat3 uWorldTransformMatrix; uniform mat3 uTransformMatrix;
 void main(){ vAt = vec2(-900.0, -500.0) + aPosition * vec2(3080.0, 1720.0); gl_Position = vec4((uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix * vec3(vAt, 1.0)).xy, 0.0, 1.0); }`
 const fragment = `#version 300 es
+precision highp float; precision highp int;
 in vec2 vAt; out vec4 color; uniform vec4 uLights[${MAX}];
 void main(){ float l = 0.0; for (int i = 0; i < ${MAX}; i++) l = max(l, uLights[i].z * (1.0 - smoothstep(60.0, 190.0, distance(vAt, uLights[i].xy)))); float a = 0.94 * (1.0 - l); color = vec4(vec3(0.03, 0.02, 0.07) * a, a); }`
 /** The power cut: darkness with a pool of light around every fighter. */

@@ -72,7 +72,7 @@ export class Stage {
   private tile(to: Container, name: string, x: number, y: number, w: number, h: number): void {
     const t = this.atlas.kit.textures[name]!, tw = t.frame.width / KIT, th = t.frame.height / KIT
     for (let b = 0; b < h; b += th) for (let a = 0; a < w; a += tw) {
-      const s = new Sprite(cut(this.atlas, name, w - a, h - b)); s.scale.set(1.006 / KIT); s.position.set(x + a, y + b); to.addChild(s)
+      const s = new Sprite(cut(this.atlas, name, w - a, h - b)); s.scale.set(1.012 / KIT); s.position.set(x + a, y + b); to.addChild(s)
     }
   }
   private block(node: Container, w: number, h: number, ice: boolean): void {
@@ -80,7 +80,7 @@ export class Stage {
     let k = 0
     for (let x = 0; x < w; k++) {
       const name = ice ? 'ice' : 'top' + k % 3, t = this.atlas.kit.textures[name]!, tw = t.frame.width / KIT
-      const s = new Sprite(cut(this.atlas, name, w - x, ice ? Math.max(h + 1, 12) : Math.min(h + 1, 16))); s.scale.set(1.006 / KIT, 1 / KIT); s.position.set(x, -0.6); node.addChild(s); x += tw
+      const s = new Sprite(cut(this.atlas, name, w - x, ice ? Math.max(h + 1, 12) : Math.min(h + 1, 16))); s.scale.set(1.012 / KIT); s.position.set(x, -0.6); node.addChild(s); x += tw
     }
     if (h > 30 && !ice) for (const right of [0, 1]) for (let y = 0; y < h; y += 63) {
       const s = new Sprite(cut(this.atlas, 'side', 7, Math.min(64, h - y))); s.scale.set((right ? -1 : 1) / KIT, 1 / KIT); s.position.set(right ? w + 1 : -1, y - 0.6); node.addChild(s)
