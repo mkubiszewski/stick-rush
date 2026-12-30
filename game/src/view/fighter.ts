@@ -14,7 +14,7 @@ import type { Theme } from './themes'
 import type { Texture } from 'pixi.js'
 
 /** What a body needs to know about the place it stands in. */
-export interface Ground { readonly theme: Pick<Theme, 'ambient' | 'rim' | 'shadow' | 'wind' | 'dust' | 'glow' | 'stone'>; under(x: number, y: number): number; /** How far a moving floor went this tick. */ drift?(ride: number): number }
+export interface Ground { readonly theme: Pick<Theme, 'ambient' | 'rim' | 'shadow' | 'wind' | 'dust' | 'glow' | 'stone' | 'ground'>; under(x: number, y: number): number; /** How far a moving floor went this tick. */ drift?(ride: number): number }
 
 const TRAIL = 9
 const guns = new Set(['pistol', 'uzi', 'shotgun', 'rail', 'rocket', 'grenade', 'hole', 'chicken', 'gust', 'frost', 'flame'])
@@ -58,7 +58,7 @@ export class FighterView {
     const t = () => ({ armN: new Float32Array(TRAIL), armF: new Float32Array(TRAIL), legN: new Float32Array(TRAIL), legF: new Float32Array(TRAIL) })
     this.tx = t(); this.ty = t()
   }
-  light(stage: Ground): void { const t = stage.theme; this.figure.light(t.ambient, t.rim, t.shadow) }
+  light(stage: Ground): void { const t = stage.theme; this.figure.light(t.ambient, t.rim, t.shadow); this.shadow.tint = t.ground ?? 0xffffff }
   hurt(power: number): void { this.flash = Math.max(this.flash, power) }
   /** Feet that came down this tick. A landing speaks for itself, so the steps in it stay quiet. */
   get steps(): Animator['contacts'] { return this.hush ? NONE : this.anim.contacts }

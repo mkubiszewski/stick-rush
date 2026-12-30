@@ -3,7 +3,7 @@ import { fighterIds, loadFighter } from '../anim/assets'
 import type { Simulation } from '../sim/adapter'
 import type { Body, FxEvent, SimState } from '../sim/types'
 import { type Atlas, KIT, kit, loadAtlas } from './atlas'
-import { Backdrop } from './backdrop'
+import { Backdrop, worldOf } from './backdrop'
 import { Camera } from './camera'
 import { Cues } from './cues'
 import { Dark } from './dark'
@@ -28,7 +28,7 @@ export class View {
   private readonly world = new Container(); private readonly actors = new Container(); private readonly shadows = new Container()
   private readonly ribbons = new Ribbons(); private readonly objects: Objects; private readonly effects: Effects; private readonly cues = new Cues(); private readonly dark = new Dark()
   private readonly fighters = new Map<number, FighterView>(); private readonly kinds = new Map<number, string>()
-  private arena = -1; private round = -1; private building: Promise<void> = Promise.resolve()
+  private arena = -1; private round = -1; private turn = 0; private guessed = false; private bare = false
 
   private constructor(app: Application, atlas: Atlas) {
     this.app = app; this.atlas = atlas
@@ -39,19 +39,45 @@ export class View {
   }
   static async create(app: Application): Promise<View> { return new View(app, await loadAtlas()) }
 
-  /** Everything the next match needs, loaded before it starts. */
+  /** Everything the next match needs, loaded before anything on screen changes. A newer call makes an older one stop. */
   async prepare(sim: Simulation, s: SimState): Promise<void> {
-    this.ghost(null); await Promise.all([...new Set(s.roster.map((r) => fighterIds[r.fighter] ?? 'scarf')), ...(s.mode === 'coop' ? fighterIds : [])].map((id) => loadFighter(id)).concat(s.roster.map((r) => loadFighter(fighterIds[r.fighter] ?? 'scarf', r.wear?.[3]))))
-    this.reset(); this.enter(sim, s); await this.building
+    const turn = ++this.turn
+    await Promise.all([...[...new Set(s.roster.map((r) => fighterIds[r.fighter] ?? 'scarf')), ...(s.mode === 'coop' ? fighterIds : [])].map((id) => loadFighter(id)), ...s.roster.map((r) => loadFighter(fighterIds[r.fighter] ?? 'scarf', r.wear?.[3])), this.warm(sim, s.map)])
+    if (turn !== this.turn) return
+    this.bare = false; this.ghost(null); this.reset(); this.enter(sim, s)
     for (const r of s.roster) await this.fighter(sim, r.id, fighterIds[r.fighter] ?? 'scarf', r.wear)
   }
   reset(): void { for (const v of this.fighters.values()) v.destroy(); this.fighters.clear(); this.kinds.clear(); this.cues.reset(); this.bits.clear(); this.arena = this.round = -1 }
 
+  /** Loads the painting of an arena and hands it to the graphics card, so its first picture is not a late one. Never fails: `enter` has its own answer. */
+  private async warm(sim: Simulation, map: number): Promise<void> {
+    const w = await this.backdrop.shelf.warm(worldOf(sim.arenas[map]!)).catch(() => null)
+    if (w) for (const t of w.tex) this.app.renderer.texture.initSource(t.source)
+  }
+  /** A broken wall leads to another arena in under a second. The rules already know which: play them ahead on a copy. */
+  private foresee(sim: Simulation, s: SimState): void {
+    if (s.phase !== 'shift') { this.guessed = false; return }
+    if (this.guessed) return
+    this.guessed = true
+    const c = sim.save(s)
+    for (let i = 0; i < 60 && c.map === s.map; i++) sim.step(c, {})
+    if (c.map !== s.map) void this.warm(sim, c.map)
+  }
   private enter(sim: Simulation, s: SimState): void {
-    this.arena = s.map; this.round = s.round
-    this.stage.build(sim, s); this.flags = null; this.bits.clear(); this.camera.wide = sim.arenas[s.map]?.w ?? 1280; this.camera.aspect = this.app.screen.width / this.app.screen.height; this.camera.cut(s)
+    const map = s.map, own = worldOf(sim.arenas[map]!), name = own === 'ash' && this.bare ? 'dusk' : own
+    this.arena = map; this.round = s.round
+    this.build(sim, s); this.bits.clear(); this.camera.wide = sim.arenas[map]?.w ?? 1280; this.camera.aspect = this.app.screen.width / this.app.screen.height; this.camera.cut(s)
+    const late = name === 'ash' && !this.backdrop.ash
+    this.backdrop.show(name).then((on) => { if (on && late && this.arena === map) this.build(sim, s) }).catch((e) => {
+      console.error('backdrop', e)
+      // Without its painting the Dojo is again the hall built from the kit, whole: walls, floor and sky.
+      if (name === 'ash') this.bare = true
+      if (this.bare && this.arena === map) return this.backdrop.show('dusk')
+    }).catch((e) => { console.error('backdrop', e) })
+  }
+  private build(sim: Simulation, s: SimState): void {
+    this.stage.build(sim, s, worldOf(sim.arenas[s.map]!) === 'ash' ? this.backdrop.ash : null); this.flags = null
     for (const v of this.fighters.values()) v.light(this.stage)
-    this.building = this.backdrop.show(this.stage.theme.id).catch((e) => { console.error('backdrop', e) })
   }
   private async fighter(sim: Simulation, id: number, who: string, wear?: number[]): Promise<void> {
     const kind = `${who}|${wear?.[3] ?? 0}`
@@ -69,6 +95,7 @@ export class View {
   }
   tick(sim: Simulation, s: SimState): void {
     if (s.map !== this.arena || s.round !== this.round) this.enter(sim, s)
+    this.foresee(sim, s); this.stage.still = !this.camera.motion
     this.stage.tick(sim, s); this.objects.tick(s)
     // First what happened, then how the bodies take it: a blow and its reaction share a tick.
     this.cues.take(s, (e) => this.react(e, s))
@@ -91,7 +118,7 @@ export class View {
     const turned = s.twist === 'flip' ? -1 : 1
     this.world.scale.set(k * turned); this.world.position.set(w / 2 - c.view.x * k * turned + c.view.sx, h / 2 - c.view.y * k * turned + c.view.sy)
     this.dark.render(s)
-    this.backdrop.update(c, w, h); this.stage.render(a, s); this.objects.render(a, s)
+    this.backdrop.update(c, w, h, dt); this.stage.render(a, s); this.objects.render(a, s)
     this.ribbons.begin()
     for (const p of s.players) { const v = this.fighters.get(p.id); if (v?.p) v.render(a, s, this.stage, this.ribbons, this.fighters, slide?.[p.id]) }
     if (this.trace?.v?.p) this.trace.v.render(a, s, this.stage, this.ribbons, this.fighters)

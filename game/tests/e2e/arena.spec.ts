@@ -1,0 +1,58 @@
+import { expect, type Page, test } from '@playwright/test'
+
+/** The painted Dojo in a running game: it comes and goes with its arena, fails whole, and stays where the rules have the floor. */
+interface Tex { destroyed: boolean; source: { destroyed: boolean } }
+interface View {
+  arena: number; prepare(sim: unknown, s: unknown): Promise<void>; toScreen(x: number, y: number): [number, number]
+  stage: { theme: { id: string }; deck: { node: { toGlobal(p: { x: number; y: number }): { x: number; y: number } } } | null }
+  backdrop: { shown: string; sky: { valley: { texture: Tex } } | null; sprites: { texture: Tex }[]; shelf: { size: number }; show(n: string): Promise<boolean> }
+}
+interface Sim { arenas: { name: string; decor?: string; theme: number }[]; create(o: object): { phase: string; map: number; walls: number[]; players: object[]; drop: number }; step(s: object, pads: object): void }
+interface G { sim: Sim; view: View; loop: { paused: boolean; view: { tick(sim: Sim, s: object): void } }; app: { renderer: { gl: WebGL2RenderingContext } }; duel(o: object): void; peek(): { scene: string; state?: { phase: string; map: number } } }
+const errors = new WeakMap<Page, string[]>()
+const open = async (page: Page) => {
+  const list: string[] = []; errors.set(page, list); page.on('pageerror', (e) => list.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') list.push(m.text()) })
+  await page.goto('/?probe'); await page.waitForSelector('body[data-ready]', { timeout: 45_000 })
+}
+const fight = (page: Page, decor: string) => page.evaluate((d) => { const g = (window as unknown as { game: G }).game; g.duel({ fighter: 0, foe: 1, arena: g.sim.arenas.findIndex((a) => a.decor === d), level: 0 }) }, decor)
+/** What is really on screen: the world, its floor and whether any picture in use has been thrown away. */
+const seen = (page: Page) => page.evaluate(() => {
+  const g = (window as unknown as { game: G }).game, v = g.view, b = v.backdrop, used = b.sky ? [b.sky.valley.texture] : b.sprites.map((s) => s.texture)
+  return { scene: g.peek().scene, shown: b.shown, theme: v.stage.theme.id, deck: !!v.stage.deck, held: b.shelf.size, dead: used.some((t) => t.destroyed || !t.source || t.source.destroyed), decor: g.sim.arenas[v.arena]?.decor }
+})
+const dojo = { scene: 'match', shown: 'ash', theme: 'ash', deck: true, dead: false, decor: 'dojo' }, dock = { scene: 'match', shown: 'dusk', theme: 'dusk', deck: false, dead: false, decor: 'dock' }
+
+test('the Dojo wears its painting and the next arena of the same light does not', async ({ page }) => {
+  await open(page); await fight(page, 'dojo'); await expect.poll(() => seen(page), { timeout: 30_000 }).toMatchObject(dojo)
+  await fight(page, 'dock'); await expect.poll(() => seen(page), { timeout: 30_000 }).toMatchObject(dock)
+  await fight(page, 'dojo'); await expect.poll(() => seen(page), { timeout: 30_000 }).toMatchObject({ ...dojo, held: 1 })
+  expect(errors.get(page)).toEqual([])
+})
+test('changing arenas faster than they load ends on the last one, with one world in memory', async ({ page }) => {
+  await open(page)
+  for (const d of ['dojo', 'dock', 'forge', 'dojo', 'neon', 'dojo', 'dock', 'dojo', 'shrine', 'dojo']) { await fight(page, d); await page.waitForTimeout(30) }
+  await expect.poll(() => seen(page), { timeout: 30_000 }).toMatchObject({ ...dojo, held: 1 })
+  expect(errors.get(page)).toEqual([])
+})
+test('the boards stay under the feet: contact line and floor of the rules within a pixel', async ({ page }) => {
+  await open(page); await fight(page, 'dojo'); await expect.poll(() => seen(page), { timeout: 30_000 }).toMatchObject(dojo)
+  const off = await page.evaluate(async () => {
+    const g = (window as unknown as { game: G }).game, v = g.view; let worst = 0
+    for (let i = 0; i < 60; i++) { await new Promise(requestAnimationFrame); const p = v.stage.deck!.node.toGlobal({ x: 923, y: 674 }), [x, y] = v.toScreen(640, 600); worst = Math.max(worst, Math.abs(p.y - y), Math.abs(p.x - x)) }
+    return worst
+  })
+  expect(off).toBeLessThan(1); expect(errors.get(page)).toEqual([])
+})
+test('with one layer missing the whole old hall comes back, and the painting returns with its file', async ({ page }) => {
+  await page.route('**/ash-pine.webp', (r) => r.abort()); await open(page)
+  await fight(page, 'dojo'); await expect.poll(() => seen(page), { timeout: 30_000 }).toMatchObject({ scene: 'match', shown: 'dusk', theme: 'dusk', deck: false, dead: false, decor: 'dojo' })
+  await page.unroute('**/ash-pine.webp'); await fight(page, 'dojo')
+  await expect.poll(() => seen(page), { timeout: 30_000 }).toMatchObject(dojo)
+})
+test('a lost graphics context comes back with the painting', async ({ page }) => {
+  await open(page); await fight(page, 'dojo'); await expect.poll(() => seen(page), { timeout: 30_000 }).toMatchObject(dojo)
+  await page.evaluate(async () => { const gl = (window as unknown as { game: G }).game.app.renderer.gl, x = gl.getExtension('WEBGL_lose_context')!; x.loseContext(); await new Promise((r) => setTimeout(r, 300)); x.restoreContext(); await new Promise((r) => setTimeout(r, 1200)) })
+  // The middle of the sky is warm paper, not the empty dark of a lost picture.
+  const shot = await page.screenshot({ clip: { x: 200, y: 60, width: 8, height: 8 } }), sky = await page.evaluate(async (b64) => { const i = new Image(); i.src = 'data:image/png;base64,' + b64; await i.decode(); const c = document.createElement('canvas'); c.width = c.height = 8; const x = c.getContext('2d')!; x.drawImage(i, 0, 0); return [...x.getImageData(4, 4, 1, 1).data] }, shot.toString('base64'))
+  expect(sky[0]).toBeGreaterThan(110); expect(sky[0]!).toBeGreaterThan(sky[2]!)
+})

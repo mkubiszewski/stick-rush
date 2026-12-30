@@ -1,10 +1,11 @@
 import { Container, Sprite } from 'pixi.js'
 import type { Simulation } from '../sim/adapter'
 import type { ArenaMap, SimState, Solid } from '../sim/types'
+import { type Ash, AshDeck } from './ash'
 import { type Atlas, cut, KIT, kit } from './atlas'
 import { Liquid } from './liquid'
 import type { Particles } from './particles'
-import { type Theme, themes } from './themes'
+import { ashTheme, type Theme, themes } from './themes'
 
 const S = 0, O = 1, B = 2, J = 3, I = 4, C = 5, X = 6, L = 7
 const CRUMBLE_FULL = 38, REGROW = -46
@@ -23,21 +24,34 @@ export class Stage {
   private readonly atlas: Atlas; private readonly bits: Particles
   private pieces: Piece[] = []; private hanging: Hanging[] = []; private saws: Sprite[] = []; private liquids: Liquid[] = []; private flood: Liquid | null = null
   private cracks: Sprite[][] = [[], []]
-  private map: ArenaMap | null = null; private time = 0; private airAt = 0
+  private map: ArenaMap | null = null; private time = 0; private airAt = 0; private deck: AshDeck | null = null
+  /** Nothing moves by itself: the calm setting. */
+  still = false
 
   constructor(atlas: Atlas, bits: Particles) {
     this.atlas = atlas; this.bits = bits
     this.back.isRenderGroup = true
   }
-  build(sim: Simulation, s: SimState): void {
+  /** With `ash` the walled hall is drawn as the painted Dojo; without it, from the kit. The rules see no difference. */
+  build(sim: Simulation, s: SimState, ash: Ash | null = null): void {
     const map = sim.arenas[s.map]!
-    this.map = map; this.theme = themes[map.theme] ?? themes[0]!
+    this.map = map; this.theme = ash ? ashTheme : themes[map.theme] ?? themes[0]!; this.deck = null
     for (const c of [...this.back.removeChildren(), ...this.front.removeChildren()]) c.destroy({ children: true })
     this.pieces = []; this.hanging = []; this.saws = []; this.liquids = []; this.flood = null; this.cracks = [[], []]
-    map.solids.forEach((q, i) => this.solid(q, i, s))
+    if (ash) this.painted(ash, map); else map.solids.forEach((q, i) => this.solid(q, i, s))
     for (const [x, y] of map.hooks) this.hook(x, y)
     for (const _ of map.saws ?? []) { const w = kit(this.atlas, 'saw'); this.saws.push(w); this.front.addChild(w) }
-    if (map.arena) this.banners()
+    if (map.arena && !ash) this.banners()
+  }
+  /** Floor and walls are read from the rules; the painting is laid on them. */
+  private painted(ash: Ash, map: ArenaMap): void {
+    const wide = map.w ?? 1280, floor = map.solids.find((q) => q[4] === S && q[2] > q[3])!, walls = map.solids.filter((q) => q[3] > q[2]), left = walls.find((q) => q[0] < wide / 2)!, right = walls.find((q) => q[0] > wide / 2)!
+    const deck = this.deck = new AshDeck(ash, floor[1], left[0] + left[2], right[0])
+    this.back.addChild(deck.node)
+    for (const side of [0, 1]) for (let k = 0; k < 3; k++) {
+      const c = kit(this.atlas, 'crack'), [x, y] = deck.mark(side, k)
+      c.rotation = Math.PI / 2 + (k - 1) * 0.35; c.scale.set(0.42 / KIT); c.position.set((side ? right[0] : left[0] + left[2]) + x, floor[1] + y); c.visible = false; this.back.addChild(c); this.cracks[side]!.push(c)
+    }
   }
   // ---------------------------------------------------------------- pieces
   private solid(q: Solid, i: number, s: SimState): void {
@@ -150,7 +164,8 @@ export class Stage {
     if (s.flood > 0 && !this.flood) { this.flood = new Liquid(-400, 735, 2080, 760); this.front.addChild(this.flood.mesh) }
     const list = sim.saws(s)
     this.saws.forEach((w, i) => { const q = list[i]; if (q) { w.position.set(q.x, q.y); w.scale.set(q.r / 50 / KIT); w.rotation += 0.32 } })
-    this.air()
+    this.deck?.tick(this.still, s.freeze ? 0.4 : 0)
+    if (!this.still || this.theme.air !== 'cinder') this.air()
   }
   private change(p: Piece, s: SimState): void {
     const now = s.blocks[p.i] ?? 1, was = p.hp, [, , w, h, t] = p.q, cx = p.x + w / 2, cy = p.y + h / 2, paper = t === B && w <= 24 && h > 50
@@ -195,9 +210,11 @@ export class Stage {
   }
   private air(): void {
     if (--this.airAt > 0) return
-    const t = this.theme; this.airAt = t.air === 'leaf' ? 13 : 9
+    const t = this.theme; this.airAt = t.air === 'leaf' ? 13 : t.air === 'cinder' ? 34 : 9
     const x = Math.random() * 1500 - 60
     if (t.air === 'leaf') this.bits.spawn(Math.random() < 0.6 ? 'leaf0' : 'leaf1', { x: x + 120, y: -20, vx: t.wind * (1.6 + Math.random()), vy: 0.9 + Math.random() * 0.8, spin: 0.03 + Math.random() * 0.05, life: 460, size: 0.7 + Math.random() * 0.5, alpha: 0.9 })
+    // Few, small and carried by the same wind as the cloth: they come from the fire at the back.
+    else if (t.air === 'cinder') this.bits.spawn('spark', { x: x + 160, y: 420 + Math.random() * 230, vx: -0.9 - Math.random() * 1.1, vy: -0.35 - Math.random() * 0.7, life: 240 + Math.random() * 120, size: 0.16 + Math.random() * 0.12, tint: 0xff8a2e, alpha: 0.85, face: true })
     else if (t.air === 'ember') this.bits.spawn('spark', { x, y: 740, vx: Math.random() - 0.5, vy: -1.4 - Math.random() * 1.6, life: 260, size: 0.34, tint: 0xffa04a, add: true, face: true })
     else this.bits.spawn('glow', { x, y: Math.random() * 620, vx: t.wind * 0.6, vy: (Math.random() - 0.6) * 0.35, life: 240, size: 0.07 + Math.random() * 0.07, tint: t.glow, alpha: 0.75, add: true })
   }
