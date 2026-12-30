@@ -235,7 +235,7 @@ const SagaView=(()=>{
  }
  function wrap(text,w){const out=[''];for(const q of text.split(' ')){const n=(out.at(-1)+' '+q).trim();if(g.measureText(n).width>w&&out.at(-1))out.push(q);else out[out.length-1]=n}return out}
  const tell=(s,x)=>x.replace('{ja}',s.roster[0].name).replace('{ty}',s.roster[1]?.name||s.roster[0].name)
- // ---- What a line sounds like. A word decides first, then the punctuation.
+ // ---- What a line sounds like. The hero's lines carry their feeling with them. For the others a word decides first, then the punctuation.
  const tones=[
   ['fear',/ratunk|pomocy|spad(am|nę|niesz|nie)|lecę!|boję|bał[ae]?m|uważaj|uciekaj/i],['anger',/precz|zabier|oddaj|dość|won |przestań|złodziej|kradn|wynoś|nie pozwol|nie wolno|kłam/i],
   ['joy',/ha ha|haha|hura|brawo|świetn|cudown|pięk|dziękuj|dzięki|kocham|gratul|nareszcie|udało|wspaniał|zdrowie|sto lat|cieszę/i],['sad',/przeprasz|żałuj|tęskn|płacz|umar|nie wróci|zostawi|samotn|szkoda|smutn|żegnaj|pożegna|nikt nie/i],
@@ -243,14 +243,14 @@ const SagaView=(()=>{
  const heard=new Map()
  function tone(text){
   if(heard.has(text))return heard.get(text)
-  const hit=tones.find(q=>q[1].test(text)),m=hit?hit[0]:/\?!|!\?/.test(text)?'awe':/\.\.\.|…/.test(text)?'sad':/!/.test(text)?'joy':/\?/.test(text)?'awe':'hum'
+  const hit=tones.find(q=>q[1].test(text)),m=hit?hit[0]:/\?!|!\?/.test(text)?'awe':/\.\.\.|…/.test(text)?'sad':/!/.test(text)?'joy':/\?/.test(text)?'ask':'hum'
   heard.set(text,m);return m
  }
  // Who speaks right now, how it sounds and whether the mouth still moves.
  function voice(s){
   const q=s.saga?.say,talk=s.phase==='talk'&&!s.talk?.wait&&s.talk,line=talk?Saga.lines(s,talk.key)?.[talk.i]:q&&Saga.lines(s,q.k)?.[q.i];if(!line||line[0]==='opis')return null
   const p=speaker(s,line[0],q?.by),n=talk?talk.age:q.t
-  return {who:line[0],p,mood:tone(line[1]),open:n<16+line[1].length*1.5}
+  return {who:line[0],p,mood:line[2]||tone(line[1]),open:n<16+line[1].length*1.5}
  }
  const seed=who=>[...String(who||'')].reduce((a,c)=>(a*31+c.charCodeAt(0))%997,7)
  const souls={Olek:'olek',Iga:'ja'}
@@ -271,7 +271,7 @@ const SagaView=(()=>{
  // Whether the words lie where a hint would, and how long the picture has been playing by itself.
 let talked=0,waited=0
 function bubble(s,q,u){
-  const [who,text]=Saga.lines(s,q.k)?.[q.i]||[];if(!text)return
+  const [who,text,felt]=Saga.lines(s,q.k)?.[q.i]||[];if(!text)return
   const at=who==='opis'?null:mouth(s,who,q.by)||[-60,H*.42],size=max(16,19*u)
   g.font=Look.font(size);const rows=wrap(tell(s,Lang.t(text)),min(W*.5,330*u)),w=max(...rows.map(r=>g.measureText(r).width))+30*u,h=rows.length*size*1.22+16*u
   const room=kit.touch&&W>H?W*.62:W-10,side=at&&at[0]>room*.5?1:-1,talking=q.t<16+text.length*1.5,x=at?max(w/2+10+(side<0?54*u:0),min(room-w/2-(side>0?54*u:0),at[0])):W/2,y0=at?max(h+16*u,min(H*.72,at[1]-12*u)):H*.3,k=calm?1:min(1,q.t/7)
@@ -280,7 +280,7 @@ function bubble(s,q,u){
   g.save();g.globalAlpha=k;g.translate(x,y);g.scale(.9+.1*k,.9+.1*k)
   if(!at)World.soft(g,0,-h/2,w*.7,h,'#0a0612',.7)
   else{g.fillStyle='#0a061288';g.beginPath();g.roundRect(-w/2+2,-h+4,w,h,10*u);g.fill();g.fillStyle='#fbf0d8';g.beginPath();g.roundRect(-w/2,-h,w,h,10*u);g.fill();const d=max(-w/2+18*u,min(w/2-18*u,at[0]-x));poly('#fbf0d8',d-8*u,-1,d+8*u,-1,d,10*u)}
-  if(at)face(s,who,side*(w/2+20*u),-h/2,u,tone(text),talking?1+(q.t/5|0)%2:0)
+  if(at)face(s,who,side*(w/2+20*u),-h/2,u,felt||tone(text),talking?1+(q.t/5|0)%2:0)
   g.font=Look.font(size);g.textAlign='center';g.fillStyle=at?'#2a1a22':'#fff0c4';rows.forEach((r,i)=>g.fillText(r,0,-h+size*1.05+7*u+i*size*1.22));g.restore();g.globalAlpha=1
  }
  // One short word at the hero says which gesture is wanted. The button on a phone breathes along.

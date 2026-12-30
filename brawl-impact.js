@@ -4,6 +4,17 @@ const Impact=(()=>{
  const {sin,cos,PI,min,max,abs,hypot,random,atan2}=Math
  const ink='#170f21',cream='#fff0c4'
  let ticks=0,calm=false,mono=0,rest=0,lens={x:0,y:0,k:0,tilt:0,zoom:0},waves=[],rubble=[],scars=[],ghosts=[],streaks=[],held=null,last=new Map(),slow=0
+ // What the floor gives back when it is struck. dust: what rises · bits: what breaks off and its shape · mark: colour and width of what stays.
+ const grounds={
+  wood:{dust:['#d8b98a88'],bits:['#9a6a3c','#6f4526'],shape:'splinter',mark:['#1d0f08',4],n:1},
+  stone:{dust:['#d9d2c888'],bits:['#7c7684','#4b4553'],shape:'chunk',mark:['#0a0610',5],n:1},
+  metal:{dust:['#ffd98a','#ff9a4a'],bits:['#ffcf7a'],shape:'glow',mark:['#e9eef6',1.6],n:.8,g:.3,life:15},
+  grass:{dust:['#8fa35a99','#c7b98a77'],bits:['#5b7a34','#4c3521','#7b9a44'],shape:'blade',mark:['#2b1a10',7],n:1.4},
+  snow:{dust:['#ffffffcc','#dcecf8bb'],bits:['#ffffff','#d5e6f3'],shape:'lump',mark:['#9db8cf',9],n:1.8}
+ }
+ let base='stone'
+ const floorOf=()=>grounds[base]
+ const bit=()=>{const l=floorOf().bits;return l[random()*l.length|0]}
  const clear=()=>{mono=rest=0;lens.k=lens.tilt=lens.zoom=0;waves=[];rubble=[];scars=[];ghosts=[];streaks=[];held=null;last.clear()}
 
  // power: 1 heavy blow, 2 finisher or a fallen fighter, 3 the last blow of a fury
@@ -25,9 +36,9 @@ const Impact=(()=>{
  }
  function tear(x,y,power,col){
   const n=5+power*2
-  scars.push({x,y,life:1,col,hot:26*power,rays:Array.from({length:n},(_,i)=>{const a=-1+2*i/(n-1);return [a*(50+power*34)*(.6+random()*.5),6+random()*16,a*(18+power*9)]})})
+  scars.push({x,y,life:1,col,hot:26*power,mark:floorOf().mark,rays:Array.from({length:n},(_,i)=>{const a=-1+2*i/(n-1);return [a*(50+power*34)*(.6+random()*.5),6+random()*16,a*(18+power*9)]})})
   if(scars.length>26)scars.shift()
-  for(let i=0;i<7+power*7;i++)rubble.push({x:x+(random()-.5)*70*power,y:y-3,vx:(random()-.5)*8*power,vy:-3-random()*5*power,r:1.5+random()**3*(5+power*2),a:random()*6,va:(random()-.5)*.3,floor:y,life:50+random()*40})
+  for(let i=0;i<7+power*7;i++)rubble.push({x:x+(random()-.5)*70*power,y:y-3,vx:(random()-.5)*8*power,vy:-3-random()*5*power,r:1.5+random()**3*(5+power*2),a:random()*6,va:(random()-.5)*.3,floor:y,life:50+random()*40,col:bit(),shape:floorOf().shape})
   if(rubble.length>90)rubble.splice(0,rubble.length-90)
  }
  // The ground keeps every mark until the next round or the next place.
@@ -56,6 +67,7 @@ const Impact=(()=>{
   rubble=rubble.filter(q=>q.life>0)
   for(const p of s.players)if(!p.dead&&!p.hide)motion(s,p,rigs.get(p.id),floor)
  }
+ const shapes={chunk:[[-1,-.3],[-.2,-1],[.9,-.6],[1,.5],[0,1],[-.8,.7]],splinter:[[-2,-.2],[1.9,-.42],[2.4,.1],[-1.5,.4]],blade:[[-1.7,.1],[0,-.42],[1.8,-.1],[0,.3]],lump:[[-1,-.4],[-.3,-.95],[.7,-.8],[1.05,.1],[.5,.9],[-.6,.8]],glow:[[-1.2,-.2],[1.2,-.2],[1.2,.2],[-1.2,.2]]}
  const energy=(s,p)=>p.act?.k==='fury'||s.scene?.by===p.id?2:p.rage>=100?1:p.boss&&s.saga&&p.ai?.phase>0&&!p.broken?1:0
  function motion(s,p,r,floor){
   const o=last.get(p.id),v=o?hypot(p.x-o[0],p.y-o[1]):0
@@ -68,7 +80,7 @@ const Impact=(()=>{
    streaks.push({x:p.x-cos(a)*20,y:y+(random()-.5)*p.h,vx:cos(a)*2,vy:sin(a)*2,life:10,tail:cos(a)*46,tailY:sin(a)*46,col:cream})
    if(ticks%6===0&&v>13)waves.push({x:p.x,y,cone:a,free:1,r:24*r.k,life:12,max:12,col:cream})
    // Sliding low across the floor ploughs it up.
-   if(p.y>floor(s,p.x)-14&&abs(p.x-o[0])>8)for(let i=0;i<2;i++)rubble.push({x:p.x,y:p.y-4,vx:-(p.x-o[0])*.15+(random()-.5)*3,vy:-2-random()*4,r:2+random()*4,a:0,va:.2,floor:p.y,life:34})
+   if(p.y>floor(s,p.x)-14&&abs(p.x-o[0])>8)for(let i=0;i<2;i++)rubble.push({x:p.x,y:p.y-4,vx:-(p.x-o[0])*.15+(random()-.5)*3,vy:-2-random()*4,r:2+random()*4,a:0,va:.2,floor:p.y,life:34,col:bit(),shape:floorOf().shape})
   }
   const e=energy(s,p)
   if(e&&!calm&&ticks%(e>1?3:9)===0){const x=p.x+(random()-.5)*130;rubble.push({x,y:p.y-2,vx:0,vy:0,lift:1+random()*1.8*e,r:1.5+random()*2.2*e,a:random()*6,va:.08,floor:p.y,life:40})}
@@ -79,7 +91,7 @@ const Impact=(()=>{
   g.lineCap='round'
   for(const q of scars){
    g.globalAlpha=q.life
-   for(const [w,c] of q.hot?[[9,q.col+'77'],[4,'#fff8dd']]:[[5,'#0a0610']]){
+   for(const [w,c] of q.hot?[[9,q.col+'77'],[4,'#fff8dd']]:[[q.mark[1],q.mark[0]]]){
     g.strokeStyle=c;g.lineWidth=w;g.beginPath()
     for(const [x,y,m] of q.rays){g.moveTo(q.x,q.y+2);g.lineTo(q.x+m,q.y+y*.4+5);g.lineTo(q.x+x*.7,q.y+y*.5+2);g.lineTo(q.x+x,q.y+y+3)}
     g.stroke()
@@ -112,7 +124,11 @@ const Impact=(()=>{
  }
  function over(g){
   g.lineCap='round'
-  for(const q of rubble){g.save();g.globalAlpha=min(1,q.life/12);g.translate(q.x,q.y-q.r*.6);g.rotate(q.a);g.fillStyle='#3b2f42';g.strokeStyle='#0d0714';g.lineWidth=2;g.beginPath();for(const [u,v] of [[-1,-.3],[-.2,-1],[.9,-.6],[1,.5],[0,1],[-.8,.7]])g.lineTo(u*q.r,v*q.r);g.closePath();g.stroke();g.fill();g.restore()}
+  for(const q of rubble){
+   g.save();g.globalAlpha=min(1,q.life/12);g.translate(q.x,q.y-q.r*.6);g.rotate(q.a);g.fillStyle=q.col||'#3b2f42';g.strokeStyle='#0d0714';g.lineWidth=q.shape==='chunk'||!q.shape?2:1.1;g.beginPath()
+   for(const [u,v] of shapes[q.shape]||shapes.chunk)g.lineTo(u*q.r,v*q.r)
+   g.closePath();g.fill();if(q.shape!=='glow'&&q.shape!=='lump')g.stroke();g.restore()
+  }
   for(const q of streaks){g.globalAlpha=min(1,q.life/8);g.strokeStyle=q.col;g.lineWidth=q.tail===undefined?4:3;g.beginPath();g.moveTo(q.x,q.y);g.lineTo(q.x-(q.tail??q.vx*3.4),q.y-(q.tailY??q.vy*3.4));g.stroke()}
   for(const q of waves){
    const t=1-q.life/q.max,out=1-(1-t)**3
@@ -144,5 +160,5 @@ const Impact=(()=>{
   // A device that struggles with this keeps every other effect and drops only the bent air.
   if(performance.now()-start>4)slow++
  }
- return {blow,update,under,behind,over,frame,paper,bend,clear,lens:()=>lens,setCalm:v=>{calm=v;if(v)clear()}}
+ return {blow,update,under,behind,over,frame,paper,bend,clear,lens:()=>lens,ground:k=>{if(k)base=grounds[k]?k:'stone';return floorOf()},setCalm:v=>{calm=v;if(v)clear()}}
 })()

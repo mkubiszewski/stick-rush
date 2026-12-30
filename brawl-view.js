@@ -153,6 +153,7 @@ const BrawlView=(()=>{
   // The perfect answer has its own colour, silence and light: nobody mistakes it for a usual blow.
   slip(s,e){say('IDEALNY UNIK!',e.x,e.y-88,30,'#8ff4ff',54);ring(e.x,e.y,96,'#8ff4ff',22);ring(e.x,e.y,44,'#ffffff',14);punch=max(punch,.045);kick[0]+=e.d*5;hearts.set(e.a,['focus',ticks+50])},
   counter(s,e){say('KONTRA!',e.x,e.y-96,40,'#8ff4ff',56);burst(e.x,e.y,64,'#8ff4ff');ring(e.x,e.y,140,'#8ff4ff',20);spark(e.x,e.y,20,'#d9fcff',12,{g:.03});shake=max(shake,12);kick[0]+=e.d*12;punch=max(punch,.06);heavy(s,e,1,'#8ff4ff')},
+  known(s,e){say('ZNAJĄ TO!',e.x,e.y-30,26,'#ffd23f',62);ring(e.x,e.y+20,60,'#ffd23f',16)},
   block(s,e){spark(e.x,e.y,5,'#d9fcff',5)},
   // The one who was kept in the air too long gets out: a clear ring, so the other knows the chain is over.
   free(s,e){ring(e.x,e.y,70,colors[e.a]||cream,18);ring(e.x,e.y,30,'#ffffff',10);spark(e.x,e.y,12,cream,8,{g:0})},
@@ -209,7 +210,8 @@ const BrawlView=(()=>{
   const k=r.id<4?wears[r.id]?.[0]||0:0
   return k===6?[`hsl(${ticks*9%360} 95% 62%)`,'#ffffff']:trails[k]||[r.col,'#fffbe8']
  }
- function dust(x,y,n){spark(x,y,n,'#e8d6c077',3,{g:-.02,life:17})}
+ // Snow puffs, turf flies, iron gives sparks: what rises belongs to the floor.
+ function dust(x,y,n){const q=Impact.ground();q.dust.forEach((c,i)=>spark(x,y,Math.max(1,Math.round(n*q.n/q.dust.length)),c,q.g?5:3-i*.6,{g:q.g??-.02,life:q.life||17}))}
  // A jagged star drawn for a few frames sells the contact.
  function burst(x,y,r,col){parts.push({x,y,vx:0,vy:0,star:r,rot:random()*PI,col,life:6,max:6})}
  function circleBurst(x,y,r){
@@ -872,7 +874,7 @@ const BrawlView=(()=>{
   shake*=.8;punch*=.86;kick[0]*=.78;kick[1]*=.78;if(flash)flash--
   for(const r of s.roster){const p=s.players.find(q=>q.id===r.id),h=p&&!p.dead?p.hp/p.max:0,l=lag[r.id]??=1;lag[r.id]=h>l?h:s.freeze||p?.stun?l:l+(h-l)*.09}
   if(wipe)wipe--
-  Impact.update(s,rigs,(s,x)=>floorUnder(s,x)??1e9)
+  Impact.ground(ground(s));Impact.update(s,rigs,(s,x)=>floorUnder(s,x)??1e9)
   follow(s,!cam.z)
  }
  function paintParts(){
@@ -1175,6 +1177,7 @@ const BrawlView=(()=>{
  const covered=(s,box)=>s.players.some(p=>{if(p.dead||p.hide||p.npc)return false;const x=W/2+(p.x-cam.x)*cam.z,y=H/2+(p.y-p.h/2-cam.y)*cam.z,r=30*cam.z;return x+r>box.left&&x-r<box.right&&y+r*1.4>box.top&&y-r*1.4<box.bottom})
  // What the ground is made of here, for the ear.
  const grounds={hill:'grass',dusk:'grass',grove:'grass',snow:'snow',peak:'snow',forge:'metal',train:'metal',roofs:'stone',town:'stone',fort:'stone',dojo:'wood',pit:'wood',harbor:'wood'}
- const ground=s=>s.saga?'wood':grounds[painted(Arenas.maps[s.map])?.[0]]||'stone'
+ const tops={grass:'grass',moss:'grass',sand:'grass',snow:'snow',iron:'metal',wagon:'metal',stone:'stone',quay:'stone',tiles:'stone',ash:'stone'}
+ const ground=s=>s.saga?tops[World.look()?.top]||'wood':grounds[painted(Arenas.maps[s.map])?.[0]]||'stone'
  return {ground,covered,setRecord:t=>{record=t},init,reset,consume,update,draw,colors,setBlood:v=>{blood=v},setButtons:v=>{keep=v},setMotion,setSafe:v=>{safe=v},setCalm,isCalm:()=>calm,cam:()=>cam}
 })()

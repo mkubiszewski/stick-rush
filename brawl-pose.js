@@ -29,11 +29,14 @@ const Poses=(()=>{
   fury:[P(-8,34,18,-52,-78,-60,-88,50,-24,-34,-78),P(6,38,4,-66,-84,-74,-92,66,-8,-52,-88),P(7,42,8,-72,-92,-80,-100,68,-6,-54,-92)]
  }
  const states={
-  guard:P(-4,-3,10,64,152,50,146,28,-10,-24,-44),duck:P(-2,16,12,50,140,30,130,54,-30,-34,-84),
+  guard:P(-6,8,4,74,162,62,158,42,-24,-32,-66),
+  // A parry: both forearms meet the blow, then the front one throws it aside and opens the chest.
+  meet:P(7,18,-4,98,150,84,140,46,-6,-46,-62),swat:P(10,-4,-10,146,112,-68,-34,50,2,-48,-60),
+duck:P(-2,16,12,50,140,30,130,54,-30,-34,-84),
   head:P(-9,-30,-44,6,56,-34,16,34,8,-20,-28),gut:P(-8,48,44,40,18,30,6,44,-14,-12,-54),leg:P(-5,24,20,70,100,-50,-20,50,-30,-30,-80),
   crumple:P(-6,-20,-30,30,40,-30,-10,40,-46,-20,-84),splat:P(0,-8,-24,122,146,-112,-134,24,-2,-22,-6),
   tumble:P(0,-24,-32,116,138,-118,-142,54,8,-22,-66,0,36),lie:P(0,0,-6,22,44,-24,-34,12,0,-8,-32,-88,8),
-  kneel:P(0,34,24,30,16,-16,-6,72,-14,-30,-92),rise:P(0,-11,-6,128,158,-46,-12,66,-24,-16,-38,0,36),fall:P(0,13,8,104,132,-98,-128,46,2,-20,-62,0,36),
+  kneel:P(0,34,24,30,16,-16,-6,72,-14,-30,-92),rise:P(0,-9,-10,152,170,-38,6,88,-6,-20,-46,0,37),peak:P(0,17,2,66,118,-64,-26,92,-38,34,-66,0,30),fall:P(0,6,14,118,146,-112,-140,34,6,-12,-44,0,37),
   haul:P(-10,-24,8,104,98,70,96,34,18,-34,-22),orbit:P(0,-6,-12,176,184,-46,-20,26,-6,-24,-38),bound:P(0,18,24,14,40,-12,26,30,-16,10,-40,0,36),held:P(0,-16,-34,122,146,-60,-90,32,12,-16,-34,0,36),lift:P(-2,-20,-10,150,164,140,160,28,-8,-24,-40),wall:P(0,-6,0,130,160,30,80,64,-34,18,-30,0,34),
   roll:P(0,70,54,70,140,60,130,112,-30,90,-48,0,20),step:P(-6,-12,0,54,134,30,118,44,6,-34,-30),frozen:P(-3,-10,-14,80,120,-40,-10,30,-4,-24,-36),
   air:P(0,4,0,60,110,-40,20,46,-20,-20,-60,0,36),
@@ -285,7 +288,8 @@ const Poses=(()=>{
  function aloft(p,r){
   if(p.tie===-2&&p.tied>12)return p.vy<-5?{key:'clamber',pose:states.clamber,rate:.6,free:1}:{key:'over',pose:vary(states.roll,{hip:30,a:[70,40],b:[60,30]}),rate:.45,free:1}
   if(p.wall)return {key:'wall',pose:states.wall,rate:.4,free:1}
-  const q=mix(states.rise,states.fall,unit((p.vy+5)/11)),k=r.st.trick,u=r.trick
+  // Up with a knee and a fist, gathered at the top, open again for the ground.
+  const q=p.vy<0?mix(states.rise,states.peak,ease(unit((p.vy+8)/8))):mix(states.peak,states.fall,ease(unit(p.vy/7))),k=r.st.trick,u=r.trick
   if(k==='glide'&&p.vy>-3){q[3]=112;q[4]=92;q[5]=-112;q[6]=-92}
   if(!u||!k||k==='glide')return {key:'air',pose:q,rate:.25,free:1}
   return k==='flip'?{key:'flip',pose:vary(states.roll,{hip:34}),rate:.5,free:1,roll:360*ease(1-u/18)}:{key:'twirl',pose:vary(q,{a:[150,170],b:[-150,-170]}),rate:.4,free:1,turn:360*ease(1-u/18)}
@@ -294,7 +298,8 @@ const Poses=(()=>{
  const talks={
   joy:u=>({spine:-4,head:-8,a:[74+u*44,128+u*30],b:[-40-u*30,40+u*20]}),anger:u=>({spine:13,head:4,a:[84+u*8,92+u*12],b:[-34,30+u*12]}),sad:u=>({spine:13,head:19+u*4,a:[10+u*8,18+u*14],b:[-8,4]}),
   fear:u=>({spine:-8,head:-4+u*5,a:[52+u*10,140+u*8],b:[40+u*8,132]}),awe:u=>({spine:-5,head:-12,a:[58+u*24,96+u*26],b:[-52-u*18,-22+u*30]}),sly:u=>({spine:7,head:8,a:[44+u*10,120-u*16],b:[-48,42]}),
-  tired:u=>({spine:15,head:12,a:[16+u*18,40+u*22],b:[-10,8]}),hum:u=>({spine:1,head:-2+u*4,a:[32+u*30,82+u*34],b:[-22,14+u*10]})
+  tired:u=>({spine:15,head:12,a:[16+u*18,40+u*22],b:[-10,8]}),ask:u=>({spine:6,head:-7+u*3,a:[44+u*16,92+u*18],b:[-16,20+u*10]}),proud:u=>({spine:-7,head:-5-u*4,a:[-34,58+u*8],b:[30,-52]}),focus:u=>({spine:9,head:2,a:[40+u*10,112+u*10],b:[-18,60+u*8]}),
+  resign:u=>({spine:12,head:15+u*5,a:[26+u*20,64+u*26],b:[-30-u*14,-58-u*20]}),relief:u=>({spine:3-u*6,head:9-u*12,a:[34+u*5,142],b:[-6,8]}),hum:u=>({spine:1,head:-2+u*4,a:[32+u*30,82+u*34],b:[-22,14+u*10]})
  }
  const gesture=(s,m,t)=>vary(s,(talks[m]||talks.hum)(.5+.5*sin(t/11)*sin(t/29+1)))
  const listen=(s,m,t)=>vary(s,{spine:m==='anger'||m==='fear'?-5:4,head:(m==='sad'?10:-1)+4*max(0,sin(t/19)),a:[14,26],b:[-10,12]})
@@ -334,6 +339,12 @@ const Poses=(()=>{
  }
  const names={hold:'carry',kneel:'kneeling'}
  function manner(p,t){const k=names[p.pose]||p.pose,f=manners[k];if(!f&&!states[k])return null;if(k==='sleep')return {key:'asleep',pose:vary(states.lie,{a:[150,78+sin(t/40)*3],l:[24,-20]}),rate:.3,roll:null,free:1};return {key:'as'+k,pose:f?f(t):states[k],rate:.2,free:p.ground<0}}
+ // The way out of a blow tells how it ended: a hit pushes back into the stance, thin air pulls the body on, a guard throws it back.
+ function spent(c,a,m,q){
+  if(!m[3]||q<=m[1]||a.hit)return c
+  const u=sin(PI*unit((q-m[1])/(m[2]-m[1]))**.7),d=a.hits?.some(h=>typeof h==='number')?-1:1
+  c=[...c];c[0]+=u*6*d;c[1]+=u*(d>0?15:-20);c[2]-=u*(d>0?12:-6);c[3]+=u*(d>0?-26:34);c[5]-=u*(d>0?30:-24);return c
+ }
  // Target pose and how quickly the body should reach it.
  function target(p,r,t,m,by,c={}){
   const a=p.act
@@ -346,9 +357,10 @@ const Poses=(()=>{
   if(grips[a?.k])return grips[a.k](p)
   if(a&&moves[a.k]&&!(p.gun&&!m[3]&&!['slam','fury','grab','scarf'].includes(a.k))){
    const q=a.age+(r.creep||0)
-   return {key:a.k,pose:strike(a.k,m,q,r.from,r.st,r.st.stand),exact:true,blow:a.age<=m[1]+3&&a.age>=m[0]*.5?limb[a.k]:0,kick:limb[a.k],before:(limb[a.k]>6?m[0]*.5:m[0])-a.age,...whirl(a.k,m,q)}
+   return {key:a.k,pose:spent(strike(a.k,m,q,r.from,r.st,r.st.stand),a,m,q),exact:true,blow:a.age<=m[1]+3&&a.age>=m[0]*.5?limb[a.k]:0,kick:limb[a.k],before:(limb[a.k]>6?m[0]*.5:m[0])-a.age,...whirl(a.k,m,q)}
   }
   if(p.dash||p.chase>=0)return dodge(p)
+  if(r.swat)return {key:'swat',pose:mix(states.meet,states.swat,ease(unit((14-r.swat)/5))),rate:1,snap:1}
   if(p.guard)return {key:'guard',pose:states.guard,rate:.6}
   if(p.pose&&(abs(p.vx)<.6||p.pose==='dance')){const q=manner(p,t+p.id*17);if(q)return q}
   if(p.palm&&p.ground>=0&&abs(p.vx)<.6)return {key:'palm',pose:states.point,rate:.3}
@@ -418,11 +430,20 @@ const Poses=(()=>{
   if(p.stun>r.stun+3)r.nape=p.vx*p.f>1.5&&!p.kd
   if(p.stun>r.stun+3&&!c.hold||p.stun>r.stun+3&&!r.stun)jolt(r,p)
   r.stun=p.stun
+  if(p.ripe>(r.ripe||0)+20&&!p.dash)r.swat=14
+  if(p.act||p.stun||p.dash)r.swat=0
+  r.ripe=p.ripe
+  // In a dodge along the floor the simulation keeps the body floating; the picture remembers where it started.
+  if(p.dash&&!r.dash)r.low=r.air<3
+  r.dash=p.dash
+  // A blow caught on the guard drives the whole body into its heels.
+  if(p.guard&&p.stam<r.stam-4){r.vel[0]-=5;r.vel[1]-=9;r.vel[3]-=14;r.vel[5]-=14;r.sinkV+=2.4}
+  r.stam=p.stam
   // During hit stop the blow keeps sinking in, slowly.
   r.creep=c.hold&&p.act?min(1.6,r.creep+.14):max(0,r.creep-.5)
   if(c.hold)return
   p.ground<0?fly(r,p):touch(r)
-  r.jumps=p.jumps;if(r.trick)r.trick--
+  r.jumps=p.jumps;if(r.trick)r.trick--;if(r.swat)r.swat--
   const v=abs(p.vx),calm=p.ground>=0&&!p.act&&!p.stun&&!p.guard&&v<.5
   if(p.run&&p.ground>=0&&!r.runs)r.cycle=p.vx*p.f<0?0:share(0)-.5
   if(r.runs&&!p.run&&p.ground>=0&&v>2.4&&!p.act&&!p.stun&&p.vx*p.f>0)r.brake=Math.round(14+6*r.st.weight)
@@ -445,7 +466,7 @@ const Poses=(()=>{
   if(q.exact){r.vel=goal.map((v,i)=>bound((v-r.cur[i])*.55,26));r.off.fill(0);r.cur=goal}
   else{
    // A struck body still creeps in hit stop, a frozen one looks like cardboard.
-   if(hold&&r.beat++%3)return
+   if(hold&&!q.snap&&r.beat++%3)return
    const fresh=q.key!==r.key,k0=.1+q.rate*.42,d0=q.rate>.7?.56:.64
    for(let i=0;i<13;i++){
     // The end of a limb comes later than its root and swings a little past the goal.
@@ -505,6 +526,11 @@ const Poses=(()=>{
   if(low)for(let i=0;i<14;i++)if(i<7||i>10)pts[i][1]+=low
   for(const i of [0,1]){const f=r.feet[i];leg(r,p,pts,i,l,low);if(!hold)f.flat+=((f.on?1:0)-f.flat)*.45}
   if(p.ground>=0)for(let i=0;i<14;i++)pts[i][1]=min(pts[i][1],p.y-(i===8||i===10?0:i?2:7)*k)
+  if(q.key==='roll'&&r.low)ball(p,pts,k)
+ }
+ // A rolling body touches the floor with whatever is lowest: never through it, never above it.
+ function ball(p,pts,k){
+  const d=p.y-max(...pts.map((a,i)=>a[1]+(i?3:15)*k));for(const a of pts)a[1]+=d
  }
  // Two bones between the hip and the foot. The knee bends the way the body looks.
  function leg(r,p,pts,i,l,low){

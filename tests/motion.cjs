@@ -124,4 +124,13 @@ if(Poses.styles)for(const k in Poses.styles){
  }
  check(!bad,'fights: broken numbers '+bad);check(deep<3,'fights: anything under the ground '+deep.toFixed(1))
 }
+// 7. What only a picture showed: a parry is seen, a roll stays on the floor, a jump has three phases, a miss looks unlike a hit.
+{
+ const at=(n,a,b=()=>0,gap=62,f=0)=>{const [p]=duel(f,0,gap),out=[];for(let i=0;i<n;i++){tick(a(i),b(i));const v=seen.get(0);out.push({q:v.q.map(c=>[(c[0]-p.x)/v.k,(c[1]-p.y)/v.k]),vy:p.vy,air:p.ground<0,act:p.act?.age,k:p.act?.k,parry:s.fx.some(e=>e.t==='parry'&&e.at===s.tick)})}return out}
+ const far=(a,b)=>max(...[0,4,6].map(j=>hypot(a.q[j][0]-b.q[j][0],a.q[j][1]-b.q[j][1])))
+ const g=at(50,i=>i<35?GUARD:0,i=>i<2?HIT:0),n=g.findIndex(q=>q.parry);check(n>0&&max(...g.slice(n,n+22).map(q=>far(q,g[n-1])))>12,'parry: the hands move, '+(n>0?max(...g.slice(n,n+22).map(q=>far(q,g[n-1]))).toFixed(0):'none'))
+ let low=-99;for(const f of fighters)for(const q of at(12,i=>i<2?GUARD|RIGHT:0,()=>0,900,f))low=max(low,q.q[0][1]);check(low<-4,'roll: the head stays above the floor '+(-low).toFixed(1))
+ const j=at(60,i=>i<12?JUMP:0,()=>0,900).filter(q=>q.air),up=j.find(q=>q.vy>-9),top=j.find(q=>q.vy>-.4),down=j.findLast(q=>q.air);check(far(up,top)>9&&far(top,down)>9,`jump: rise, top and fall differ ${far(up,top).toFixed(0)} ${far(top,down).toFixed(0)}`)
+ const miss=at(40,i=>i<2?HEAVY:0,()=>0,900).find(q=>q.act===28),stop=at(60,i=>i<2?HEAVY:0,i=>i<45?GUARD:0).find(q=>q.act===28);check(miss&&stop&&far(miss,stop)>9,'kick: thin air and a guard end differently '+(miss&&stop?far(miss,stop).toFixed(0):'none'))
+}
 console.log(failed.length?'RUCH: '+failed.length+' poza normą':'Ruch OK');process.exitCode=failed.length?1:0

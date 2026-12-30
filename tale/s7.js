@@ -78,11 +78,11 @@ const chair=t=>t.props('krzeslo7')[0]
   wez1:[['sasiadka','O. Nikt nie prosił, a miło.']],
   wez2:[['sasiadka','Dokładka? Niech będzie.']],
   wez3:[['sasiadka','Znowu do mnie. Nie narzekam.']],
-  czyje:[['ja','A to krzesło?']],
+  czyje:[['ja','A to krzesło?','ask']],
   czyje1:[['bronia','Olka. Mówi, że będzie za chwilę.'],['bronia','No to stoi.']],
   czyje2:[['olek','Doroty. Pożyczyła i nie odebrała.'],['olek','Więc musi przyjść.']],
   ges:[['goose','Gę.']],
-  cisza:[['ja','Dobrze się tu siedzi.']]
+  cisza:[['ja','Dobrze się tu siedzi.','relief']]
  },
  beats:{
   stol:{map:'a',at:240,check:true,

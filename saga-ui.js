@@ -25,7 +25,7 @@ const SagaUi=(()=>{
  // The face next to the words moves its lips as long as the sentence lasts.
  let lips=''
  function speakFace(s,line){
-  const age=s.talk.age,open=age<14+line[1].length*1.5?1+(age/5|0)%2:0,mood=SagaView.tone(line[1]),now=[s.talk.key,s.talk.i,open].join();if(now===lips)return
+  const age=s.talk.age,open=age<14+line[1].length*1.5?1+(age/5|0)%2:0,mood=line[2]||SagaView.tone(line[1]),now=[s.talk.key,s.talk.i,open].join();if(now===lips)return
   lips=now;const c=$('face').getContext('2d');c.clearRect(0,0,150,150);c.drawImage(SagaView.head(s,line[0],mood,open),0,0)
  }
  function paint(s,on,line,m,coarse){
@@ -38,7 +38,7 @@ const SagaUi=(()=>{
    $('talkbox').className=name?'':'tell';$('talkbox').style.setProperty('--c',q.col||'#dcb871')
    $('who').textContent=name;$('said').textContent=line[1]
    // Heavy words come after a breath: first the face, then the sentence.
-   $('said').className='';void $('said').offsetWidth;$('said').className=['sad','fear','awe'].includes(SagaView.tone(line[1]))?'breath':''
+   $('said').className='';void $('said').offsetWidth;$('said').className=['sad','fear','awe'].includes(line[2]||SagaView.tone(line[1]))?'breath':''
   }
   if(m){
    $('askTitle').textContent=m.title||''

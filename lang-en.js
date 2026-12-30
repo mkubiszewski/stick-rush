@@ -245,6 +245,7 @@ ODESŁANE!=>RETURNED!
 KRĘGLE!=>SKITTLES!
 NIE TAK SZYBKO!=>NOT SO FAST!
 NA NOGI!=>ON YOUR FEET!
+ZNAJĄ TO!=>THEY KNOW IT!
 DOŚĆ!=>ENOUGH!
 Wyląduj na nogach=>Land on your feet
 Gdy lecisz po ciosie, naciśnij Skok. Odzyskasz równowagę w powietrzu.=>Knocked into the air, press Jump. You will find your balance.

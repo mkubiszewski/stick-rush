@@ -266,7 +266,8 @@ const Figure=(()=>{
  }
  const beards={tache:'M4.8 3.7Q7.8 2.6 9.8 4Q10.5 5.4 9.5 5.8Q7.6 4.5 5.2 5.4Q3 5.8 2.7 4.8Q3.6 4 4.8 3.7Z',full:'M-3.6 2.6Q-1 6 3.4 4.4Q7 2.6 9.6 4.2Q10.4 10 7.4 13Q2 15 -2 10.4Q-4.6 7 -3.6 2.6Z',big:'M-4.6 2Q-1.6 6 3.4 4.2Q7.4 2.4 10 4.2Q12 13 7 20Q1 22 -3 13.6Q-6 8 -4.6 2Z',goatee:'M4 7.8Q6.4 7 8.4 7.8Q9.6 13 6.6 16Q3.6 12.6 4 7.8Z',mane:'M-5 1.6Q-1.6 5 3 4.2Q7 2.4 9.8 4L11 9L8.6 10.6L8 16L4.6 13.4L1.6 17.6L-.4 12.6L-4.4 13L-4 8Z',square:'M-4.4 1.4L-2.6 5.4Q2 6.2 4 4.4Q7.4 2.8 9.6 4.2L10 11.4L7 13.4L2 13L-3 8.6Z',stubble:'M-3.4 3.6Q0 7 4 6.4Q7 5 9 5.6Q9.4 9.6 5 10.4Q1.2 10.8 -2.2 7.8Z'}
  // brow: height of the inner and the outer end · lid: how far the eye is covered · low: lifted lower lid · m: the mouth
- const moods={'':{b:[-.9,.1],lid:.1,m:'soft'},hum:{b:[-1.2,-.1],lid:.14,m:'soft'},joy:{b:[-1,-.6],lid:.06,low:.42,m:'smile'},anger:{b:[2,-1.2],lid:.36,m:'teeth'},sad:{b:[-1.9,1.1],lid:.38,m:'frown'},fear:{b:[-2,-.6],lid:0,wide:1.18,dot:.7,m:'wave'},sly:{b:[1,-1.5],lid:.42,low:.2,m:'smirk'},awe:{b:[-2.1,-2],lid:0,wide:1.2,m:'o'},tired:{b:[-.5,.9],lid:.52,m:'flat'},pain:{b:[1.8,-.4],shut:1,m:'grit'},focus:{b:[1.3,-.5],lid:.3,m:'line'}}
+ const moods={'':{b:[-.9,.1],lid:.1,m:'soft'},hum:{b:[-1.2,-.1],lid:.14,m:'soft'},joy:{b:[-1,-.6],lid:.06,low:.42,m:'smile'},anger:{b:[2,-1.2],lid:.36,m:'teeth'},sad:{b:[-1.9,1.1],lid:.38,m:'frown'},fear:{b:[-2,-.6],lid:0,wide:1.18,dot:.7,m:'wave'},sly:{b:[1,-1.5],lid:.42,low:.2,m:'smirk'},awe:{b:[-2.1,-2],lid:0,wide:1.2,m:'o'},tired:{b:[-.5,.9],lid:.52,m:'flat'},pain:{b:[1.8,-.4],shut:1,m:'grit'},focus:{b:[1.3,-.5],lid:.3,m:'line'},
+  ask:{b:[-1.5,-1],lid:.08,m:'slant'},proud:{b:[-.2,-1.5],lid:.3,low:.26,m:'smirk'},resign:{b:[-1.5,.8],lid:.5,m:'slant'},relief:{b:[-1.6,.1],lid:.62,low:.12,m:'smile'}}
  // A narrow eye under a heavy lid. The iris has the colour of the person and hides behind the lid.
  function sharpEye(x,w,m,blink){
   const y=-.3,h=2.05*(m.wide||1),up=y-h+h*2*(m.lid||0)*.8,lo=y+h*.8-h*(m.low||0),a=x-w*1.22,b=x+w*1.12
@@ -297,15 +298,24 @@ const Figure=(()=>{
   g.fillStyle=o.skin2;if(m.lid)g.fillRect(x-w-.3,y-h-.5,w*2+.6,h*2*m.lid+.4);if(m.low){g.fillStyle=o.skin;g.fillRect(x-w-.3,y+h-h*2*m.low*.6,w*2+.6,h*1.4)}
   g.strokeStyle=o.line;g.lineWidth=o.p.f?1.25:.95;g.beginPath();const v=y-h+h*2*(m.lid||0);g.moveTo(x-w-.2,v+.9);g.quadraticCurveTo(x,v-.7,x+w+.2,v+.7);if(o.p.f)g.lineTo(x+w+1,v-.3);g.stroke()
  }
+ // A speaking mouth keeps the corners of its feeling: [left corner, right corner, how far it opens, width].
+ const lips={soft:[-.2,-.7,1,1],smirk:[.5,-1.7,.8,1.1],frown:[1.2,1,.9,.92],slant:[.1,1.3,.72,.9],flat:[.6,.7,.62,.9],line:[0,-.2,.85,1.05]}
+ function said([l,r,k,w],open){
+  const x=5.7,y=6,a=x-2.6*w,b=x+2.9*w,top=(l+r)/2-.7,deep=1+open*4.6*k
+  g.fillStyle='#4a1420';g.beginPath();g.moveTo(a,y+l);g.quadraticCurveTo(x+.2,y+top-.5,b,y+r);g.quadraticCurveTo(x+.4,y+top+deep+1.4,a,y+l);g.fill()
+  if(open>.42){g.save();g.clip();g.fillStyle=o.white;g.fillRect(x-2,y+top-.6,4.2,1.1);g.restore()}
+  g.stroke()
+ }
  function mouth(m,open){
   const x=5.6,y=6.1;g.strokeStyle=o.line;g.lineWidth=1;g.lineCap='round';g.beginPath()
   const hole=(w,h,teeth)=>{g.fillStyle='#4a1420';g.beginPath();g.ellipse(x,y+.2,w,max(.5,h),0,0,TAU);g.fill();if(teeth){g.fillStyle=o.white;g.fillRect(x-w*.7,y+.2-h*.85,w*1.4,h*.5)}g.stroke()}
-  if(open>.15&&m!=='teeth'&&m!=='grit'){if(m==='smile'){g.fillStyle='#4a1420';g.beginPath();g.moveTo(x-2.8,y-.9);g.quadraticCurveTo(x+.4,y+.2,x+3.2,y-1.1);g.quadraticCurveTo(x+.6,y+1.4+open*3.4,x-2.8,y-.9);g.fill();g.fillStyle=o.white;g.fillRect(x-1.7,y-.6,3.6,.9);return}return hole(m==='o'?1.9:2.3,.7+open*2.3,open>.5)}
+  if(open>.15&&m!=='teeth'&&m!=='grit'){if(m==='smile'){g.fillStyle='#4a1420';g.beginPath();g.moveTo(x-2.8,y-.9);g.quadraticCurveTo(x+.4,y+.2,x+3.2,y-1.1);g.quadraticCurveTo(x+.6,y+1.4+open*3.4,x-2.8,y-.9);g.fill();g.fillStyle=o.white;g.fillRect(x-1.7,y-.6,3.6,.9);return}return lips[m]?said(lips[m],open):hole(m==='o'?1.9:2.1,.7+open*2.3,open>.5)}
   if(m==='teeth'||m==='grit'){const h=1.2+open*1.4;g.fillStyle=o.white;g.beginPath();g.moveTo(x-2.8,y-.4);g.quadraticCurveTo(x+.4,y-h-.3,x+3,y-.5);g.quadraticCurveTo(x+.4,y+h+.7,x-2.8,y-.4);g.fill();g.stroke();g.beginPath();g.lineWidth=.6;g.moveTo(x-2.2,y);g.lineTo(x+2.6,y);g.moveTo(x-.6,y-1);g.lineTo(x-.6,y+1.2);g.moveTo(x+1.2,y-1);g.lineTo(x+1.2,y+1.2);g.stroke();return}
   if(m==='o')return hole(1.5,1.9)
   if(m==='smile'){g.moveTo(x-2.9,y-1);g.quadraticCurveTo(x+.4,y+2.1,x+3.1,y-1.3)}
   else if(m==='frown'){g.moveTo(x-2.3,y+1);g.quadraticCurveTo(x+.4,y-1.4,x+2.7,y+.9)}
   else if(m==='smirk'){g.moveTo(x-2.4,y+.4);g.quadraticCurveTo(x+1,y+1.1,x+3.2,y-1.7)}
+  else if(m==='slant'){g.moveTo(x-2.2,y+.1);g.quadraticCurveTo(x+.6,y-.2,x+2.6,y+1.2)}
   else if(m==='wave'){g.moveTo(x-2.4,y+.4);g.quadraticCurveTo(x-1.2,y-1,x,y+.2);g.quadraticCurveTo(x+1.2,y+1.2,x+2.6,y)}
   else if(m==='soft'){g.moveTo(x-2.2,y-.1);g.quadraticCurveTo(x+.4,y+1.5,x+2.7,y-.7)}
   else{g.moveTo(x-1.9,y+(m==='flat'?.5:.2));g.lineTo(x+2.3,y+(m==='flat'?.5:0))}
