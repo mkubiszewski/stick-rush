@@ -3,7 +3,7 @@ import type { Simulation } from '../sim/adapter'
 import type { Body, FxEvent, Seat, SimState } from '../sim/types'
 import type { Store } from '../store'
 
-export interface Lesson { t: string; keys: string[]; tip: string; hold?: boolean; up?: boolean }
+export interface Lesson { t: string; keys: string[]; tip: string; hold?: boolean; up?: boolean; hits?: boolean }
 export interface Rival { name: string; fighter: number; level: number; goal: number; arena: number; place: string; say: string }
 export interface Run { t: number; log: number[]; name?: string }
 export interface RoadState { xp: number; lvl: number; wear: [number, number, number, number]; tasks: number[]; got: number[]; next: number; done: number; wins: number[]; matches: number; extra: string[] }

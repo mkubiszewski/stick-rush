@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 
-interface Probe { peek(): { scene: string; state: { phase: string; tick: number; round: number; map: number; seed: number; players: { x: number; y: number; hp: number; vx: number; dead: boolean }[]; roster: { wins: number; fighter: number }[] }; session: { stats?: { desync: number; rollbacks: number; rtt: number }; ticks?: number }; particles: number }; duel(o: object): void; meet(t: object, seat: number, say: (s: string) => void): Promise<void>; party(o: object): void; store: { profile: { wins: number; losses: number; name: string } } }
+interface Probe { peek(): { scene: string; state: { phase: string; tick: number; round: number; map: number; seed: number; players: { x: number; y: number; hp: number; vx: number; dead: boolean }[]; roster: { wins: number; fighter: number }[] }; session: { stats?: { desync: number; rollbacks: number; rtt: number }; ticks?: number }; particles: number }; duel(o: object): void; meet(t: object, seat: number): void; party(o: object): void; store: { profile: { wins: number; losses: number; name: string } } }
 const errors = new WeakMap<Page, string[]>()
 const open = async (page: Page, path = '/?probe') => {
   const list: string[] = []; errors.set(page, list)
@@ -61,21 +61,37 @@ test('four seats, weapons and cards: a brawl runs through several rounds', async
   await page.evaluate(() => { const g = (window as unknown as { game: Probe }).game; setInterval(() => { const s = g.peek().state; if (s?.phase === 'fight') s.players.slice(1).forEach((p) => { p.hp = Math.min(p.hp, 3) }) }, 200) })
   await expect.poll(async () => (await peek(page)).round, { timeout: 110_000 }).toBeGreaterThanOrEqual(2)
 })
-test('two browsers play one duel over rollback and stay identical', async ({ browser }) => {
+/** The same interface the internet link uses, carried by a channel between tabs that is late and loses packets. */
+const join = (page: Page, line: string, seat: number) => page.evaluate(([line, seat]) => {
+  const ch = new BroadcastChannel(line), link = { onMessage: (_: unknown) => undefined, onClose: (_: string) => undefined, close: () => { ch.postMessage({ seat, d: 'bye' }) }, send(d: unknown) { if (Math.random() > 0.08) setTimeout(() => { try { ch.postMessage({ seat, d }) } catch { /* closed */ } }, 25 + Math.random() * 30) } }
+  ch.onmessage = (e: MessageEvent<{ seat: number; d: unknown }>) => { if (e.data.seat === seat) return; if (e.data.d === 'bye') link.onClose('left'); else link.onMessage(e.data.d) }
+  ;(window as unknown as { game: Probe }).game.meet(link, seat)
+}, [line, seat] as const)
+const net = (p: Page) => p.evaluate(() => { const s = (window as unknown as { game: Probe }).game.peek().session; return { ...s.stats!, ticks: s.ticks! } })
+test('two browsers meet in a room, play one duel over rollback, stay identical and come back', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 640, height: 360 }, locale: 'pl-PL' }), a = await ctx.newPage(), b = await ctx.newPage()
-  await Promise.all([open(a), open(b)])
-  // The same interface the internet link uses, carried by a channel between tabs that is late and loses packets.
-  const join = (page: Page, seat: number) => page.evaluate((seat) => {
-    const ch = new BroadcastChannel('line'), link = { onMessage: (_: unknown) => undefined, onClose: () => undefined, close: () => ch.close(), send(d: unknown) { if (Math.random() > 0.08) setTimeout(() => { try { ch.postMessage({ seat, d }) } catch { /* closed */ } }, 35 + Math.random() * 25) } }
-    ch.onmessage = (e: MessageEvent<{ seat: number; d: unknown }>) => { if (e.data.seat !== seat) link.onMessage(e.data.d) }
-    void (window as unknown as { game: Probe }).game.meet(link, seat, () => undefined)
-  }, seat)
-  await Promise.all([join(a, 0), join(b, 1)]); await Promise.all([fighting(a), fighting(b)])
+  await Promise.all([open(a), open(b)]); await join(a, 'one', 0); await join(b, 'one', 1)
+  await expect(b.getByText(/Mecz zaczyna gospodarz/)).toBeVisible({ timeout: 20_000 }); await a.getByRole('button', { name: 'Do walki' }).click(); await Promise.all([fighting(a), fighting(b)])
   for (let i = 0; i < 6; i++) { await a.keyboard.press(i % 2 ? 'KeyJ' : 'KeyK'); await b.keyboard.down('ArrowLeft'); await ticks(b, 16); await b.keyboard.up('ArrowLeft'); await b.keyboard.press('KeyW') }
   await Promise.all([ticks(a, 90), ticks(b, 90)])
-  const net = (p: Page) => p.evaluate(() => { const s = (window as unknown as { game: Probe }).game.peek().session; return { ...s.stats!, ticks: s.ticks! } }), [x, y] = await Promise.all([net(a), net(b)])
+  const [x, y] = await Promise.all([net(a), net(b)])
   expect(x.desync + y.desync).toBe(0); expect(x.rollbacks + y.rollbacks).toBeGreaterThan(3); expect(Math.min(x.ticks, y.ticks)).toBeGreaterThan(180)
+  await b.keyboard.press('Escape'); await b.getByRole('button', { name: 'Zakończ walkę' }).click()
+  await expect(a.getByRole('heading', { name: 'Pokój' })).toBeVisible({ timeout: 20_000 })
   for (const p of [a, b]) expect(errors.get(p)).toEqual([])
+  await ctx.close()
+})
+test('three people and a bot share one brawl', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 640, height: 360 }, locale: 'pl-PL' }), [a, b, c] = await Promise.all([ctx.newPage(), ctx.newPage(), ctx.newPage()]) as [Page, Page, Page]
+  await Promise.all([a, b, c].map((p) => open(p))); await join(a, 'l1', 0); await join(b, 'l1', 1); await join(a, 'l2', 0); await join(c, 'l2', 1)
+  await expect(a.locator('.seat span')).toHaveCount(2, { timeout: 20_000 }); await a.locator('.steps').last().getByRole('button', { name: '1' }).click()
+  await a.getByRole('button', { name: 'Do walki' }).click(); await Promise.all([a, b, c].map(fighting)); await Promise.all([a, b, c].map((p) => ticks(p, 120)))
+  const q = await Promise.all([a, b, c].map(net)); expect(q.map((s) => s.desync)).toEqual([0, 0, 0])
+  expect(await b.evaluate(() => (window as unknown as { game: Probe }).game.peek().state.roster.length)).toBe(4)
+  // One of them closes the game: the other two play on.
+  await c.keyboard.press('Escape'); await c.getByRole('button', { name: 'Zakończ walkę' }).click()
+  await expect(b.locator('.toast')).toBeVisible({ timeout: 20_000 }); await Promise.all([a, b].map((p) => ticks(p, 60))); expect((await net(a)).desync + (await net(b)).desync).toBe(0)
+  for (const p of [a, b, c]) expect(errors.get(p)).toEqual([])
   await ctx.close()
 })
 test('the first release ships beside the new one', async ({ page }) => {

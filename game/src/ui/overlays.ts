@@ -22,7 +22,7 @@ export function taleEnd(words: [string, string, string], o: { menu(): void }): H
   const root = make('over end', `<div><h2 class="big">${esc(words[0])}</h2><p class="lede">${esc(words[1])}</p><p class="note">${esc(words[2])}</p></div>`)
   root.firstElementChild!.append(button(T('menu'), 'main', o.menu)); return root
 }
-export function endSheet(sim: Simulation, s: SimState, mine: readonly number[], o: { again(): void; change: (() => void) | null; menu(): void; next?: { label: string; go(): void }; notes?: string[]; replay?: () => void; clip?: () => void }): HTMLElement {
+export function endSheet(sim: Simulation, s: SimState, mine: readonly number[], o: { again(): void; change: (() => void) | null; menu(): void; next?: { label: string; go(): void }; notes?: string[]; replay?: () => void; room?: () => void; clip?: () => void }): HTMLElement {
   const top = Math.max(...s.roster.map((r) => r.wins)), best = s.roster.filter((r) => r.wins === top), name = (i: number) => s.roster[i]!.name || L(sim.fighters[s.roster[i]!.fighter]!.name)
   const solo = mine.length === 1 && s.mode !== 'coop', won = best.some((r) => mine.includes(r.id))
   const title = s.mode === 'coop' ? `${T('wave')} ${s.round}` : best.length > 1 ? T('draw') : solo ? T(won ? 'victory' : 'defeat') : `${name(best[0]!.id)} ${T('wins')}`
@@ -31,7 +31,7 @@ export function endSheet(sim: Simulation, s: SimState, mine: readonly number[], 
   if (o.notes?.length) { const n = make('gained', o.notes.map((t) => `<p>${esc(t)}</p>`).join('')); c.append(n) }
   if (o.next) c.append(button(o.next.label, 'main', o.next.go))
   const row = make('row', ''); if (!o.next) c.append(button(T('again'), 'main', o.again)); c.append(row)
-  if (o.next) row.append(button(T('again'), 'quiet', o.again)); if (o.replay) row.append(button(T('replay'), 'quiet', o.replay)); if (o.clip) row.append(button(T('saveClip'), 'quiet', o.clip)); if (o.change) row.append(button(T('change'), 'quiet', o.change)); row.append(button(T('menu'), 'quiet', o.menu))
+  if (o.next) row.append(button(T('again'), 'quiet', o.again)); if (o.replay) row.append(button(T('replay'), 'quiet', o.replay)); if (o.clip) row.append(button(T('saveClip'), 'quiet', o.clip)); if (o.room) row.append(button(T('toRoom'), 'quiet', o.room)); if (o.change) row.append(button(T('change'), 'quiet', o.change)); row.append(button(T('menu'), 'quiet', o.menu))
   return root
 }
 interface Pick { id: number; offer: number[]; at: number; done: number; age: number }

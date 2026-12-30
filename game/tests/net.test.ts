@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { agree } from '../src/net/handshake'
-import { RollbackSession, tuning } from '../src/net/rollback'
+import { GuestRoom, HostRoom, type Match, type RoomView } from '../src/net/room'
+import { type Neighbour, RollbackSession, tuning } from '../src/net/rollback'
 import type { Transport } from '../src/net/transport'
 import { createSimulation } from '../src/sim/adapter'
 import { Cues } from '../src/view/cues'
@@ -21,7 +21,7 @@ function player(seed: number): () => PadInput {
 }
 function play(l: ReturnType<typeof line>, ticks: number, drift = 0) {
   const o = { roster: [{ name: 'a' }, { name: 'b', fighter: 2 }], mode: 'duel', goal: 3, seed: 77, arena: 16 }
-  const s = [0, 1].map((i) => { const sim = createSimulation(2); return new RollbackSession(sim, sim.create(o), i as 0 | 1, l.ends[i as 0 | 1], player(5 + i * 9), l.clock) }) as [RollbackSession, RollbackSession]
+  const s = [0, 1].map((i) => { const sim = createSimulation(2); return new RollbackSession(sim, sim.create(o), i, [{ link: l.ends[i as 0 | 1], gives: [1 - i] }], player(5 + i * 9), l.clock) }) as [RollbackSession, RollbackSession]
   const shown: string[][] = [[], []], cues = [new Cues(), new Cues()] as const
   let n = 0
   while (Math.min(s[0].ticks, s[1].ticks) < ticks && n++ < ticks * 3) { l.pass(1000 / 60); for (const i of [0, 1] as const) if ((i === 0 || n > 12) && !(drift && i === 1 && n % drift === 0) && s[i].advance()) cues[i].take(s[i].state, (e) => shown[i]!.push(`${e.t}:${e.a ?? ''}`)) }
@@ -47,7 +47,7 @@ describe('rollback', () => {
   it('measures the round trip', () => { const { s } = play(line(50, 0, 0), 300); expect(s[0].stats.rtt).toBeGreaterThan(90); expect(s[0].stats.rtt).toBeLessThan(125) })
   it('notices when the two ends really differ', () => {
     const l = line(20, 0, 0), o = { roster: [{ name: 'a' }, { name: 'b' }], mode: 'duel', goal: 3, seed: 7, arena: 16 }
-    const s = [0, 1].map((i) => { const sim = createSimulation(2); return new RollbackSession(sim, sim.create({ ...o, seed: 7 + i }), i as 0 | 1, l.ends[i as 0 | 1], player(3), l.clock) })
+    const s = [0, 1].map((i) => { const sim = createSimulation(2); return new RollbackSession(sim, sim.create({ ...o, seed: 7 + i }), i, [{ link: l.ends[i as 0 | 1], gives: [1 - i] }], player(3), l.clock) })
     for (let i = 0; i < 200; i++) { l.pass(16.7); for (const q of s) q.advance() }
     expect(s[0]!.stats.desync).toBeGreaterThan(0)
   })
@@ -58,12 +58,43 @@ describe('rollback', () => {
     for (const t of ['hit:', 'swing:', 'jump:']) { const a = count(calm.shown[0]!, t), b = count(rough.shown[0]!, t); expect(b).toBeGreaterThanOrEqual(a * 0.75); expect(b).toBeLessThanOrEqual(a * 1.25 + 2) }
   })
 })
-describe('handshake', () => {
-  it('agrees on one match over a line that loses a third of the packets', async () => {
-    const l = line(30, 20, 0.33, 9), t = setInterval(() => l.pass(16), 1)
-    const [a, b] = await Promise.all([agree(l.ends[0], 0, { name: 'Ada', fighter: 1, wear: [0, 0, 0, 0] }, 3), agree(l.ends[1], 1, { name: 'B<b>', fighter: 99, wear: [0, 0, 0, 0] }, 5)])
-    clearInterval(t)
-    expect(a).toEqual(b); expect(a.arena).toBe(3); expect(a.roster[1]).toEqual({ name: 'Bb', fighter: 0, wear: [0, 0, 0, 0] })
+describe('room', () => {
+  const me = (name: string, fighter = 0) => ({ name, fighter, wear: [0, 0, 0, 0] as [number, number, number, number] })
+  const until = async (ok: () => boolean) => { for (let i = 0; i < 900 && !ok(); i++) await new Promise((r) => setTimeout(r, 4)); expect(ok()).toBe(true) }
+  const heard = () => { const h = { views: [] as RoomView[], starts: [] as Match[], left: [] as number[], away: [] as number[], over: [] as string[] }; return { h, on: { changed: (v: RoomView) => h.views.push(v), start: (m: Match) => h.starts.push(m), left: (n: number) => h.left.push(n), away: (n: number) => h.away.push(n), over: (w: string) => h.over.push(w) } } }
+  it('agrees on one match over a line that loses a third of the packets, twice in a row', async () => {
+    const l = line(30, 20, 0.33, 9), t = setInterval(() => l.pass(16), 1), a = heard(), b = heard()
+    const host = new HostRoom(me('Ada', 1), a.on), guest = new GuestRoom(l.ends[1], me('B<b>', 99), b.on); host.add(l.ends[0])
+    try {
+      await until(() => host.view().seats.length === 2); expect(host.view().seats[1]).toEqual(me('Bb'))
+      host.start(3, () => me('bot')); await until(() => a.h.starts.length === 1 && b.h.starts.length === 1)
+      expect(a.h.starts[0]!.options).toEqual(b.h.starts[0]!.options); expect(a.h.starts[0]!.options.arena).toBe(3); expect([a.h.starts[0]!.seat, b.h.starts[0]!.seat]).toEqual([0, 1])
+      guest.reopen(); host.reopen(); host.mode = 'mix'; host.bots = 2; host.tell(); await until(() => b.h.views.at(-1)?.mode === 'mix' && b.h.views.at(-1)?.bots === 2)
+      host.start(3, (i) => ({ ...me('bot' + i, i), bot: true, level: 1 })); await until(() => a.h.starts.length === 2 && b.h.starts.length === 2)
+      expect(b.h.starts[1]!.options).toEqual(a.h.starts[1]!.options); expect(b.h.starts[1]!.options.roster.map((r) => !!r.bot)).toEqual([false, false, true, true])
+    } finally { clearInterval(t); host.close(); guest.close() }
+  }, 20000)
+})
+describe('a match of four', () => {
+  /** A host in the middle and two guests, each on a line of their own; the fourth seat is a bot. */
+  const four = (ticks: number, leaveAt = 1e9) => {
+    const lines = [line(35, 20, 0.08, 3), line(55, 25, 0.1, 8)] as const, o = { roster: [{ name: 'a' }, { name: 'b', fighter: 2 }, { name: 'c', fighter: 3 }, { name: 'd', fighter: 4, bot: true, level: 2 }], mode: 'ko', goal: 5, seed: 31, arena: 16 }
+    const make = (i: number, around: Neighbour[]) => { const sim = createSimulation(2); return new RollbackSession(sim, sim.create(o), i, around, player(4 + i * 7), lines[0].clock) }
+    const s = [make(0, [{ link: lines[0].ends[0], gives: [1] }, { link: lines[1].ends[0], gives: [2] }]), make(1, [{ link: lines[0].ends[1], gives: [0, 2, 3] }]), make(2, [{ link: lines[1].ends[1], gives: [0, 1, 3] }])], left: number[] = []
+    s[0]!.onLeft = (n) => left.push(n)
+    let n = 0; const alive = () => (n > leaveAt ? s.slice(0, 2) : s)
+    while (Math.min(...alive().map((q) => q.ticks)) < ticks && n++ < ticks * 3) { for (const l of lines) l.pass(1000 / 60); if (n === leaveAt) { s[2]!.close(); lines[1].ends[0].onClose('left') } for (const q of alive()) q.advance() }
+    return { s, left, n }
+  }
+  it('stays identical on three machines with a relay, a bot, jitter and loss', () => {
+    const { s, n } = four(1500)
+    for (const q of s) expect(q.stats.desync).toBe(0)
+    expect(settled([s[0]!, s[1]!])).toBeGreaterThan(8); expect(settled([s[1]!, s[2]!])).toBeGreaterThan(8); expect(n).toBeLessThan(1500 * 1.15)
+    expect(Math.max(...s.map((q) => q.stats.deepest))).toBeLessThanOrEqual(tuning.relayed)
+  })
+  it('goes on for the others when someone leaves', () => {
+    const { s, left } = four(1500, 500)
+    expect(left).toEqual([2]); expect(s[1]!.ticks).toBeGreaterThanOrEqual(1500); expect(s[0]!.stats.desync + s[1]!.stats.desync).toBe(0); expect(settled([s[0]!, s[1]!])).toBeGreaterThan(12)
   })
 })
 void (0 as unknown as SimState)

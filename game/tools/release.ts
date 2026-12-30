@@ -32,8 +32,9 @@ export function release(): Plugin {
       const walk = (d: string): string[] => readdirSync(d).flatMap((n) => { const p = resolve(d, n); return statSync(p).isDirectory() ? walk(p) : [relative(out, p)] })
       const files = walk(out).filter((f) => !f.startsWith('classic/') && f !== 'sw.js' && !f.endsWith('.map')), hash = createHash('sha256')
       for (const f of files) hash.update(f).update(readFileSync(resolve(out, f)))
+      const late = (f: string) => /^assets\/(fighter-\w+-\d\.webp|audio\/(tale-|w-))/.test(f), list = files.filter((f) => f !== 'index.html')
       const template = readFileSync(resolve(import.meta.dirname, 'sw.template.js'), 'utf8')
-      writeFileSync(resolve(out, 'sw.js'), template.replace('__VERSION__', hash.digest('hex').slice(0, 12)).replace('[/* files */]', JSON.stringify(['./', ...files.filter((f) => f !== 'index.html')])))
+      writeFileSync(resolve(out, 'sw.js'), template.replace('__VERSION__', hash.digest('hex').slice(0, 12)).replace('[/* files */]', JSON.stringify(['./', ...list.filter((f) => !late(f))])).replace('[/* later */]', JSON.stringify(list.filter(late))))
     },
   }
 }

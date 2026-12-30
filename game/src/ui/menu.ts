@@ -1,5 +1,6 @@
 import type { Device } from '../input/pads'
 import type { Simulation } from '../sim/adapter'
+import type { Mode, RoomView } from '../net/room'
 import type { Progress } from '../modes/modes'
 import { clock } from '../modes/side'
 import type { Wear } from '../sim/types'
@@ -27,6 +28,8 @@ export interface Host {
   walk(two: boolean): void
   online(kind: 'host' | 'join', code: string, say: (text: string, code?: string) => void): void
   hangUp(): void
+  roomSet(o: { fighter?: number; mode?: Mode; bots?: number }): void
+  roomStart(): void
   settings(): void
   sound(name: 'ui-move' | 'ui-ok'): void
 }
@@ -204,7 +207,7 @@ export class Menu {
   }
 
   // ---------------------------------------------------------------- over the internet
-  private net(): void {
+  net(): void {
     const h = this.host, p = this.page('solid', T('online'), () => { h.hangUp(); this.home() }), body = el('div', 'list'), out = el('p', 'note'); out.setAttribute('role', 'status')
     const name = el('input') as HTMLInputElement, code = el('input') as HTMLInputElement
     name.type = code.type = 'text'; name.maxLength = 12; name.value = h.store.profile.name; name.placeholder = T('name'); name.setAttribute('aria-label', T('name'))
@@ -216,6 +219,30 @@ export class Menu {
     join.onclick = () => { keep(); const c = code.value.trim().toUpperCase(); if (c.length !== 6) return say(T('badCode')); h.online('join', c, say) }
     code.onkeydown = (e) => { if (e.key === 'Enter') join.click() }
     body.style.gap = 'calc(var(--u)*1.2)'; body.append(name, host, code, join, out); p.append(body)
+  }
+
+  /** Who is here, what will be played. The host decides; everybody picks their own fighter. */
+  room(v: RoomView | null, code: string): void {
+    const h = this.host, { sim, faces } = h, held = [...this.node.querySelectorAll('button')].indexOf(document.activeElement as HTMLButtonElement)
+    const p = this.page('solid', T('room'), () => { h.hangUp(); this.home() }), note = el('p', 'note'); note.setAttribute('role', 'status')
+    if (!v) { note.textContent = T('hostBusy'); p.append(note); this.first(); return }
+    const colors = ['#c9362b', '#4a86c8', '#e3ae52', '#6fae62'], box = el('div', 'seats'), n = v.seats.length
+    for (let i = 0; i < 4; i++) {
+      const c = v.seats[i], bot = !c && i < n + v.bots, r = el('div', 'seat'); r.style.setProperty('--c', colors[i]!); r.style.opacity = c || bot ? '1' : '.5'
+      const img = el('img') as HTMLImageElement; img.alt = ''; if (c) img.src = faces[c.fighter] ?? ''; r.append(img, el('b', '', esc(c ? c.name : bot ? T('bot') : T('empty'))))
+      if (c && i === v.you) { const b = el('button', '', esc(L(sim.fighters[c.fighter]!.name))); b.title = T('change'); b.onclick = () => h.roomSet({ fighter: (c.fighter + 1) % sim.fighters.length }); r.append(b) } else if (c) r.append(el('span', '', esc(L(sim.fighters[c.fighter]!.name))))
+      box.append(r)
+    }
+    const modes: Mode[] = n > 2 ? ['ko', 'mix', 'coop'] : ['duel', 'ko', 'mix', 'coop'], words = { duel: 'duel', ko: 'brawl', mix: 'party', coop: 'coop' } as const, row = el('div', 'row')
+    if (code && n < 4) p.append(el('div', 'invite', `<span class="code">${esc(code)}</span><span class="note">${T('codeNote')}</span>`))
+    p.append(box)
+    if (v.host) {
+      const go = el('button', 'main', T(v.starting ? 'waiting' : 'start')) as HTMLButtonElement; go.disabled = n < 2 || v.starting; go.onclick = () => h.roomStart()
+      row.append(this.steps(T('mode'), modes.map((m) => T(words[m])), Math.max(0, modes.indexOf(v.mode)), (k) => h.roomSet({ mode: modes[k]! })))
+      if (v.mode !== 'duel' && n < 4) row.append(this.steps(T('bots'), Array.from({ length: 5 - n }, (_, i) => String(i)), v.bots, (k) => h.roomSet({ bots: k })))
+      row.append(go)
+    } else { note.textContent = `${T('mode')}: ${T(words[v.mode])}. ${T('waitHost')}`; row.append(note) }
+    p.append(row); const b = [...this.node.querySelectorAll('button')]; (held > 0 ? b[held] : v.host ? b.at(-1) : b[1])?.focus({ preventScroll: true })
   }
 
   // ---------------------------------------------------------------- settings, also from the pause

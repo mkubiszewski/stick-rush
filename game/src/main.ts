@@ -6,14 +6,14 @@ import { Film, ReplaySession } from './game/replay'
 import { type Driver, LocalSession, type Session } from './game/session'
 import { type Device, Pads } from './input/pads'
 import { Touch } from './input/touch'
-import { agree } from './net/handshake'
+import { type Card, GuestRoom, HostRoom, type Match, type Mode, type RoomView } from './net/room'
 import { peerMeeting } from './net/peer'
 import { RollbackSession } from './net/rollback'
 import { Deeds, Progress, type Run } from './modes/modes'
 import { type Around, School, type Side, Yard } from './modes/side'
 import type { Room, Transport } from './net/transport'
 import { Btn, createSimulation, LATEST } from './sim/adapter'
-import type { MatchOptions, SimState, Wear } from './sim/types'
+import type { SimState, Wear } from './sim/types'
 import { type Saved, Store } from './store'
 import type { Campaign } from './story/campaign'
 import { Hud } from './ui/hud'
@@ -44,6 +44,8 @@ class Game implements Host {
     TextureSource.defaultOptions.scaleMode = 'linear'
     try { await this.app.init({ canvas: document.getElementById('scene') as HTMLCanvasElement, resizeTo: window, background: 0x1a1226, antialias: true, preference: 'webgl', powerPreference: 'high-performance', resolution: Math.min(devicePixelRatio, 2), autoDensity: true }) } catch (e) { console.error(e); load.textContent = T('noGl'); return }
     step(0.35)
+    // Signs in the world are painted once, so their letters must be there first.
+    await Promise.all(['700 20px "Barlow Condensed"', '400 20px Marcellus'].flatMap((f) => ['a', 'ąż'].map((t) => document.fonts.load(f, t)))).catch(() => undefined)
     this.view = await View.create(this.app); this.loop = new Loop(this.view, this.app.ticker); this.loop.onTick = (s) => this.tick(s)
     this.view.onEvent = (e, s) => { if (this.scene === 'match') { this.mixer.event(e, s); this.hud.event(e, s, this.sim); this.side?.event(e, s); this.deeds.saw(e, s, this.progress.modes.Road.familyOf); this.feel(e.t, e.a, e.b, e.n) } else if (this.scene === 'replay') this.mixer.event(e, s) }
     this.view.stage.onChange = (what, material, x) => { if (this.scene === 'match') this.mixer.play(what === 'break' ? `break-${material}` : 'creak', { pan: (x - 640) / 900, gain: what === 'return' ? 0.35 : 0.8 }) }
@@ -142,7 +144,8 @@ class Game implements Host {
   // ---------------------------------------------------------------- things to do alone
   private around(done: () => void): Around { return { sim: this.sim, view: this.view, mixer: this.mixer, touch: this.touch, progress: this.progress, pads: () => this.pads(), note: (t, ms) => this.toast(t, ms), done } }
   school(): void {
-    const { Solo } = this.progress.modes, s = this.sim.create({ roster: [this.me(), { name: T('dummy'), fighter: 1 }], mode: 'lab', seed: seed(), arena: this.terrace }); (s as SimState & { drop: number }).drop = 1e9
+    // An open floor: a screen between the two would catch the first throw of the scarf.
+    const { Solo } = this.progress.modes, s = this.sim.create({ roster: [this.me(), { name: T('dummy'), fighter: 1 }], mode: 'lab', seed: seed(), arena: this.sim.arenas.findIndex((q) => q.name === 'Dojo') }); (s as SimState & { drop: number }).drop = 1e9
     const over = () => { this.toMenu(() => this.menu.alone()); this.toast(T('schoolEnd'), 4200) }
     void this.fight(new LocalSession(this.sim, s, this.input, [{ device: 'me' }, { mind: (q, i) => Solo.dummy(q, i) }]), () => this.school(), null, { side: () => new School(this.around(over)) })
   }
@@ -250,7 +253,7 @@ class Game implements Host {
     setTimeout(() => {
       if (this.loop.session !== s || st.phase !== 'end' && !(s instanceof RollbackSession)) return
       const online = s instanceof RollbackSession
-      this.open(endSheet(this.sim, s.state, s.mine, { again: online ? () => { this.input.touchTaps |= Btn.HIT; const b = this.sheet?.querySelector<HTMLButtonElement>('.main'); if (b) { b.disabled = true; b.textContent = T('waiting') } } : this.again, change: this.change, menu: () => this.toMenu(() => this.menu.home()), notes, ...(more?.next ? { next: more.next } : {}), ...(!online && this.film.ready ? { replay: () => this.rewatch(false), ...(canFilm() ? { clip: () => this.rewatch(true) } : {}) } : {}) }))
+      this.open(endSheet(this.sim, s.state, s.mine, { again: online ? () => { this.input.touchTaps |= Btn.HIT; const b = this.sheet?.querySelector<HTMLButtonElement>('.main'); if (b) { b.disabled = true; b.textContent = T('waiting') } } : this.again, change: this.change, menu: () => this.toMenu(() => this.menu.home()), notes, ...(online ? { room: () => this.toRoom() } : {}), ...(more?.next ? { next: more.next } : {}), ...(!online && this.film.ready ? { replay: () => this.rewatch(false), ...(canFilm() ? { clip: () => this.rewatch(true) } : {}) } : {}) }))
     }, 1500)
   }
   /** Points, tasks and new looks for the owner of this device, and one thing to do better after a loss. */
@@ -290,27 +293,52 @@ class Game implements Host {
     const sheet = this.campaign ? talePause(this.campaign.journal(back), does) : pauseSheet(does)
     this.open(sheet)
   }
-  private toMenu(show: () => void): void {
-    this.close(); this.drop(); this.film.clear(); ui.querySelector('.endReplay')?.remove(); this.hangUp(); this.leaveRoad(); const s = this.loop.session; this.loop.set(null); s?.close()
+  private toMenu(show: () => void, keep = false): void {
+    this.close(); this.drop(); this.film.clear(); ui.querySelector('.endReplay')?.remove(); if (!keep) this.hangUp(); this.leaveRoad(); const s = this.loop.session; this.loop.set(null); s?.close()
     ui.classList.remove('choosing', 'over-now'); this.cards.node.hidden = true; this.scene = 'demo'; this.hud.show(false); this.touch.show(false); this.input.playing = false; this.mixer.start('menu')
     void this.store.match(LATEST).then((m) => { this.resume = m ? () => this.restore(m) : null; show() })
   }
   // ---------------------------------------------------------------- network
-  hangUp(): void { this.room?.close(); this.room = null }
+  hangUp(): void { this.room?.close(); this.room = null; this.lobby?.close(); this.lobby = null; this.code = '' }
+  private lobby: HostRoom | GuestRoom | null = null; private code = ''
+  private card(): Card { const p = this.store.profile; return { name: p.name || T('guest'), fighter: p.fighter, wear: this.progress.wear } }
+  private heard() {
+    return {
+      changed: (v: RoomView) => { if (this.scene === 'match' || this.scene === 'replay') this.toMenu(() => this.menu.room(v, this.code), true); else this.menu.room(v, this.code) },
+      start: (m: Match) => this.play(m), left: (seat: number) => this.leaver(seat),
+      away: (seat: number) => { if (this.loop.session instanceof RollbackSession) this.loop.session.quit(seat) },
+      over: (why: 'lost' | 'version' | 'full') => { this.toMenu(() => this.menu.net()); this.notice(T(why === 'version' ? 'versions' : why === 'full' ? 'roomFull' : 'lost')) },
+    }
+  }
+  private leaver(seat: number): void { const n = this.loop.session?.state.roster[seat]?.name; if (n) this.toast(T('leftMatch').replace('{}', n), 3600) }
+  /** What the person changes in the room before a match. */
+  roomSet(o: { fighter?: number; mode?: Mode; bots?: number }): void {
+    const r = this.lobby; if (!r) return
+    if (o.fighter !== undefined) { this.store.profile.fighter = o.fighter; void this.store.saveProfile(); r.me = { ...r.me, fighter: o.fighter } }
+    if (r instanceof HostRoom) { if (o.mode) r.mode = o.mode; if (o.bots !== undefined) r.bots = o.bots; r.tell() }
+  }
+  roomStart(): void { if (this.lobby instanceof HostRoom) this.lobby.start(this.store.profile.arena < 0 ? this.terrace : this.store.profile.arena, (i) => { const f = (this.store.profile.fighter + i) % 6; return { name: L(this.sim.fighters[f]!.name), fighter: f, bot: true, level: 1 } }) }
   online(kind: 'host' | 'join', code: string, say: (t: string, code?: string) => void): void {
     this.hangUp(); say(T('connecting'))
     const failed = (w: 'no-room' | 'no-network') => say(T(w === 'no-room' ? 'noRoom' : 'noNet'))
-    if (kind === 'host') this.room = peerMeeting.host({ ready: (c) => say(T('codeNote'), c), joined: (t) => void this.meet(t, 0, say), failed })
-    else this.room = peerMeeting.join(code, { joined: (t) => void this.meet(t, 1, say), failed })
+    if (kind === 'host') { const host = this.lobby = new HostRoom(this.card(), this.heard()); this.room = peerMeeting.host({ ready: (c) => { this.code = c; host.tell() }, joined: (t) => host.add(t), failed: (w) => { this.hangUp(); failed(w) } }) }
+    else this.room = peerMeeting.join(code, { joined: (t) => this.meet(t, 1), failed })
   }
-  async meet(link: Transport, seat: 0 | 1, say: (t: string) => void): Promise<void> {
-    let o: MatchOptions
-    try { o = await agree(link, seat, { name: this.store.profile.name || `${T('players')} ${seat + 1}`, fighter: this.store.profile.fighter, wear: this.progress.wear }, this.store.profile.arena < 0 ? this.terrace : this.store.profile.arena) } catch (e) { say(T((e as Error).message === 'version' ? 'versions' : 'lost')); this.hangUp(); link.close(); return }
-    const s = new RollbackSession(this.sim, this.sim.create(o), seat, link, RollbackSession.reader(this.input))
-    const over = () => { if (this.loop.session !== s) return; this.toMenu(() => { this.menu.home() }); this.notice(T('lost')) }
-    link.onClose = over; s.onDesync = (t) => { console.error('desync at tick', t); link.close(); over() }
-    await this.fight(s, () => undefined, null)
+  /** Joins a line that already exists: seat 0 keeps the room, anybody else is a guest in it. */
+  meet(link: Transport, seat: number): void {
+    if (seat) { this.lobby = new GuestRoom(link, this.card(), this.heard()); return }
+    if (!(this.lobby instanceof HostRoom)) this.lobby = new HostRoom(this.card(), this.heard())
+    this.lobby.add(link); this.lobby.tell()
   }
+  private play(m: Match): void {
+    const s = new RollbackSession(this.sim, this.sim.create(m.options), m.seat, m.around, RollbackSession.reader(this.input))
+    const back = () => { if (this.loop.session === s) this.toRoom() }
+    s.onOver = () => { back(); this.notice(T('lost')) }
+    s.onLeft = (seat) => { this.leaver(seat); if (this.lobby instanceof HostRoom) this.lobby.gone(seat) }
+    s.onDesync = (t) => { console.error('desync at tick', t); back(); this.notice(T('lost')) }
+    void this.fight(s, () => undefined, null)
+  }
+  private toRoom(): void { const r = this.lobby; if (!r) return this.toMenu(() => this.menu.net()); this.toMenu(() => { if (r === this.lobby && !(r instanceof HostRoom)) this.menu.room(null, '') }, true); r.reopen() }
   private notice(text: string): void { const n = div('call small'); n.innerHTML = '<span></span>'; n.firstElementChild!.textContent = text; ui.append(n); setTimeout(() => n.remove(), 2600) }
 
   settings(): void {
