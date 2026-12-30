@@ -664,6 +664,32 @@ Nowa sieć traci około 10 ms na własnym ciosie, a oddaje 25–50 ms więcej na
 
 **Cofnięcie:** `git revert` zatwierdzeń gałęzi, bez wpływu na zapisy.
 
+## 2026-12-30 · Sprint 01B · poprawki po recenzji zewnętrznej
+
+**Baza → integracja:** `1bfad71` → ta sama gałąź i PR #10, bez scalania. **Środowisko:** Chromium bez karty graficznej. Żadnego telefonu.
+
+**Stan wejściowy.** Vitest 75/75. Liczby recenzenta odtworzone co do setnej: kolano 64,91°, but 12,7 pod podłogą w kroku 109, mediana 4,13 i najgorzej 5,21.
+
+| ID / stan | Objaw → rezultat | Dowód |
+|---|---|---|
+| P1 kopnięcia · DO WERYFIKACJI | stopa szła po prostej obok biodra, kolano składało się w jednym kroku → noga rysowana kątami, 65° → 26° | `contact.test.ts`, `docs/motion/kick.jpg` |
+| P2 podłoga · DO WERYFIKACJI | przy wstawaniu but 12,7 pod ziemią → 0,6; nowe wstawanie i granica dla pięty i palców osobno | trzy rozmiary, sześć postaci, wczesne wstanie |
+| P3 blok · DO WERYFIKACJI | brak odpowiedzi → osobna reakcja na lekki i mocny cios, powrót do gardy | testy ugięcia rąk, tułowia, bioder i ciężaru |
+| P4 obrót · DO WERYFIKACJI | odbicie z profilu ze zwężeniem → rysunki z przodu, bez zwężenia | `docs/motion/turn.jpg` |
+| P5 puszczenie biegu · DONE | brak testu → 31 chwil × 6 postaci × 3 rozmiary × 2 strony; przy okazji usunięta zamiana nóg przy obrocie | mediana 3,57, najgorzej 4,40 |
+
+**Sprostowanie do sprintu 01.** Poprzedni raport podał pogorszenie kolana tylko dla launch. Pogorszyły się też axe (65 → 77), knee (40 → 61) i flash (43 → 55). Wszystkie są teraz lepsze niż na bazie.
+
+**Znalezione przez własny test:** nowe kopnięcie z powietrza miało w fazie trafienia pusty kąt kolana, więc noga znikała. Poprawione przed wysłaniem, test sprawdza teraz każdą liczbę każdego klipu.
+
+**Regresja:** Vitest 123/123, `tsc` czysto, Playwright 17 zaliczonych i 2 pominięte jak wcześniej. Pierwsze wydanie bez zmian w plikach. Jego `scarf.cjs` jest chwiejny: boty losują, wynik 3–9 przy progu ponad 3, trzy z pięciu przebiegów nie przeszły, na bazie dwa z dwóch przeszły; plik i silnik są identyczne. Zasady, `SimVersion`, `PROTOCOL` i zapisy bez zmian.
+
+**Widoczne braki:** mieszkańcy kampanii nie mają rysunków z przodu, przy zwrocie są odbijani w połowie z lekkim zwężeniem. Katana, młot i meteor mają tylko wspólne poprawki. Arkusze żurawia i iskry urosły z 1024×1024 do 2048×1024.
+
+**Niesprawdzone:** iPhone i Android, prawdziwa karta graficzna, ocena człowieka.
+
+**Cofnięcie:** `git revert` zatwierdzeń 01B, bez wpływu na zapisy.
+
 ## Szablon
 
 ## RRRR-MM-DD · sesja / rola

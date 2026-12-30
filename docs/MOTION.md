@@ -1,6 +1,6 @@
 # Ruch · pomiary i progi
 
-Dotyczy wersji 2 (`game/`). Baza `d4b7c69`, sprint 01, 30.12.2026.
+Dotyczy wersji 2 (`game/`). Baza `d4b7c69`, sprint 01 i poprawki 01B, 30.12.2026.
 
 ## Jak to działa
 
@@ -8,7 +8,37 @@ Klip mówi, gdzie stopa powinna być. `src/anim/feet.ts` decyduje, gdzie naprawd
 
 Obraz czyta stan zasad i niczego w nim nie zmienia. Kroki i świst ciosu biorą się z rysunku (`anim.contacts`, `FighterView.swing`), raz na pokazany krok, więc cofnięcie sieci ich nie powtarza, a pauza milczy.
 
-## Największa zmiana w jednym kroku symulacji
+**Kopnięcia.** Stopa prowadzona po prostej przechodzi tuż obok własnego biodra i tam odwrotna kinematyka musi złożyć i otworzyć kolano w jednym kroku. Dlatego `src/anim/kick.ts` rysuje nogę kopiącą kątami uda i kolana, a tor stopy z nich wylicza i zapisuje w klipie. Okna trafień są bez zmian.
+
+**Podłoga.** Pięta i palce każdej stopy stojącego lub leżącego ciała są liczone z obrotem i skalą. Gdy but miałby wejść w ziemię, podnosi się tylko kostka tej nogi. Leżący wstaje przez siad, stopę pod ciężarem i wyprost.
+
+**Garda.** `Animator.held` dostaje siłę zablokowanego ciosu z tabeli zasad. Do 8 obrażeń uginają się przedramiona (`blocked`, 15 kroków), od 9 całe ciało schodzi na tylną nogę (`blockedHeavy`, 25 kroków). Zasady bloku się nie zmieniły.
+
+**Obrót.** `tools/art/turn.mjs` ma głowę, tułów i biodra widziane prawie z przodu, dla siedmiu postaci i wszystkich strojów. Ciało przechodzi przez pięć kroków: odbity skos, skos, profil. Bliższa i dalsza ręka zamieniają się dopiero, gdy postać patrzy na widza. Czas zajmuje tylko rysunek: stopy, dłonie i cios od razu są po nowej stronie.
+
+## Poprawki 01B: kandydat sprintu 01 → teraz
+
+| Miara | Przed | Po |
+|---|---|---|
+| Mocne kopnięcie w walce, kolano na krok: szarfa / ciężki / lisica | 65° / 60° / 75° | 26° / 23° / 35° |
+| To samo, kostka w pionie | 30,4 / 33,4 / 28,6 | 15,6 / 17,2 / 14,7 |
+| But w podłodze przy wstawaniu: szarfa / ciężki | 12,7 / 14,4 | 0,6 / 0,8 |
+| Puszczenie biegu po 10–40 krokach, kostka: mediana / najgorzej | 4,13 / 5,21 | 3,57 / 4,40 |
+| To samo, kolano | 39,5° | 34,7° |
+| Nawrót szarfy, kolano / poślizg | 47° / 2,4 | 32° / 0,2 |
+| Lądowanie, kolano: szarfa / ciężki / lisica | 45° / 47° / 42° | 25° / 24° / 23° |
+
+Największa zmiana kolana w całym ciosie, od gardy do gardy, szarfa. Baza → sprint 01 → teraz: launch 53 → 60 → 26, spin 131 → 100 → 33, axe 65 → 77 → 18, knee 40 → 61 → 15, upper 84 → 73 → 21, sweep 76 → 46 → 30, flash 43 → 55 → poniżej 35. Sprint 01 pogorszył więc launch, axe, knee i flash, a poprzedni raport wymienił tylko pierwszy.
+
+Gorzej niż w kandydacie: kolano ciężkiego w nawrocie (29° → 34°), kolano lisicy (34° → 36°) i jej kostka (4,4 → 5,0) w zgłoszonym przypadku.
+
+| Kopnięcie | Blok | Wstawanie | Obrót | Obrót ciężkiego |
+|---|---|---|---|---|
+| ![](motion/kick.jpg) | ![](motion/block.jpg) | ![](motion/getup.jpg) | ![](motion/turn.jpg) | ![](motion/heavy-turn.jpg) |
+
+Progi pilnuje `game/tests/contact.test.ts`: wszystkie ciosy, sześć postaci, rozmiary 0,76, 1 i 1,7, obie strony, puszczenie biegu w każdym z 31 kroków. Na kandydacie sprintu 01 nie przechodziło 26 z 46 pierwszych testów.
+
+## Sprint 01: największa zmiana w jednym kroku symulacji
 
 Jednostki świata, wojownik ma około 92 wysokości. Kolano w stopniach. Zapis: przed → po. Lewa i prawa strona dają to samo, poza jednym przypadkiem: kolano lisicy przy ciosie z biegu różni się o 5°.
 
@@ -24,7 +54,7 @@ Jednostki świata, wojownik ma około 92 wysokości. Kolano w stopniach. Zapis: 
 | Lisica: nawrót | 13,1 → 6,5 | 79 → 48 | 6,6 → 2,6 | 3,7 → 1,6 |
 | Mocny cios (kopnięcie w górę) | 46,5 → 30,4 | 53 → 65 | 12,8 → 0,0 | 14,2 → 8,0 |
 
-Gorzej niż przed: kostka szarfy w zwykłym biegu (+0,3), jej poślizg w biegu (+0,6), kolano przy mocnym kopnięciu (+12°) i kostka przy lądowaniu (+2,1).
+Stan po sprincie 01, przed poprawkami 01B. Gorzej niż przed: kostka szarfy w zwykłym biegu (+0,3), jej poślizg w biegu (+0,6), kolano przy mocnym kopnięciu (+12°) i kostka przy lądowaniu (+2,1).
 
 Zasięg kończyny w ciosie był dobry już wcześniej: 99–100% w pierwszym kroku okna trafienia, dla wszystkich dziewięciu ciosów idących do przodu. Zmieniło się to, co go napędza.
 
