@@ -24,18 +24,18 @@ Chromium bez karty graficznej (SwiftShader), 844×390, walka, stara i nowa wersj
 
 | Miara | Przed | Po |
 |---|---|---|
-| Klatka p50, dwa przebiegi | 25,7 / 27,9 ms | 24,8 / 27,2 ms |
-| Klatka p95 | 31,4 / 32,9 ms | 31,5 / 32,9 ms |
-| Klatka p99 | 33,4 / 33,9 ms | 34,0 / 35,3 ms |
-| Wywołania rysowania na klatkę | 21–22 | 27–29 |
-| Przydział pamięci skryptu | 2,9–3,1 MB/s | 3,1–3,2 MB/s |
-| Gotowość menu | 3062 / 3076 ms | 2858 / 3095 ms |
+| Klatka p50, dwa przebiegi | 24,0 / 24,5 ms | 24,5 / 23,9 ms |
+| Klatka p95 | 29,6 / 31,0 ms | 30,4 / 30,0 ms |
+| Klatka p99 | 35,0 / 33,4 ms | 34,5 / 34,3 ms |
+| Wywołania rysowania na klatkę | 22 | 28–30 |
+| Przydział pamięci skryptu | 2,9–3,0 MB/s | 2,9–3,1 MB/s |
+| Gotowość menu | 2518 / 2521 ms | 2727 / 2762 ms |
 | Tekstury w Dojo, z atlasami | 87,8 MB, 12 | 79,2 MB, 18 |
 | To samo po dziesięciu zmianach aren | bez zmian | bez zmian |
-| Przygotowanie areny z pamięci podręcznej | 1–92 ms | 128–188 ms |
+| Przygotowanie areny z pamięci podręcznej | 1–92 ms | 148–195 ms |
 | Pobranie do gotowości | 1466 KB | 1466 KB |
 
-Arena przygotowuje się dłużej, bo tekstury trafiają do karty przed pokazaniem, a nie w pierwszych klatkach walki. Paczka urosła o około 0,7 MB.
+Arena przygotowuje się dłużej, bo tekstury trafiają do karty przed pokazaniem, a nie w pierwszych klatkach walki. Z tego samego powodu menu jest gotowe o około 0,2 s później. Paczka urosła o około 0,7 MB.
 
 ## Sprawdzanie
 
