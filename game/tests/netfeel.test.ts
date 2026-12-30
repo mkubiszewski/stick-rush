@@ -23,6 +23,8 @@ function measure(rtt: number, jitter = rtt * 0.2) {
   const swings = (st: SimState, id: number) => !!st.players[id]!.act
   meet()
   const own: number[] = [], warn: number[] = [], race: number[] = []
+  // First, while nobody is worn down: later a round may end in the middle of the question.
+  for (let i = 0; i < 4; i++) { press.fill(Btn.HEAVY); let a = -1, b = -1; for (let k = 0; k < 30; k++) { pass(); if (k === 3) press.fill(0); const st = s[0]!.state; if (a < 0 && swings(st, 0)) a = st.tick - (st.players[0]!.act as { age: number }).age; if (b < 0 && swings(st, 1)) b = st.tick - (st.players[1]!.act as { age: number }).age } if (a >= 0 && b >= 0) race.push(b - a); run(110); meet() }
   for (let i = 0; i < 6; i++) for (const me of [0, 1]) {
     const you = 1 - me; let seen = -1, land = -1, felt = -1; const hp = s[you]!.state.players[you]!.hp
     press[me] = Btn.HEAVY
@@ -30,7 +32,6 @@ function measure(rtt: number, jitter = rtt * 0.2) {
     own.push(felt); if (land > 0) warn.push(land - seen)
     press.fill(0); run(130); meet()
   }
-  for (let i = 0; i < 4; i++) { press.fill(Btn.HIT); let a = -1, b = -1; for (let k = 0; k < 30; k++) { pass(); if (k === 3) press.fill(0); const st = s[0]!.state; if (a < 0 && swings(st, 0)) a = st.tick - (st.players[0]!.act as { age: number }).age; if (b < 0 && swings(st, 1)) b = st.tick - (st.players[1]!.act as { age: number }).age } if (a >= 0 && b >= 0) race.push(b - a); run(110); meet() }
   const mid = (l: number[]) => l.slice().sort((x, y) => x - y)[l.length >> 1] ?? NaN, ms = (n: number) => Math.round(n * 1000 / 60)
   return { rtt, own: ms(mid(own)), warn: ms(mid(warn)), race: mid(race), blows: warn.length, deepest: s[0]!.stats.deepest, desync: s[0]!.stats.desync + s[1]!.stats.desync }
 }
