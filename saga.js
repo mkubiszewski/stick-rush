@@ -54,7 +54,7 @@ const Saga=(()=>{
   for(let d=0;d<2600;d+=40)for(const X of d?[x+d,x-d]:[x]){const Y=ok(X)?floorAt(s,X,y-160)??floorAt(s,X):null;if(Y!==null&&Y<860)return [X,Y]}
   return null
  }
- const mind=minds({brawl,gear,bits:brawl.bits,def,alive,heroes,rivals,floorAt,factor,far,recruit:(s,k,x,y)=>recruit(s,k,x,y),kit:()=>kit,
+ const mind=minds({brawl,gear,bits:brawl.bits,def,alive,heroes,rivals,floorAt,factor,far,stage:s=>stage(s),recruit:(s,k,x,y)=>recruit(s,k,x,y),kit:()=>kit,
   // A chapter may bring moves of its own: moves:{name(t,p,q,foe,phase)} with q.age counting, true when finished.
   moveOf:(s,k)=>{const f=tale(s)?.moves?.[k];return f&&((s,p,a,q,foe)=>{p.f=q.lock?p.f:sign(foe.x-p.x)||p.f;return f(use(s),p,q,foe,a.phase)})}})
 
@@ -284,6 +284,7 @@ const Saga=(()=>{
   const g=s.saga
   if(g.veil||g.still)for(const p of heroes(s)){const q=s.pads[p.id];if(q){q.b=q.tap=0}}
   if(!s.echo){habits(s);touch(s);palms(s)}
+  if(rivals(s).length)mind.remember(s)
   for(const p of [...s.players])if(p.kind&&!p.dead)drive(s,p)
  }
  function drive(s,p){
@@ -324,8 +325,10 @@ const Saga=(()=>{
  // Later opponents learn: three quick jabs in a row and the arms go up. A kick or the scarf opens them again.
  const LIGHT=/^(jab|hook$|knee$)/,stage=s=>cast.order.indexOf(tale(s).near||s.world.at)
  function wise(s,o,h,by){
-  if(!by||!s.roster[by.id]||o.team!==1||o.npc||o.meek||o.broken||stage(s)<3)return false
+  if(!by||!s.roster[by.id]||o.team!==1||o.npc||o.meek||o.broken||s.grade==='easy'||stage(s)<3)return false
   const light=h.melee&&LIGHT.test(h.kind||'')
+  // On the hard way a raised hand finishes what it began: a light blow hurts but no longer stops it.
+  if(s.grade==='hard'&&light&&o.ai?.mode==='warn'&&o.warn<=14){Object.assign(h,{stun:0,kx:0,ky:0,kd:0});return false}
   if(o.cover>0){if(light){Object.assign(by,{act:null,stun:max(by.stun,24),vx:-by.f*5});o.cover=min(o.cover,5);return true}o.cover=o.guard=o.jabs=0;o.stun=max(o.stun,14);kit.emit(s,'crush',o.x,brawl.chest(o));return false}
   o.jabs=light?(s.time-(o.jabAt??-99)<80?(o.jabs||0)+1:1):0;o.jabAt=s.time
   if(o.jabs<3)return false

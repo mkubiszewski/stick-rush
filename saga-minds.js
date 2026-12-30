@@ -1,9 +1,14 @@
 // How foes think: they take turns, warn before a blow, and bosses run a list of announced specials. Also hazards with a mark first.
 // Pure functions over the shared state; saga.js hands in the tools.
 const SagaMinds=tools=>{
- const {brawl,gear,bits,def,alive,heroes,rivals,floorAt,factor,recruit,far,kit,moveOf}=tools
+ const {brawl,gear,bits,def,alive,heroes,rivals,floorAt,factor,stage,recruit,far,kit,moveOf}=tools
  const {LEFT,RIGHT,UP,JUMP,GUARD}=bits,{abs,sign,min,max,atan2,hypot}=Math
  const clamp=(v,a,b)=>max(a,min(b,v))
+ // Difficulty is what they understand, not only how hard they hit.
+ // turns: how many may attack at once beyond one · rest: how long they wait between attacks · ward: how often a blow they see coming
+ // meets a guard · flank: they take both sides · memory: the same string so many times in a row and they know it.
+ const wits=[{turns:0,rest:1,ward:0,flank:0,memory:0,hop:0},{turns:0,rest:.75,ward:.16,flank:1,memory:4,hop:0},{turns:1,rest:.5,ward:.34,flank:1,memory:3,hop:0},{turns:1,rest:.34,ward:.5,flank:1,memory:2,hop:.3}]
+ const wit=s=>wits[s.grade==='easy'?0:(stage(s)>1?2:1)+(s.grade==='hard'?1:0)]
  function press(s,p,b){const q=s.pads[p.id];q.tap|=b&~q.b;q.b=b}
  function think(s,p){
   const a=p.ai,d=def(p)
@@ -18,13 +23,38 @@ const SagaMinds=tools=>{
    return p.go?travel(s,p):press(s,p,0)
   }
   p.go=null
+  if(!d.ally&&!d.boss&&ward(s,p,a,d,foe))return
   if(p.stance&&a.act?.k!=='stance')p.stance=0
   if(d.boss)return command(s,p,a,d,foe)
   if(a.seq)return perform(s,p,a,foe)
   if(a.mode==='warn')return threaten(s,p,a,d,foe)
   if(a.mode==='go')return approach(s,p,a,d,foe)
   hover(s,p,a,d,foe)
-  if(--a.t<=0&&(d.ally||turns(s)<(s.saga.crew||1)+(alive(s).length>1)+(s.grade==='hard'))){a.mode='go';a.t=140;a.guard=0}
+  if(--a.t<=0&&(d.ally||turns(s)<(s.saga.crew||1)+(alive(s).length>1)+(rivals(s).length>2?wit(s).turns:0)+(s.grade==='hard'))){a.mode='go';a.t=140;a.guard=0}
+ }
+ // A blow that starts within reach may meet a guard, and after the guard comes an answer. A grab, the scarf or a heavy blow opens it.
+ function ward(s,p,a,d,foe){
+  const k=foe.act&&gear.moves[foe.act.k]?.[3]&&!foe.act.fake?s.time-foe.act.age:0,w=wit(s)
+  if(!k||abs(k-(a.saw||0))<2)return false
+  a.saw=k;const dx=foe.x-p.x
+  if(abs(dx)>150||p.ground<0||p.act||a.mode==='warn'||d.shot&&abs(dx)>90)return false
+  const known=knows(s,w),r=kit().rnd(s)
+  if(known&&!(s.saga.told>s.saga.time)){s.saga.told=s.saga.time+900;kit().emit(s,'known',p.x,p.y-p.h-20,{a:p.id})}
+  if(r>=(known?.85:w.ward))return false
+  p.f=sign(dx)||p.f
+  if(!known&&kit().rnd(s)<w.hop){press(s,p,0);p.vx=-p.f*10;p.vy=-4;p.ground=-1;a.mode='idle';a.t=min(a.t,12);return true}
+  p.cover=22+kit().rnd(s)*16|0;p.guard=30;a.seq=null;a.mode='idle';press(s,p,GUARD);return true
+ }
+ // The last strings of the hero, each written down when the next one begins.
+ const knows=(s,w)=>{const l=s.saga.wont||[],n=w.memory;return n>0&&l.length>=n&&l.slice(-n).every(k=>k===l.at(-1))}
+ function remember(s){
+  const g=s.saga
+  for(const p of alive(s)){
+   const q=(g.now??={})[p.id]||'',n=p.str||(p.act&&gear.moves[p.act.k]?.[3]?p.act.k:'')
+   if(n===q)continue
+   if(q&&!(p.str&&p.str.startsWith(q)))g.wont=[...(g.wont||[]).slice(-5),q]
+   g.now[p.id]=n
+  }
  }
  const turns=s=>s.players.filter(p=>p.team===1&&!p.dead&&p.ai&&(p.ai.mode!=='idle'||p.ai.seq)).length
  function target(s,p){
@@ -42,10 +72,23 @@ const SagaMinds=tools=>{
  function hover(s,p,a,d,foe){
   const dx=foe.x-p.x,gap=d.gap+(p.id%3)*34,near=abs(dx)
   if(p.x<s.saga.l+40||p.x>s.saga.r-40)a.side=0
+  if(round(s,p,a,d,foe))return
   const dir=near>gap+50?sign(dx):near<gap-60?-sign(dx):0
   if(d.guard&&near<200&&s.saga.time%160<120){p.f=sign(dx)||1;press(s,p,GUARD);p.guard=max(p.guard,20);p.stam=100;return}
   walk(s,p,dir)
   if(!dir)p.f=sign(dx)||p.f
+ }
+ // Nobody queues on one side: when all of them stand together, the last one goes over to the other.
+ function round(s,p,a,d,foe){
+  if(d.shot||d.ally||!s.saga.on)return false
+  if(!a.round){
+   const all=rivals(s).filter(o=>!o.boss&&!o.npc&&abs(o.x-foe.x)<700),side=sign(p.x-foe.x)
+   if(!wit(s).flank||all.length<2||all.some(o=>sign(o.x-foe.x)!==side)||all.some(o=>o!==p&&(o.ai?.round||far(o,foe)>far(p,foe))))return false
+   a.round=150;a.to=-side
+  }
+  const room=a.to>0?s.saga.r-foe.x:foe.x-s.saga.l
+  if(--a.round<=0||(p.x-foe.x)*a.to>90||room<130){a.round=0;return false}
+  press(s,p,(a.to>0?RIGHT:LEFT)|(p.ground>=0&&abs(p.x-foe.x)<120&&s.saga.time%14<4||p.ground<0&&p.vy<0?JUMP:0));return true
  }
  function approach(s,p,a,d,foe){
   const dx=foe.x-p.x,near=abs(dx),level=abs(foe.y-p.y)<70
@@ -68,7 +111,7 @@ const SagaMinds=tools=>{
    if(d.blink&&p.warn===10){smoke(s,p);p.x=clamp(foe.x-foe.f*66,s.saga.l+30,s.saga.r-30);p.y=foe.y;p.vy=0;smoke(s,p)}
    return
   }
-  if(d.shot){throwAt(s,p,foe,d.shot);a.mode='idle';a.t=90+kit().rnd(s)*70|0;return}
+  if(d.shot){throwAt(s,p,foe,d.shot);a.mode='idle';a.t=(90+kit().rnd(s)*70)*wit(s).rest|0;return}
   a.seq=[...a.plan];a.next=0;perform(s,p,a,foe)
  }
  function throwAt(s,p,foe,k,bend=0){
@@ -81,7 +124,7 @@ const SagaMinds=tools=>{
  function perform(s,p,a,foe){
   press(s,p,0)
   if(p.act&&!(a.seq.length&&p.act.age>gear.moves[p.act.k][1]+3))return
-  if(!a.seq.length){a.seq=null;a.mode='idle';a.t=(def(p).ally?14:46)+kit().rnd(s)*60|0;return}
+  if(!a.seq.length){a.seq=null;a.mode='idle';a.t=(def(p).ally?14:(46+kit().rnd(s)*60)*wit(s).rest)|0;return}
   if(!p.act||p.act.hit||a.next===0)p.f=sign(foe.x-p.x)||p.f
   a.next++;kit().begin(s,p,a.seq.shift())
  }
@@ -272,6 +315,6 @@ const SagaMinds=tools=>{
   if(q.v&&p.ground>=0&&abs(p.vx)>q.v)p.vx=sign(p.vx)*q.v
  }
  function rest(s,p){p.ai.mode='idle';press(s,p,0)}
- return {think,answer,travel,rest,walk,smoke,hazards,chase,threat,drop,wounded,specials}
+ return {remember,think,answer,travel,rest,walk,smoke,hazards,chase,threat,drop,wounded,specials}
 }
 if(typeof module!=='undefined')module.exports=SagaMinds
