@@ -16,7 +16,7 @@ export interface Body {
   silk: number; tie: number; tied: number; grip: number; flung: number; fall: number; flow: number; bump: number; bumpT: number
   talk: number; boss: boolean; kind?: string; st: Record<string, number>
   /** Controller channels, see controller.ts. Absent until the body first moves. */
-  own?: number; ownAt?: number
+  own?: number; ownAt?: number; shove?: number
 }
 export interface Shot { id?: number; k: string; x: number; y: number; vx: number; vy: number; r: number; a?: number }
 export interface Item { x: number; y: number; k: string; vy: number }

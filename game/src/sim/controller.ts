@@ -29,6 +29,7 @@ export const controllerV2: Mover = {
     const icy = grounded && env.ice(p) || !!p.st.slip
     // Anything that moved the body since the last voluntary step took the steering away.
     if (p.ownAt !== s.time - 1 || p.vx === 0) p.own = 0
+    if (p.shove! > s.time) { p.own = 0; p.ownAt = s.time; return }
     let own = p.own ?? 0
     let carry = p.vx - own
 

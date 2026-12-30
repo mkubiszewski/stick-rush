@@ -46,6 +46,7 @@ export function detMath(random: () => number = () => 0.5): DetMath {
     PI, abs, sign, min, max, ceil, floor, round, sqrt, imul, trunc, random,
     sin: (x) => trig(x, 0),
     cos: (x) => trig(x, 1),
+    tan: (x: number) => trig(x, 0) / trig(x, 1),
     atan2: (y, x) => {
       if (x === 0) return y > 0 ? HALF : y < 0 ? -HALF : 0
       const a = atan(y / x)

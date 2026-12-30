@@ -10,8 +10,8 @@ import type { Plugin } from 'vite'
  *  - optionally hands `walk` and `leap` to the new controller (a later declaration wins in a function body).
  * Every rewrite is asserted: if the legacy file changes shape, the build stops instead of drifting.
  */
-const root = resolve(import.meta.dirname, '../..')
-const files = ['brawl-maps.js', 'brawl-gear.js', 'brawl.js', 'brawl-bot.js']
+export const root = resolve(import.meta.dirname, '../..')
+export const files = ['brawl-maps.js', 'brawl-gear.js', 'brawl.js', 'brawl-bot.js']
 const id = 'virtual:legacy-sim', textId = 'virtual:legacy-text'
 
 /** English for the names the rules carry (arenas, fighters, cards, twists). Campaign lines never enter this bundle. */
@@ -24,12 +24,13 @@ function texts(): string {
   return 'export default ' + JSON.stringify(out)
 }
 
-function swap(code: string, from: string, to: string): string {
+export function swap(code: string, from: string, to: string): string {
   if (code.split(from).length !== 2) throw new Error(`legacy-sim: expected exactly one "${from}"`)
   return code.replace(from, () => to)
 }
 
-function wrap(): string {
+/** Declares `Arenas`, `Gear`, `Brawl` and `Bot` inside a function that already has `Math`, `mover` and `extraMaps`. */
+export function rules(): string {
   const src = Object.fromEntries(files.map((f) => [f, readFileSync(resolve(root, f), 'utf8')])) as Record<string, string>
   let brawl = src['brawl.js']!
   // `**` may differ in the last bit between engines; these are the only places the rules use it.
@@ -46,16 +47,17 @@ function wrap(): string {
  function leap(s,p,b,dir){return mover?mover.leap(env,s,p,b,dir):leapV1(s,p,b,dir)}
  return {plug,bits,`,
   )
-  return `export function createLegacy(Math, mover, extraMaps = []) {
-const module = undefined, require = undefined;
+  return `const module = undefined, require = undefined;
 ${src['brawl-maps.js']}
 for (const m of extraMaps) Arenas.maps.push(m);
 ${src['brawl-gear.js']}
 ${brawl}
-${src['brawl-bot.js']}
+${src['brawl-bot.js']}`
+}
+const wrap = (): string => `export function createLegacy(Math, mover, extraMaps = []) {
+${rules()}
 return { Arenas, Gear, Brawl, Bot };
 }`
-}
 
 export function legacySim(): Plugin {
   return {

@@ -47,11 +47,9 @@ const mix = (h: number, v: number): number => {
 }
 const watched: (keyof Body)[] = ['x', 'y', 'vx', 'vy', 'hp', 'stun', 'inv', 'ground', 'rage', 'stam', 'down', 'held']
 
-export function createSimulation(version: SimVersion = LATEST): Simulation {
-  let dice = 1
-  const math = detMath(() => { dice = (Math.imul(dice, 1664525) + 1013904223) >>> 0; return dice / 4294967296 })
-  // Version 1 keeps the legacy movement bit for bit apart from the shared trigonometry.
-  const { Arenas, Gear, Brawl, Bot } = createLegacy(math, version === 2 ? controllerV2 : null, version === 2 ? newArenas : [])
+type Rules = ReturnType<typeof createLegacy>
+/** One interface over a set of rules. `seed` turns the shared dice before a bot thinks. */
+export function adapt({ Arenas, Gear, Brawl, Bot }: Rules, version: SimVersion, seed: (n: number) => void): Simulation {
   return {
     version, arenas: Arenas.maps, pitch: Arenas.pitch, fighters: Gear.fighters, moves: Gear.moves, cards: Gear.cards, titles: Gear.titles, twists: Gear.twists, kinds: Gear.kinds,
     create: (o) => Brawl.create(o),
@@ -61,7 +59,7 @@ export function createSimulation(version: SimVersion = LATEST): Simulation {
     rematch: (s, id) => Brawl.again(s, id),
     think(s, id, mind, level) {
       // Seeded per tick and seat, so a recorded match replays the same bot.
-      dice = (s.seed ^ Math.imul(s.tick + 1, 0x9e3779b1) ^ Math.imul(id + 7, 0x85ebca6b)) >>> 0
+      seed((s.seed ^ Math.imul(s.tick + 1, 0x9e3779b1) ^ Math.imul(id + 7, 0x85ebca6b)) >>> 0)
       return Bot.think(s, id, mind, level)
     },
     save: copy,
@@ -72,4 +70,14 @@ export function createSimulation(version: SimVersion = LATEST): Simulation {
       return h >>> 0
     },
   }
+}
+/** Shared trigonometry with its own seeded dice. */
+export function dicedMath(): { math: ReturnType<typeof detMath>; seed(n: number): void } {
+  let dice = 1
+  return { math: detMath(() => { dice = (Math.imul(dice, 1664525) + 1013904223) >>> 0; return dice / 4294967296 }), seed: (n) => { dice = n } }
+}
+export function createSimulation(version: SimVersion = LATEST): Simulation {
+  const { math, seed } = dicedMath()
+  // Version 1 keeps the legacy movement bit for bit apart from the shared trigonometry.
+  return adapt(createLegacy(math, version === 2 ? controllerV2 : null, version === 2 ? newArenas : []), version, seed)
 }
