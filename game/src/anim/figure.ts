@@ -183,7 +183,7 @@ export class Figure {
     // Until the body has passed the viewer it is the other side of it that is closer.
     const back = yaw < 0, quarter = yaw < 0.7 && !!this.sheet.frames.chestQ, q1 = quarter ? 'Q' : '', side = back ? -1 : 1
     const thin = side * (quarter ? 1 : 1 - 0.14 * Math.min(1, 1 - Math.abs(yaw))), sx = (1 - Math.abs(s.twist) * (quarter ? 0 : 0.1)) * thin
-    if (cloths.scarf) this.cloth('scarf', cloths.scarf, 0.8, 0.86)
+    if (cloths.scarf) this.cloth('scarf', cloths.scarf, 0.8, this.sheet.frames.bandTail && this.sheet.frames.tail ? 1.18 : 0.86)
     if (cloths.tail) this.cloth('tail', cloths.tail, 0.75)
     if (cloths.band) this.cloth('bandTail', cloths.band, 0.8)
     const gown = !!this.sheet.frames.skirt
