@@ -5,7 +5,7 @@
 1. Połącz Claude Code w chmurze z tym repozytorium i zainstaluj aplikację Claude na GitHubie. W [ustawieniach Codex](https://chatgpt.com/codex/cloud/settings/code-review) włącz automatyczny przegląd PR dla tego repozytorium. Obie usługi korzystają ze swoich limitów.
 2. W Claude Code na telefonie podaj jedno zadanie i dopisz „Otwórz PR do main. Monitoruj PR, napraw błędy CI i uzasadnione uwagi z przeglądu. Maksymalnie dwie rundy. Nie scalaj i nie publikuj”. Jeśli recenzja się nie pojawi, wpisz w PR `@codex review`. Sprawdź ręcznie, czy Claude uwzględnił komentarze bota.
 3. Studio przy otwarciu, ponownym otwarciu lub aktualizacji PR do main dotyczącego game/ lub plików Studio automatycznie buduje i testuje game/ w chmurze. Ten przebieg zużywa zasoby GitHub Actions i nie wywołuje API modeli.
-4. Ruch oglądaj w przebiegu **Motion film**: motion-baseline i motion-candidate to te same sytuacje przed zmianą i po niej ([opis](../../docs/MOTION.md#film)). W Actions otwórz też przebieg Studio i pobierz evidence-0. Obejrzyj nagranie i cztery zrzuty, przy błędzie sprawdź log. Recenzja kodu nie obejmuje automatycznie nagrania. Sprawdź ruch i sterowanie także na iPhonie.
+4. Ruch oglądaj w przebiegu **Motion film**: motion-baseline i motion-candidate to te same sytuacje przed zmianą i po niej ([opis](../../docs/MOTION.md#film)). Artefakty arena-baseline i arena-candidate to Dojo w pięciu rozmiarach ([opis](../../docs/ARENA.md)). W Actions otwórz też przebieg Studio i pobierz evidence-0. Obejrzyj nagranie i cztery zrzuty, przy błędzie sprawdź log. Recenzja kodu nie obejmuje automatycznie nagrania. Sprawdź ruch i sterowanie także na iPhonie.
 
 ## Opcjonalny tryb płatny przez API
 

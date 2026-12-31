@@ -10,7 +10,8 @@ const open = async (page: Page, path = '/?probe') => {
 const peek = (page: Page) => page.evaluate(() => { const q = (window as unknown as { game: Probe }).game.peek(); return { scene: q.scene, phase: q.state?.phase, tick: q.state?.tick, round: q.state?.round, x: q.state?.players[0]?.x ?? 0, y: q.state?.players[0]?.y ?? 0, foeHp: q.state?.players[1]?.hp ?? 0, map: q.state?.map } })
 /** Waits in game time, not on the clock: a machine that draws in software runs the game slower than real time. */
 const ticks = async (page: Page, n: number) => { const from = (await peek(page)).tick!; await expect.poll(async () => (await peek(page)).tick, { timeout: 30_000, intervals: [30] }).toBeGreaterThanOrEqual(from + n) }
-const fighting = (page: Page) => expect.poll(async () => { const s = await peek(page); return s.scene + s.phase }, { timeout: 30_000 }).toBe('matchfight')
+/** Looks often: the opponent does not wait for a test that notices the bell a second late. */
+const fighting = (page: Page) => expect.poll(async () => { const s = await peek(page); return s.scene + s.phase }, { timeout: 30_000, intervals: [30] }).toBe('matchfight')
 test.afterEach(({ page }) => { expect(errors.get(page) ?? []).toEqual([]) })
 
 test('menu to a duel with the keyboard alone, move, strike, pause and leave', async ({ page }) => {

@@ -16,6 +16,7 @@ Nazwa „Stick Rush”: nie sprawdzono znaków towarowych ani zajętości w App 
 | Zasób | Pochodzenie | Prawa |
 |---|---|---|
 | Postacie, areny, broń, efekty, ikony, rysunki kart | narysowane w kodzie dla tej gry: `game/tools/art/`, `game/src/ui/` | własne |
+| Arena Dojo (`game/public/assets/ash*`) | dostarczona przez właściciela, gałąź `feature/stick_rush_dojo_art` | brak dokumentu licencji w repozytorium, **potwierdź przed sprzedażą** |
 | Muzyka i efekty (`game/public/assets/audio/`) | skomponowane i złożone przez `game/tools/audio/render.py` z nagrań [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) | nagrania CC0, utwory własne |
 | Marcellus, Barlow | `game/public/fonts/`, z plikiem `OFL.txt` | SIL OFL 1.1 |
 | pixi.js, idb, peerjs, Capacitor, earcut | npm | MIT, ISC, MIT, MIT, ISC |

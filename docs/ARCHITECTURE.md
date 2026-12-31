@@ -83,7 +83,7 @@ Katalog `game/`. Pierwsze wydanie pozostaje jedynym źródłem zasad walki: `too
 | Katalog | Rola |
 |---|---|
 | `src/sim/` | Adapter z numerem wersji zasad. 1: ruch z pierwszego wydania, 2: nowy sterownik i Taras Wiatru. Własna trygonometria, żeby obie strony meczu liczyły to samo |
-| `src/anim/`, `src/view/` | Obraz. `View.tick` raz na krok symulacji, `View.render` raz na klatkę ekranu. Czyta stan, niczego nie zmienia. Stopy stoją w świecie (`feet.ts`), pomiary i progi w [MOTION.md](MOTION.md) |
+| `src/anim/`, `src/view/` | Obraz. `View.tick` raz na krok symulacji, `View.render` raz na klatkę ekranu. Czyta stan, niczego nie zmienia. Stopy stoją w świecie (`feet.ts`), pomiary i progi w [MOTION.md](MOTION.md). Malowana arena Dojo: [ARENA.md](ARENA.md) |
 | `src/audio/` | Web Audio: warstwy muzyki i efekty z tych samych zdarzeń co obraz. Kroki i świst z kontaktów w animacji |
 | `src/net/` | `Transport` i `Meeting` to wymienny styk sieci. `HostRoom` i `GuestRoom` trzymają pokój między meczami, `RollbackSession` prowadzi mecz. Każdy łączy się z gospodarzem, a on przekazuje przyciski dalej i gra za boty oraz za tych, którzy wyszli. `Cues` pilnuje, by cofnięcie nie powtórzyło efektu |
 | `src/story/` | Kampania na `saga*.js` i `tale/` przez ten sam adapter. Rysunki rozdziałów trafiają na siatki GPU (`paint/`), ludzie to postacie z animacją (`cast.ts`) |

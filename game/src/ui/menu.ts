@@ -5,6 +5,7 @@ import type { Progress } from '../modes/modes'
 import { clock } from '../modes/side'
 import type { Wear } from '../sim/types'
 import type { Store } from '../store'
+import { worldOf } from '../view/backdrop'
 import { themes } from '../view/themes'
 import { icons } from './icons'
 import { getLang, L, setLang, T, type Word } from './text'
@@ -114,8 +115,8 @@ export class Menu {
   private maps(now: number, set: (n: number) => void): HTMLElement {
     const { sim } = this.host, box = el('div', 'maps'), list = [-1, ...sim.arenas.flatMap((a, i) => (a.arena || a.decor === 'terrace' ? [i] : [])).sort((a, b) => Number(sim.arenas[b]!.decor === 'terrace') - Number(sim.arenas[a]!.decor === 'terrace'))]
     const all = list.map((n) => {
-      const a = sim.arenas[n], t = themes[a?.theme ?? 0]!.id, b = el('button', 'map', `<span>${esc(a ? L(a.name) : T('random'))}</span>`)
-      b.style.backgroundImage = ['near', 'mid', 'far', 'sky'].map((l) => `url(assets/${t}-${l}.webp)`).join(',')
+      const a = sim.arenas[n], t = a ? worldOf(a) : themes[0]!.id, b = el('button', 'map', `<span>${esc(a ? L(a.name) : T('random'))}</span>`)
+      b.style.backgroundImage = (t === 'ash' ? ['valley'] : ['near', 'mid', 'far', 'sky']).map((l) => `url(assets/${t}-${l}.webp)`).join(',')
       if (n < 0) b.style.backgroundImage = 'linear-gradient(120deg,#8e2129,#2b1f3b)'
       b.onclick = () => { set(n); all.forEach((q) => q.classList.toggle('on', q === b)) }
       b.classList.toggle('on', n === now); box.append(b); return b
