@@ -4,10 +4,12 @@ import { build as gear } from './gear.mjs'
 import { cast, parts } from './figures.mjs'
 import { folk } from './folk.mjs'
 import { dressed } from './wardrobe.mjs'
+import { painted, dressPainted } from './painted.mjs'
 import { DENSITY, K, out, raster, sheet } from './raster.mjs'
 
 async function figures() {
   await Promise.all(cast.map(async (who, n) => {
+    if (painted.has(who.id)) return // Painted masters and their frame maps are checked in.
     const list = await Promise.all(Object.entries(parts(who)).map(async ([name, p], i) => ({ name, p, ...(await raster(p.svg, p.box, n * 40 + i)) })))
     const { size, rects } = await sheet('fighter-' + who.id, list)
     const frames = Object.fromEntries(rects.map((r) => [r.name, { r: [r.x, r.y, r.W, r.H], o: [-r.p.box[0] * K, -r.p.box[1] * K], ...(r.p.length ? { l: r.p.length * K } : {}) }]))
@@ -17,6 +19,7 @@ async function figures() {
 /** Outfits are the same drawings in other cloth. Boxes do not change, so every variant shares the frames of its fighter. */
 async function wardrobe() {
   for (const [n, who] of cast.entries()) if (who.id !== 'pal') {
+    if (painted.has(who.id)) { await dressPainted(who.id); continue }
     const base = JSON.stringify(JSON.parse(readFileSync(`${out}/fighter-${who.id}.json`, 'utf8')).frames)
     for (let suit = 1; suit <= 9; suit++) {
       const list = await Promise.all(Object.entries(parts({ ...who, c: dressed(who.c, suit) })).map(async ([name, p], i) => ({ name, p, ...(await raster(p.svg, p.box, n * 40 + i)) })))

@@ -9,6 +9,7 @@ const situations = {
   pass: { gap: 330, ticks: 60, me: `t => t < 21 ? 1 : 0` },
   jump: { gap: 500, ticks: 34, me: `t => t > 3 && t < 18 ? 16 : 0` },
   land: { gap: 500, ticks: 34, me: `t => t > 3 && t < 18 ? 16 : 0`, skip: 30 },
+  scarfCast: { gap: 175, ticks: 64, me: `t => t > 3 && t < 8 ? 128 : 0` },
   miss: { gap: 230, ticks: 40, me: `t => t > 3 && t < 7 ? 32 : 0` },
   light: { gap: 62, ticks: 44, me: `t => t > 3 && t < 7 ? 32 : 0` },
   combo: { gap: 62, ticks: 100, me: `t => t > 2 && t < 34 && t % 6 < 2 ? 32 : 0` },

@@ -49,18 +49,23 @@ export class FighterView {
   pale = false
   p!: Body
 
-  constructor(atlas: Atlas, id: string, art: { texture: Texture; sheet: FighterSheet }, moves: Record<string, (number | string)[]>) {
+  constructor(atlas: Atlas, private readonly id: string, art: { texture: Texture; sheet: FighterSheet }, moves: Record<string, (number | string)[]>) {
     this.atlas = atlas; this.anim = new Animator(id, moves); this.figure = new Figure(art.texture, art.sheet)
     this.color = parseInt(art.sheet.scarf.slice(1), 16)
     this.shadow = kit(atlas, 'shadow'); this.weapon.visible = false
     this.node.addChild(this.weapon, this.figure.mesh)
-    this.cloths = { ...(art.sheet.dye ? {} : { scarf: new Cloth(58, 12, 0.3), sash: new Cloth(15, 5) }), ...(art.sheet.frames.tail ? { tail: new Cloth(27, 8, 0.42, 0.86, 0.8, 0.86) } : {}), ...(art.sheet.frames.bandTail ? { band: new Cloth(14, 5) } : {}) }
+    this.cloths = { ...(art.sheet.dye ? {} : { scarf: id === 'scarf' ? new Cloth(67, 12, 0.23) : new Cloth(58, 12, 0.3), sash: new Cloth(15, 5) }), ...(art.sheet.frames.tail ? { tail: new Cloth(27, 8, 0.42, 0.86, 0.8, 0.86) } : {}), ...(art.sheet.frames.bandTail ? { band: new Cloth(14, 5) } : {}) }
     const t = () => ({ armN: new Float32Array(TRAIL), armF: new Float32Array(TRAIL), legN: new Float32Array(TRAIL), legF: new Float32Array(TRAIL) })
     this.tx = t(); this.ty = t()
   }
   /** How dark the shadow is right under the feet. */
   private firm = 0.75
-  light(stage: Ground): void { const t = stage.theme; this.figure.light(t.ambient, t.rim, t.shadow); this.shadow.tint = t.ground ?? 0xffffff; this.firm = t.ground === undefined ? 0.75 : 1 }
+  light(stage: Ground): void {
+    const t = stage.theme
+    const rim = this.id === 'bull' && t.ground !== undefined ? t.rim.map(x => x * 1.35) : t.rim
+    this.figure.light(t.ambient, rim, t.shadow)
+    this.shadow.tint = t.ground ?? 0xffffff; this.firm = t.ground === undefined ? 0.75 : 1
+  }
   hurt(power: number): void { this.flash = Math.max(this.flash, power) }
   /** Feet that came down this tick. A landing speaks for itself, so the steps in it stay quiet. */
   get steps(): Animator['contacts'] { return this.hush ? NONE : this.anim.contacts }

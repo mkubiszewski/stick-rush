@@ -112,7 +112,10 @@ class Game implements Host {
     this.view.camera.still = scene === 'preview' ? [640, 600, 330] : null
     await this.view.prepare(this.sim, session.state)
     if (turn !== this.busy) { session.close(); return false }
-    this.scene = scene; this.view.camera.closest = innerHeight < 480 ? 330 : 410; this.loop.set(session); this.loop.paused = false
+    this.scene = scene
+    const duel = scene === 'match' && session.state.mode === 'duel' && session.state.players.length === 2
+    this.view.camera.closest = innerHeight < 480 ? (duel ? 300 : 330) : (duel ? 370 : 410)
+    this.loop.set(session); this.loop.paused = false
     this.input.playing = scene === 'match'; this.hud.show(scene === 'match'); this.touch.show(scene === 'match' && matchMedia('(pointer:coarse)').matches)
     return true
   }
