@@ -54,6 +54,7 @@ export class Animator {
   private wasGround = true; private wasF = 1; private wasV = 0; private wasFall = 0; private wasX = 0; private stunFull = 1; private airJump = 0; private wasJumps = 0
   private one: { name: ClipName; left: number } | null = null
   private readonly lean: Spring; private readonly dip: Spring; private readonly nod: Spring; private readonly arm = new Spring(0.55, 0.62)
+  private readonly rearArm = new Spring(0.55, 0.62)
   private drop = 0; private hips = 0; private crossed = false; private impact = 1; private force = 1; private behind = false; private miss = false
   private time = 0; private shift = 0; private nextShift = 150; private fidget = 0; private look = 0
   private readonly wants: [Want, Want] = [{ x: 0, y: 0, a: 0, down: true }, { x: 0, y: 0, a: 0, down: true }]
@@ -95,7 +96,12 @@ export class Animator {
     this.lean.v += push * this.wasF * (heavy ? 4.5 : 2.2); this.dip.v += heavy ? 1.6 : 0.7
   }
   /** What the striker feels: a body gives way, a guard throws the arm back. */
-  recoil(power: number, stopped: boolean): void { this.arm.v -= stopped ? 3.4 : 0.9 + power; this.lean.v -= stopped ? 2.6 : 0.5; this.miss = false }
+  recoil(power: number, stopped: boolean): void {
+    const hand = this.name === 'jab2' ? this.rearArm : this.arm
+    hand.v -= stopped ? 3.4 : 0.9 + power
+    this.lean.v -= stopped ? 2.6 : 0.5
+    this.miss = false
+  }
 
   private pick(s: SimState, p: Body): Pick {
     const a = p.act, tick = this.age
@@ -213,7 +219,7 @@ export class Animator {
       v[at.ax] = -v[at.ax]! * 0.3; v[at.bx] = -v[at.bx]! * 0.3
     }
     for (const q of [this.lean, this.nod]) { q.x = -q.x; q.v = -q.v }
-    this.arm.clear(); this.feet.turn(); this.turned = 1; this.crossed = !this.crossed; this.hips = -this.hips; this.look = -this.look
+    this.arm.clear(); this.rearArm.clear(); this.feet.turn(); this.turned = 1; this.crossed = !this.crossed; this.hips = -this.hips; this.look = -this.look
   }
   /** A body that was turning in the air is described again as one that leans: same picture, but its feet are over the floor and not under the hips. */
   private unroll(p: Body): void {
@@ -325,9 +331,10 @@ export class Animator {
   private weigh(p: Body, grounded: boolean): void {
     const c = this.cur, push = grounded && !p.stun ? clamp((p.vx - this.wasV) * p.f, -2.4, 2.4) : 0
     c.set(this.base)
-    const lean = this.lean.step(push * 5.2), dip = this.dip.step(), nod = this.nod.step(-push * 2.2), arm = this.arm.step()
+    const lean = this.lean.step(push * 5.2), dip = this.dip.step(), nod = this.nod.step(-push * 2.2), arm = this.arm.step(), rear = this.rearArm.step()
     c[at.t] = c[at.t]! + lean; c[at.x] = c[at.x]! + lean * 0.24; c[at.y] = c[at.y]! + Math.max(-3, dip) + Math.abs(lean) * 0.1; c[at.h] = c[at.h]! + nod - lean * 0.45; c[at.c] = c[at.c]! + nod * 0.4
-    c[at.ax] = c[at.ax]! + arm * 2.2; c[at.ay] = c[at.ay]! - arm * 0.5 + dip * 0.35; c[at.by] = c[at.by]! + dip * 0.35
+    c[at.ax] = c[at.ax]! + arm * 2.2; c[at.ay] = c[at.ay]! - arm * 0.5 + dip * 0.35
+    c[at.bx] = c[at.bx]! + rear * 2.2; c[at.by] = c[at.by]! - rear * 0.5 + dip * 0.35
     this.open(c)
   }
   /** Seen from the front in the middle of a turn, shoulders and hips are as wide apart as they get. */

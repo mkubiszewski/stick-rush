@@ -27,23 +27,24 @@ export const clips = {
   ], { loop: true, plant: true, flow: true }),
   // ------------------------------------------------------------ running: one full cycle, both feet written out
   // The near leg stands from 0 to 0.36 while the ground passes at exactly its speed; nobody touches the ground around 0.43 and 0.93.
+  // The trailing fist passes the waist. Pulling it up behind the shoulder inverts the elbow.
   run: clip({ ...guard, sh: 0, pv: 0 }, [
     // contact: near heel strikes just ahead of the hips, far leg trails
-    [0, { x: 1, y: 5.4, t: 16, c: 5, h: -14, sh: -0.75, pv: 0.7, nx: 20, ny: 0, na: -16, fx: -28, fy: -13, fa: 74, ax: -14, ay: 7, bx: 15, by: -1 }],
+    [0, { x: 1, y: 5.4, t: 16, c: 5, h: -14, sh: -0.75, pv: 0.7, nx: 20, ny: 0, na: -16, fx: -28, fy: -13, fa: 74, ax: -8, ay: 14, bx: 16, by: -6 }],
     // compression: weight drops onto the near leg
-    [0.1, { y: 8.6, t: 18, c: 8, h: -16, sh: -0.45, pv: 0.4, nx: 8, na: 0, fx: -18.5, fy: -17, fa: 66, ax: -10, ay: 12, bx: 11, by: 6 }],
+    [0.1, { y: 8.6, t: 19, c: 8, h: -16.5, sh: -0.45, pv: 0.4, nx: 8, na: 0, fx: -18.5, fy: -17, fa: 66, ax: -5, ay: 16, bx: 14, by: 2 }],
     // passing: knee drives through
-    [0.2, { y: 6, t: 17, c: 6, h: -14, sh: 0, pv: 0, nx: -4, na: 6, fx: -3, fy: -16, fa: 32, ax: -1, ay: 14, bx: 2, by: 13 }],
+    [0.2, { y: 6, t: 17, c: 6, h: -14, sh: 0, pv: 0, nx: -4, na: 6, fx: -3, fy: -16, fa: 32, ax: 2, ay: 17, bx: 7, by: 14 }],
     // push off: the whole body one line from the toes
-    [0.36, { y: 2.6, t: 19, c: 3, h: -13, sh: 0.62, pv: -0.65, nx: -24, na: 50, fx: 20, fy: -13.5, fa: 0, ax: 12, ay: 5, bx: -13, by: 9 }],
+    [0.36, { y: 2.6, t: 21, c: 3, h: -14, sh: 0.62, pv: -0.65, nx: -24, na: 50, fx: 20, fy: -13.5, fa: 0, ax: 14, ay: 1, bx: -7, by: 15 }],
     // flight, then the same on the other side
-    [0.43, { y: 2.4, sh: 0.78, pv: -0.8, nx: -31, ny: -7, na: 72, fx: 25, fy: -9, fa: -12, ax: 15, ay: 0, bx: -14.5, by: 7.5 }],
-    [0.5, { y: 5.4, t: 16, c: 5, h: -14, sh: 0.75, pv: -0.7, fx: 20, fy: 0, fa: -16, nx: -28, ny: -13, na: 74, bx: -14, by: 7, ax: 15, ay: -1 }],
-    [0.6, { y: 8.6, t: 18, c: 8, h: -16, sh: 0.45, pv: -0.4, fx: 8, fa: 0, nx: -18.5, ny: -17, na: 66, bx: -10, by: 12, ax: 11, ay: 6 }],
-    [0.7, { y: 6, t: 17, c: 6, h: -14, sh: 0, pv: 0, fx: -4, fa: 6, nx: -3, ny: -16, na: 32, bx: -1, by: 14, ax: 2, ay: 13 }],
-    [0.86, { y: 2.6, t: 19, c: 3, h: -13, sh: -0.62, pv: 0.65, fx: -24, fa: 50, nx: 20, ny: -13.5, na: 0, bx: 12, by: 5, ax: -13, ay: 9 }],
-    [0.93, { y: 2.4, sh: -0.78, pv: 0.8, fx: -31, fy: -7, fa: 72, nx: 25, ny: -9, na: -12, bx: 15, by: 0, ax: -14.5, ay: 7.5 }],
-    [1, { x: 1, y: 5.4, t: 16, c: 5, h: -14, sh: -0.75, pv: 0.7, nx: 20, ny: 0, na: -16, fx: -28, fy: -13, fa: 74, ax: -14, ay: 7, bx: 15, by: -1 }],
+    [0.43, { y: 2.4, sh: 0.78, pv: -0.8, nx: -31, ny: -7, na: 72, fx: 25, fy: -9, fa: -12, ax: 16, ay: -5, bx: -8.5, by: 14 }],
+    [0.5, { y: 5.4, t: 16, c: 5, h: -14, sh: 0.75, pv: -0.7, fx: 20, fy: 0, fa: -16, nx: -28, ny: -13, na: 74, bx: -8, by: 14, ax: 16, ay: -6 }],
+    [0.6, { y: 8.6, t: 19, c: 8, h: -16.5, sh: 0.45, pv: -0.4, fx: 8, fa: 0, nx: -18.5, ny: -17, na: 66, bx: -5, by: 16, ax: 14, ay: 2 }],
+    [0.7, { y: 6, t: 17, c: 6, h: -14, sh: 0, pv: 0, fx: -4, fa: 6, nx: -3, ny: -16, na: 32, bx: 2, by: 17, ax: 7, ay: 14 }],
+    [0.86, { y: 2.6, t: 21, c: 3, h: -14, sh: -0.62, pv: 0.65, fx: -24, fa: 50, nx: 20, ny: -13.5, na: 0, bx: 14, by: 1, ax: -7, ay: 15 }],
+    [0.93, { y: 2.4, sh: -0.78, pv: 0.8, fx: -31, fy: -7, fa: 72, nx: 25, ny: -9, na: -12, bx: 16, by: -5, ax: -8.5, ay: 14 }],
+    [1, { x: 1, y: 5.4, t: 16, c: 5, h: -14, sh: -0.75, pv: 0.7, nx: 20, ny: 0, na: -16, fx: -28, fy: -13, fa: 74, ax: -8, ay: 14, bx: 16, by: -6 }],
   ], { loop: true, flow: true }),
   // Backing off with the guard up: long low steps that never cross. Phase runs backwards when retreating.
   walk: clip(guard, [
@@ -95,8 +96,8 @@ export const clips = {
     [0, {}, 'io', { mood: 'hurt' }], [6, { x: -15, y: 16.5, t: -17, c: 27, h: 6, sh: -1, na: -20, fa: 6, ax: 4, ay: 1, bx: 5, by: -4 }, 'out'], [11, { x: -14, y: 16, t: -13, c: 26, na: -12, ax: 6, ay: -2, bx: 7, by: -6 }],
     [18, { x: -5, y: 10.5, t: 2, c: 14, h: -7, sh: 0.3, pv: 0.1, na: 0, fx: -19, fa: 14, ax: 13, ay: -7, bx: 13, by: -10 }, 'io', { mood: 'fierce' }], [25, { x: -3, y: 9, t: -3, c: 13, h: -4, sh: 0.1, pv: 0, fx: -15, fa: 8, ax: 11, ay: -8, bx: 12, by: -11 }],
   ], { plant: true }),
-  hitHead: clip(g({ x: -7, y: 5, t: -13, c: -18, h: -30, sh: -0.6, nx: 15, na: -14, fx: -17, fa: 0, ax: 6, ay: 9, bx: -13, by: -2 }), [
-    [0, {}, 'io', { mood: 'hurt', a: 'open', b: 'open' }], [5, { x: -10, t: -18, c: -23, h: -38, ax: 11, ay: -4, bx: -17, by: -7 }, 'out'], [16, { x: -5, y: 8, t: -3, c: 8, h: 4, ax: 11, ay: 9, bx: 4, by: 12 }], [28, guard],
+  hitHead: clip(g({ x: -7, y: 5, t: -13, c: -18, h: -23, sh: -0.6, nx: 15, na: -14, fx: -17, fa: 0, ax: 12, ay: 3, bx: 7, by: -4 }), [
+    [0, {}, 'io', { mood: 'hurt', a: 'open', b: 'open' }], [5, { x: -10, t: -18, c: -20, h: -26, ax: 17, ay: 1, bx: 4, by: 9 }, 'out'], [16, { x: -5, y: 8, t: -3, c: 8, h: 4, ax: 11, ay: 9, bx: 4, by: 12 }], [28, guard],
   ], { plant: true }),
   // Struck from behind: the chest is thrown over the front foot and the head comes after it.
   hitBack: clip(g({ x: 7, y: 7, t: 24, c: -12, h: -26, sh: 0.4, nx: 17, na: 0, fx: -14, fa: 34, ax: 13, ay: -4, bx: -12, by: 0 }), [
@@ -251,9 +252,9 @@ export interface Temper { idle: ClipName; add: Key; mass: number; cadence: numbe
 const even = { idle: 'idle' as ClipName, add: {}, mass: 1, cadence: 1, sway: 1, stride: 1, lift: 1, bob: 1, roll: 1, foot: 1 }
 const big = { idle: 'idleHeavy' as ClipName, mass: 1.8, foot: 1.2, lift: 0.72, bob: 1.18, roll: 1.35 }
 export const manner: Record<string, Temper> = {
-  scarf: even,
+  scarf: { ...even, lift: 1.08 },
   pal: { ...even, add: { y: 1, c: 2, t: -1 }, mass: 1.1, cadence: 0.94, sway: 1.15, bob: 1.1 },
-  bull: { ...even, ...big, add: { c: 4, h: -3, ax: 1.5, ay: 2 }, cadence: 0.86, sway: 1.2, stride: 0.94 },
+  bull: { ...even, ...big, lift: 0.79, add: { c: 4, h: -3, ax: 1.5, ay: 2 }, cadence: 0.86, sway: 1.2, stride: 0.94 },
   fox: { ...even, add: { y: 2.5, t: 4, h: -3 }, mass: 0.75, cadence: 1.24, sway: 0.8, stride: 1.06, lift: 0.9, bob: 0.75 },
   crane: { ...even, add: { y: -2.5, t: -4, c: -2, h: 3 }, mass: 0.9, cadence: 0.84, sway: 0.7, stride: 1.08, lift: 1.12, bob: 0.8, roll: 0.8 },
   spark: { ...even, add: { c: -3, h: -2, ay: 1.5 }, mass: 0.85, cadence: 1.16, sway: 1.25, lift: 1.1, bob: 1.1 },

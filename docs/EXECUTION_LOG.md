@@ -725,3 +725,15 @@ Nowa sieć traci około 10 ms na własnym ciosie, a oddaje 25–50 ms więcej na
 Stany: `DONE` · `DO WERYFIKACJI` · `BLOKADA` · `COFNIĘTE` · `POMINIĘTE`. Dla wyniku innego niż `DONE` podaj powód, liczbę prób, wpływ na zależności i warunek powrotu.
 
 **Zamknięcie:** wersja do uruchomienia i kroki · końcowa regresja · pomiary z jednostkami i liczebnością · zmiany pozostawione poza integracją · sposób cofnięcia · niewykonane próby · najważniejsza następna karta.
+
+## 2026-12-31 · 02B · Szarfa i Byk
+
+Baza Dojo 7052e1a. [Zmiany, kadry i odtworzenie](FIGHTERS.md). Odtworzono integrację z atlasów 9835a12. Build, 134 testy Vitest i 24 testy Playwright przeszły. Dwa scenariusze dotykowe pominięte w projekcie desktopowym przeszły w mobilnym. W 70 ujęciach 5 ekranów bez otwartych krawędzi, maksymalna różnica linii podłoża 0 px. Osobno 56 ujęć z HUD w czterech parach na ekranie 844 × 390. Przetestowano aktualizację cache z #11 i odczyt obu atlasów offline. Do weryfikacji na telefonie. Bez publikacji.
+
+## 2026-12-31 · Sprint 02 · integracja 02A, 02B i 02C
+
+Na main 80ddc90 jest arena z #11 i źródła z #13. Zamknięty #12 trafił do gałęzi Dojo po odłączeniu jej historii od main. Przywrócono jego integrację w grze na wspólnej gałęzi z zachowaniem źródeł. Szczegóły w [opisie Dojo](ARENA.md), [strojach](FIGHTERS.md) i [pomiarach ruchu](MOTION.md).
+
+W biegu łokcie przechodzą pod barkami. Wyższe prowadzenie stopy dotyczy Szarfy i Byka. Reakcja na cios w głowę jest krótsza w zakresie obrotu. Odrzut drugiego prostego działa na dalszą dłoń. Reguły, zasięgi i okna trafień bez zmian.
+
+Build, 138 testów Vitest, 24 próby Playwright w Chromium, dwie kopie testów dotykowych pominięte na desktopie. W 1032 parach próbek z dziewięciu scen dla obu wojowników zgodne były zarejestrowane pola symulacji (x, vx, akcja, wiek akcji, ogłuszenie obu zawodników i zatrzymanie). W pojedynczych ujęciach różnią się współrzędne ekranowe i skala kamery. Bez deklaracji płynności na fizycznym urządzeniu. Przed wydaniem sprawdzić dotyk, czytelność gestów i stabilność klatek na iPhonie. Wycofanie przez odwrócenie PR integracyjnego na main.

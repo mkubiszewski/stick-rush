@@ -101,3 +101,13 @@ Chromium bez karty graficznej (SwiftShader), 844×390, po trzy przebiegi. **To n
 | Klatka, mediana / 95% / 99% | 25 / 32 / 36 → 26 / 32 / 34 ms | 26 / 33 / 35 → 25 / 31 / 34 ms |
 
 Pokazowa walka w tle menu kosztuje razem około 4% jednego rdzenia, z czego symulacja mniej niż 1%. Nie ma powodu jej usuwać. Pauza rysowała nieruchomy obraz na każdej klatce, teraz rysuje go raz na pół sekundy.
+
+## 02C · 31.12.2026 · bieg i kontakt
+
+Baza e914fbd, Dojo z #12. Ujęcia porównawcze w [planszy ruchu](arena/stride-02c.jpg). W każdej parze u góry 02B, u dołu 02C.
+
+- W fazie cofnięcia ręki wysoki cel za plecami prowadził łokieć ponad bark. Dłoń mija teraz pas, po czym idzie do przodu i w górę. Zmienione klucze biegu i reakcji na cios w głowę są wspólne dla obsady. W reakcji głowa odchyla się mniej, dłonie pozostają przed barkami.
+- Szarfa i Byk wyżej prowadzą stopę w powrocie. Próba podniesienia stopy całej obsadzie zwiększyła skok kąta kolana Lisa przy hamowaniu w skali 0,76 do 54,19°. Wycofano tę zmianę wspólną. Limit nadal wynosi 50°.
+- Proste wykorzystują osobne sprężyny odrzutu dla bliższej i dalszej dłoni. Dawniej po jab2 cofała się dłoń od jab1. Obrót wygasza obie sprężyny.
+- Test w game/tests/biomechanics.test.ts sprawdza pozycję obu łokci po rozwiązaniu szkieletu przez 68 kroków symulacji w biegu. Minimalna różnica wysokości łokcia i barku w osi skierowanej w dół wzrosła dla Szarfy z −5,88 do +1,98 jednostki, a dla Byka z −6,07 do +1,99. Dwa testy prostych porównują ruch z odrzutem i bez niego. Trzy z czterech prób wykrywają błędy na bazie.
+- Odtworzenie po zbudowaniu gry z katalogu głównego przez `DRILL_ONLY=1 CAST=scarf,heavy FRAMES=1 STILLS=1 ONLY=start,run,brake,reverse,jump,land,combo,blockedCombo,hurt node .github/studio/capture.cjs game evidence`. Do oceny użyj także zwykłej skali gry. Zbliżenia służą ocenie stawów.
