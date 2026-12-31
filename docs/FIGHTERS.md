@@ -14,7 +14,7 @@ Czytaj wierszami od lewej. Baza, brąz ze szwami, niebieskie fale, jasna krata, 
 
 ## Odtworzenie
 
-- Źródła graficzne i pack.cjs są w art/fighters przy [9835a12](https://github.com/mkubiszewski/stick-rush/tree/9835a1261d3495870892e3b76dc45056023c44d2/art/fighters). Odtwarzaj je poza aplikacją zgodnie z tamtejszym README. Nie włączaj gałęzi źródłowej do gry.
+- Źródła graficzne i pack.cjs są w art/fighters przy [9835a12](https://github.com/mkubiszewski/stick-rush/tree/9835a1261d3495870892e3b76dc45056023c44d2/art/fighters). Odtwarzaj je poza aplikacją zgodnie z tamtejszym README. Od PR #13 źródła są także w głównym repozytorium. Pozostaw je poza pakietem aplikacji.
 - W game/public/assets pary fighter-scarf i fighter-bull (WebP i JSON) są wejściem dla generatora. Przy zwykłej przebudowie zachowaj te cztery pliki. Po npm ci uruchom w game polecenie `npm run assets -- wardrobe`. Generator pozostałych postaci nadal korzysta z SVG. Test painted porównuje maski alfa, granice pól i różnice na torsie.
 - Po `npm run build` i `npm test` wykonaj `npm run e2e`. Z katalogu głównego uruchom `node .github/studio/arena.cjs game arena` i `node .github/studio/capture.cjs game motion`. Potrzebny Chromium i enkoder Playwright. Scenariusz scarfCast sprawdza wizualnie przejście od luźnej szarfy do chwytu.
 
