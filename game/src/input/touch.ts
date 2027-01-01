@@ -48,8 +48,8 @@ export class Touch {
       e.preventDefault(); acts.setPointerCapture(e.pointerId)
       this.measure(); this.from.set(e.pointerId, e.clientY); this.press(e)
     })
-    // Rolling the thumb onto another button presses it without lifting.
-    acts.addEventListener('pointermove', (e) => { if (!this.held.has(e.pointerId)) return; if (this.plan === 'simple') this.lift(e); else this.press(e, 0.44) })
+    // Rolling the thumb onto another button presses it without lifting (never misfires Fury).
+    acts.addEventListener('pointermove', (e) => { if (!this.held.has(e.pointerId)) return; if (this.plan === 'simple') this.lift(e); else this.press(e, 0.44, true) })
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) acts.addEventListener(t, (e) => { this.held.delete(e.pointerId); this.from.delete(e.pointerId); this.sync() })
     this.label()
   }
@@ -107,11 +107,11 @@ export class Touch {
       this.sync()
     }
   }
-  private press(e: PointerEvent, within = 9): void {
+  private press(e: PointerEvent, within = 9, rolling = false): void {
     let best: ButtonSlot | null = null, gap = 76
     for (let i = 0; i < this.buttons.length; i++) {
       const b = this.buttons[i]!
-      if (!b.vis || !b.rad) continue
+      if (!b.vis || !b.rad || (rolling && b.bit === Btn.FURY)) continue
       const d = Math.hypot(e.clientX - b.cx, e.clientY - b.cy), w = b.rad * 2
       if (d - b.rad < gap && d < w * within) { best = b; gap = d - b.rad }
     }
