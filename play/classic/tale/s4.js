@@ -70,7 +70,7 @@ function spotted(t,b,p){return t.s.saga.cones.some(c=>{const d=(p.x-c.x)*(abs(c.
   buty:[['ja','A te buty? Nie mają tabliczki.','ask'],['hipolit','Stały rano pod drzwiami. Nic o nich nie wiem.','hum'],['hipolit','Na tabliczce trzeba coś wiedzieć.','resign']],
   buty2:[['ja','Białe, a zdarte do szarego. Ktoś ich nie szanował.','sad'],['hipolit','Albo miał dokąd chodzić.','sad']],
   prosba:[['hipolit','Co noc ktoś mi kradnie eksponat. Popilnuje pani?','fear'],['ja','Za co?','ask'],['hipolit','Za bilet ulgowy.','sly']],
-  prosba2:[['hipolit','Oto latarnia. Proszę nie pukać w figury, są z wosku i z nerwów.','focus']],
+  prosba2:[['hipolit','Oto latarnia. Nie pukaj w figury — są z wosku i strasznie kruche.','focus']],
   figur:[['ja','Wieczorem figur było pięć.','hum']],
   brzek:[['ja','Coś brzęknęło.','fear']],brzek2:[['ja','Znowu! Kto tu chodzi, jak nikt nie chodzi?','fear']],
   glowa:[['ja','Przepraszam pana.','hum']],glowa2:[['ja','Pana też przepraszam. Odłożę obok.','hum']],glowa3:[['ja','Rano powiem, że to przeciąg.','sly']],
@@ -88,7 +88,7 @@ function spotted(t,b,p){return t.s.saga.cones.some(c=>{const d=(p.x-c.x)*(abs(c.
   dosc:[['hipolit','Pięknie okradzione. Zna się pani na tym.','joy'],['ja','Wolałabym, żeby pan tego nie powtarzał.','resign']],
   dosc2:[['hipolit','Świta. Co zostało, to zostało.','tired']],
   raty:[['rata1','Kto tu sprzedaje kamyki na raty?','anger'],['hipolit','Muzeum nieczynne!','fear'],['rata2','Kamyk pękł. Klient chce Ląd zwrócić.','anger']],
-  model:[['rata2','A co to za wielkie?','ask'],['hipolit','Model Lądu. Skala jeden do nie wiadomo. NIE OPIERAĆ SIĘ!','fear']],
+  model:[['rata2','A co to za wielka kula?','ask'],['hipolit','Model Lądu! Skala jeden do… nie wiadomo ilu. NIE OPIERAĆ SIĘ!','fear']],
   leci:[['hipolit','Ląd się zbliża!','fear'],['ja','Pierwszy raz mówi pan prawdę!','joy']],
   leci2:[['hipolit','Miał stać wiecznie! Ma na to certyfikat!','fear']],
   stoi:[['ja','Z czego to jest? Same papierki.','ask'],['hipolit','Bilety. Tysiąc czterysta dwanaście.','sad']],
@@ -106,7 +106,7 @@ function spotted(t,b,p){return t.s.saga.cones.some(c=>{const d=(p.x-c.x)*(abs(c.
   t2:[['hipolit','„Czyjeś”. No tak. To cała prawda i wszystko jasne.','relief']],
   t3:[['hipolit','„Proszę nie czyścić”. Słusznie. Cały eksponat jest na podeszwie.','proud']],
   krzeslo3:[['ja','Po co panu tu krzesło?','ask'],['hipolit','Jak ktoś po nie wróci, niech ma gdzie usiąść.','relief']],
-  krzeslo4:[['ja','Ono jest podrobione.','hum'],['hipolit','Siedzi się naprawdę.','relief']]
+  krzeslo4:[['ja','Przecież ono jest podrobione.','hum'],['hipolit','Ale siedzi się na nim naprawdę.','relief']]
  },
  beats:{
   // A tour of everything there is to know about a place where nobody has been.

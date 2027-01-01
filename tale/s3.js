@@ -114,7 +114,7 @@ function lie(t,b,x){heroes(t,(p,i)=>Object.assign(p,{x:x+i*46,y:599,vx:0,vy:0,ac
   r_zupa:[['bec','Pomidorowa. Podłoga też. Kto wyjedzie za drzwi, ten płaci!','joy']],
   r_rece:[['bec','Drugie podaje się bez rąk. Ręce są do bicia.','proud']],
   r_tyci:[['bec','Porcja dziecięca. Wszystko małe oprócz mnie.','sly']],
-  r_sufit:[['bec','Ogórkowa do góry dnem. Trzymać się podłogi. Tej, co będzie.','proud']],
+  r_sufit:[['bec','Ogórkowa do góry nogami! Trzymaj się podłogi — dopóki jest na dole.','proud']],
   r_para:[['bec','Dziś podaję na sznurku. Ty z jednej, ja z drugiej, reszta przez środek.','focus']],
   r_para2:[['bec','Dziś podaję na sznurku. Wy we dwoje, reszta przez środek.','focus']],
   zakretP:[['bec','Skręcamy w prawo! Trzymać talerze!','joy']],zakretL:[['bec','Skręcamy w lewo! Trzymać się czegoś!','joy']],
@@ -130,7 +130,7 @@ function lie(t,b,x){heroes(t,(p,i)=>Object.assign(p,{x:x+i*46,y:599,vx:0,vy:0,ac
   obracam:[['bec','Ja stoję normalnie. To wy wisicie.','proud']],
   lustro:[['bec','A teraz obracam jeszcze wóz. Lewo jest tam, gdzie prawo!','sly']],
   mojakluska:[['bec','Dyszel, zostaw! To kluska Igi!','anger']],
-  komplet:[['bec','Komplet! Z rowkiem!','joy']],
+  komplet:[['bec','Komplet! Oboje naraz!','joy']],
   zamykam:[['bec','Zamykam! Kto może chodzić, ten wychodzi!','focus']],
   jedno:[['bec','Zostało jedno danie. Nie ma go na tablicy.','hum'],['ja','Też głupie?','sly'],['bec','To akurat nie. Chodź na środek.','focus']],
   hop:[['bec','Obie łopatki. Ładnie leżysz. A teraz oczy do góry.','proud']],
@@ -138,10 +138,10 @@ function lie(t,b,x){heroes(t,(p,i)=>Object.assign(p,{x:x+i*46,y:599,vx:0,vy:0,ac
   gora2:[['ja','To po to kładzie pani ludzi?','hum'],['bec','Prosiłam grzecznie. Dwa lata. Nikt się nie położył.','sad'],['bec','A na stojąco nikt nie patrzy w sufit.','hum']],
   gora3:[['bec','Tu jest miejsce na ciebie. Co ci namalować?','hum']],
   gora4:[['bec','Proszę. Wyżej nie sięgam, więc niczego nie wymazuj.','proud'],['ja','A to puste, w samym środku?','ask'],['bec','Moje.','sad']],
-  gora5:[['bec','Malowałam ze stołu. Z podłogi jeszcze nie widziałam.','sad'],['ja','To niech się pani położy.','hum'],['bec','Sama? Sama to się kładzie spać.','sad']],
+  gora5:[['bec','Malowałam ze stołu. Z podłogi nigdy jeszcze nie patrzyłam.','sad'],['ja','To niech się pani położy.','hum'],['bec','Sama? Sama to się kładzie spać.','sad']],
   gora6:[['olek','A sufit? Ile na dziesięć?','ask'],['bec','Dziewięć. Przecieka.','hum']],
   lez:[['ja','Tam jest Dyszel. Leżał tu cztery razy.','awe'],['bec','Mówi, że po kompot.','sly']],
-  lez2:[['ja','Moje już trochę wyschło.','sly'],['bec','Nie gap się na swoje. Tu leży sto osób.','proud']]
+  lez2:[['ja','Mój rysunek już trochę przysechł.','sly'],['bec','Nie gap się na swoje. Tu leży sto osób.','proud']]
  },
  beats:{
   // The dining room: a counter with bells, a board, a ceiling that is none of your business.
