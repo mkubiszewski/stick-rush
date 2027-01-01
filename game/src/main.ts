@@ -17,6 +17,7 @@ import type { SimState, Wear } from './sim/types'
 import { type Saved, Store } from './store'
 import type { Campaign } from './story/campaign'
 import { Hud } from './ui/hud'
+import { AfterSky, isAfterWorld } from './ui/after'
 import { type Host, Menu, type Party, type TaleDoor } from './ui/menu'
 import { CardTable, endSheet, pauseSheet, taleEnd, talePause } from './ui/overlays'
 import { L, setLang, T } from './ui/text'
@@ -32,7 +33,7 @@ class Game implements Host {
   readonly sim = createSimulation(LATEST); readonly store = new Store(); faces: string[] = []; resume: (() => void) | null = null; readonly progress = new Progress(this.sim, this.store)
   private readonly app = new Application(); private view!: View; private loop!: Loop
   private readonly mixer = new Mixer(); private readonly input = new Pads(window); private readonly touch = new Touch(this.input)
-  private readonly hud = new Hud(); private readonly cards = new CardTable(); private menu!: Menu; private sheet: HTMLElement | null = null
+  private readonly hud = new Hud(); private readonly cards = new CardTable(); private readonly afterSky = new AfterSky(); private menu!: Menu; private sheet: HTMLElement | null = null
   private scene: Scene = 'demo'; private room: Room | null = null; private again: () => void = () => undefined; private change: (() => void) | null = null; private level = 1; private ended = false; private busy = 0
   private readonly terrace = this.sim.arenas.findIndex((a) => a.decor === 'terrace')
 
@@ -62,6 +63,9 @@ class Game implements Host {
     const saved = await this.store.match(LATEST); if (saved) this.resume = () => this.restore(saved)
     this.loop.set(demo); this.menu.home(); step(1)
     load.classList.add('gone'); setTimeout(() => load.remove(), 500)
+    this.afterSky.onReply = () => this.mixer.blip(520, 0.2, 0.08, 'sine')
+    ui.addEventListener('pointerdown', (e) => { if (this.scene === 'demo' && !(e.target as HTMLElement).closest('button,input,select,a')) this.afterSky.hail() })
+    addEventListener('keydown', (e) => { if (this.scene === 'demo' && e.code === 'KeyE') this.afterSky.hail() })
     this.wire(); document.body.dataset.ready = '1'
     const guest = this.progress.modes.Course.unpack(location.hash)
     if (guest) { guest.name ||= T('foe'); history.replaceState(null, '', location.pathname + location.search); this.menu.home(); this.yard(guest) }
@@ -101,13 +105,26 @@ class Game implements Host {
     const a = Math.floor(Math.random() * 6), s = this.sim.create({ roster: [{ name: '', fighter: 0 }, { name: '', fighter: 1 + a % 5 }], mode: 'lab', seed: seed(), arena: this.terrace })
     return new LocalSession(this.sim, s, this.input, [{ bot: 2 }, { bot: 2 }])
   }
-  demo(): void { if (this.scene === 'demo' && this.loop.session) return; void this.enter('demo', this.exhibition()); this.mixer.start('menu') }
+  demo(): void {
+    void this.showAfter()
+    if (this.scene === 'demo' && this.loop.session) return
+    void this.enter('demo', this.exhibition()); this.mixer.start('menu')
+  }
+  private async showAfter(): Promise<void> {
+    const kept = await this.store.tale((v) => !!(v && typeof v === 'object' && 'world' in v))
+    if (this.scene !== 'demo') return
+    if (isAfterWorld(kept?.world)) {
+      if (!this.afterSky.node.isConnected) ui.prepend(this.afterSky.node)
+      this.afterSky.start(kept.world, this.store.settings.calm)
+    } else this.afterSky.stop()
+  }
   preview(a: number, b: number): void {
     const s = this.sim.create({ roster: [{ name: '', fighter: a }, { name: '', fighter: b }], mode: 'lab', seed: 1, arena: this.terrace })
     s.phase = 'fight'; const [p, q] = s.players; Object.assign(p!, { x: 545, y: 560, f: 1 }); Object.assign(q!, { x: 735, y: 560, f: -1 })
     void this.enter('preview', new LocalSession(this.sim, s, this.input, [{ idle: true, mode: 'still' }, { idle: true, mode: 'still' }]))
   }
   private async enter(scene: Scene, session: Session): Promise<boolean> {
+    if (scene !== 'demo') this.afterSky.stop()
     const turn = ++this.busy
     this.view.camera.still = scene === 'preview' ? [640, 600, 330] : null
     await this.view.prepare(this.sim, session.state)
@@ -214,11 +231,11 @@ class Game implements Host {
   }
   async tale(): Promise<TaleDoor> {
     const c = await this.load(); await c.words()
-    return { name: c.name(await c.saved()), grades: c.grades, wipe: () => this.store.wipeTale() }
+    return { name: c.name(await c.saved()), grades: c.grades, wipe: async () => { await this.store.wipeTale(); this.afterSky.stop() } }
   }
   walk(two: boolean): void { void this.road(two).catch((e) => { console.error(e); this.toMenu(() => this.menu.home()); this.notice(T('loadBad')) }) }
   private async road(two: boolean): Promise<void> {
-    this.menu.hide(); this.close(); this.input.clear()
+    this.afterSky.stop(); this.menu.hide(); this.close(); this.input.clear()
     const turn = ++this.busy, dim = div('load'); ui.append(dim)
     try {
       const c = await this.load(), s = await c.open(two, this.store.profile.name)
