@@ -196,4 +196,6 @@ SPADŁO, WIĘC NASZE=>IT FELL, SO IT'S OURS
 DZIŚ=>TODAY
 OGÓRKOWA=>PICKLE
 ODBICIA=>BOUNCES
+Deski zostały pod szalem. Ciotka Lina pamięta.=>The planks stayed under the scarf. Auntie Line remembers.
+Deski wróciły na górę. Olek nadal nie wie, czemu mu głupio.=>The planks went back upstairs. Olek still isn't sure why he feels bad.
 `)

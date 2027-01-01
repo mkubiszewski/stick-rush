@@ -168,4 +168,8 @@ Ta deska też jest na liście. …Dobrze. Jutro.=>That board's on my list too. �
 No, dalej. Kto śpiewał, ten pcha.=>Right, onward. Whoever sang, pushes.
 Podłoga, sztuk siedemnaście. Wujek, sztuk jeden, ze spodem.=>Floor, seventeen pieces. Uncle, one piece, base included.
 Zostawili widelczyk. I kwit na widelczyk.=>They left the little fork. And a receipt for the little fork.
+Lena i Wit=>Lena and Wit
+Pojechali wozem. Okno zostało na burcie.=>Took the wagon. The window stayed painted on the side.
+Zostali przy oknie. Koła czekają na wszelki wypadek.=>Stayed by the window. The wheels wait just in case.
+Oba końce szarfy. Metr na pół i własne miejsce.=>Both ends of the scarf. A metre by half, and a place of their own.
 `)

@@ -4,7 +4,6 @@ Ląd=>Land
 Mówiłam.=>Told you.
 Mrużysz oczy nawet do zupy. Patrz pod nogi: tysiąc dni podłogi!=>You squint at soup. Look down: a thousand days of floor!
 W nocy coś świeciło. Z przodu.=>Something was shining last night. Up ahead.
-Czyli to nie smuga.=>So it wasn't a smudge.
 Ja klaskałam najgłośniej.=>I clapped the loudest.
 Czoło=>The Front
 Gdzieś w tyle=>Somewhere astern
