@@ -49,7 +49,6 @@ Drobne literki. Przeczytam później!=>Tiny writing. I'll read it later!
 Nie ma pośpiechu. Teraz to już naprawdę nie ma.=>There's no hurry. There really isn't, now.
 Dziesiąty raz! Tym razem ja!=>Tenth time! My turn!
 Znowu się zagapiłam.=>I wasn't looking again.
-Zdarza się. Mnie zwykle rano.=>It happens. To me, usually in the mornings.
 To ty nikogo nie upuszczasz?=>So you're the one who never drops anybody?
 Od tysiąca dni.=>For a thousand days.
 Ładnie. Ja upuszczam zawodowo.=>Nice. I drop people for a living.
@@ -79,4 +78,7 @@ Jabłko=>Apple
 Prześpij się=>Get some sleep
 POD ŁOPATKAMI=>THE FLAT BACK
 I NAGRODA=>1ST PRIZE
+Dziesięć na dziesięć. I z uśmiechem.=>Ten out of ten. And with a smile.
+Osiem na dziesięć. Za poważnie.=>Eight out of ten. Too serious.
+Sześć na dziesięć. Za minę.=>Six out of ten. Marks off for the face.
 `)

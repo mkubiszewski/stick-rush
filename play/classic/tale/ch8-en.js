@@ -2,7 +2,6 @@
 Lang.add(String.raw`
 Ratunku, ratują=>Help, I'm Being Rescued
 Filar stoi. Drabina stoi. Ja na razie też stoję.=>The pier's standing. The ladder's standing. So am I, for now.
-Mógłbym zejść teraz. Wolałbym, żeby mnie ktoś spytał.=>I could climb down now. I'd rather somebody asked me.
 …Miałam wtedy dużo pracy.=>…I was very busy at the time.
 Filar=>Pier
 Florek=>Florek
@@ -206,4 +205,6 @@ Kapusta=>Cabbages
 Buty?=>Shoes?
 Zupa?=>Soup?
 Sąsiad?=>Neighbour?
+Olek zdążył na czas. Florek wykreślił punkt czwarty.=>Olek made it in time. Florek crossed out rule four.
+Złapany, jak zawsze. Punkt czwarty wykreślony.=>Caught, as usual. Rule four is crossed out.
 `)

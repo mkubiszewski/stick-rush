@@ -73,16 +73,16 @@ const inside=t=>{t.put('garnki',240,470,{silk:1,keep:1,high:0,w:40,h:34,small:1}
   okno:'Oknem!'
  },
  lines:{
-  siadaj:[['bronia','Dwieście dwanaście. Tu zawsze dobrze parzyło.'],['bronia','Siadaj, nalałam. Drugi zostaw.']],
-  wziela:[['bronia','Wzięła ten drugi.'],['ja','Przecież był pusty.','sad'],['bronia','Pusty, ale zajęty. Idź po niego. Tylko grzecznie.']],
-  siedzi:[['bronia','Mnie gęś nie rusza. Mamy umowę: ja nie ruszam gęsi.']],
-  siedzi2:[['bronia','Idź, idź. Najwyżej wrócisz górą.']],
-  ge:[['goose','Gę.']],
-  gege:[['goose','Gę. Gę.']],
-  pyta:[['goose','Gę?']],
-  rusza:[['tragarz','Mówili: nie ruszać się.'],['tragarz','Myślałem, że o jabłkach.']],
-  piecowy:[['piecowy','Niech już pójdzie. To jest żeliwo.']],
-  piecowy2:[['piecowy','Od wtorku niosę. Ona często patrzy.']],
+  siadaj:[['bronia','Dwieście dwanaście. Tu zawsze dobrze parzyło.','relief'],['bronia','Siadaj, nalałam. Drugi zostaw.','hum']],
+  wziela:[['bronia','Wzięła ten drugi.','awe'],['ja','Przecież był pusty.','sad'],['bronia','Pusty, ale zajęty. Idź po niego. Tylko grzecznie.','sad']],
+  siedzi:[['bronia','Mnie gęś nie rusza. Mamy umowę: ja nie ruszam gęsi.','hum']],
+  siedzi2:[['bronia','Idź, idź. Najwyżej wrócisz górą.','sly']],
+  ge:[['goose','Gę.','proud']],
+  gege:[['goose','Gę. Gę.','anger']],
+  pyta:[['goose','Gę?','ask']],
+  rusza:[['tragarz','Mówili: nie ruszać się.','resign'],['tragarz','Myślałem, że o jabłkach.','hum']],
+  piecowy:[['piecowy','Niech już pójdzie. To jest żeliwo.','tired']],
+  piecowy2:[['piecowy','Od wtorku niosę. Ona często patrzy.','tired']],
   ladnie:[['ja','…','sad']],
   kwa:[['ja','Kwa?','ask']],
   kwak:[['ja','Kwa!','joy']],
@@ -93,10 +93,10 @@ const inside=t=>{t.put('garnki',240,470,{silk:1,keep:1,high:0,w:40,h:34,small:1}
   zgaslo:[['ja','Cicho. Wrócimy po drugi.','focus']],
   zgaslo2:[['ja','Widzę, że patrzysz. Idę, idę.','hum']],
   sam:[['ja','Mój… A, bierz. I tak był stracha.','sly']],
-  oddane:[['bronia','Ciepły.'],['ja','Był w pracy.','hum'],['bronia','Postaw tam, gdzie stał.']],
-  bez:[['bronia','Jest. A tam u nich zawsze się świeciło.'],['ja','Świeciło.','sad'],['bronia','Ja nic nie mówię. Ja piję.']],
-  trzeci:[['bronia','A ta pani do nas?'],['goose','Gę.'],['ja','To potrzebny trzeci kubek.','joy'],['bronia','Miska. Kubek by zabrała.']],
-  jazda:[['bronia','Posuń się, dziecko. Ona siedzi przy oknie.']]
+  oddane:[['bronia','Ciepły.','awe'],['ja','Był w pracy.','hum'],['bronia','Postaw tam, gdzie stał.','relief']],
+  bez:[['bronia','Jest. A tam u nich zawsze się świeciło.','sad'],['ja','Świeciło.','sad'],['bronia','Ja nic nie mówię. Ja piję.','resign']],
+  trzeci:[['bronia','A ta pani do nas?','ask'],['goose','Gę.','proud'],['ja','To potrzebny trzeci kubek.','joy'],['bronia','Miska. Kubek by zabrała.','sly']],
+  jazda:[['bronia','Posuń się, dziecko. Ona siedzi przy oknie.','joy']]
  },
  beats:{
   // Two cups, one visitor.

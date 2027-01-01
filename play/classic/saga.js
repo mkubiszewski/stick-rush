@@ -121,7 +121,7 @@ const Saga=(()=>{
   now=s
   g.rage=heroes(s).map(p=>p.rage)
   s.map=spots[c.id+'.'+b.map];s.blocks=kit.blocksOf(s);s.shots=[];s.items=[];s.scene=null;s.freeze=0;s.time=0
-  Object.assign(g,{on:false,l:0,r:arenas.maps[s.map].w,haz:[],food:[],props:[],solids:[],ties:[],cones:[],uses:[],say:null,cue:null,tip:'',wall:null,wind:0,cam:null,hush:0,mood:0,bpm:0,crew:1,waiting:[],goal:null,keys:null,near:-1,palm:null,used:null,uses0:[],still:0,nosafe:0})
+  Object.assign(g,{on:false,l:0,r:arenas.maps[s.map].w,haz:[],food:[],props:[],solids:[],ties:[],cones:[],uses:[],say:null,cue:null,tip:'',wall:null,wind:0,cam:null,hush:0,mood:0,bpm:0,crew:1,waiting:[],goal:null,keys:null,near:-1,palm:null,used:null,uses0:[],still:0,nosafe:0,why:''})
   const [x,y]=Array.isArray(at)?at:[at]
   heal(s);for(const id in s.pads)if(!s.roster[id])delete s.pads[id];else s.pads[id].tap=0
   b.set?.(use(s))
@@ -329,10 +329,10 @@ const Saga=(()=>{
   const light=h.melee&&LIGHT.test(h.kind||'')
   // On the hard way a raised hand finishes what it began: a light blow hurts but no longer stops it.
   if(s.grade==='hard'&&light&&o.ai?.mode==='warn'&&o.warn<=14){Object.assign(h,{stun:0,kx:0,ky:0,kd:0});return false}
-  if(o.cover>0){if(light){Object.assign(by,{act:null,stun:max(by.stun,24),vx:-by.f*5});o.cover=min(o.cover,5);return true}o.cover=o.guard=o.jabs=0;o.stun=max(o.stun,14);kit.emit(s,'crush',o.x,brawl.chest(o));return false}
+  if(o.cover>0){if(light){Object.assign(by,{act:null,stun:max(by.stun,24),vx:-by.f*5});o.cover=min(o.cover,5);s.saga.why='cover';kit.emit(s,'block',o.x,brawl.chest(o),{a:o.id});return true}o.cover=o.guard=o.jabs=0;o.stun=max(o.stun,14);kit.emit(s,'crush',o.x,brawl.chest(o));return false}
   o.jabs=light?(s.time-(o.jabAt??-99)<80?(o.jabs||0)+1:1):0;o.jabAt=s.time
   if(o.jabs<3)return false
-  o.jabs=0;o.cover=56;o.stun=0;o.act=null;o.guard=30;return true
+  o.jabs=0;o.cover=56;o.stun=0;o.act=null;o.guard=30;kit.emit(s,'block',o.x,brawl.chest(o),{a:o.id});return true
  }
  const covered=(p,q=p.cover)=>{if(!q)return false;p.cover--;p.guard=p.cover?30:0;p.act=null;p.vx*=.6;if(!p.cover&&p.ai)mind.answer(p);return true}
  // Small habits of whoever plays. Nobody is ever told; somebody may notice later.
@@ -379,7 +379,8 @@ const Saga=(()=>{
  function curtain(s){
   const g=s.saga,v=g.veil;g.uses0=[]
   // The last words of a scene are read in the light.
-  if(!v.t&&!v.again&&unheard(s)&&(v.hold=(v.hold||0)+1)<260)return
+  const cap=(s.world.hab.skips||0)>=3?150:260
+  if(!v.t&&!v.again&&unheard(s)&&(v.hold=(v.hold||0)+1)<cap)return
   v.t++
   if(v.t<(v.again?40:30))return
   if(v.end)return close(s,v.k)
@@ -438,12 +439,18 @@ const Saga=(()=>{
   }
   g.food=g.food.filter(f=>f.age<3000&&f.y<880)
  }
- // A partner who stands still far behind is brought along after a moment, so nobody has to walk back.
+ // A partner who stands still or lags far behind is brought along, so nobody stalls the road.
  function fetch(s,p,side){
   if(!s.pads[p.id]?.b)return
   const g=s.saga,q=alive(s).find(o=>o!==p&&(p.x-o.x)*side>1000)
-  const pulls=q&&s.pads[q.id]?.b?180:14
-  g.pull=q&&(p.ground>=0||p.safe)&&!q.part&&!p.part?(g.pull||0)+1:0
+  if(!q||q.part||p.part||!(p.ground>=0||p.safe))return
+  const pulls=s.pads[q.id]?.b?75:14
+  if(s.pads[q.id]?.b){
+   const goal=g.goal
+   const lead=goal!==null&&goal!==undefined?abs(p.x-goal)<=abs(q.x-goal):p.id===0
+   if(!lead)return
+  }
+  g.pull=(g.pull||0)+1
   if(g.pull<pulls)return
   // Over a hole the partner lands where the leader last stood.
   const [x,y]=p.ground>=0?[p.x-side*50,p.y]:p.safe
@@ -452,6 +459,7 @@ const Saga=(()=>{
  function fence(s){
   const g=s.saga,lead=alive(s);if(!lead.length)return
   const slow=min(...lead.map(p=>p.x)),fast=max(...lead.map(p=>p.x))
+  if(fast-slow<=1000)g.pull=0
   for(const p of s.players){
    if(p.dead||p.npc||p.meek||p.car)continue
    const hero=!!s.roster[p.id]
@@ -509,6 +517,16 @@ const Saga=(()=>{
   if(!skip&&++q.i<lines(s,q.key).length){q.age=0;return}
   s.talk=null;s.phase='fight'
  }
+ // Idle listeners nearby turn to face whoever speaks, keeping eye contact deterministic.
+ function faceSpeaker(s,who){
+  if(!who||who==='opis')return
+  const sp=who==='ja'?alive(s)[0]:who==='ty'?alive(s)[1]||alive(s)[0]:s.players.find(p=>!p.dead&&!p.hide&&(p.kind===who||p.tag===who))
+  if(!sp)return
+  for(const p of s.players){
+   if(p===sp||p.dead||p.hide||p.go||p.part||p.flat||p.pose==='sleep'||p.pose==='doze')continue
+   if(abs(p.x-sp.x)<520&&abs(p.y-sp.y)<180&&abs(p.x-sp.x)>18)p.f=sign(sp.x-p.x)||p.f
+  }
+ }
  function talk(s){
   const q=s.talk,all=heroes(s).map(p=>s.pads[p.id]),robots=s.roster.every(r=>r.bot)
   q.age++
@@ -516,7 +534,8 @@ const Saga=(()=>{
   // The remark that was in the air when the conversation began is read first. A button moves on.
   if(q.wait){q.age=0;if(s.saga.say)s.saga.say.t++;if(go||skip||robots)q.wait=1;if(!--q.wait)s.saga.say=null;if(!skip){for(const id in s.pads)s.pads[id].tap=0;return}}
   for(const id in s.pads)s.pads[id].tap=0
-  const x=lines(s,q.key)[q.i][1]
+  const row=lines(s,q.key)[q.i],x=row[1]
+  if(q.age===1)faceSpeaker(s,row[0])
   if(go||skip||robots&&q.age>12||hushed(x)&&q.age>84||cut(x)&&q.age>10+x.length*1.5)next(s,skip)
  }
  function menu(s){
@@ -551,6 +570,8 @@ const Saga=(()=>{
    return true
   }
   if(s.phase==='lost')return false
+  const fell=heroes(s).some(p=>p.y>740)||s.fx.some(e=>e.t==='ko'&&s.roster[e.a]&&e.k==='void')
+  if(!s.saga.why)s.saga.why=fell?'fall':rivals(s).some(p=>p.boss)?'boss':s.saga.haz.length?'haz':rivals(s).length>=3?'crowd':'guard'
   s.phase='lost';s.wait=110;s.world.falls++;s.world.tries++;s.saga.haz=[]
   return false
  }
