@@ -71,6 +71,22 @@ export class Mixer {
     s.onended = () => { this.voices--; p.disconnect() }
     s.start()
   }
+  /** A tiny, soft wood-or-string speech tick for dialogue cadence. Respects FX volume and voice cap. */
+  blip(freq: number, pan = 0, gain = 0.08, shape: OscillatorType = 'triangle'): void {
+    const ctx = this.ctx
+    if (!ctx || ctx.state !== 'running' || this.voices > 22) return
+    const now = ctx.currentTime
+    if (now - (this.last.get('blip') ?? -1) < 0.068) return
+    this.last.set('blip', now)
+    const osc = ctx.createOscillator(), g = ctx.createGain(), p = ctx.createStereoPanner()
+    osc.type = shape; osc.frequency.setValueAtTime(freq * (0.96 + Math.random() * 0.08), now)
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.84, now + 0.042)
+    g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(gain, now + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.048)
+    p.pan.value = Math.max(-0.55, Math.min(0.55, pan))
+    osc.connect(g); g.connect(p); p.connect(this.fx); this.voices++
+    osc.onended = () => { this.voices--; p.disconnect() }
+    osc.start(now); osc.stop(now + 0.052)
+  }
   /** A sole meets the ground. A shuffle in the guard is a breath, a stride at full speed a clear beat. */
   step(x: number, power: number, rate = 1): void { this.play('step', { gain: 0.52 * power ** 1.7, pan: x / 900, rate }) }
   swing(k: string, x: number): void { this.play(k === 'scarf' ? 'scarf-throw' : heavy.has(k) ? 'swing-heavy' : 'swing-light', { gain: k === 'scarf' ? 1 : 0.7, pan: x / 900 }) }

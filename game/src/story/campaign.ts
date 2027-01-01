@@ -34,9 +34,9 @@ class StorySession implements Session {
   }
   private hurried(inputs: Inputs): boolean {
     const g = this.state.saga
-    if (!g.still || this.state.phase !== 'fight' || g.time < 90) { this.eager = 0; return false }
+    if (!g.still || this.state.phase !== 'fight' || g.time < 45) { this.eager = 0; return false }
     this.eager = Object.values(inputs).some((q) => q?.b) ? Math.min(60, this.eager + 2) : Math.max(0, this.eager - 1)
-    return this.eager > 20
+    return this.eager > ((this.state.world.hab.skips ?? 0) >= 2 ? 10 : 16)
   }
   /** A scene that breaks starts again from its beginning. A road that keeps breaking is reported, not hidden. */
   private step(inputs: Inputs): void {
@@ -56,6 +56,7 @@ export class Campaign implements Picture {
     this.view = new StoryView(deps.app, deps.atlas)
     this.story = openStory(this.view.page((x) => this.t(x), this.view.colors)); this.ui = new StoryUi(this.story, this.view); this.sound = new StorySound(deps.mixer)
     this.ui.onNext = (skip) => { const s = this.session?.state; if (s) this.story.saga.next(s, skip) }
+    this.ui.onSpeak = (who, mood, x) => { if (!this.view.calm) this.sound.voice(who, mood, x) }
     this.ui.onAnswer = (n) => { const s = this.session?.state; if (s) this.story.saga.choose(s, n) }
     this.ui.onPause = () => deps.pause(); this.cards.onPick = (seat, at) => { const s = this.session?.state; if (s) this.story.choose(s, seat, at) }
     this.view.onEvent = (e, s) => this.event(e, s)
@@ -88,7 +89,7 @@ export class Campaign implements Picture {
   close(): void {
     this.keep(); this.session?.close(); this.session = null; this.sound.stop(); this.view.reset(); this.view.node.removeFromParent(); this.ui.node.remove(); this.cards.node.remove(); this.deps.touch.only(null)
   }
-  settings(): void { const s = this.deps.store.settings; this.view.lens.motion = s.motion && !s.calm ? 1 : 0; this.view.calm = s.calm; this.view.bits.density = s.calm ? 0.35 : 1; this.story.scenery?.SagaView.setCalm(s.calm) }
+  settings(): void { const s = this.deps.store.settings; this.view.lens.motion = s.motion && !s.calm ? 1 : 0; this.view.calm = this.ui.calm = s.calm; this.view.bits.density = s.calm ? 0.35 : 1; this.story.scenery?.SagaView.setCalm(s.calm) }
   measure(): void {
     const touch = !this.deps.touch.node.hidden || matchMedia('(pointer:coarse)').matches, w = innerWidth, h = innerHeight
     this.ui.touch = touch; this.view.lens.screen = { w, h, touch, tall: h > w, pad: touch ? Math.min(w * 0.26, 250) : 0, padH: touch ? h * 0.3 : 0, left: false }

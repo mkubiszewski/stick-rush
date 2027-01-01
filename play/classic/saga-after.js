@@ -33,9 +33,9 @@ function far(g,W,H,t,calm,side,kl,f){
 // Title, remark: told by where things ended, never by how well.
 const pages={
  'bridge-caught':['Dalej','Na kładce przybył rządek pomidorów. Podlewa je ktoś, kto dziękuje z opóźnieniem.','Grusza jedzie z wami. Rośnie prosto.'],
- 'bridge-let':['Dalej','Trzecia od lewej mruga za wcześnie. Ta najmniejsza zawsze chwilę po niej.','Olek pyta każdego na drabinie. Dziś ktoś odpowiedział: wieszam firanki.'],
+ 'bridge-let':['Dalej','Trzecia lampa od lewej mruga za wcześnie, a ta najmniejsza chwilę po niej.','Olek pyta każdego na drabinie. Dziś ktoś odpowiedział: wieszam firanki.'],
  'bridge-offered':['Dalej','Najmniejsza lampa odpowiada od razu. To znaczy prawie.','Koniec szarfy wyblakł od słońca. Z jednej strony.'],
- 'stone-caught':['Na miejscu','Most świeci coraz mniejszy. Ktoś na nim macha gruszą.','Knot przycina się co godzinę. Dorota sprawdza.'],
+ 'stone-caught':['Na miejscu','Światła Mostu maleją z każdą nocą. Ktoś z daleka macha gruszą.','Knot przycina się co godzinę. Dorota sprawdza.'],
  'stone-let':['Na miejscu','Na sąsiednim filarze ktoś gotuje kluski. Czuć je przy zachodnim wietrze.','Olek melduje: prosto. Sekundę po czasie.'],
  'stone-offered':['Na miejscu','Niedziele są u pana Kluski. Trzeba przynieść własne krzesło.','Lamp przybywa. Dorota pożycza krzesła.']
 }
@@ -52,11 +52,11 @@ Dalej=>Onward
 Na miejscu=>Here
 Na kładce przybył rządek pomidorów. Podlewa je ktoś, kto dziękuje z opóźnieniem.=>There's a new row of tomatoes on the walkway. Whoever waters them says thank you a little late.
 Grusza jedzie z wami. Rośnie prosto.=>The pear tree is travelling with you. It's growing straight.
-Trzecia od lewej mruga za wcześnie. Ta najmniejsza zawsze chwilę po niej.=>Third from the left blinks too early. The smallest one, always just after.
+Trzecia lampa od lewej mruga za wcześnie, a ta najmniejsza chwilę po niej.=>Third lamp from the left blinks too early, and the smallest just after.
 Olek pyta każdego na drabinie. Dziś ktoś odpowiedział: wieszam firanki.=>Olek asks everyone on a ladder. Today's answer: I'm hanging curtains.
 Najmniejsza lampa odpowiada od razu. To znaczy prawie.=>The smallest lamp answers straight away. Well, almost.
 Koniec szarfy wyblakł od słońca. Z jednej strony.=>The end of the scarf has faded in the sun. On one side.
-Most świeci coraz mniejszy. Ktoś na nim macha gruszą.=>The Bridge shines smaller every night. Somebody on it is waving a pear tree.
+Światła Mostu maleją z każdą nocą. Ktoś z daleka macha gruszą.=>The Bridge's lights shrink every night. Somebody afar is waving a pear tree.
 Knot przycina się co godzinę. Dorota sprawdza.=>The wick gets trimmed every hour. Dorota checks.
 Na sąsiednim filarze ktoś gotuje kluski. Czuć je przy zachodnim wietrze.=>On the next pier somebody is making dumplings. You can smell them when the wind's in the west.
 Olek melduje: prosto. Sekundę po czasie.=>Olek reports: straight. One second late.

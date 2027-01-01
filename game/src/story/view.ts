@@ -1,4 +1,4 @@
-import { AlphaFilter, type Application, BlurFilter, Container, Graphics } from 'pixi.js'
+import { AlphaFilter, type Application, BlurFilter, Container, Graphics, Sprite, Texture } from 'pixi.js'
 import type { Simulation } from '../sim/adapter'
 import type { FxEvent, WorldSolid } from '../sim/types'
 import type { Atlas } from '../view/atlas'
@@ -45,11 +45,18 @@ export class StoryView {
   calm = false
   private readonly place = new Place(); readonly cast: Cast; private readonly effects: Effects; private readonly cues = new Cues(0); private readonly glide = new Glide()
   private readonly world = [new Container(), new Container(), new Container()] as const; private readonly shadows = new Container(); private readonly ribbons = new Ribbons()
+  private readonly impactVeil = new Sprite(Texture.WHITE); private veilAt = 0; private veilMax = 1; private veilAlpha = 0
   private ticks = 0; private voice: Voice | null = null; private round = -1; private map = -1; private scene!: Scenery; private story!: Story
 
   constructor(private readonly app: Application, atlas: Atlas) {
     this.bits = new Particles(atlas); this.cast = new Cast(app, atlas, this.shadows)
     this.effects = new Effects(this.bits, this.lens, this.place, this.cast.views as Map<number, FighterView>)
+    this.effects.onVeil = (tint, alpha, ticks) => {
+      if (!this.lens.motion) return
+      this.impactVeil.tint = tint; this.veilAlpha = alpha; this.veilMax = ticks; this.veilAt = ticks
+    }
+    this.cast.onSkid = (x, y, dir, power) => this.effects.skid(x, y, dir, power)
+    this.impactVeil.visible = false
     const [back, mid, top] = this.world, l = this.painter.layers.map((q) => q.node), night = new Container()
     back.addChild(this.cast.passers, this.shadows, this.ribbons.mesh, this.cast.behind); mid.addChild(this.cast.front); top.addChild(this.bits.node)
     // The dark is painted apart, so that light can rub holes in it without touching the world below.
@@ -57,7 +64,7 @@ export class StoryView {
     // The painter's layers are drawn by hand and have no bounds of their own, so a filter must be told how big the picture is.
     night.filterArea = this.far.filterArea = app.screen
     this.sheet.addChild(l[0]!, l[1]!, back, l[2]!, mid, l[3]!, top, night, l[5]!, l[6]!)
-    this.node.addChild(this.under, this.sheet)
+    this.node.addChild(this.under, this.sheet, this.impactVeil)
   }
   /** What the scenery needs from its page. */
   page(t: (x: string) => string, colors: string[]): Page {
@@ -69,7 +76,7 @@ export class StoryView {
     // The lens needs one look before anything is drawn: without a zoom a chapter would paint an endless road.
     this.tick(story.sim, s)
   }
-  reset(): void { this.lens.reset(); this.cues.reset(); this.bits.clear(); this.cast.reset(); this.glide.clear(); this.round = this.map = -1 }
+  reset(): void { this.lens.reset(); this.cues.reset(); this.bits.clear(); this.cast.reset(); this.glide.clear(); this.veilAt = 0; this.impactVeil.visible = false; this.round = this.map = -1 }
 
   tick(sim: Simulation, s: StoryState): void {
     if (s.round !== this.round || s.map !== this.map) { if (this.round !== s.round) this.lens.reset(); this.round = s.round; this.map = s.map; this.bits.clear(); this.glide.clear() }
@@ -77,6 +84,7 @@ export class StoryView {
     this.voice = this.scene.SagaView.voice(s)
     this.cues.take(s, (e) => this.react(e, s))
     this.cast.tick(s, this.place, this.voice); this.glide.tick(s)
+    if (this.veilAt > 0) this.veilAt--
     this.lens.tick(sim, s, this.voice, (k) => this.story.saga.lines(s, k)?.length ?? 0)
   }
   private react(e: FxEvent, s: StoryState): void {
@@ -93,8 +101,10 @@ export class StoryView {
     g.to(6).setTransform(1, 0, 0, 1, 0, 0); this.scene.SagaView.lens(q); this.scene.SagaView.screen(g, w, h, t, q)
     if (this.place.read(this.scene.World.look())) this.cast.light(this.place)
     for (const c of this.world) { c.scale.set(v.z); c.position.set(x - v.x * v.z, y - v.y * v.z) }
-    this.ribbons.begin(); this.cast.render(a, s, this.place, this.ribbons); this.ribbons.end()
+    this.ribbons.begin(); this.cast.render(a, s, this.place, this.ribbons, dt); this.ribbons.end()
     this.bits.update(s.freeze && s.phase === 'fight' ? dt * 0.25 : dt); g.end(); this.wishes(w, h)
+    this.impactVeil.visible = this.veilAt > 0 && !!this.lens.motion
+    if (this.impactVeil.visible) { this.impactVeil.setSize(w, h); this.impactVeil.alpha = this.veilAlpha * (this.veilAt / this.veilMax) }
   }
   /** What a chapter asked for as a whole: weak eyes, a dark night, a picture turned upside down. */
   private wishes(w: number, h: number): void {

@@ -61,7 +61,7 @@ export class Cast {
   }
   light(place: Ground): void { for (const v of this.views.values()) v.light(place) }
 
-  onStep: (p: StoryBody, x: number, power: number) => void = () => undefined; onSwing: (p: StoryBody, k: string) => void = () => undefined
+  onStep: (p: StoryBody, x: number, power: number) => void = () => undefined; onSwing: (p: StoryBody, k: string) => void = () => undefined; onSkid: (x: number, y: number, dir: number, power: number) => void = () => undefined
   tick(s: StoryState, place: Ground, voice: Voice | null): void {
     this.voice = voice; this.age++
     this.danger = s.saga.on || s.players.some((p) => p.team === 1 && !p.dead && !p.meek && !p.npc && Math.abs(p.x - (s.players[0]?.x ?? 0)) < 760)
@@ -71,7 +71,10 @@ export class Cast {
       if (v.node.parent !== home) home.addChild(v.node)
       v.feel = this.face(s, p)
       v.tick(s, p, place)
-      if (!p.hide) for (const q of v.steps) this.onStep(p, q.x, q.power)
+      if (!p.hide) {
+        for (const q of v.steps) this.onStep(p, q.x, q.power)
+        if (v.skid) this.onSkid(p.x, p.y, Math.sign(v.skid), Math.abs(v.skid))
+      }
       if (v.swing) this.onSwing(p, v.swing)
     }
     for (const [id, v] of this.views) if (!s.players.some((p) => p.id === id && !p.look)) { v.destroy(); this.views.delete(id); this.kinds.delete(id) }
@@ -112,14 +115,14 @@ export class Cast {
     return r(build === 'big' ? 'standBig' : build === 'old' ? 'standOld' : 'stand', tick + p.id * 37, 9)
   }
   react(e: FxEvent, s: StoryState): void { react(this.views, e, s) }
-  render(a: number, s: StoryState, place: Ground, ribbons: Ribbons): void {
+  render(a: number, s: StoryState, place: Ground, ribbons: Ribbons, dt = 1): void {
     for (const p of s.players) {
       const v = this.views.get(p.id)
       if (!v) continue
       const seen = !p.hide && !(p.dead && p.team === 1 && p.ground >= 0 && s.tick - (this.fell.get(p.id) ?? s.tick) > 80)
       v.node.visible = seen; v.shadow.visible = seen
       if (p.dead && !this.fell.has(p.id)) this.fell.set(p.id, s.tick); else if (!p.dead) this.fell.delete(p.id)
-      if (seen) v.render(a, s, place, ribbons, this.views)
+      if (seen) v.render(a, s, place, ribbons, this.views, undefined, dt)
     }
     this.fresh.clear()
   }

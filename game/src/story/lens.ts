@@ -17,7 +17,12 @@ export class Lens {
   private after: { id: number; until: number } | null = null; private was: Voice | null = null; private talked = false
   screen: Screen = { w: 1280, h: 720, touch: false, tall: false, pad: 0, padH: 0, left: false }
 
-  hit(power: number, dx = 0, dy = 0): void { this.shake = min(14, max(this.shake, power)); this.kx += dx * power * 0.5; this.ky += dy * power * 0.5 }
+  hit(power: number, dx = 0, dy = 0): void {
+    const cap = min(14, power)
+    if (power > 4.5) this.shake = min(10, max(this.shake, (power - 3.5) * 0.85))
+    this.kx = max(-9, min(9, this.kx + dx * cap * 0.58))
+    this.ky = max(-7, min(7, this.ky + dy * cap * 0.52))
+  }
   reset(): void { this.z = 0; this.shake = this.kx = this.ky = 0; this.after = null; this.was = null }
   /** Screen the thumbs cover, turned to the side they are on. */
   private get side(): number { const s = this.screen; return s.touch && !s.tall ? (s.left ? -s.pad : s.pad) : 0 }
@@ -84,13 +89,16 @@ export class Lens {
   private direct(s: StoryState, voice: Voice, snap: boolean): void {
     const { w: W, h: H } = this.screen, by = voice.p!, n = s.talk ? s.talk.i : s.saga.say?.i ?? 0, full = !!s.talk
     const to = s.players.filter((p) => !p.dead && !p.hide && p !== by && abs(p.x - by.x) < 420 && (s.roster[p.id] || p.npc)).sort((a, b) => Number(!!s.roster[b.id]) - Number(!!s.roster[a.id]) || abs(a.x - by.x) - abs(b.x - by.x))[0]
-    const close = !to || n % 3 === 2 || ['anger', 'sad', 'fear', 'awe'].includes(voice.mood) && n > 0, base = H / 720 * (H < 480 ? 1.4 : 1.12), age = (s.talk ? s.talk.age : s.saga.say?.t) ?? 0
-    const top = (full ? close ? 3.1 : 2.5 : close ? 2.2 : 1.9) * base * (1 + min(0.05, age / 2600)), z = close || !to ? top : max(W / 1500, min(top, (W - abs(this.side) * (full ? 0 : 0.6)) / (abs(to.x - by.x) + 230)))
-    const x = (close || !to ? by.x + by.f * 34 : (by.x + to.x) / 2) + (full ? 0 : this.side * 0.45 / z), feet = close || !to ? by.y : max(by.y, to.y), tall = close && !(to && abs(to.x - by.x) < 190) || !to ? by.h : max(by.h, to.h)
-    const y = this.lift(feet - tall * 0.62, feet - tall * (close ? 0.74 : 0.6) + H / z * (full ? 0.12 : 0.02), z), shot = [by.id, close, s.round, s.talk?.key ?? s.saga.say?.k].join(), other = shot !== this.shot
+    const close = !to || n % 3 === 2 || ['anger', 'sad', 'fear', 'awe'].includes(voice.mood) && n > 0, base = H / 720 * (H < 480 ? 1.32 : 1.12), age = (s.talk ? s.talk.age : s.saga.say?.t) ?? 0
+    const top = (full ? close ? 2.85 : 2.35 : close ? 2.2 : 1.9) * base * (1 + min(0.05, age / 2600)), z = close || !to ? top : max(W / 1500, min(top, (W - abs(this.side) * (full ? 0 : 0.6)) / (abs(to.x - by.x) + 230)))
+    const x = (close || !to ? by.x + by.f * 30 : (by.x + to.x) / 2) + (full ? 0 : this.side * 0.45 / z), feet = close || !to ? by.y : max(by.y, to.y), tall = close && !(to && abs(to.x - by.x) < 190) || !to ? by.h : max(by.h, to.h)
+    // Lift framing slightly during full-screen conversations on short phones so the bottom scroll never covers shoes or luggage.
+    const liftBar = full ? H / z * (H < 480 ? 0.17 : 0.12) : H / z * 0.02
+    const y = this.lift(feet - tall * 0.62, feet - tall * (close ? 0.72 : 0.58) + liftBar, z), shot = [by.id, close, s.round, s.talk?.key ?? s.saga.say?.k].join(), other = shot !== this.shot
     this.shot = shot
-    const cut = snap || other && full && abs(x - this.x) * z > W * 0.2
-    this.cutting = cut; this.go(x, y, z, cut ? 1 : 0.085, cut ? 1 : 0.085, cut ? 1 : 0.06)
+    // Cut cleanly only across wide jumps; glide smoothly between nearby speakers so dialogue feels directed, not jittery.
+    const cut = snap || other && full && abs(x - this.x) * z > W * 0.42
+    this.cutting = cut; this.go(x, y, z, cut ? 1 : 0.12, cut ? 1 : 0.11, cut ? 1 : 0.08)
   }
   private linger(s: StoryState): boolean {
     const p = s.players.find((q) => q.id === this.after!.id), { h: H } = this.screen

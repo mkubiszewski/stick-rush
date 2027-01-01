@@ -56,6 +56,18 @@ export class StorySound {
   }
   /** A sole on the road, `x` from the middle of the screen. */
   step(p: { id: number }, x: number, power: number): void { if (Math.abs(x) < 700) this.mixer.step(x, power * (p.id < 4 ? 0.9 : 0.45), 0.95) }
+  /** Subtle per-character vocal timbre: a soft wood/string tick in dialogue cadence. */
+  voice(who: string, mood: string, x = 0): void {
+    const profile: Record<string, [number, OscillatorType]> = {
+      ja: [350, 'triangle'], iga: [350, 'triangle'], ty: [310, 'triangle'], olek: [320, 'triangle'],
+      pipa: [520, 'sine'], bronia: [215, 'sine'], dorota: [230, 'sine'], kluska: [262, 'triangle'],
+      bec: [175, 'triangle'], rownia: [395, 'sine'], lina: [248, 'triangle'], zofia: [285, 'sine'],
+      dyszel: [205, 'triangle'], wiesiek: [240, 'triangle'], hipolit: [300, 'sine'], marek: [270, 'sine'],
+    }
+    const [base, shape] = profile[who] ?? [290, 'sine']
+    const shift = mood === 'sad' || mood === 'resign' ? 0.88 : mood === 'anger' || mood === 'proud' ? 1.09 : mood === 'ask' || mood === 'awe' ? 1.06 : 1
+    this.mixer.blip(base * shift, x / 900, 0.055, shape)
+  }
   event(e: FxEvent, s: StoryState, x: number): void {
     const pan = (e.x - x) / 900
     if (e.t === 'clap') { const n = e.n || 6; return this.mixer.play(n < 4 ? 'w-clap-few' : n < 12 ? 'w-clap-some' : 'w-clap-many', { pan: 0, gain: 0.8, gap: 0.5 }) }
