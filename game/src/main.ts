@@ -46,7 +46,7 @@ class Game implements Host {
     step(0.35)
     // Signs in the world are painted once, so their letters must be there first.
     await Promise.all(['700 20px "Barlow Condensed"', '400 20px Marcellus'].flatMap((f) => ['a', 'ąż'].map((t) => document.fonts.load(f, t)))).catch(() => undefined)
-    this.view = await View.create(this.app); this.loop = new Loop(this.view, this.app.ticker); this.sparingly(); this.loop.onTick = (s) => this.tick(s)
+    this.view = await View.create(this.app); this.loop = new Loop(this.view, this.app.ticker); this.sparingly(); this.loop.onTick = (s) => this.tick(s); this.loop.onPace = (ms) => this.pace(ms)
     this.view.onEvent = (e, s) => { if (this.scene === 'match') { this.mixer.event(e, s); this.hud.event(e, s, this.sim); this.side?.event(e, s); this.deeds.saw(e, s, this.progress.modes.Road.familyOf); this.feel(e.t, e.a, e.b, e.n) } else if (this.scene === 'replay') this.mixer.event(e, s) }
     // Steps and swings come from the drawing, once per tick that was really shown: no doubles after a rollback, none in a pause.
     const heard = () => this.scene === 'match' || this.scene === 'replay'
@@ -241,15 +241,40 @@ class Game implements Host {
     this.side?.tick(s.state); if (this.scene !== 'match' || this.loop.session !== s) return
     this.deeds.tick(s.state); if (s.state.mode !== 'lab') this.film.record(this.sim, s.state)
     this.hud.tick(s.state, this.sim); this.mixer.mood(s.state); this.cards.tick(this.sim, s.state, s.mine)
+    const me = s.mine[0]
+    if (me !== undefined) { const p = s.state.players[me]?.id === me ? s.state.players[me] : s.state.players.find((q) => q.id === me); this.touch.fury((p?.rage ?? 0) >= 100) }
     ui.classList.toggle('choosing', !this.cards.node.hidden); ui.classList.toggle('over-now', s.state.phase === 'end')
     if (s instanceof RollbackSession && s.state.tick % 30 === 0) this.hud.ping(`${T('ping')} ${Math.round(s.stats.rtt)} ms`)
     if (s.state.phase === 'end' && !this.ended) { this.ended = true; this.finish(s) } else if (s.state.phase !== 'end' && this.ended) { this.ended = false; this.close(); this.mixer.start('fight') }
   }
   private feel(t: string, a = -1, b = -1, n = 0): void {
     const s = this.loop.session
-    if (!s || !this.store.settings.buzz || !['hit', 'parry', 'slam', 'ko', 'splat'].includes(t)) return
+    if (!s || !this.store.settings.buzz || !['hit', 'parry', 'slam', 'ko', 'splat', 'finish', 'clash'].includes(t)) return
     const drivers = s instanceof LocalSession ? s.drivers : []
-    for (const i of s.mine) if (i === a || i === b) { const d = drivers[i]; this.input.rumble(d && 'device' in d ? d.device : 'me', Math.min(1, 0.2 + n / 25)); if (!this.touch.node.hidden && n > 8) navigator.vibrate?.(i === a ? 26 : 12) }
+    for (const i of s.mine) if (i === a || i === b) {
+      const d = drivers[i]
+      this.input.rumble(d && 'device' in d ? d.device : 'me', Math.min(1, t === 'ko' || t === 'finish' ? 1 : 0.22 + n / 22))
+      if (!this.touch.node.hidden) {
+        if (t === 'ko' || t === 'finish') navigator.vibrate?.(34)
+        else if (t === 'parry' || t === 'clash') navigator.vibrate?.(18)
+        else if (n > 8) navigator.vibrate?.(i === a ? 24 : 14)
+        else if (n > 3) navigator.vibrate?.(8)
+      }
+    }
+  }
+  private paceStep = 0
+  /** Keeps phones near 60 FPS by stepping down render resolution or particle density only when frames run consistently slow. */
+  private pace(avgMs: number): void {
+    if (this.scene !== 'match' && this.scene !== 'story') return
+    if (avgMs <= 19.5) return
+    const cur = this.app.renderer.resolution
+    if (cur > 1.05) {
+      const next = cur > 1.6 ? 1.5 : cur > 1.3 ? 1.25 : 1
+      this.app.renderer.resize(innerWidth, innerHeight, next)
+      this.loop.stir(); this.paceStep++
+    } else if (avgMs > 22 && !this.store.settings.calm && this.view.bits.density > 0.72) {
+      this.view.bits.density = 0.7; this.paceStep++
+    }
   }
   private finish(s: Session): void {
     const st = s.state, me = s.mine[0]
@@ -353,8 +378,8 @@ class Game implements Host {
 
   settings(): void {
     const s = this.store.settings
-    this.mixer.setVolume(s.music, s.sounds); this.touch.buzz = s.buzz; this.touch.arrange(s.plan); this.touch.node.style.setProperty('--ts', String(s.touch)); this.touch.label()
-    this.campaign?.settings(); this.view.camera.motion = s.motion && !s.calm ? 1 : 0; this.view.bits.density = s.calm ? 0.35 : 1
+    this.mixer.setVolume(s.music, s.sounds); this.touch.buzz = s.buzz; this.touch.arrange(s.plan); this.touch.scale(s.touch); this.touch.label()
+    this.campaign?.settings(); this.view.camera.motion = s.motion && !s.calm ? 1 : 0; this.view.bits.density = s.calm ? 0.35 : this.paceStep > 1 ? 0.7 : 1
   }
   pads(): number[] { return this.input.connected() }
   sound(n: 'ui-move' | 'ui-ok'): void { this.mixer.play(n, { gain: n === 'ui-move' ? 0.5 : 0.8 }) }

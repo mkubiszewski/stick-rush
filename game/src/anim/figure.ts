@@ -51,7 +51,7 @@ export class Figure {
   private readonly vb: Buffer; private readonly ib: Buffer
   private readonly u: UniformGroup
   private readonly sheet: FighterSheet
-  private v = 0; private i = 0
+  private v = 0; private i = 0; private prevI = 0
   private f = 1; private x0 = 0; private y0 = 0; private scale = 1
   private readonly px = new Float32Array(24); private readonly py = new Float32Array(24)
   readonly wide: number
@@ -228,8 +228,9 @@ export class Figure {
     this.strip('skirt', n, 1, this.f, 1, (t) => 0.92 + t * open)
   }
   end(): void {
-    // Unused indices collapse to one point instead of resizing the buffer.
-    this.index.fill(0, this.i)
+    // Only collapse indices that were previously used, instead of zeroing the full 2700-entry buffer every frame.
+    if (this.prevI > this.i) this.index.fill(0, this.i, this.prevI)
+    this.prevI = this.i
     this.vb.update(); this.ib.update()
   }
   /** Where hair and cloth hang from, in the world. */

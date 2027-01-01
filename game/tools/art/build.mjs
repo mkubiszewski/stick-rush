@@ -1,5 +1,5 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { build as arena } from './arena.mjs'
+import { build as arena, buildKit } from './arena.mjs'
 import { build as gear } from './gear.mjs'
 import { cast, parts } from './figures.mjs'
 import { folk } from './folk.mjs'
@@ -39,4 +39,5 @@ if (!only || only === 'figures') await figures()
 if (!only || only === 'wardrobe') await wardrobe()
 if (!only || only === 'folk') await people()
 if (!only || only === 'arena') await arena()
+if (only === 'kit') await buildKit()
 if (!only || only === 'gear') await gear()

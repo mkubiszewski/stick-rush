@@ -145,9 +145,14 @@ function kit() {
   k.shadow = P([-320, -90, 640, 180], `<defs>${soft('g2', '<stop offset="0" stop-color="#120a22" stop-opacity=".8"/><stop offset=".6" stop-color="#120a22" stop-opacity=".45"/><stop offset="1" stop-color="#120a22" stop-opacity="0"/>')}</defs><ellipse rx="320" ry="90" fill="url(#g2)"/>`)
   const puff = (seed) => { const q = rng(seed); return Array.from({ length: 7 }, (_, i) => { const a = i / 7 * 6.28, d = 60 + q() * 46, s = 58 + q() * 46; return `<circle cx="${Math.cos(a) * d}" cy="${Math.sin(a) * d * .8}" r="${s}" fill="#fff"/>` }).join('') + area('M-120 40 C-60 110 70 120 130 50 C90 140 -80 150 -120 40Z', '#c9b8c8', .9) + stroke('M-60 -40 C-30 -70 10 -60 14 -30 M30 20 C60 0 84 20 78 48', '#c9b8c8', 9, .8) }
   for (let i = 0; i < 3; i++) k['puff' + i] = P([-220, -200, 440, 400], puff(i * 13 + 5))
-  // Hand-cut impact stars and slashes instead of circles and rays
-  const star = (seed, n, a, b) => { const q = rng(seed); return 'M' + Array.from({ length: n * 2 }, (_, i) => { const w = i / n * Math.PI + (q() - .5) * .22, d = i % 2 ? b * (.8 + q() * .4) : a * (.62 + q() * .5); return `${(Math.cos(w) * d).toFixed(0)} ${(Math.sin(w) * d).toFixed(0)}` }).join(' L') + 'Z' }
-  for (let i = 0; i < 3; i++) k['hit' + i] = P([-330, -330, 660, 660], area(star(i * 9 + 2, 9 + i, 300, 92), '#ffffff', .95) + area(star(i * 9 + 4, 8, 190, 62), '#ffe9a8') + area(star(i * 9 + 6, 7, 90, 40), '#ffffff'))
+  // Hand-cut impact stars, calligraphy slashes and sumi-ink splatters
+  const star = (seed, n, a, b) => { const q = rng(seed); return 'M' + Array.from({ length: n * 2 }, (_, i) => { const w = i / n * Math.PI + (q() - .5) * .26, d = i % 2 ? b * (.72 + q() * .44) : a * (.56 + q() * .56); return `${(Math.cos(w) * d).toFixed(0)} ${(Math.sin(w) * d).toFixed(0)}` }).join(' L') + 'Z' }
+  for (let i = 0; i < 3; i++) k['hit' + i] = P([-330, -330, 660, 660], area(star(i * 9 + 1, 9 + i, 310, 86), '#fff4d6', .92) + area(star(i * 9 + 4, 8, 195, 58), '#ffd98a') + area(star(i * 9 + 6, 7, 94, 36), '#ffffff'))
+  k.ink0 = P([-220, -220, 440, 440], area('M-84 -32 C-140 -78 -110 -150 -36 -110 C20 -170 110 -150 96 -74 C172 -58 188 30 112 68 C142 134 54 176 4 114 C-56 172 -152 126 -114 54 C-188 30 -170 -62 -84 -32Z', '#ffffff', .98) + '<circle cx="-164" cy="-98" r="22" fill="#fff"/><circle cx="158" cy="-118" r="18" fill="#fff"/><circle cx="174" cy="96" r="24" fill="#fff"/><circle cx="-146" cy="138" r="16" fill="#fff"/><circle cx="48" cy="-176" r="14" fill="#fff"/>')
+  k.ink1 = P([-180, -70, 360, 140], area('M-168 0 C-94 -46 34 -56 146 -12 C170 -4 170 6 146 14 C34 54 -94 44 -168 0Z', '#ffffff', .98) + '<circle cx="-146" cy="-34" r="12" fill="#fff"/><circle cx="-96" cy="38" r="10" fill="#fff"/>')
+  k.ink2 = P([-170, -170, 340, 340], '<circle cx="-26" cy="-18" r="54" fill="#fff"/><circle cx="62" cy="24" r="36" fill="#fff"/><circle cx="-88" cy="54" r="26" fill="#fff"/><circle cx="34" cy="-84" r="22" fill="#fff"/><circle cx="114" cy="-38" r="18" fill="#fff"/><circle cx="-106" cy="-76" r="16" fill="#fff"/><circle cx="-12" cy="108" r="18" fill="#fff"/><circle cx="96" cy="94" r="14" fill="#fff"/>')
+  k.slash = P([-340, -150, 680, 300], area('M-324 58 C-140 -114 140 -132 326 24 C176 -48 -98 -24 -274 96 C-306 112 -338 86 -324 58Z', '#ffffff', .98) + area('M-246 84 C-96 -18 112 -32 270 36 C128 -2 -74 16 -222 106Z', '#ffffff', .65))
+  k.ringFx = P([-260, -260, 520, 520], '<path d="M0 -224 C128 -224 226 -122 222 4 C218 134 114 226 -10 220 C-136 214 -226 116 -220 -12 C-214 -128 -124 -216 -14 -224 C-112 -200 -184 -116 -186 -6 C-188 106 -108 188 2 190 C114 192 192 108 190 -4 C188 -114 108 -196 0 -224Z" fill="#ffffff"/>')
   k.arc = P([-20, -430, 470, 860], `<path d="M0 -400 C240 -300 400 -120 410 30 C400 200 280 340 120 400 C260 280 320 150 310 30 C300 -120 180 -280 0 -400Z" fill="#fff"/><path d="M60 -350 C230 -240 340 -90 346 30 C340 160 270 280 170 356 C260 250 292 140 286 34 C278 -90 200 -230 60 -350Z" fill="#ffe2b0"/>`)
   k.streak = P([-300, -24, 600, 48], area('M-290 0 C-100 -20 180 -16 290 0 C180 16 -100 20 -290 0Z', '#fff'))
   k.spark = P([-90, -16, 180, 32], area('M-86 0 C-20 -13 50 -10 86 0 C50 10 -20 13 -86 0Z', '#fff'))
@@ -162,14 +167,17 @@ function kit() {
   k.flag = P([-10, -20, 260, 600], piece('M0 0 H230 V560 L116 500 L0 560Z', '#b8342c', area('M0 0 H70 V560 H0Z', '#7c2230', .8) + `<circle cx="118" cy="210" r="74" fill="none" stroke="#f3dfb6" stroke-width="18"/>` + stroke('M84 236 C96 170 168 168 160 212 C154 244 108 238 116 208', '#f3dfb6', 15) + stroke('M0 40 H230', '#f3dfb6', 12)))
   return k
 }
-export async function build() {
-  await Promise.all(Object.entries(themes).flatMap(([name, t]) => [
-    layer(`${name}-sky`, sky(t), t.seed, 1280, 80), layer(`${name}-far`, far(t), t.seed + 5, 1440), layer(`${name}-mid`, mid(t), t.seed + 9, 1920), layer(`${name}-near`, near(t), t.seed + 14, 1920),
-  ]))
-  const K = 0.4, list = await Promise.all(Object.entries(kit()).map(async ([name, p], i) => ({ name, p, ...(await raster(p.svg, p.box, 300 + i, K, /glow|shadow|hit|arc|streak|spark|puff|leaf1/.test(name) ? 0 : .2)) })))
+export async function buildKit() {
+  const K = 0.4, list = await Promise.all(Object.entries(kit()).map(async ([name, p], i) => ({ name, p, ...(await raster(p.svg, p.box, 300 + i, K, /glow|shadow|hit|arc|streak|spark|puff|leaf1|ink|slash|ringFx/.test(name) ? 0 : .2)) })))
   const { size, rects } = await sheet('kit', list)
   writeFileSync(`${out}/kit.json`, JSON.stringify({
     frames: Object.fromEntries(rects.map((r) => [r.name, { frame: { x: r.x, y: r.y, w: r.W, h: r.H }, rotated: false, trimmed: false, spriteSourceSize: { x: 0, y: 0, w: r.W, h: r.H }, sourceSize: { w: r.W, h: r.H }, anchor: { x: -r.p.box[0] * K / r.W, y: -r.p.box[1] * K / r.H } }])),
     meta: { image: 'kit.webp', size: { w: size[0], h: size[1] }, scale: String(K * 10) },
   }))
+}
+export async function build() {
+  await Promise.all(Object.entries(themes).flatMap(([name, t]) => [
+    layer(`${name}-sky`, sky(t), t.seed, 1280, 80), layer(`${name}-far`, far(t), t.seed + 5, 1440), layer(`${name}-mid`, mid(t), t.seed + 9, 1920), layer(`${name}-near`, near(t), t.seed + 14, 1920),
+  ]))
+  await buildKit()
 }

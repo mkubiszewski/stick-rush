@@ -1,4 +1,4 @@
-import { type Application, Container, Rectangle } from 'pixi.js'
+import { type Application, Container, Rectangle, Sprite, Texture } from 'pixi.js'
 import { fighterIds, loadFighter } from '../anim/assets'
 import type { Simulation } from '../sim/adapter'
 import type { Body, FxEvent, SimState } from '../sim/types'
@@ -28,14 +28,20 @@ export class View {
   private readonly world = new Container(); private readonly actors = new Container(); private readonly shadows = new Container()
   private readonly ribbons = new Ribbons(); private readonly objects: Objects; private readonly effects: Effects; private readonly cues = new Cues(); private readonly dark = new Dark()
   private readonly fighters = new Map<number, FighterView>(); private readonly kinds = new Map<number, string>()
+  private readonly veil = new Sprite(Texture.WHITE); private veilAt = 0; private veilMax = 1; private veilAlpha = 0
   private arena = -1; private round = -1; private turn = 0; private guessed = false; private bare = false
 
   private constructor(app: Application, atlas: Atlas) {
     this.app = app; this.atlas = atlas
     this.bits = new Particles(atlas); this.stage = new Stage(atlas, this.bits); this.objects = new Objects(atlas, this.bits)
     this.effects = new Effects(this.bits, this.camera, this.stage, this.fighters)
+    this.effects.onVeil = (tint, alpha, ticks) => {
+      if (!this.camera.motion) return
+      this.veil.tint = tint; this.veilAlpha = alpha; this.veilMax = ticks; this.veilAt = ticks
+    }
+    this.veil.visible = false
     this.world.addChild(this.stage.back, this.shadows, this.ribbons.mesh, this.actors, this.stage.front, this.objects.node, this.bits.node, this.dark.mesh)
-    this.node.addChild(this.backdrop.node, this.world); app.stage.addChild(this.node)
+    this.node.addChild(this.backdrop.node, this.world, this.veil); app.stage.addChild(this.node)
   }
   static async create(app: Application): Promise<View> { return new View(app, await loadAtlas()) }
 
@@ -48,7 +54,7 @@ export class View {
     this.bare = false; this.ghost(null); this.reset(); shelf.pin = ''; this.enter(sim, s)
     for (const r of s.roster) await this.fighter(sim, r.id, fighterIds[r.fighter] ?? 'scarf', r.wear)
   }
-  reset(): void { for (const v of this.fighters.values()) v.destroy(); this.fighters.clear(); this.kinds.clear(); this.cues.reset(); this.bits.clear(); this.arena = this.round = -1 }
+  reset(): void { for (const v of this.fighters.values()) v.destroy(); this.fighters.clear(); this.kinds.clear(); this.cues.reset(); this.bits.clear(); this.veilAt = 0; this.veil.visible = false; this.arena = this.round = -1 }
 
   /** Loads the painting of an arena and hands it to the graphics card, so its first picture is not a late one. Never fails: `enter` has its own answer. */
   private async warm(sim: Simulation, map: number): Promise<void> {
@@ -106,9 +112,11 @@ export class View {
       const v = this.fighters.get(p.id)
       if (!v) continue
       v.tick(s, p, this.stage); if (v.style) v.shine(this.bits)
+      if (v.skid) this.effects.skid(p.x, p.y, Math.sign(v.skid), Math.abs(v.skid))
       for (const q of v.steps) this.onStep(p, q.x, q.power)
       if (v.swing) this.onSwing(p, v.swing)
     }
+    if (this.veilAt > 0) this.veilAt--
     for (const [id, v] of this.fighters) { const here = s.players.some((p) => p.id === id); v.node.visible = here; if (!here) { v.shadow.visible = false; if (id >= s.roster.length) { v.destroy(); this.fighters.delete(id); this.kinds.delete(id) } } }
     this.camera.follow(s)
   }
@@ -122,10 +130,12 @@ export class View {
     this.dark.render(s)
     this.backdrop.update(c, w, h, dt, turned > 0 && this.stage.deck ? this.world.y + this.stage.deck.back * this.world.scale.y + 6 : h); this.stage.render(a, s); this.objects.render(a, s)
     this.ribbons.begin()
-    for (const p of s.players) { const v = this.fighters.get(p.id); if (v?.p) v.render(a, s, this.stage, this.ribbons, this.fighters, slide?.[p.id]) }
-    if (this.trace?.v?.p) this.trace.v.render(a, s, this.stage, this.ribbons, this.fighters)
+    for (const p of s.players) { const v = this.fighters.get(p.id); if (v?.p) v.render(a, s, this.stage, this.ribbons, this.fighters, slide?.[p.id], dt) }
+    if (this.trace?.v?.p) this.trace.v.render(a, s, this.stage, this.ribbons, this.fighters, undefined, dt)
     this.ribbons.end()
     this.bits.update(s.freeze && s.phase === 'fight' ? dt * 0.25 : dt)
+    this.veil.visible = this.veilAt > 0 && !!this.camera.motion
+    if (this.veil.visible) { this.veil.setSize(w, h); this.veil.alpha = this.veilAlpha * (this.veilAt / this.veilMax) }
   }
   celebrate(k: number, x: number, y: number): void { this.effects.sign(k, x, y) }
   // ---------------------------------------------------------------- the course
