@@ -28,6 +28,12 @@ const words = {
   hook1: ['Skocz w stronę obręczy i trzymaj szarfę: sama ją złapie', 'Jump towards a ring and hold the scarf: it catches by itself'], hook2: ['Puść, gdy lecisz w górę', 'Let go while flying up'], hook3: ['Skok w powietrzu przy manekinie: odbicie w dowolną stronę', 'Jump in the air beside a dummy: push off any way you like'], hook4: ['Na linie pchaj w stronę, w którą lecisz, aż zrobisz pętlę', 'On the rope, push the way you fly until you loop'], hook5: ['Z rozpędu przelecisz przez szybę', 'With enough speed you fly through the pane'],
   loadBad: ['Nie udało się wczytać kampanii. Sprawdź połączenie i spróbuj ponownie.', 'The campaign could not be loaded. Check the connection and try again.'],
   stand: ['Wstań', 'Get up'], cracked: ['Odsłania się!', 'Wide open!'], backIn: ['wraca za', 'back in'], newCard: ['Nowa umiejętność', 'A new skill'], keepCard: ['Karta zostaje na zawsze', 'This card is yours for good'], faster: ['Przytrzymaj dowolny przycisk, aby przyspieszyć', 'Hold any button to speed up'], saveBad: ['Zapis kampanii nie mieści się w pamięci przeglądarki', 'The campaign save could not be stored'],
+  lostCover: ['Trzy szybkie ciosy zamykają gardę. Otwórz kopnięciem albo szarfą.', 'Three quick jabs shut a guard. Open it with a heavy blow or the scarf.'],
+  lostFall: ['Podłoga nie czeka. W locie szarfa łapie pierścień, a skok daje drugi oddech.', 'The floor does not wait. Catch a ring with the scarf, or save your air jump.'],
+  lostBoss: ['Czerwony błysk oznacza mocny cios — zejdź z linii i bij, gdy odsłoni gardę.', 'A red flash marks a heavy blow — step off the line and strike when they stagger.'],
+  lostCrowd: ['W tłoku rzuć jednego w pozostałych szarfą — zrobią miejsce.', 'In a crowd, whirl one foe into the rest with the scarf to clear space.'],
+  lostHaz: ['Zwracaj uwagę na czerwone znaki na ziemi i zejdź z drogi w porę.', 'Watch the red marks on the boards and step clear in time.'],
+  lostGuard: ['Unik i blok w tempo otwierają każdą wymianę.', 'A timely dodge or block opens every exchange.'],
   up: ['w górę', 'up'], cueTap: ['Szarfa', 'Scarf'], cueHold: ['Szarfa: trzymaj', 'Scarf: hold'], cueSpin: ['Szarfa: przytrzymaj i puść', 'Scarf: hold, then let go'], cuePalm: ['Stój i trzymaj szarfę', 'Stand still and hold the scarf'], cueGo: ['Puść', 'Let go'],
 } as const satisfies Record<string, readonly [string, string]>
 export type Word = keyof typeof words

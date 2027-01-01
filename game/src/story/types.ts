@@ -11,9 +11,9 @@ export interface Saga {
   say: Say | null; cue: string | null; tip: string; tipAt: number; wall: { x: number } | null; wind: number; goal: number | null
   cam: { x?: number; y?: number; z?: number; k?: number; free?: number; far?: number } | null
   veil: { t: number; to?: string; again?: number; line?: string; col?: string; end?: number } | null
-  card: { a: string; b: string; at: number } | null; hush: number; tune: string; mood: number; bpm: number; keys: string[] | null; near: number; palm: { to: number } | null
+  card: { a: string; b: string; at: number } | null; hush: number; tune: string; mood: number; bpm: number; keys: string[] | null; near: number; palm: { to: number } | null; why?: string
 }
-export interface World { v: number; at: string; beat: string; f: Record<string, unknown>; hab: Record<string, unknown>; done: string[]; ends: string[]; hp: number; falls: number; tries: number; clock: number; back: { at: string; beat: string } | null; last?: string }
+export interface World { v: number; at: string; beat: string; f: Record<string, unknown>; hab: Record<string, unknown> & { skips?: number }; done: string[]; ends: string[]; hp: number; falls: number; tries: number; clock: number; back: { at: string; beat: string } | null; last?: string }
 export interface StoryBody extends Body {
   npc?: number; pose?: string; hide?: number; tag?: string; look?: string; hold?: string; shoes?: number; luggage?: number; wet?: number; give?: number; palm?: number; back?: number | boolean
   warn?: number; broken?: number; stance?: number; meek?: number; named?: number; poise?: number; poiseMax?: number; cover?: number
