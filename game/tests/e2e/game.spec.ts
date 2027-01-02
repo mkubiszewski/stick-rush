@@ -72,7 +72,7 @@ const net = (p: Page) => p.evaluate(() => { const s = (window as unknown as { ga
 test('two browsers meet in a room, play one duel over rollback, stay identical and come back', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 640, height: 360 }, locale: 'pl-PL' }), a = await ctx.newPage(), b = await ctx.newPage()
   await Promise.all([open(a), open(b)]); await join(a, 'one', 0); await join(b, 'one', 1)
-  await expect(b.getByText(/Mecz zaczyna gospodarz/)).toBeVisible({ timeout: 20_000 }); await a.getByRole('button', { name: 'Do walki' }).click(); await Promise.all([fighting(a), fighting(b)])
+  await expect(b.getByRole('status').filter({ hasText: 'Gospodarz rozpoczyna mecz' })).toBeVisible({ timeout: 20_000 }); await a.getByRole('button', { name: 'Do walki' }).click(); await Promise.all([fighting(a), fighting(b)])
   for (let i = 0; i < 6; i++) { await a.keyboard.press(i % 2 ? 'KeyJ' : 'KeyK'); await b.keyboard.down('ArrowLeft'); await ticks(b, 16); await b.keyboard.up('ArrowLeft'); await b.keyboard.press('KeyW') }
   await Promise.all([ticks(a, 90), ticks(b, 90)])
   const [x, y] = await Promise.all([net(a), net(b)])

@@ -1,6 +1,7 @@
 import { Application, TextureSource, UPDATE_PRIORITY } from 'pixi.js'
 import { Mixer } from './audio/mixer'
 import { canFilm, film, give } from './game/clip'
+import { Resolution } from './game/resolution'
 import { Loop } from './game/loop'
 import { Film, ReplaySession } from './game/replay'
 import { type Driver, LocalSession, type Session } from './game/session'
@@ -43,7 +44,7 @@ class Game implements Host {
     await this.store.open(); await this.progress.load(); if (this.store.settings.lang) setLang(this.store.settings.lang)
     step(0.15)
     TextureSource.defaultOptions.scaleMode = 'linear'
-    try { await this.app.init({ canvas: document.getElementById('scene') as HTMLCanvasElement, resizeTo: window, background: 0x1a1226, antialias: true, preference: 'webgl', powerPreference: 'high-performance', resolution: Math.min(devicePixelRatio, 2), autoDensity: true }) } catch (e) { console.error(e); load.textContent = T('noGl'); return }
+    try { await this.app.init({ canvas: document.getElementById('scene') as HTMLCanvasElement, resizeTo: window, background: 0x1a1226, antialias: true, preference: 'webgl', powerPreference: 'high-performance', resolution: this.quality.target(devicePixelRatio, innerWidth, innerHeight), autoDensity: true }) } catch (e) { console.error(e); load.textContent = T('noGl'); return }
     step(0.35)
     // Signs in the world are painted once, so their letters must be there first.
     await Promise.all(['700 20px "Barlow Condensed"', '400 20px Marcellus'].flatMap((f) => ['a', 'ąż'].map((t) => document.fonts.load(f, t)))).catch(() => undefined)
@@ -240,7 +241,7 @@ class Game implements Host {
     try {
       const c = await this.load(), s = await c.open(two, this.store.profile.name)
       if (turn !== this.busy) { c.close(); return }
-      this.campaign = c; this.view.node.visible = false; this.loop.view = c; this.scene = 'story'; this.ended = false
+      this.campaign = c; this.view.node.visible = false; this.loop.view = c; this.scene = 'story'; this.ended = false; this.particles()
       this.hud.show(false); this.mixer.start(''); this.loop.set(s); this.loop.paused = false; this.input.playing = true
       this.touch.show(matchMedia('(pointer:coarse)').matches); (document.activeElement as HTMLElement | null)?.blur()
     } finally { dim.classList.add('gone'); setTimeout(() => dim.remove(), 500) }
@@ -279,19 +280,19 @@ class Game implements Host {
       }
     }
   }
-  private paceStep = 0
-  /** Keeps phones near 60 FPS by stepping down render resolution or particle density only when frames run consistently slow. */
+  private readonly quality = new Resolution()
+  private particles(): void {
+    const density = this.quality.density(this.store.settings.calm)
+    this.view.bits.density = density
+    if (this.campaign) this.campaign.view.bits.density = density
+  }
   private pace(avgMs: number): void {
     if (this.scene !== 'match' && this.scene !== 'story') return
-    if (avgMs <= 19.5) return
-    const cur = this.app.renderer.resolution
-    if (cur > 1.05) {
-      const next = cur > 1.6 ? 1.5 : cur > 1.3 ? 1.25 : 1
-      this.app.renderer.resize(innerWidth, innerHeight, next)
-      this.loop.stir(); this.paceStep++
-    } else if (avgMs > 22 && !this.store.settings.calm && this.view.bits.density > 0.72) {
-      this.view.bits.density = 0.7; this.paceStep++
-    }
+    const renderer = this.app.renderer
+    const limit = this.quality.target(devicePixelRatio, innerWidth, innerHeight)
+    const next = this.quality.sample(avgMs, renderer.resolution, limit)
+    if (next !== renderer.resolution) renderer.resize(innerWidth, innerHeight, next)
+    this.particles()
   }
   private finish(s: Session): void {
     const st = s.state, me = s.mine[0]
@@ -396,7 +397,7 @@ class Game implements Host {
   settings(): void {
     const s = this.store.settings
     this.mixer.setVolume(s.music, s.sounds); this.touch.buzz = s.buzz; this.touch.arrange(s.plan); this.touch.scale(s.touch); this.touch.label()
-    this.campaign?.settings(); this.view.camera.motion = s.motion && !s.calm ? 1 : 0; this.view.bits.density = s.calm ? 0.35 : this.paceStep > 1 ? 0.7 : 1
+    this.campaign?.settings(); this.view.camera.motion = s.motion && !s.calm ? 1 : 0; this.particles()
   }
   pads(): number[] { return this.input.connected() }
   sound(n: 'ui-move' | 'ui-ok'): void { this.mixer.play(n, { gain: n === 'ui-move' ? 0.5 : 0.8 }) }
