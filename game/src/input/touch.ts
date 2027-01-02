@@ -30,9 +30,13 @@ export class Touch {
       this.buttons.push(slot)
       if (el.dataset.b === 'FURY') this.furyEl = el
     }
-    addEventListener('resize', () => { this.dirty = true }, { passive: true })
+    addEventListener('resize', () => this.reset(), { passive: true })
+    addEventListener('blur', () => this.reset())
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.reset() })
     this.zone.addEventListener('pointerdown', (e) => {
-      e.preventDefault(); this.zone.setPointerCapture(e.pointerId)
+      e.preventDefault()
+      if (this.origin) return
+      this.zone.setPointerCapture(e.pointerId)
       const r = this.zone.getBoundingClientRect()
       this.origin = { id: e.pointerId, x: e.clientX, y: e.clientY, left: r.left, top: r.top }
       this.knob.hidden = false; this.zone.classList.add('active')
@@ -46,16 +50,17 @@ export class Touch {
     })
     acts.addEventListener('pointerdown', (e) => {
       e.preventDefault(); acts.setPointerCapture(e.pointerId)
-      this.measure(); this.from.set(e.pointerId, e.clientY); this.press(e)
+      this.measure(); this.press(e)
+      if (this.held.has(e.pointerId)) this.from.set(e.pointerId, e.clientY)
     })
     // Rolling the thumb onto another button presses it without lifting (never misfires Fury).
-    acts.addEventListener('pointermove', (e) => { if (!this.held.has(e.pointerId)) return; if (this.plan === 'simple') this.lift(e); else this.press(e, 0.44, true) })
+    acts.addEventListener('pointermove', (e) => { if (!this.held.has(e.pointerId)) return; if (this.plan === 'simple') this.lift(e); else this.press(e, true) })
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) acts.addEventListener(t, (e) => { this.held.delete(e.pointerId); this.from.delete(e.pointerId); this.sync() })
     this.label()
   }
   label(): void { layout.forEach(([, , w], i) => { const b = this.buttons[i]!.el; b.setAttribute('aria-label', T(w)); b.querySelector('span')!.textContent = T(w) }) }
   /** Four buttons: up on the stick jumps, and a blow drawn upwards is the heavy one. */
-  arrange(plan: Plan): void { this.plan = plan; this.dirty = true; for (const p of ['simple', 'lefty']) this.node.classList.toggle(p, p === plan) }
+  arrange(plan: Plan): void { if (plan !== this.plan) this.reset(); this.plan = plan; this.dirty = true; for (const p of ['simple', 'lefty']) this.node.classList.toggle(p, p === plan) }
   /** Invalidates cached hit areas when button scale changes. */
   scale(size: number): void { this.node.style.setProperty('--ts', String(size)); this.dirty = true }
   /** Illuminates the Fury seal in fired gold when the gauge is full. */
@@ -76,7 +81,7 @@ export class Touch {
   }
   /** A quiet moment of the story shows only the buttons that do something there. */
   only(keys: readonly string[] | null, use = false, call = false): void {
-    const sig = `${keys?.join() ?? ''}|${use}|${call}`
+    const sig = `${keys?.join() ?? '*'}|${use}|${call}`
     if (sig === this.mark) return
     this.mark = sig; this.dirty = true
     for (const { el } of this.buttons) { const b = el.dataset.b!; el.style.visibility = keys && !keys.includes(b) ? 'hidden' : ''; if (b === 'HIT') { el.classList.toggle('use', use); el.querySelector('span')!.textContent = T(use ? 'use' : 'hit') } if (b === 'THROW') el.classList.toggle('call-me', call) }
@@ -99,6 +104,7 @@ export class Touch {
     const tall = ay > (wasTall ? TALL_OFF : TALL_ON) && ay > ax * 0.78
     const next = (side ? (dx > 0 ? Btn.RIGHT : Btn.LEFT) : 0) | (tall ? (dy > 0 ? Btn.DOWN : Btn.UP) : 0) | (this.plan === 'simple' && dy < -28 ? Btn.JUMP : 0)
     if (next !== this.stick) {
+      if ((next & Btn.JUMP) && !(this.stick & Btn.JUMP)) this.pads.touchTaps |= Btn.JUMP
       this.stick = next
       this.knob.classList.toggle('d-l', !!(next & Btn.LEFT))
       this.knob.classList.toggle('d-r', !!(next & Btn.RIGHT))
@@ -107,13 +113,13 @@ export class Touch {
       this.sync()
     }
   }
-  private press(e: PointerEvent, within = 9, rolling = false): void {
-    let best: ButtonSlot | null = null, gap = 76
+  private press(e: PointerEvent, rolling = false): void {
+    let best: ButtonSlot | null = null, gap = 12
     for (let i = 0; i < this.buttons.length; i++) {
       const b = this.buttons[i]!
       if (!b.vis || !b.rad || (rolling && b.bit === Btn.FURY)) continue
       const d = Math.hypot(e.clientX - b.cx, e.clientY - b.cy), w = b.rad * 2
-      if (d - b.rad < gap && d < w * within) { best = b; gap = d - b.rad }
+      if (d - b.rad < gap && (!rolling || d < w * 0.44)) { best = b; gap = d - b.rad }
     }
     if (!best || this.held.get(e.pointerId) === best.bit) return
     this.held.set(e.pointerId, best.bit); this.pads.touchTaps |= best.bit
@@ -126,12 +132,15 @@ export class Touch {
     this.pads.touchBits = b
     for (let i = 0; i < this.buttons.length; i++) { const q = this.buttons[i]!; q.el.classList.toggle('on', !!(b & q.bit)) }
   }
+  private reset(): void {
+    this.dirty = true
+    this.held.clear(); this.from.clear(); this.origin = null; this.stick = 0
+    this.knob.hidden = true; this.zone.classList.remove('active'); this.knob.classList.remove('d-l', 'd-r', 'd-u', 'd-d')
+    this.pads.touchTaps = 0; this.sync()
+  }
   show(on: boolean): void {
+    if (this.node.hidden === !on) return
     this.node.hidden = !on; this.dirty = true
-    if (!on) {
-      this.held.clear(); this.from.clear(); this.origin = null; this.stick = 0
-      this.knob.hidden = true; this.zone.classList.remove('active'); this.knob.classList.remove('d-l', 'd-r', 'd-u', 'd-d')
-      this.fury(false); this.sync()
-    }
+    if (!on) { this.reset(); this.fury(false) }
   }
 }

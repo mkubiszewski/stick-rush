@@ -737,3 +737,11 @@ Na main 80ddc90 jest arena z #11 i źródła z #13. Zamknięty #12 trafił do ga
 W biegu łokcie przechodzą pod barkami. Wyższe prowadzenie stopy dotyczy Szarfy i Byka. Reakcja na cios w głowę jest krótsza w zakresie obrotu. Odrzut drugiego prostego działa na dalszą dłoń. Reguły, zasięgi i okna trafień bez zmian.
 
 Build, 138 testów Vitest, 24 próby Playwright w Chromium, dwie kopie testów dotykowych pominięte na desktopie. W 1032 parach próbek z dziewięciu scen dla obu wojowników zgodne były zarejestrowane pola symulacji (x, vx, akcja, wiek akcji, ogłuszenie obu zawodników i zatrzymanie). W pojedynczych ujęciach różnią się współrzędne ekranowe i skala kamery. Bez deklaracji płynności na fizycznym urządzeniu. Przed wydaniem sprawdzić dotyk, czytelność gestów i stabilność klatek na iPhonie. Wycofanie przez odwrócenie PR integracyjnego na main.
+
+## 2027-01-02 · Integracja sprintu 03 po kampanii 04
+
+Baza `53386be`. Zachowano kampanię, kamerę, animacje i efekty z głównej gałęzi. [Dojo na telefonie w emulacji](arena/sprint03.jpg) od góry pokazuje wersję bazową, nowy układ i mocny cios. Zbliżenie portretów, przyciski o średnicy co najmniej 44 px i odróżniony kolorem cios podstawowy. Drugi palec nie przejmuje drążka. Dotknięcie ponad 12 px od przycisków nie uruchamia akcji. Utrata aktywności czyści gesty.
+
+Po pięciu kolejnych stabilnych oknach po 120 klatek gra przywraca jakość najpierw cząstek, potem obrazu. Tryb spokojny zachowuje limit cząstek. Bez zmian w regułach walki.
+
+Baza 147 testów, po integracji 149 testów Vitest. Lokalna aktualizacja cache z 976a08cc0284 do b282b4a2e0b4 i otwarcie walki offline w Chromium z ręczną rejestracją workera. Porównanie całego `play/` z kompilacją w testach Playwright. Wciąż do oceny na sprzęcie pozostają płynność, temperatura i wygoda sterowania.

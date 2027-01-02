@@ -36,10 +36,10 @@ Otwórz <http://127.0.0.1:8000/>. Nie ma kompilacji ani paczek. Aplikacja iOS: [
 cd game && npm ci
 npm run dev          # gra pod http://localhost:5173
 npm run typecheck && npm test
-npm run build && npm run e2e -- --trace off
+npm run site && npm run e2e -- --trace off
 ```
 
-Strona: `npm run site` buduje grę do `play/`, potem zatwierdź ten katalog. `index.html` w katalogu głównym kieruje do niego tylko pod adresem strony.
+Strona: `npm run site` buduje grę do `play/`, potem zatwierdź ten katalog razem z kodem. Test przeglądarkowy porównuje wszystkie pliki w `dist/` i `play/`, w tym wersję cache. `index.html` w katalogu głównym kieruje do niego tylko pod adresem strony.
 
 Stan i braki: [docs/STATE.md](docs/STATE.md). Android: `npm run build && npx cap sync android`, potem `game/android` w Android Studio. iOS: `STICKRUSH_GAME=2` przy budowaniu.
 

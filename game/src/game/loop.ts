@@ -15,7 +15,7 @@ export class Loop {
   /** Called periodically during active play with the smoothed frame interval (ms). */
   onPace: (avgMs: number) => void = () => undefined
   private acc = 0; view: Picture; private held = 0
-  private ema = TICK; private paceFrames = 0
+  private elapsed = 0; private paceFrames = 0
   /** A paused picture has been drawn and nothing in it can move: no reason to draw it again. A look now and then covers whatever loaded late. */
   get still(): boolean { return this.held > 3 && this.held % 30 !== 0 }
   /** The window changed: the held picture has to be drawn anew. */
@@ -23,7 +23,7 @@ export class Loop {
   /** Filled while measuring: milliseconds spent on simulation and on building the picture. */
   readonly cost = { sim: 0, view: 0, frames: 0 }
   constructor(view: Picture, ticker: Ticker) { this.view = view; ticker.add((t) => this.frame(Math.min(t.elapsedMS, 250))) }
-  set(s: Session | null): void { this.session = s; this.acc = 0; this.held = 0; this.ema = TICK; this.paceFrames = 0 }
+  set(s: Session | null): void { this.session = s; this.acc = 0; this.held = 0; this.elapsed = 0; this.paceFrames = 0 }
   private frame(ms: number): void {
     const s = this.session
     if (!s) return
@@ -33,8 +33,8 @@ export class Loop {
     if (this.still) return
     if (!this.paused) {
       if (ms > 4 && ms < 120) {
-        this.ema += (ms - this.ema) * 0.08
-        if (++this.paceFrames >= 120) { this.paceFrames = 0; this.onPace(this.ema) }
+        this.elapsed += ms
+        if (++this.paceFrames >= 120) { this.paceFrames = 0; this.onPace(this.elapsed / 120); this.elapsed = 0 }
       }
       this.acc += ms * (s.pace ?? 1)
       while (this.acc >= TICK && ran < MOST) {
